@@ -1,0 +1,322 @@
+#from cmpltmpl.leftmenu import leftmenu
+#extends leftmenu
+
+#def title
+$_("Word List Form")#slurp
+#end def
+
+#attr $focus="'wlpat'"
+
+#def headers
+#filter WebSafe
+<script src="$files_path/js/prototype-1.3.1.js" type="text/javascript"></script>
+<script type="text/javascript">
+<!--
+function switch_structured() {
+  if (document.getElementById("wlstruct").checked == true) {
+    document.getElementById("wordlist_form").action = "struct_wordlist";
+    document.getElementById("wlstruct_attr1").disabled = false;
+    document.getElementById("wlstruct_attr2").disabled = false;
+    document.getElementById("wlstruct_attr3").disabled = false;
+  } else {
+    document.getElementById("wordlist_form").action = "wordlist";
+    document.getElementById("wlstruct_attr1").disabled = true;
+    document.getElementById("wlstruct_attr2").disabled = true;
+    document.getElementById("wlstruct_attr3").disabled = true;
+  }
+}
+
+function show_help_format() {
+  help_div = document.getElementById('help_format')
+  if (help_div.style.visibility == 'visible') {
+    help_div.style.visibility = 'hidden';
+  } else {
+    help_div.style.visibility = 'visible';
+  }
+}
+
+//-->
+</script>
+#end filter
+#end def
+
+#def left_submenu_help
+#filter WebSafe
+    #if $varExists('helpsite')
+    <li class="context_help"><a href="${helpsite}WordList" rel="help">$_("? Help on Word Lists")</a></li>
+    #end if
+#end filter
+#end def
+
+#def left_submenu
+#filter WebSafe
+    <li><a title="$_("Compute a list of all words")" href="wordlist?$globals;wlattr=word;wlsort=f">$_("All words")</a></li>
+  #if $has_lemmaattr
+    <li><a title="$_("Compute a list of all lemmas")" href="wordlist?$globals;wlattr=lemma;wlsort=f">$_("All lemmas")</a></li>
+  #end if
+#end filter
+#end def
+
+#def bodyonload
+#filter WebSafe
+switch_structured()#slurp
+#end filter
+#end def
+
+
+#def main
+#filter WebSafe
+<h3>$_("Word list options")</h3>
+<form action="wordlist" id="wordlist_form" method="post" enctype="multipart/form-data">
+<fieldset>
+#filter None
+$input_hidden
+#end filter
+  <input type="hidden" name="wlmaxitems" value="100" />
+  <input type="hidden" name="wlsort" value="f" />
+<table class="form">
+  #filter None
+  $corp_sel_node
+  #end filter
+
+<tbody>
+<tr class="required">
+  <th align="left">$_("Subcorpus"):</th>
+  <td>
+  #filter None
+  $subcorp_sel
+  #end filter
+  <br/></td>
+</tr>
+<tr class="required">
+<th>$_("Search attribute"):</th>
+  <td><select name="wlattr">
+  #for $a in $Attrlist
+    #set $selected = ($a['n'] == $wlattr) and 'selected' or ''
+    <option value="$a['n']" $selected>$_($a['label'])</option>
+  #end for
+  </select><br/></td>
+</tr>
+</tbody>
+</table>
+<table class="form">
+<tr class="separator">
+  <th>$_("Pattern") <span class="explanation">($_("can use regular expressions")):</span></th>
+  <td>
+  <span class="nowrap">
+  <input type="text" name="wlpat" size="20" value="$wlpat" id="wlpat" />
+  &nbsp;&nbsp; $_("or") &nbsp;&nbsp; $_("List from file"):
+  <input type="file" name="wlfile" size="20" id="wlfile" />
+  <a href="" onclick="show_help_format();return false;">$_("format")</a>
+  </span>
+  <div  id="help_format" class="css_format_help">
+$_("Files containing wordlists for which frequencies are required must be plain text (.txt), with one item per line.  The items must correspond to the selected attribute, so, eg, if 'lemma' is selected from the attribute menu, then the list should be a list of lemmas. We use exact matching, not regular-expression matching, for file input.")
+</div>
+  </td>
+</tr>
+<tr>
+  <th>$_("Minimum frequency in corpus"):</th>
+  <td><input type="text" name="wlminfreq" value="$wlminfreq" /></td>
+</tr>
+<tr class="separator">
+  <th><label onclick="switch_structured()"><input type="checkbox" name="wlstruct" id="wlstruct" onchange="switch_structured()" /> $_("Use multilevel wordlist"):</label></th>
+  <td>
+  #for $i in $range(1,4)
+    <select name="wlstruct_attr$i" id="wlstruct_attr$i">
+    <option value="">---</option>  
+    #for $a in $Attrlist
+      #set selected = ''
+      <option value="$a['n']" $selected>$_($a['label'])</option>
+    #end for
+    </select>
+  #end for
+  </td>
+</tr>
+<tr>
+  <td colspan="2">
+  <input type="hidden" name="usearf" value="0" />
+  <label>
+  #set $checked = ($int($usearf) == 1) and 'checked' or ''
+  <input type="checkbox" name="usearf" value="1" $checked />
+  $_("Use ARF instead of raw frequency")</label>
+</td></tr>
+</table>
+
+<div class="buttons">
+  <input class="submit" type="submit" value="$_("Make Word List")" />
+</div>
+</fieldset>
+</form>
+
+
+### header fields
+<h3>$_("Text Types")</h3>
+<form action="headers">
+<fieldset>
+  <input type="hidden" name="wlmaxitems" value="100" />
+  <input type="hidden" name="wlsort" value="f" />
+  <input type="hidden" name="subcnorm" value="freq" />
+
+<table class="form">
+  #filter None
+  $corp_sel_node
+  #end filter
+<tbody>
+<tr class="required">
+  <th>$_("Subcorpus"):</th>
+  <td>
+  #filter None
+  $subcorp_sel
+  #end filter
+  </td>
+</tr>
+<tr class="required">
+  <th>$_("Search attribute"):</th>
+  <td><select name="wlattr">
+  #for $a in $StructAttrList
+    #set $selected = ($a['n'] == $wlattr) and 'selected' or ''
+    <option value="$a['n']" $selected>$_($a['label'])</option>
+  #end for
+  </select></td>
+</tr>
+</tbody>
+</table>
+  <br/>
+  <input class="submit" type="submit" value="$_("Show Header Fields")" />
+</fieldset>
+</form>
+
+
+### keywords
+<h3>$_("Keywords")</h3>
+<form action="wordlist">
+<fieldset>
+#filter None
+$input_hidden
+#end filter
+  <input type="hidden" name="keywords" value="X" />
+  <input type="hidden" name="reload" />
+<table class="form">
+  <tr>
+  <td>$_("Find keywords of"):</td>
+  <td>
+  <span class="no-wrap">
+  <select name="usesubcorp" id="usesubcorp">
+    <option value="">$corp_full_name ($_("whole corpus"))</option>
+  #if $LastSubcorp
+    #for $l in $LastSubcorp
+      #set $selected = ($l['n'] == $usesubcorp) and 'selected="selected"' or ''
+      <option $selected >$l['n']</option>
+    #end for
+  #end if
+  </select>
+  $_("compared with"):
+  #if not $getVar('CompatibleCorpora', [])
+    #set $CompatibleCorpora = $Corplist
+  #end if
+  <select name="ref_corpname" id="ref_corpname"
+    onchange="this.form.reload.value=1; if(this.form.ref_usesubcorp) this.form.ref_usesubcorp.value=''; this.form.submit();"
+  >
+    #for $c in $CompatibleCorpora
+      #set $selected = ($c['id'] == $ref_corpname) and 'selected="selected"' or ''
+      <option value="$c['id']" $selected>$c['name']</option>
+    #end for
+  </select>
+  <select name="ref_usesubcorp" id="ref_usesubcorp">
+    <option value="">($_("whole corpus"))</option>
+  #if $RefSubcorp
+    #for $l in $RefSubcorp
+       <option>$l['n']</option>
+    #end for
+  #end if
+  </select>
+  </span>
+  </td></tr>
+  <tr><td></td><td>
+  <i>
+  #if not $_open_version
+    <a href="subcorp_form?$corpname_url">$_("create new subcorpus")</a>
+  #end if
+  </i>
+  </td>
+</tr>
+<tr class="separator">
+  <th>$_("Attribute"):</th>
+  <td><select name="wlattr">
+  #for $a in $Attrlist
+    #set $selected = ($a['n'] == $wlattr) and 'selected' or ''
+    <option value="$a['n']" $selected>$_($a['label'])</option>
+  #end for
+  </select></td>
+</tr>
+<tr>
+  <th>$_("Minimum frequency per million"):</th>
+  <td><input type="text" name="wlminfreq" value="$wlminfreq" /></td>
+</tr>
+<tr>
+  <th>$_("SimpleMaths parameter N"):</th>
+  <td><input type="text" name="simple_n" value="$simple_n" /></td>
+</tr>
+</table>
+
+  <input class="submit" type="submit" value="$_("Find Keywords")" />
+</fieldset>
+</form>
+
+
+### find X
+<h3>$_("Find X")</h3>
+<form action="findx">
+<fieldset>
+#filter None
+$input_hidden
+#end filter
+  <input type="hidden" name="wlmaxitems" value="100" />
+<table class="form">
+<tr>
+  <td colspan="2">"$_("find all the words that are most X")"</td>
+</tr>
+<tr class="separator">
+  <th>$_("Existing lists"):</th>
+  <td>
+    #if $Histlist
+      <select name="histid" id="histid">
+      #for $hist in $Histlist
+         <option value="$hist['id']">$hist['name']</option>
+      #end for
+      </select>
+    #else
+      <i>$_("no lists available")</i>
+    #end if
+  </td>
+</tr>
+    #unless $_open_version
+<tr>
+  <td colspan="2">
+      <a href="findx_upload_form?$corpname_url">
+      #if $processing
+        $_("See Upload progress")
+      #else
+        $_("Upload new list")
+      #end if
+      </a>
+  </td>
+</tr>
+    #end unless
+<tr>
+    <th>$_("Minimum ratio (percent)"):</th>
+    <td><input type="text" name="min_hist_ratio" value="$min_hist_ratio" /></td>
+</tr>
+<tr>
+   <th>$_("Minimum frequency in corpus"):</th>
+   <td><input type="text" name="wlminfreq" value="$wlminfreq" /></td>
+</tr>
+</table>
+<div class="buttons">
+    #set $disabled = (not $Histlist) and 'disabled="disabled"' or ''
+    <input class="submit" type="submit" value="$_("Find X")" $disabled />
+</div>
+</fieldset>
+</form>
+#end filter
+#end def
