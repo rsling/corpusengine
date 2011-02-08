@@ -1,0 +1,87 @@
+#!/usr/bin/env python
+
+
+#def print_kwic (posattr, begin, end, context, separator=('<', '>')):
+#    iter = posattr.textat (max (begin - context, 0))
+#    for x in range (min (context, begin)):
+#            print iter.next(),
+#    print separator[0],
+#    for x in range (end - begin):
+#            print iter.next(),
+#    print separator[1],
+#    for x in range (context):
+#            print iter.next(),
+#    print
+
+def print_region(region):
+    for i in range(0, len(region), 2):
+        print "%s" % region[i],
+
+def corp_query (corpname, query, refattr, ctxSize, hardcut, attrs, structs):
+
+    try:
+        ctxSize = int(ctxSize)
+        lrCtxSize = (ctxSize, ctxSize)
+    except:
+        lrCtxSize = map(int, ctxSize.split(","))
+
+    import manatee
+    corp = manatee.Corpus (corpname)
+    result = corp.eval_query (query)
+
+    word = corp.get_attr ('-')
+    if refattr:
+        ref = corp.get_attr (refattr)
+
+    while (hardcut > 0 or hardcut == -1) and not result.end():
+        posBegin = result.peek_beg()
+        posEnd = result.peek_end()
+        if refattr:
+            print '#%i,%s' % (posBegin, ref.pos2str (posBegin)),
+        else:
+            print '#%i' % posBegin,
+
+        corpRegion = manatee.CorpRegion(corp, attrs, structs)
+        leftCtx = corpRegion.region(posBegin - lrCtxSize[0], posBegin)
+        kwic = corpRegion.region(posBegin, posEnd)
+        rightCtx = corpRegion.region(posEnd, posEnd + lrCtxSize[1])
+
+        #print_kwic (word, posBegin, posEnd, context)
+        print_region(leftCtx)
+        print "<",
+        print_region(kwic)
+        print ">",
+        print_region(rightCtx)
+        print
+
+        result.next()
+        if hardcut != -1:
+            hardcut = hardcut - 1
+
+
+
+if __name__ == '__main__':
+    from sys import argv
+    args = {"-r" : None, "-c" : 15, "-h" : -1, "-a" : "word,lemma,tag", "-s" : "s,p,doc"}
+    if argv[2:]:
+        import getopt
+        opts, _ = getopt.getopt(argv[3:], "r:c:h:a:s:")
+        args.update(dict(opts))
+        corp_query(argv[1], argv[2], args["-r"], args["-c"], int(args["-h"]), args["-a"], args["-s"])
+    else:
+        print '''Usage: corpquery.py CORPUSNAME QUERY \n
+Options:\n
+  -r ATTR               reference attribute
+                        (default: %s)
+  -c LEFT,RIGHT | BOTH  left and right or both context length
+                        (default: %d)
+  -h LIMIT              maximum number of results
+                        (default: %d)
+  -a ATTR1,ATTR2,...    comma separated list of attributes to be shown
+                        default: %s)
+  -s STR1,STR2...       comma separated list of structures to be shown
+                        (use struct.attr or struct.* to show structure attributes;
+                        default: %s)
+''' % (args["-r"], args["-c"], args["-h"], args["-a"], args["-s"])
+
+# vim: ts=4 sw=4 sta et sts=4 si tw=80:

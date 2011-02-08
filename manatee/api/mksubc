@@ -1,0 +1,74 @@
+#! /usr/bin/env python
+#  Copyright (c) 2008  Pavel Rychly
+
+"""Creates subcorpora (*.subc) files and respective statistics
+according to subcorpus definition file (see doc/subcdef.txt)
+"""
+
+import sys
+import os
+import manatee
+
+
+def create_arf_db (subcpath, subc, attrname):
+    outfilename = subcpath + attrname
+    if os.path.isfile (outfilename + '.arf'):
+        return
+    import array
+    outarf = array.array('f')
+    outfrq = array.array('i')
+
+    attr = subc.get_attr(attrname)
+    for i in xrange(attr.id_range()):
+        freq = subc.count_rest (attr.id2poss(i))
+        arf = subc.count_ARF (attr.id2poss(i), freq)
+        outfrq.append (freq)
+        outarf.append (arf)
+    outarf.tofile (open (outfilename + '.arf.tmp', 'wb'))
+    outfrq.tofile (open (outfilename + '.frq.tmp', 'wb'))
+    os.rename (outfilename + '.arf.tmp', outfilename + '.arf')
+    os.rename (outfilename + '.frq.tmp', outfilename + '.frq')
+
+
+def create_subcorpus (corp, subcdir, subcname, strucname, query, frqattrs):
+    path = subcdir + '/' + subcname + '.'
+    manatee.create_subcorpus (path + 'subc', corp, strucname, query)
+
+    subc = manatee.SubCorpus (corp, path + 'subc')
+    for attr in frqattrs:
+        create_arf_db (path, subc, attr)
+
+
+def process_def_file (corpname, subcdir, infile):
+    corp = manatee.Corpus(corpname)
+    frqattrs = corp.get_conf('ATTRLIST').split(',')
+    while 1:
+        line = infile.readline()
+        if not line:
+            break
+        if line.startswith('#') or not line.strip():
+            # ignore comments and empty lines
+            continue
+        if line.startswith('*FREQLISTATTRS'):
+            frqattrs = line.split()[1:]
+        elif line.startswith('='):
+            subcname = line[1:].strip()
+            structname = infile.readline().strip()
+            query = infile.readline().strip()
+            create_subcorpus (corp, subcdir, subcname, structname, query, 
+                              frqattrs)
+        else:
+            print 'Format error: "%s"' % line.strip()
+    
+    # global statistics
+    for attr in frqattrs:
+        create_arf_db (corp.get_conf('PATH'), corp, attr)
+    
+
+
+if __name__ == "__main__":
+    if sys.argv[3:]:
+        process_def_file (sys.argv[1], sys.argv[2], open(sys.argv[3]))
+    else:
+        print 'Usage: mksubc.py CORPNAME SUBCORP_DIR SUBCORP_DEF_FILE'
+

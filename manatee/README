@@ -1,0 +1,6 @@
+This is Manatee, corpus management and query system
+
+build-depends: make, g++, python-dev, libperl-dev 
+
+included finlib, antlr, pcre
+optional: icu, zthread
