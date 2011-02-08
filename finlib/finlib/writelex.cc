@@ -1,0 +1,178 @@
+// Copyright (c) 2001-2008  Pavel Rychly
+
+#ifdef USE_CREATEFILE
+#undef USE_CREATEFILE
+#endif
+
+#include <finlib/writelex.hh>
+#include <algorithm>
+#include <iostream>
+#include <unistd.h>
+
+#ifdef HAVE_MMAP
+#include <sys/mman.h>
+#endif
+
+using namespace std;
+
+write_lexicon::write_lexicon (const string &filename, int maxitems)
+    : filename (filename), maxitems (maxitems), cache(maxitems), 
+      added(maxitems), lex (NULL) 
+{
+    // keep hash tables at most 80% full
+    maxitems = (unsigned int)(maxitems * 0.8); 
+    lidxf = new ToFile<int>(filename + ".lex.idx", true);
+    lsrtf = new ToFile<int>(filename + ".lex.srt", true);
+    nextid = lidxf->tell();
+    if (nextid > 0) {
+	// ensure correct data files
+	int lsrt_size = lsrtf->tell();
+	delete lidxf;
+	delete lsrtf;
+	if (nextid != lsrt_size) {
+	    // corrupted .lex.srt
+	    cerr << "lexicon (" << filename 
+		 << ") datafiles corrupted, repairing ..." << endl;
+	    ToFile<int> tf ((filename + ".lex.srt").c_str());
+	    for (int i = 0; i < nextid; i++)
+		    tf(i);
+	}
+	make_lex_srt_file (filename);
+	lidxf = new ToFile<int>(filename + ".lex.idx", true);
+	lsrtf = new ToFile<int>(filename + ".lex.srt", true);
+    }
+
+    lexf = fopen ((filename + ".lex").c_str(), "ab");
+    fseek (lexf, 0, SEEK_END);
+    lexftell = ftell (lexf);
+    if (nextid > 0)
+	lex = new map_lexicon(filename);
+}
+
+write_lexicon::~write_lexicon ()
+{
+    flush_hash();
+}
+
+int write_lexicon::str2id(const char *str)
+{
+    if (cache.size() > maxitems) {
+        cerr << "lexicon (" << filename 
+		<< ") str2id-clear cache\n";
+	cache.clear();
+    }
+    int_1 &idref = cache [str];
+    if (idref.i == -1) {
+	int id;
+        HASH_NAMESPACE hash_map<std::string,int,string_hash>::const_iterator i;
+	i = added.find(str);
+	if (i != added.end()) {
+		id = i->second;
+	} else if (!lex || (id = lex->str2id (str)) < 0) {
+	    id = new_item (str);
+	    added [str] = id;
+	}
+	idref.i = id;
+    }
+    return idref.i;
+}
+
+int write_lexicon::new_item (const char *str)
+{
+    int len = strlen (str);
+    int id = nextid++;
+    lidxf->put (lexftell);
+    lsrtf->put (id);
+    fwrite (str, len +1, 1, lexf);
+    lexftell += len +1;
+    if (added.size() > maxitems) {
+	flush_hash();
+	lex = new map_lexicon(filename);
+	lexf = fopen ((filename + ".lex").c_str(), "ab");
+	lidxf = new ToFile<int>(filename + ".lex.idx", true);
+	lsrtf = new ToFile<int>(filename + ".lex.srt", true);
+    }
+    return id;
+}
+
+
+
+struct compare_lex_items {
+    map_lexicon *lex;
+    compare_lex_items (map_lexicon *l) :lex (l) {}
+    inline bool operator() (const int &x, const int &y)
+    {
+	return strcmp (lex->id2str (x), lex->id2str (y)) < 0;
+    }
+};
+
+
+int make_lex_srt_file (const string &filename)
+{
+    cerr << "lexicon (" << filename 
+	 << ") make_lex_srt_file\n";
+    int srtsize;
+    struct stat st;
+    string fname = filename + ".lex.srt";
+    if (stat (fname.c_str(), &st) < 0)
+	throw FileAccessError (fname, "make_lex_srt_file:stat");
+    srtsize = st.st_size / sizeof (int);
+    int *srtfile;
+
+#ifdef HAVE_MMAP
+    int fd = open (fname.c_str(), O_RDWR);
+    srtfile = (int *)mmap (0, st.st_size, PROT_READ|PROT_WRITE, 
+			   MAP_SHARED, fd, 0);
+    if (srtfile == MAP_FAILED)
+	throw FileAccessError (fname, "make_lex_srt_file:mmap");
+    close (fd);
+#else // HAVE_MMAP
+    FILE *f = fopen (fname.c_str(), "r+b");
+    if (!f)
+	throw FileAccessError (fname, "make_lex_srt_file:fopen");
+    srtfile = new int [srtsize];
+    if (!srtfile)
+	throw FileAccessError (fname, "make_lex_srt_file:new");
+    if (fread (srtfile, 1, st.st_size, f) < (size_t) st.st_size)
+	throw FileAccessError (fname, "make_lex_srt_file:fread");
+#endif
+
+    map_lexicon *tmplex = new map_lexicon (filename);
+    compare_lex_items lexsrt (tmplex);
+    sort (srtfile, srtfile + srtsize, lexsrt);
+    delete tmplex;
+
+#ifdef HAVE_MMAP
+    if (msync ((caddr_t) srtfile, st.st_size, MS_SYNC) == -1)
+	throw FileAccessError (fname, "make_lex_srt_file:msync"); 
+    if (munmap ((caddr_t) srtfile, st.st_size) == -1)
+	throw FileAccessError (fname, "make_lex_srt_file:munmap"); 
+#else // HAVE_MMAP
+    if (fseeko (f, 0, SEEK_SET))
+	throw FileAccessError (fname, "make_lex_srt_file:fseek");
+    if (fwrite (srtfile, 1, st.st_size, f) < (size_t) st.st_size)
+	throw FileAccessError (fname, "make_lex_srt_file:fwrite");
+    fclose (f);
+    delete srtfile;
+#endif
+
+    return srtsize;
+}
+
+void write_lexicon::flush_hash()
+{
+    if (lex) {
+	delete lex;
+	lex = NULL;
+    }
+    fclose (lexf);
+    delete lsrtf;
+    delete lidxf;
+    if (!added.empty()) {
+	int srtsize = make_lex_srt_file (filename);
+	if (srtsize != nextid)
+	    cerr << "incorrect lex size: srtsize=" << srtsize 
+		 << " nextid=" << nextid << endl;
+    }
+    added.clear();
+}

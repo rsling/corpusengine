@@ -1,0 +1,2 @@
+SUBDIRS = finlib src
+

@@ -1,0 +1,355 @@
+// Copyright (c) 1999-2008  Pavel Rychly
+
+#ifndef FINLIB_FSOP_HH
+#define FINLIB_FSOP_HH
+
+#ifndef SWIG
+#include <finlib/fstream.hh>
+#include <finlib/binfile.hh>
+#include <vector>
+
+
+class EmptyStream: public FastStream {
+protected:
+    Position value;
+public:
+    EmptyStream (Position finval=0): value (finval) {}
+    virtual ~EmptyStream() {}
+    virtual Position peek () {return value;}
+    virtual Position next () {return value;}
+    virtual Position find (Position pos) {return value;}
+    virtual NumOfPos rest_min () {return 0;}
+    virtual NumOfPos rest_max () {return 0;}
+    virtual Position final () {return value;}
+};
+
+#endif
+
+class SequenceStream: public FastStream {
+protected:
+    Position curr;
+    Position last;
+    Position finval;
+public:
+    SequenceStream (Position first, Position last, Position finval)
+        : curr (first), last (last), finval (finval) 
+    {if (curr > last) curr = finval;}
+    virtual ~SequenceStream() {}
+    virtual Position peek () {return curr;}
+    virtual Position next () {
+        if (curr == finval) return finval;
+        Position ret = curr++;
+        if (curr > last) curr = finval;
+        return ret;
+    }
+    virtual Position find (Position pos) {
+        if (pos > curr) {
+            if (pos > last) 
+                curr = finval;
+            else
+                curr = pos;
+        }
+        return curr;
+    }
+    virtual NumOfPos rest_min () {return finval == curr ? 0 : last - curr +1;}
+    virtual NumOfPos rest_max () {return finval == curr ? 0 : last - curr +1;}
+    virtual Position final () {return finval;}
+};
+
+
+#ifndef SWIG
+
+class FastBuffStream: public FastStream {
+protected:
+    FastStream *src;
+    Position *buff;
+    Position *current;
+    Position *last;
+    int size;
+public:
+    FastBuffStream (FastStream *source, int size);
+    virtual ~FastBuffStream ();
+    virtual Position peek ();
+    virtual Position next ();
+    virtual Position find (Position pos);
+    virtual NumOfPos rest_min ();
+    virtual NumOfPos rest_max ();
+    virtual Position final ();
+};
+
+
+template <class AtomType>
+class MemFastStream: public FastStream {
+private:
+    AtomType *current;
+    AtomType *last;
+    Position finval;
+public:
+    MemFastStream (AtomType *base, NumOfPos size, Position finval=maxPosition)
+        :current (base), last (base + size -1), finval (finval)
+        {}
+    virtual Position peek ()
+        {return (current <= last) ? *current : finval;}
+    virtual Position next ()
+        {return (current <= last) ? *(current++) : finval;}
+    virtual Position find (Position pos);
+    virtual NumOfPos rest_min ()
+        {return (last - current);}
+    virtual NumOfPos rest_max  ()
+        {return (last - current);}
+    virtual Position final ()
+        {return finval;}
+};
+
+
+template <class AtomType>
+Position MemFastStream<AtomType>::find (Position pos)
+{
+    NumOfPos incr = 1;
+    while ((current + incr) <= last && *(current + incr) <= pos) {
+        current += incr;
+        incr *= 2;
+    }
+    while (incr > 0) {
+        if ((current + incr) <= last && *(current + incr) <= pos) {
+            current += incr;
+        }
+        incr /= 2;
+    }
+    if (*current < pos) current ++;
+    if (current <= last) {
+        return *current;
+    } else {
+        return finval;
+    }
+}
+
+
+class FileFastStream: public FastStream {
+private:
+    const BinFile<Position> &file;
+    off_t current;
+    NumOfPos rest;
+    Position finval;
+public:
+    FileFastStream (const BinFile<Position> &file, off_t offset, NumOfPos size,
+                   Position finval = 0)
+        :file (file), current (offset), rest (size), finval (finval)
+        {if (finval == 0) finval = file.size();}
+    virtual Position peek ();
+    virtual Position next ();
+    virtual Position find (Position pos);
+    virtual NumOfPos rest_min ();
+    virtual NumOfPos rest_max ();
+    virtual Position final ();
+};
+
+template <class forward_iterator>
+class FIFastStream: public FastStream {
+private:
+    forward_iterator current;
+    NumOfPos rest;
+    Position finval;
+public:
+    FIFastStream (forward_iterator base, NumOfPos size, 
+                  Position finval=maxPosition)
+        :current (base), rest (size), finval (finval)
+        {}
+    virtual Position peek () {return (rest > 0) ? *current : finval;}
+    virtual Position next () {
+        if (rest > 0) {
+            Position ret = *current;
+            rest--;
+            ++current;
+            return ret;
+        } else {
+            return finval;
+        }
+    }
+    virtual Position find (Position pos);
+    virtual NumOfPos rest_min () {return rest;}
+    virtual NumOfPos rest_max () {return rest;}
+    virtual Position final () {return finval;}
+};
+
+
+template <class forward_iterator>
+Position FIFastStream<forward_iterator>::find (Position pos)
+{
+    NumOfPos incr = 1;
+    while (incr < rest && *(current + incr) <= pos) {
+        current += incr;
+        rest -= incr;
+        incr *= 2;
+    }
+    while (incr > 0) {
+        if (incr < rest && *(current + incr) <= pos) {
+            current += incr;
+            rest -= incr;
+        }
+        incr /= 2;
+    }
+    if (*current < pos) {
+        ++current;
+        rest--;
+    }
+    if (rest > 0) {
+        return *current;
+    } else {
+        return finval;
+    }
+}
+
+
+#endif
+
+// -------------------- Query operations --------------------
+
+
+class QNotNode: public FastStream {
+    void updatecurrent();
+protected:
+    FastStream *src;
+    Position current;
+    Position srcnext;
+    Position srcfin;
+    Position nodefin;
+public:
+    QNotNode (FastStream *source, Position finval=0);
+    virtual ~QNotNode ();
+    virtual Position peek ();
+    virtual Position next ();
+    virtual Position find (Position pos);
+    virtual NumOfPos rest_min ();
+    virtual NumOfPos rest_max ();
+    virtual Position final ();
+};
+
+class QAndNode: public FastStream {
+protected:
+    FastStream *src[2];
+    Position finval;
+public:
+    QAndNode (FastStream *source1, FastStream *source2);
+    virtual ~QAndNode ();
+    virtual Position peek ();
+    virtual Position next ();
+    virtual Position find (Position pos);
+    virtual NumOfPos rest_min ();
+    virtual NumOfPos rest_max ();
+    virtual Position final ();
+    virtual void add_labels (Labels &lab);
+};
+
+class QOrNode: public FastStream {
+    inline void updatefirst();
+protected:
+    FastStream *src[2];
+    Position peek_s[2];
+    Position finval[2];
+    int first;
+public:
+    QOrNode (FastStream *source1, FastStream *source2);
+    virtual ~QOrNode ();
+    virtual Position peek ();
+    virtual Position next ();
+    virtual Position find (Position pos);
+    virtual NumOfPos rest_min ();
+    virtual NumOfPos rest_max ();
+    virtual Position final ();
+    virtual void add_labels (Labels &lab);
+};
+
+#ifndef SWIG
+typedef std::pair<Position,FastStream*> pos_stream_pair;
+typedef std::vector<pos_stream_pair> pss_vector;
+#endif
+
+class QOrVNode: public FastStream {
+    inline void updatefirst();
+protected:
+    pss_vector *src;
+    Position finval;
+public:
+#ifndef SWIG
+    QOrVNode (pss_vector *source);
+#endif
+    QOrVNode (std::vector<FastStream*> *source);
+    virtual ~QOrVNode ();
+    virtual Position peek ();
+    virtual Position next ();
+    virtual Position find (Position pos);
+    virtual NumOfPos rest_min ();
+    virtual NumOfPos rest_max ();
+    virtual Position final ();
+    virtual void add_labels (Labels &lab);
+};
+    
+class QMoveNode: public FastStream {
+    inline void updatecurrent();
+protected:
+    FastStream *src;
+    int delta;
+    Position finval;
+    Position current;
+public:
+    QMoveNode (FastStream *source, int delta);
+    virtual ~QMoveNode ();
+    virtual Position peek ();
+    virtual Position next ();
+    virtual Position find (Position pos);
+    virtual NumOfPos rest_min ();
+    virtual NumOfPos rest_max ();
+    virtual Position final ();
+    virtual void add_labels (Labels &lab);
+};
+    
+class QFilterNode: public FastStream {
+protected:
+    void updatecurrent();
+    FastStream *src;
+    Position current;
+    Position finval;
+    virtual bool correct_pos (Position pos) = 0;
+public:
+    QFilterNode (FastStream *source);
+    virtual ~QFilterNode ();
+    virtual Position peek ();
+    virtual Position next ();
+    virtual Position find (Position pos);
+    virtual NumOfPos rest_min ();
+    virtual NumOfPos rest_max ();
+    virtual Position final ();
+};
+    
+
+
+class QFilterFnNode: public QFilterNode {
+public:
+    typedef bool filterfn (Position);
+protected:
+    filterfn *corrfn;
+    virtual bool correct_pos (Position pos);
+public:
+    QFilterFnNode (FastStream *source, filterfn *fn);
+    virtual ~QFilterFnNode ();
+};
+    
+class AddLabel : public FastStream {
+    int label;
+    FastStream *src;
+public:
+    AddLabel (FastStream *source, int lab = 0);
+    virtual ~AddLabel ();
+    virtual Position peek ();
+    virtual Position next ();
+    virtual Position find (Position pos);
+    virtual NumOfPos rest_min ();
+    virtual NumOfPos rest_max ();
+    virtual Position final ();
+    virtual void add_labels (Labels &lab);
+};
+
+#endif
+
+// vim: ts=4 sw=4 sta et sts=4 si cindent tw=80:
