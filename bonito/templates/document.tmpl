@@ -97,15 +97,15 @@ $corp_sel
 #end def
 
 
-#def subcorp_sel
+#def subcorp_sel($nameid='usesubcorp')
 ## Select subcorpus
 
 #if $LastSubcorp
-  <select name="usesubcorp" id="usesubcorp">
-    <option value="">$_("---")</option>
+  <select name="$nameid" id="$nameid">
+    <option value="">$_("None (whole corpus)")</option>
     #for $l in $LastSubcorp
       <option
-      #if $l['n'] == $usesubcorp
+      #if $l['n'] == $getVar($nameid, '')
         selected
       #end if
       >$l['n']</option>
@@ -257,6 +257,8 @@ $corp_sel
      <option value="phraserow" $selected>$_("Phrase")</option>
      #set $selected = ($querytype == 'wordrow') and 'selected="selected"' or ''
      <option value="wordrow" $selected>$_("Word Form")</option>
+     #set $selected = ($querytype == 'charrow') and 'selected="selected"' or ''
+     <option value="charrow" $selected>$_("Character")</option>
      #set $selected = ($querytype == 'cqlrow') and 'selected="selected"' or ''
      <option value="cqlrow" $selected>$_("CQL")</option>
   </select>
@@ -324,6 +326,11 @@ $corp_sel
   #end if
   />
   </span>
+</td></tr>
+#set $hidden = ($querytype == 'charrow') and 'visible' or 'hidden'
+<tr class="required $hidden" id="charrow">
+  <th>$_("Character"):</th><td>
+  <input type="text" name="char" value="$char" size="6" id="char" />
 </td></tr>
 #set $hidden = ($querytype == 'cqlrow') and 'visible' or 'hidden'
 <tr class="required $hidden" id="cqlrow">

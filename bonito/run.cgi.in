@@ -16,7 +16,7 @@ except:
     class WSEval(ConcCGI):
         pass
 
-class BonitoCGI (UserCGI, WSEval):
+class BonitoCGI (WSEval, UserCGI):
 
     # UserCGI options
     _options_dir = '@datapath@/options'
@@ -25,10 +25,11 @@ class BonitoCGI (UserCGI, WSEval):
     cache_dir = '@datapath@/cache'
     subcpath = ['@datapath@/subcorp/GLOBAL']
     gdexpath = [] # [('confname', '/path/to/gdex.conf'), ...]
-	
-    # add default values here
-    corplist = ['susanne', 'bnc']
-    corpname = 'bnc'
+
+    # set available corpora, e.g.: corplist = ['susanne', 'bnc', 'biwec']
+    corplist = ['susanne']
+    # set default corpus
+    corpname = 'susanne'
 
     helpsite = 'https://trac.sketchengine.co.uk/wiki/SkE/Help/PageSpecificHelp/'
 

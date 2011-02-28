@@ -309,6 +309,9 @@ class CGIPublisher:
                     getattr (method, 'template', methodname + '.tmpl'),
                     self.call_method (method, pos_args, named_args))
         except Exception, e:
+            if self.format == 'json':
+                return (methodname, None,
+                        {'error': self.rec_recode(e.message, 'utf-8', True)})
             if not self.exceptmethod and self.is_template(methodname +'_form'):
                 self.exceptmethod = methodname + '_form'
             if self.debug or not self.exceptmethod:

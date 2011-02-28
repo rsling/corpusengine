@@ -126,6 +126,7 @@ class ConcCGI (CGIPublisher):
     lemma = ''
     lpos = ''
     phrase = ''
+    char = ''
     word = ''
     wpos = ''
     cql = ''
@@ -176,6 +177,7 @@ class ConcCGI (CGIPublisher):
 
     add_vars['wsketch_form'] = ['LastSubcorp']
     add_vars['wsketch'] = ['LastSubcorp']
+    add_vars['wsdiff'] = ['LastSubcorp']
     add_vars['save_ws_options'] = ['LastSubcorp']
     add_vars['findx_upload'] = ['LastSubcorp']
     
@@ -668,6 +670,8 @@ class ConcCGI (CGIPublisher):
                 raise ConcError (_('Undefined word form PoS')
                                                          + ' "%s"' % self.wpos)
             return '[%s & tag="%s"]' % (wordattr, wpos)
+        if self.queryselector == 'charrow':
+            return '[word=".*%s.*"]' % self.char
         return self.cql
         
 
