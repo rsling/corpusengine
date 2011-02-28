@@ -1,10 +1,11 @@
-// Copyright (c) 1999-2010  Pavel Rychly 
+// Copyright (c) 1999-2011  Pavel Rychly
 
 #include <finlib/fstream.hh>
 #include <finlib/writelex.hh>
 #include <finlib/fromtof.hh>
 #include <finlib/fingetopt.hh>
 #include <finlib/consumer.hh>
+#include "config.hh"
 #include "corpconf.hh"
 #include <sstream>
 #include <iostream>
@@ -15,6 +16,9 @@
 #include <regex.h>
 #endif
 #include <unistd.h>
+#if defined DARWIN
+#include <sys/sysctl.h>
+#endif
 
 using namespace std;
 
@@ -150,7 +154,17 @@ long long int available_memory ()
 {
     long long int mem;
     void *x;
+#if defined DARWIN
+    int mib[2];
+    size_t len;
+
+    mib[0] = CTL_HW;
+    mib[1] = HW_MEMSIZE; /* physical ram size */
+    len = sizeof(mem);
+    sysctl(mib, 2, &mem, &len, NULL, 0);
+#else
     mem = ((long long int) sysconf(_SC_PHYS_PAGES)) * sysconf(_SC_PAGE_SIZE);
+#endif
     mem /= 2;
     x = malloc(mem);
     while (x == NULL) {
@@ -582,7 +596,7 @@ int encode (const string &corp_name, const string &corp_path,
 #if defined __MINGW32__
 #  define mkdir_args
 #else
-#  define mkdir_args , S_IRWXU | S_IRWXG | S_IXOTH
+#  define mkdir_args , S_IRWXU | S_IRWXG | S_IXOTH | S_IROTH
 #endif
         if (mkdir (path.c_str() mkdir_args)) {
             cerr << "encodevert: cannot make directory `" << path << "'\n";

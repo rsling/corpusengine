@@ -2,7 +2,7 @@
 # Copyright (c) 2003-2011  Pavel Rychly
 
 AC_COPYRIGHT([Copyright (c) 2003-2011, Pavel Rychly])
-AC_INIT(manatee, open-2.33.1, pary@textforge.cz)
+AC_INIT(manatee, open-2.33.2, pary@textforge.cz)
 AC_CONFIG_AUX_DIR(config)
 AC_CONFIG_MACRO_DIR(config)
 AC_CONFIG_HEADER(config.hh)
@@ -66,8 +66,10 @@ AC_CHECK_FUNCS([memmove setlocale strchr strdup strerror strpbrk])
 AC_REPLACE_FUNCS([getopt])
 
 case $host_os in
-	*mingw* ) AM_CONDITIONAL(ADDPCREPOSIX, true) ;;
-	* )       AM_CONDITIONAL(ADDPCREPOSIX, false) ;;
+    *mingw* )  AM_CONDITIONAL(ADDPCREPOSIX, true) ;;
+    *darwin* ) AM_CONDITIONAL(ADDPCREPOSIX, false)
+               AC_DEFINE([DARWIN], [1], [MacOS/DARWIN system]) ;;
+    * )        AM_CONDITIONAL(ADDPCREPOSIX, false) ;;
 esac
 
 # Pcre
@@ -241,8 +243,6 @@ AC_MSG_NOTICE([regexp from $REGEX_LDFLAG])
 
 AC_DEFINE_UNQUOTED(MANATEE_VERSION_STR, ["$PACKAGE_VERSION"], [Manatee version number])
 AC_DEFINE_UNQUOTED(MANATEE_VERSION_STR, ["$PACKAGE_VERSION"], [Manatee version number])
-AC_DEFINE_UNQUOTED(MANATEE_VERSION_STR, ["$PACKAGE_VERSION"], [Manatee version number])
-AC_DEFINE_UNQUOTED(MANATEE_VERSION_STR, ["$PACKAGE_VERSION"], [Manatee version number])
 
 AC_ARG_ENABLE(cxxlib,
 [  --enable-cxxlib         install C++ library],
@@ -250,7 +250,7 @@ AC_ARG_ENABLE(cxxlib,
    case "${enableval}" in
        yes) cxxlib=true 
 	AC_DEFINE(MANATEE_CXXLIB, 1, [install C++ library])
-	AC_MSG_NOTICE([installaion will include C++ library])
+	AC_MSG_NOTICE([installation will include C++ library])
 	;;
        no)  cxxlib=false ;;
        *) AC_MSG_ERROR(bad value ${enableval} for --enable-cxxlib) ;;

@@ -12,7 +12,7 @@ class WordCounter:
         self.docattr = self.corp.get_struct(docname)
         self.wordattr = self.corp.get_attr(wordname)
         self.nonwords = set()
-        self.format = '<%s wordcount="%%d">\nx' % docname 
+        self.format = '<%s wordcount="%%d">\nx\n</%s>' % (docname, docname)
     
     def wc_in_range (self, beg_pos, end_pos):
         """counts number of words in the corpus from beg_pos to end_pos"""
