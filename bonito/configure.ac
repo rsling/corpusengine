@@ -2,7 +2,7 @@
 # Copyright (c) 2003-2011  Pavel Rychly
 
 AC_COPYRIGHT([Copyright (c) 2003-2011, Pavel Rychly])
-AC_INIT(bonito2, open-2.64.4, pary@textforge.cz)
+AC_INIT(bonito2, open-2.64.5, pary@textforge.cz)
 AC_CONFIG_AUX_DIR(config)
 AC_CONFIG_SRCDIR(conclib.py)
 AM_INIT_AUTOMAKE
