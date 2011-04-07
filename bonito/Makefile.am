@@ -44,7 +44,7 @@ TEMPLATES = freq freqs fullref reduce_form first_form \
 	sort view viewattrs widectx coll collx wordlist_form wordlist \
 	concdesc filter_form saveconc_form saveconc \
 	savecoll savefreq savewl savecoll_form savefreq_form savewl_form \
-	addlngrouplabel selectstored lngroupinfo headers \
+	addlngrouplabel selectstored lngroupinfo \
 	document topmenu leftmenu conc cpa_form simple_search\
 	$(WSTEMPLATES)
 

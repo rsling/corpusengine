@@ -36,13 +36,9 @@ $_("Collocations")#slurp
 #end if
 
 <div class="bonito-pagination-core">
-  #for $qq in $Q
-    <input type="hidden" name="q" value='$qq['q']' />
-    ## apostrophes because $q['value'] may contain "
-  #end for
-  #for $g in $Globals
-    <input type="hidden" name="$g['name']" value="$g['value']" />
-  #end for
+  #filter None
+  $input_hidden
+  #end filter
     <input type="hidden" name="cattr" value='$cattr' />
     <input type="hidden" name="cbgrfns" value='$cbgrfns' />
     <input type="hidden" name="cminfreq" value='$cminfreq' />

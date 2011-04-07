@@ -49,13 +49,9 @@ $input_hidden
   #end if
 
 <div class="bonito-pagination-core">
-  #for $qq in $Q
-    <input type="hidden" name="q" value='$qq['q']' />
-    ## apostrophes because $q['value'] may contain "
-  #end for
-  #for $g in $Globals
-    <input type="hidden" name="$g['name']" value="$g['value']" />
-  #end for
+  #filter None
+  $input_hidden
+  #end filter
   #for $fcr in $FCrit
     <input type="hidden" name="fcrit" value="$fcr['fcrit']" />
   #end for

@@ -22,12 +22,9 @@ $_("Sample form")#slurp
 
 <form action="reduce">
 <fieldset>
-  #for $qq in $Q
-    <input type="hidden" name="q" value='$qq['q']' />
-  #end for
-  #for $g in $Globals
-    <input type="hidden" name="$g['name']" value="$g['value']" />
-  #end for
+#filter None
+$input_hidden
+#end filter
   $_("Make a random sample from the concordance").
   <br/>  
   $_("Number of lines in the sample"): <input type="text" name="rlines"

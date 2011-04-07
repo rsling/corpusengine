@@ -102,7 +102,7 @@ class CorpusManager:
                 for t,s in subc[:maxitems]]
 
     def find_same_subcorp_file (self, subcorp, wanted_infix,
-                                 wanted_suff=('arf','frq')):
+                                 wanted_suff=('arf','frq', 'docf')):
         basedir = os.path.dirname (self.subcpath[0].rstrip('/'))
         scpath = subcorp.spath
         scsize = os.path.getsize (scpath)
@@ -127,11 +127,21 @@ def add_block_items (items, attr='class', val='even', block_size=3):
     return items
 
 def wordlist (corp, words=[], wlattr='', wlpat='', wlminfreq=5, wlmaxitems=100,
-              wlicase=0, wlsort='', usearf=False):
+              wlsort='', blacklist=[], wlnums='frq', include_nonwords=False):
     attr = corp.get_attr (wlattr)
-    attrfreq = frq_db (corp, wlattr, usearf)
+    if '.' in wlattr: # attribute of a structure
+        struct = corp.get_struct(wlattr.split('.')[0])
+        if wlnums == 'doc sizes':
+            normvals = dict ([(struct.beg(i), struct.end(i)-struct.beg(i))
+                                              for i in range (struct.size())])
+        else:
+            normvals = dict ([(struct.beg(i),1) for i in range (struct.size())])
+        attrfreq = dict ([(i, doc_sizes(corp, struct, wlattr, i, normvals))
+                                              for i in range(attr.id_range())])
+    else: # positional attribute
+        attrfreq = frq_db (corp, wlattr, wlnums)
     items = []
-    if words: # word list for given words
+    if words and wlpat == '.*': # word list just for given words
         for word in words:
             if wlsort == 'f':
                 if len (items) > 5 * wlmaxitems:
@@ -141,13 +151,21 @@ def wordlist (corp, words=[], wlattr='', wlpat='', wlminfreq=5, wlmaxitems=100,
                 if len (items) >= wlmaxitems:
                     break
             id = attr.str2id(word)
-            if id == -1: frq = 0
-            else: frq = attrfreq[id]
-            if word and frq >= wlminfreq:
-                if usearf: items.append ((round(frq, 1), word))
-                else: items.append ((frq, word))
+            if id == -1:
+                frq = 0
+            else:
+                frq = attrfreq[id]
+            if word and frq >= wlminfreq and (not blacklist
+                                              or word not in blacklist):
+                if wlnums == 'arf':
+                    items.append ((round(frq, 1), word))
+                else:
+                    items.append ((frq, word))
     else: # word list according to pattern
-        gen = attr.regexp2ids (wlpat.strip(), wlicase)
+        if not include_nonwords: nwre = corp.get_conf('NONWORDRE')
+        else: nwre = ''
+        try: gen = attr.regexp2ids (wlpat.strip(), 0, nwre)
+        except TypeError: gen = attr.regexp2ids (wlpat.strip(), 0)
         while not gen.end():
             if wlsort == 'f':
                 if len (items) > 5 * wlmaxitems:
@@ -158,17 +176,29 @@ def wordlist (corp, words=[], wlattr='', wlpat='', wlminfreq=5, wlmaxitems=100,
                     break
             id = gen.next()
             frq = attrfreq [id]
-            if frq >= wlminfreq:
-                if usearf: items.append ((round(frq, 1), id))
-                else: items.append ((frq, id))
+            if not frq: continue
+            if frq >= wlminfreq and (not words or attr.id2str(id) in words) \
+                    and (not blacklist or attr.id2str(id) not in blacklist):
+                if wlnums == 'arf':
+                    items.append ((round(frq, 1), id))
+                else:
+                    items.append ((frq, id))
     if wlsort == 'f':
         items.sort()
         del items [:-wlmaxitems]
         items.reverse()
-    if not words:
+    if not words or wlpat != '.*':
         items = [(f,attr.id2str(i)) for (f,i) in items]
     return add_block_items ([{'str': w, 'freq': f}
                              for f,w in items])
+
+def doc_sizes(corp, struct, attrname, i, normvals):
+    r = corp.filter_query (struct.attr_val (attrname.split('.')[1], i))
+    cnt = 0
+    while not r.end():
+        cnt += normvals[r.peek_beg()]
+        r.next()
+    return cnt
 
 def attr_vals (corpname, avattr, avpattern, avmaxitems=20):
     attr = manatee.findPosAttr (corpname, avattr)
@@ -312,20 +342,15 @@ def subcorp_base_file (corp, attrname):
 class MissingSubCorpFreqFile (Exception):
     pass
 
-def frq_db (corp, attrname, usearf=True):
+def frq_db (corp, attrname, nums='frq'):
     import array
-    filename = subcorp_base_file (corp, attrname)
-    if usearf:
-        frq = array.array('f')
-        filename += '.arf'
-    else:
-        frq = array.array('i')
-        if hasattr(corp, 'spath'):
-            filename += '.frq'
-        else:
-            a = corp.get_attr (attrname)
-            frq.fromlist ([a.freq(i) for i in xrange(a.id_range())])
-            return frq
+    filename = subcorp_base_file (corp, attrname) + '.' + nums
+    if nums == 'arf': frq = array.array('f')
+    else: frq = array.array('i')
+    if not hasattr(corp, 'spath') and nums == 'frq':
+        a = corp.get_attr (attrname)
+        frq.fromlist ([a.freq(i) for i in xrange(a.id_range())])
+        return frq
     try:
         frq.fromfile (open(filename), corp.get_attr (attrname).id_range())
     except IOError:
@@ -343,89 +368,94 @@ def subc_keywords3 (sc, scref, attrname, minarf=10, maxitems=100):
              ]
     items.sort(reverse=True)
     del items[maxitems:]
-    fsf = frq_db (sc, attrname, usearf=False)
-    fcf = frq_db (scref, attrname, usearf=False)
+    fsf = frq_db (sc, attrname)
+    fcf = frq_db (scref, attrname)
     return [(s, attr.id2str(i), f[i], fref[i], fsf[i], fcf[i], i)
             for s,i in items]
 
-def subc_keywords_onstr (sc, scref, attrname, minarf=10, maxitems=100, simple_n=100):
-    f = frq_db (sc, attrname)
-    fref = frq_db (scref, attrname)
+def subc_keywords_onstr (sc, scref, attrname='word', wlminfreq=5, wlpat='.*',
+                         wlmaxitems=100, simple_n=100, wlwords=[],
+                         blacklist=[], include_nonwords=False, wlnums='frq'):
+    f = frq_db (sc, attrname, wlnums)
+    fref = frq_db (scref, attrname, wlnums)
     size = sum(f)
     size_ref = sum(fref)
     p = size_ref / size
     attr = sc.get_attr(attrname)
     attrref = scref.get_attr(attrname)
-    items = [(((f[i] * 1000000.0) / size + simple_n) / ((frefiref * 1000000.0) / size_ref + simple_n),
-                           ((f[i] * 1000000.0) / size),
-                           ((frefiref * 1000000.0) / size_ref),
-                           i, iref, frefiref)
-             for i in xrange (attr.id_range())
-             for iref in (attrref.str2id(attr.id2str(i)),)
-             for frefiref in (iref != -1 and fref[iref] or 0,)
-             if f[i] >= minarf and (frefiref == 0
-                                    or p * f[i] / fref[iref] > 2.0)
-             ]
+    items = []
+    if not include_nonwords: nwre = sc.get_conf('NONWORDRE')
+    else: nwre = ''
+    try: gen = attr.regexp2ids (wlpat.strip(), 0, nwre)
+    except TypeError: gen = attr.regexp2ids (wlpat.strip(), 0)
+    while not gen.end():
+        i = gen.next()
+        w = attr.id2str(i)
+        if f[i] < wlminfreq or (wlwords and w not in wlwords) \
+                            or (blacklist and w in blacklist):
+            continue
+        iref = attrref.str2id(w)
+        fref_iref = (iref != -1 and fref[iref]) or 0
+        if fref_iref == 0 or p * f[i] / fref[iref] > 1.0:
+            rel = (f[i] * 1000000.0) / size
+            relref = (fref_iref * 1000000.0) / size_ref
+            score = (rel + simple_n) / (relref + simple_n)
+            items.append ((score, rel, relref, i, iref, f[i], fref_iref, w))
     items.sort(reverse=True)
-    del items[maxitems:]
-    fsf = frq_db (sc, attrname, usearf=False)
-    fcf = frq_db (scref, attrname, usearf=False)
-    return [(s, am, amr, attr.id2str(i), f[i], frefiref, fsf[i],
-             iref != -1 and fcf[iref] or 0, i)
-            for s,am,amr,i,iref, frefiref in items]
+    return items[:wlmaxitems]
 
 def create_arf_db (corp, attrname, logfile=None, logstep=0.02):
     outfilename = subcorp_base_file (corp, attrname)
-    if os.path.isfile (outfilename + '.arf'):
+    if os.path.isfile (outfilename + '.arf') and os.path.isfile (outfilename
+                                                                    + '.docf'):
         return
     if hasattr(corp, 'spath'):
         sys.stderr.write ('trying find_same_subcorp_file: %s\n' % outfilename)
         same = corp.cm.find_same_subcorp_file (corp, attrname,
-                                               ('arf','frq', 'build.old'))
+                                            ('arf','frq', 'docf', 'build.old'))
         sys.stderr.write ('find_same_subcorp_file: %s\n' % same)
         if same:
             same = same[:-4] + attrname
             from shutil import copyfile
-            for suff in ('.arf','.frq'):
+            for suff in ('.arf','.frq', '.docf'):
                 copyfile (same + suff, outfilename + suff)
             return
             
     import array
     outarf = array.array('f')
     outfrq = array.array('i')
+    outdocf = array.array('i')
     attr = corp.get_attr(attrname)
+    doc = corp.get_struct(corp.get_conf('DOCSTRUCTURE'))
     if logfile:
-        toprocesstok = float (corp.size())
-        processedtok = 0
-        nexttoklog = logstep * toprocesstok
         toprocessids = float (attr.id_range())
         nextidslog = logstep * toprocessids
         open(logfile, 'w').write('%d\n%s\n0%%' %
                                  (os.getpid(), corp.search_size()))
     for i in xrange(attr.id_range()):
+        rs = corp.filter_query (doc.whole())
         freq = corp.count_rest (attr.id2poss(i))
         arf = corp.count_ARF (attr.id2poss(i), freq)
+        docf = corp.compute_docf (attr.id2poss(i), rs)
         outfrq.append (freq)
         outarf.append (arf)
+        outdocf.append (docf)
         if logfile:
-            processedtok += attr.freq(i)
-            if processedtok >= nexttoklog or i >= nextidslog:
+            if i >= nextidslog:
                 open(logfile, 'a').write('\n%s%%' %
-                                         round((processedtok / toprocesstok
-                                                + i / toprocessids) * 50))
-                if processedtok >= nexttoklog:
-                    nexttoklog += logstep * toprocesstok
-                if i >= nextidslog:
-                    nextidslog += logstep * toprocessids
+                                         round((i / toprocessids) * 100))
+                nextidslog += logstep * toprocessids
     if logfile:
         open(logfile, 'a').write('\n100%')
     outarf.tofile (open (outfilename + '.arf.tmp', 'wb'))
     outfrq.tofile (open (outfilename + '.frq.tmp', 'wb'))
+    outdocf.tofile (open (outfilename + '.docf.tmp', 'wb'))
     os.rename (outfilename + '.arf.tmp', outfilename + '.arf')
     os.rename (outfilename + '.frq.tmp', outfilename + '.frq')
+    os.rename (outfilename + '.docf.tmp', outfilename + '.docf')
     if logfile:
-        #os.remove (logfile)
-        open(logfile, 'a').write('\nfreq:%s\narf:%s' % (sum(outfrq), sum(outarf)))
+        open(logfile, 'a').write('\nfreq:%s\narf:%s\ndocf:%s' %
+                                      (sum(outfrq), sum(outarf), sum(outdocf)))
         os.rename (logfile, logfile + '.old')
 
 def build_arf_db (corp, attrname):

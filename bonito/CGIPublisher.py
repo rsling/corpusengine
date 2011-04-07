@@ -316,7 +316,7 @@ class CGIPublisher:
                 self.exceptmethod = methodname + '_form'
             if self.debug or not self.exceptmethod:
                 raise
-            self.error = self.rec_recode(e.message, enc='utf-8')
+            self.error = self.rec_recode(e.message, enc='utf-8') or str(e)
                 # may be localized
             em, self.exceptmethod = self.exceptmethod, None
             return self.process_method (em, pos_args, named_args)

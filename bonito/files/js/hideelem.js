@@ -120,7 +120,9 @@ function cmdGetFocusedId() {
 function cmdSwitchQuery() {
     var qs = window.document.getElementById('queryselector');
     var newid = qs.options[qs.selectedIndex].value;
-    var oldval = '';
+    var FocusElem = window.document.getElementById(newid.substring(0,
+                                                   newid.length-3));
+    var oldval = FocusElem.value;
 
     for (var i=0; i<qs.options.length; i++) {
         elementId = qs.options[i].value;
@@ -128,13 +130,13 @@ function cmdSwitchQuery() {
 
         if (elementId == newid){
             elem.className = elem.className.replace("hidden", "visible");
-            var FocusElem = window.document.getElementById(newid.substring(0,
-                                                      newid.length-3));
         } else {
-            if (elem.className.search('visible')> -1){
-                oldval = window.document.getElementById(elementId.substring(0,
-                                                    elementId.length-3)).value;
+            var oldelem = window.document.getElementById(elementId.substring(0,
+                                                    elementId.length-3));
+            if (elem.className.search('visible')> -1 & !oldval){
+                oldval = oldelem.value;
             }
+            oldelem.value = '';
             elem.className = elem.className.replace("visible", "hidden");
         }
     }

@@ -127,7 +127,7 @@ $corp_sel
 ## Global form parameters
 
 #for $qq in $Q
-  <input type="hidden" name="q" value='$qq['q']' />
+  <input type="hidden" name="q" value="${qq['q'], also='"'}" />
 #end for
 #for $g in $Globals
   <input type="hidden" name="$g['name']" value="$g['value']" />

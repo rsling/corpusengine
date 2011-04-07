@@ -12,7 +12,7 @@ $_("Word list")#slurp
 #set global $new_maxitems = $wlmaxitems / $wlpage
 #set global $url_wlpat = $urlquote($wlpat)
 #set global $url_usesubcorp = $urlquote($usesubcorp)
-#set global $allhref = 'wordlist?%s;usesubcorp=%s;wlattr=%s;wlminfreq=%s;wlpat=%s;wlicase=%s;wlmaxitems=%s;keywords=%s;wlsort=%s;ref_corpname=%s;ref_usesubcorp=%s;wlcache=%s;usearf=%s;simple_n=%s' % ($corpname_url, $url_usesubcorp, $wlattr, $wlminfreq, $url_wlpat, $wlicase, $new_maxitems, $keywords, $wlsort, $ref_corpname, $ref_usesubcorp, $wlcache, $usearf, $simple_n)
+#set global $allhref = 'wordlist?%s;usesubcorp=%s;wlattr=%s;wlminfreq=%s;wlpat=%s;wlicase=%s;wlmaxitems=%s;wlsort=%s;ref_corpname=%s;ref_usesubcorp=%s;wlcache=%s;simple_n=%s;wltype=%s;wlnums=%s;include_nonwords=%s;blcache=%s' % ($corpname_url, $url_usesubcorp, $wlattr, $wlminfreq, $url_wlpat, $wlicase, $new_maxitems, $wlsort, $ref_corpname, $ref_usesubcorp, $wlcache, $simple_n, $wltype, $wlnums, $include_nonwords, $blcache)
 
  #if $processing
    <meta http-equiv="refresh" content="3;$allhref">
@@ -22,7 +22,7 @@ $_("Word list")#slurp
 
 #def left_submenu_options
 #filter WebSafe
-  <li><a href="wordlist_form?$corpname_url;wlattr=$wlattr;wlminfreq=$wlminfreq;wlpat=$url_wlpat;wlicase=$wlicase;wlmaxitems=$new_maxitems;usesubcorp=$url_usesubcorp;usearf=$usearf;simple_n=$simple_n">$_("Change options")</a></li>
+  <li><a href="wordlist_form?$allhref[9:]">$_("Change options")</a></li>
 #end filter
 #end def
 
@@ -107,8 +107,11 @@ function update_processbar() {
     <input type="hidden" name="ref_corpname" value='$ref_corpname' />
     <input type="hidden" name="ref_usesubcorp" value='$ref_usesubcorp' />
     <input type="hidden" name="wlcache" value='$wlcache' />
-    <input type="hidden" name="usearf" value='$usearf' />
     <input type="hidden" name="simple_n" value='$simple_n' />
+    <input type="hidden" name="wltype" value='$wltype,' />
+    <input type="hidden" name="wlnums" value='$wlnums' />
+    <input type="hidden" name="include_nonwords" value='$include_nonwords,' />
+    <input type="hidden" name="blcache" value='$blcache' />
 
   $_("Page")
   <input type="text" name="wlpage" value="$wlpage" size="4" />
@@ -133,15 +136,19 @@ function update_processbar() {
 #if $Items
   <thead>
   <tr>
-    <th><a href="wordlist?$corpname_url;usesubcorp=$url_usesubcorp;wlattr=$wlattr;wlminfreq=$wlminfreq;wlpat=$url_wlpat;wlicase=$wlicase;wlmaxitems=$new_maxitems;wlcache=$wlcache;usearf=$usearf">$_($wlattr)</a></th>
-    <th><a href="wordlist?$corpname_url;usesubcorp=$url_usesubcorp;wlattr=$wlattr;wlminfreq=$wlminfreq;wlpat=$url_wlpat;wlicase=$wlicase;wlmaxitems=$new_maxitems;wlsort=f;wlcache=$wlcache;usearf=$usearf">$_("Freq")</a></th>
+    <th><a href="wordlist?$corpname_url;usesubcorp=$url_usesubcorp;wlattr=$wlattr;wlminfreq=$wlminfreq;wlpat=$url_wlpat;wlicase=$wlicase;wlmaxitems=$new_maxitems;wlcache=$wlcache;blcache=$blcache;wlnums=$wlnums;include_nonwords=$include_nonwords;wltype=$wltype">$_($wlattr)</a></th>
+    <th><a href="wordlist?$corpname_url;usesubcorp=$url_usesubcorp;wlattr=$wlattr;wlminfreq=$wlminfreq;wlpat=$url_wlpat;wlicase=$wlicase;wlmaxitems=$new_maxitems;wlsort=f;wlcache=$wlcache;blcache=$blcache;wlnums=$wlnums;include_nonwords=$include_nonwords;wltype=$wltype">$_("Freq")</a></th>
   </tr>
   </thead>
   #for $i in $Items
     <tr class="$i.get('class')" >
     #set $url_str = $urlquote($i.str.replace('"', '\\"'))
       <td class="left">$i.str</td><td>
-      <a href="first?$corpname_url;usesubcorp=$url_usesubcorp;cql=%22$url_str%22;default_attr=$wlattr;qmcase=1;queryselector=cqlrow">$i.freq</a>
+      #if '.' in $wlattr
+        $i.freq
+      #else
+        <a href="first?$corpname_url;usesubcorp=$url_usesubcorp;cql=%22$url_str%22;default_attr=$wlattr;qmcase=1;queryselector=cqlrow">$i.freq</a>
+      #end if
       </td>
     </tr>
   #end for
@@ -162,12 +169,10 @@ function update_processbar() {
       <th>$_($wlattr)</th>
       <th width="10"></th>
       <th>$_("Freq")</th>
-      <th>$_("ARF")</th>
-      <th>$_("ARF/mill")</th>
+      <th>$_("Freq/mill")</th>
       <th width="10"></th>
       <th>$_("Freq")</th>
-      <th>$_("ARF")</th>
-      <th>$_("ARF/mill")</th>
+      <th>$_("Freq/mill")</th>
       <th width="10"></th>
       <th>$_("Score")</th>
     </tr>
@@ -182,8 +187,7 @@ function update_processbar() {
       <td></td>
     #set $url_str = $urlquote($k['str'].replace('"', '\\"'))
       <td><a href="first?$corpname_url;usesubcorp=$url_usesubcorp;phrase=$url_str;default_attr=$wlattr;qmcase=1;queryselector=phraserow">$k['freq']</a></td>
-      <td>$k['arf']</td>
-      <td>$k['arf_mill']</td>
+      <td>$k['rel']</td>
       <td></td>
       <td>
       #if $k['freq_ref']
@@ -192,8 +196,7 @@ function update_processbar() {
         0
       #end if
       </td>
-      <td>$k['arf_ref']</td>
-      <td>$k['arf_mill_ref']</td>
+      <td>$k['rel_ref']</td>
       <td></td>
       <td> $k['score']</td>
     </tr>

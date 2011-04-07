@@ -84,7 +84,8 @@ class ConcCGI (CGIPublisher):
     wlpat = ''
     wlpage = 1
     wlcache = ''
-    simple_n = 100
+    blcache = ''
+    simple_n = 1
     usearf = 0
     collpage = 1
     fpage = 1
@@ -177,6 +178,8 @@ class ConcCGI (CGIPublisher):
 
     add_vars['wsketch_form'] = ['LastSubcorp']
     add_vars['wsketch'] = ['LastSubcorp']
+    add_vars['mwsketch_form'] = ['LastSubcorp']
+    add_vars['mwsketch'] = ['LastSubcorp']
     add_vars['wsdiff'] = ['LastSubcorp']
     add_vars['save_ws_options'] = ['LastSubcorp']
     add_vars['findx_upload'] = ['LastSubcorp']
@@ -836,7 +839,7 @@ class ConcCGI (CGIPublisher):
                   'Blocks': [conc.xfreq_dist (cr, flimit, freq_sort, 300, ml,
                                    self.ftt_include_empty) for cr in fcrit],
                   'paging': 0 }
-        if not result['Blocks'][0]: raise ConcError(_('Evaluation error.'))
+        if not result['Blocks'][0]: raise ConcError(_('Empty list'))
         if len(result['Blocks']) == 1: # paging
             fstart = (self.fpage - 1) * self.fmaxitems
             self.fmaxitems = self.fmaxitems * self.fpage + 1
@@ -896,10 +899,12 @@ class ConcCGI (CGIPublisher):
         result = self.freqs (fcrit, flimit, freq_sort, ml)
         if saveformat == 'xml':
             self._headers['Content-Type'] = 'application/XML'
+            self._headers['Content-Disposition'] = 'inline; filename="freq.xml"'
             for b in result['Blocks']:
                 b['blockname'] = b['Head'][0]['n']
         else:
             self._headers['Content-Type'] = 'application/text'
+            self._headers['Content-Disposition'] = 'inline; filename="freq.txt"'
         return result
     add_vars['savefreq'] = ['Desc']
     
@@ -987,9 +992,11 @@ class ConcCGI (CGIPublisher):
         result = self.collx(csortfn, cbgrfns)
         if saveformat == 'xml':
             self._headers['Content-Type'] = 'application/XML'
+            self._headers['Content-Disposition'] = 'inline; filename="coll.xml"'
             result['Scores'] = result['Head'][2:]
         else:
             self._headers['Content-Type'] = 'application/text'
+            self._headers['Content-Disposition'] = 'inline; filename="coll.txt"'
         return result
     add_vars['savecoll'] = ['Desc', 'concsize']
 
@@ -1080,45 +1087,43 @@ class ConcCGI (CGIPublisher):
     kill_histogram_processing.template = 'findx_upload_form.tmpl'
     add_vars['kill_histogram_processing'] = ['LastSubcorp']
 
+    def findx_form (self):
+        out = {'Histlist': []}
+        try: import genhist
+        except: return out
+        histpath = self._corp().get_conf('WSHIST')
+        histpath_custom = os.path.join(self.subcpath[-1], self.corpname,
+                                                             'histograms.def')
+        histlist = []
+        if os.path.isfile(histpath):
+            histlist.extend(genhist.parse_config_file (open(histpath)))
+        if os.path.isfile(histpath_custom):
+            histlist.extend(genhist.parse_config_file (open(histpath_custom)))
+        histlist_ids = []
+        for hist in histlist:
+            id = hist.get_id()
+            if id not in histlist_ids:
+                histlist_ids.append(id)
+                out['Histlist'].append({'name': hist.get_attr('HR'), 'id': id})
+        return out 
+
     wlminfreq = 5
     wlmaxitems = 100
     wlicase = 0
     wlwords = []
+    blacklist = []
     def wordlist_form (self, ref_corpname=''):
         "Word List Form"
         nogenhist = 0
         corp = self._corp()
         attrlist = corp.get_conf('ATTRLIST').split(',')
-        out = {'Attrlist': [{'n': n,
-                             'label': corp.get_conf (n+'.LABEL') or n}
+        out = {'Attrlist': [{'n': n, 'label': corp.get_conf (n+'.LABEL') or n}
                             for n in attrlist]}
-        out['Histlist'] = []
             # set reference corpus and reference subcorp list (for keywords)
         if not ref_corpname: ref_corpname = self.corpname
         refcm = corplib.CorpusManager ([ref_corpname], self.subcpath)
         out['RefSubcorp'] = refcm.last_subcorp_names (ref_corpname)
         out['ref_corpname'] = ref_corpname
-        try: import genhist
-        except: nogenhist = 1
-        if not nogenhist:
-            histpath = corp.get_conf('WSHIST')
-            histpath_custom = os.path.join(self.subcpath[-1], self.corpname,
-                                                             'histograms.def')
-            histlist = []
-            if os.path.isfile(histpath):
-                histlist.extend(genhist.parse_config_file (open(histpath)))
-            if os.path.isfile(histpath_custom):
-                histlist.extend(genhist.parse_config_file (open(histpath_custom)))
-            histlist_ids = []
-            for hist in histlist:
-                id = hist.get_id()
-                if id not in histlist_ids:
-                    histlist_ids.append(id)
-                    out['Histlist'].append({ 
-                                            'name': hist.get_attr('HR'),
-                                            'id': id
-                                            })
-        out['processing'] = self.check_histogram_processing()[1]
         return out
     add_vars['wordlist_form'] = ['LastSubcorp']
 
@@ -1128,9 +1133,10 @@ class ConcCGI (CGIPublisher):
         return out
 
 
-    def get_wl_words(self): # gets arbitrary list of words for wordlist
-        wlfile = getattr(self, 'wlfile', '')
-        wlcache = getattr(self, 'wlcache', '')
+    def get_wl_words(self, attrnames=('wlfile', 'wlcache')):
+            # gets arbitrary list of words for wordlist
+        wlfile = getattr(self, attrnames[0], '')
+        wlcache = getattr(self, attrnames[1], '')
         filename = wlcache; wlwords = []
         if wlfile: # save a cache file
             try:
@@ -1143,7 +1149,6 @@ class ConcCGI (CGIPublisher):
             cache_file.write(wlfile)
             cache_file.close()
             wlwords = [w.strip() for w in wlfile.split('\n')]
-            self.wlsort = ''
         if wlcache: # read from a cache file
             filename = os.path.join(self.cache_dir, self.corpname, wlcache)
             cache_file = open(filename)
@@ -1152,46 +1157,49 @@ class ConcCGI (CGIPublisher):
         return wlwords, os.path.basename(filename)
 
 
-    def wordlist (self, wlpat='', keywords='', corpname='', usesubcorp='',
+    include_nonwords = False
+    wltype = 'simple'
+    wlnums = 'frq'
+
+    def wordlist (self, wlpat='', wltype='simple', corpname='', usesubcorp='',
                   ref_corpname='', ref_usesubcorp='', wlpage=1):
-        if not corpname: corpname = self.corpname
+        if not wlpat: self.wlpat = '.*'
+        if '.' in self.wlattr:
+            if wltype != 'simple':
+                raise ConcError(_('Text types are limited to Simple output'))
+            if self.wlnums == 'arf':
+                raise ConcError(_('ARF cannot be used with text types'))
+            elif self.wlnums == 'frq':
+                self.wlnums = 'doc sizes'
+            elif self.wlnums == 'docf':
+                self.wlnums = 'frq'
         wlstart = (wlpage - 1) * self.wlmaxitems
         self.wlmaxitems =  self.wlmaxitems * wlpage + 1 # +1 = end detection
-        wlcache = ''
         try:
-            if keywords:
-                out = corplib.subc_keywords_onstr(
-                           self.cm.get_Corpus (corpname, usesubcorp),
-                           self.cm.get_Corpus (ref_corpname, ref_usesubcorp),
-                           self.wlattr, self.wlminfreq, self.wlmaxitems,
-                           simple_n=self.simple_n)[wlstart:]
+            self.wlwords, self.wlcache = self.get_wl_words()
+            self.blacklist, self.blcache = self.get_wl_words(('wlblacklist',
+                                                                    'blcache'))
+            if wltype == 'keywords':
+                out = self.call_function (corplib.subc_keywords_onstr,
+                           ( self.cm.get_Corpus (corpname, usesubcorp),
+                             self.cm.get_Corpus (ref_corpname, ref_usesubcorp),
+                             self.wlattr ))[wlstart:]
                 if len(out) < self.wlmaxitems/wlpage: lastpage = 1
                 else: lastpage = 0; out = out[:-1]
                 self.wlmaxitems -= 1
-                return {'Keywords':[{'str': st, 'score': round(s,1),
-                                     'arf': round(f1,1), 'arf_ref': round(f2,1),
-                                     'freq': fsf, 'freq_ref': fcf,
-                                     'arf_mill': round(am, 1),
-                                     'arf_mill_ref': round(amr, 1) }
-                                    for s,am,amr,st,f1,f2,fsf,fcf,i in out],
+                return {'Keywords':[{'str': w, 'score': round(s,1),
+                                     'freq': round(f, 1),
+                                     'freq_ref': round(fr, 1),
+                                     'rel': round(rel, 1),
+                                     'rel_ref': round(relref, 1) }
+                                 for s, rel, relref, i, iref, f, fr, w in out],
                         'lastpage': lastpage}
 
-            self.wlwords, wlcache = self.get_wl_words()
-            if self.wlwords:
-                result = {'Items': self.call_function (corplib.wordlist,
-                                        (self._corp(), self.wlwords))[wlstart:], 
-                          'wlcache': wlcache }
-                if len(result['Items']) < self.wlmaxitems/wlpage:
-                    result['lastpage'] = 1
-                else:
-                    result['lastpage'] = 0
-                    result['Items'] = result['Items'][:-1]
-                self.wlmaxitems -= 1
-                return result
-            if not wlpat:
-                self.wlpat = '.*'
+            if self.wlwords and self.wlpat == '.*': self.wlsort = ''
             result =  {'Items': self.call_function (corplib.wordlist,
-                                        (self._corp(), self.wlwords))[wlstart:]}
+                                       (self._corp(), self.wlwords))[wlstart:]}
+            if self.wlwords: result['wlcache'] = self.wlcache
+            if self.blacklist: result['blcache'] = self.blcache
             if len(result['Items']) < self.wlmaxitems/wlpage:
                 result['lastpage'] = 1
             else:
@@ -1202,36 +1210,39 @@ class ConcCGI (CGIPublisher):
             out = corplib.build_arf_db (subcmiss.args[0], self.wlattr)
             if out: processing = out[1].strip('%')
             else: processing = '0'
-            return { 'processing': processing,
-                     'wlcache': wlcache,
-                   }
+            return { 'processing': processing }
+
+    wlstruct_attr1 = ''
+    wlstruct_attr2 = ''
+    wlstruct_attr3 = ''
 
     def struct_wordlist (self):
         self.exceptmethod = 'wordlist_form'
+        if '.' in self.wlattr:
+            raise ConcError('Text types are limited to Simple output')
+        if self.wlnums != 'frq':
+            raise ConcError('Multilevel lists are limited to Word counts frequencies')
         level = 3
-        wlfile = getattr(self, 'wlfile', '')
-
-        #### XXX CA BUG, SEE DEV TRAC #108
-        if not hasattr(self, "wlstruct_attr1"):
-            self.wlstruct_attr1 = None
-        if not hasattr(self, "wlstruct_attr2"):
-            self.wlstruct_attr2 = None
-        if not hasattr(self, "wlstruct_attr3"):
-            self.wlstruct_attr3 = None
-        ####
-
+        self.wlwords, self.wlcache = self.get_wl_words()
+        self.blacklist, self.blcache = self.get_wl_words(('wlblacklist',
+                                                                    'blcache'))
         if not self.wlstruct_attr1:
             raise ConcError(_('No output attribute specified'))
         if not self.wlstruct_attr3: level = 2
         if not self.wlstruct_attr2: level = 1
-        if not self.wlpat and not wlfile:
+        if not self.wlpat and not self.wlwords:
             raise ConcError(_('You must specify either a pattern or a file to get the multilevel wordlist'))
-        if wlfile: # more words
-            wlwords = [w.strip().replace('.', '\.').replace('*', '\*').replace('?', '\?').replace('+', '\+').replace('"', '\\"')
-                       for w in wlfile.split('\n')]
-            self.q = ['q[%s="%s"]' % (self.wlattr, '|'.join(wlwords))]
-        else: # a single word
-            self.q = ['q[%s="%s"]' % (self.wlattr, self.wlpat)]
+        qparts = []
+        if self.wlpat: qparts.append('%s="%s"' % (self.wlattr, self.wlpat))
+        if not self.include_nonwords:
+            qparts.append('%s!="%s"' % (self.wlattr,
+                                        self._corp().get_conf('NONWORDRE')))
+        if self.wlwords:
+            qq = ['%s=="%s"' % (self.wlattr, w.strip()) for w in self.wlwords]
+            qparts.append('(' + '|'.join(qq) + ')')
+        for w in self.blacklist:
+            qparts.append('%s!=="%s"' % (self.wlattr, w.strip()))
+        self.q = ['q[' + '&'.join(qparts) + ']']
         self.flimit = self.wlminfreq
         return  self.freqml (flimit=self.wlminfreq, freqlevel=level,
                 ml1attr=self.wlstruct_attr1, ml2attr=self.wlstruct_attr2,
@@ -1244,8 +1255,10 @@ class ConcCGI (CGIPublisher):
         'save word list'
         if saveformat == 'xml':
             self._headers['Content-Type'] = 'application/XML'
+            self._headers['Content-Disposition'] = 'inline; filename="wl.xml"'
         else:
             self._headers['Content-Type'] = 'application/text'
+            self._headers['Content-Disposition'] = 'inline; filename="wl.txt"'
         if not self.pages:
             self.wlpage = 1
             self.wlmaxitems = maxsavelines
@@ -1255,22 +1268,6 @@ class ConcCGI (CGIPublisher):
     def wordlist_process (self, attrname=''):
         self._headers['Content-Type']= 'text/plain'
         return corplib.build_arf_db_status (self._corp(), attrname)[1]
-
-    def headers (self, wlpage=1):
-        size = 100
-        wlstart = (wlpage - 1) * size # for paging
-        self.exceptmethod = 'wordlist_form'
-        result = self.texttypes_with_norms(self.wlattr, True, False)
-        pom = [(- x['xcnt'], x['v'], x)
-                      for x in result['Blocks'][0]['Line'][0]['Values']]
-        if self.wlsort == 'f':
-            pom.sort()
-        pom = pom[wlstart:]
-        if len(pom) <= size: result['lastpage'] = 1
-        else: result['lastpage'] = 0
-        result['Blocks'][0]['Line'][0]['Values'] = [x[2] for x in pom[:size]]
-        result['wordlist_headers'] = result['Blocks'][0]['Line'][0]
-        return result 
 
     subcnorm = 'tokens'
 
@@ -1292,7 +1289,7 @@ class ConcCGI (CGIPublisher):
         if self.subcnorm not in ('freq', 'tokens'):
             try:
                 nas = struct.get_attr (self.subcnorm).pos2str
-            except RuntimeError, e:
+            except conclib.manatee.AttrNotFound, e:
                 self.error = str(e)
                 self.subcnorm = 'freq'
         if self.subcnorm == 'freq':
@@ -1341,6 +1338,12 @@ class ConcCGI (CGIPublisher):
             normslist += [{'n': n, 'label': corp.get_conf (structname + '.'
                                                           + n + '.LABEL') or n}
                           for n in normsliststr.split(',')]
+        else:
+            try:
+                corp.get_attr(structname + ".wordcount")
+                normslist.append({'n':'wordcount', 'label':'Word counts'})
+            except conclib.manatee.AttrNotFound:
+                pass
         return normslist
 
     def subcorp_form (self, subcorpattrs=''):
@@ -1452,8 +1455,10 @@ class ConcCGI (CGIPublisher):
         conc = self.call_function (conclib.get_conc, (self._corp(),))
         if saveformat == 'xml':
             self._headers['Content-Type'] = 'application/XML'
+            self._headers['Content-Disposition'] = 'inline; filename="conc.xml"'
         else:
             self._headers['Content-Type'] = 'application/text'
+            self._headers['Content-Disposition'] = 'inline; filename="conc.txt"'
         ps = self.pagesize
         if pages:
             if maxsavelines < self.pagesize:
@@ -1467,8 +1472,7 @@ class ConcCGI (CGIPublisher):
                 anot = self._get_annotconc()
                 conc.set_linegroup_from_conc (anot)
                 labelmap = anot.labelmap
-            #except conclib.manatee.FileAccessError:
-            except:
+            except conclib.manatee.FileAccessError:
                 pass
         return self.call_function (conclib.kwicpage, (conc,), fromp=fromp,
                                    pagesize=ps, labelmap=labelmap, align=[],

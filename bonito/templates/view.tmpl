@@ -143,13 +143,9 @@ id="bodytag" onscroll="fix_detail_frame_on_scrolling()"#slurp
 #end if
 
 <div class="bonito-pagination-core">
-  #for $qq in $Q
-    <input type="hidden" name="q" value='$qq['q']' />
-    ## apostrophes because $q['value'] may contain "
-  #end for
-  #for $g in $Globals
-    <input type="hidden" name="$g['name']" value="$g['value']" />
-  #end for
+  #filter None
+  $input_hidden
+  #end filter
   $_("Page")
   #if $Page
     <select name="fromp">
