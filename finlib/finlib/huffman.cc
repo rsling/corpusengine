@@ -1,11 +1,11 @@
-// $Id: huffman.cc,v 2.2 2004-03-29 14:17:50 pary Exp $
-// Copyright (c) 1999-2003  Pavel Rychly
+// Copyright (c) 1999-2011  Pavel Rychly
 
 #include <finlib/config.hh>
 #include <finlib/excep.hh>
 #include <finlib/seek.hh>
 #include <finlib/huffman.hh>
 #include <cstring>
+#include <climits>
 
 using namespace std;
 
@@ -189,7 +189,7 @@ int huffman_data::generate_data (int *freqs)
 
 
     /* Calculate the code lens */
-    heap[0] = -1UL;
+    heap[0] = ULONG_MAX;
     heap[1] = 0;
     for (i = 2; i < num * 2; i++)
 	heap[i] = heap[heap[i]] + 1;

@@ -1,4 +1,4 @@
-// Copyright (c) 1999-2010 Pavel Rychly
+// Copyright (c) 1999-2011 Pavel Rychly
 
 #include <finlib/regpref.hh>
 #include <cstring>
@@ -18,18 +18,19 @@ using namespace std;
 #define METACHARS "\\^$.[|(?*+{"
 
 #if defined USE_REGEX
-#define REGPAT_OPTS REG_NOSUB
-#define REGPAT_ICASE REG_ICASE
-#define REGPAT_UTF8 REG_UTF8
-#else
-#define REGPAT_OPTS 0
-#define REGPAT_UTF8 0
-#if defined USE_PCRE
-#define REGPAT_ICASE PCRE_CASELESS
-#define REGPAT_UTF8 PCRE_UTF8
+    #define REGPAT_OPTS REG_NOSUB
+    #define REGPAT_ICASE REG_ICASE
+    #define REGPAT_UTF8 0
+#elif defined USE_PCRE
+    #define REGPAT_OPTS PCRE_NO_AUTO_CAPTURE
+    #define REGPAT_ICASE PCRE_CASELESS
+    #define REGPAT_UTF8 ( PCRE_UTF8 | PCRE_UCP )
 #elif defined USE_ICU
-#define REGPAT_ICASE UREGEX_CASE_INSENSITIVE
-#endif
+    #define REGPAT_ICASE UREGEX_CASE_INSENSITIVE
+#else
+    #define REGPAT_OPTS 0
+    #define REGPAT_ICASE 0
+    #define REGPAT_UTF8 0
 #endif
 
 
@@ -100,8 +101,8 @@ const unsigned char *get_pcre_collate_table (const char *locale)
 
 regexp_pattern::regexp_pattern (const char *pattern, const char *loc, 
                                 const char *enc, bool ignorecase, int addopt)
-    : comp (NULL), pref (NULL), options (addopt |REGPAT_OPTS), no_meta (false),
-    locale (loc), encoding (enc)
+    : comp (NULL), locale (loc), encoding (enc), pref (NULL),
+      options (addopt |REGPAT_OPTS), no_meta (false)
 {
     if (ignorecase)
         options |= REGPAT_ICASE;

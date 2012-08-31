@@ -1,4 +1,4 @@
-// Copyright (c) 1999-2010  Pavel Rychly
+// Copyright (c) 1999-2012  Pavel Rychly
 
 #include <finlib/fsop.hh>
 #include <algorithm>
@@ -20,6 +20,24 @@ Position AddLabel::final () {return src->final();}
 void AddLabel::add_labels (Labels &lab)
    {if (label) lab [label] = src->peek();}
 
+ChangeLabel::ChangeLabel (FastStream *source, int fromlab, int tolab)
+    : fromlabel (fromlab), tolabel (tolab), src (source) {}
+ChangeLabel::~ChangeLabel () {delete src;}
+Position ChangeLabel::peek () {return src->peek();}
+Position ChangeLabel::next () {return src->next();}
+Position ChangeLabel::find (Position pos) {return src->find (pos);}
+NumOfPos ChangeLabel::rest_min () {return src->rest_min();}
+NumOfPos ChangeLabel::rest_max () {return src->rest_max();}
+Position ChangeLabel::final () {return src->final();}
+void ChangeLabel::add_labels (Labels &lab) {
+    Labels tmplab;
+    src->add_labels(tmplab);
+    if (tmplab.find (fromlabel) != tmplab.end()) {
+        tmplab [tolabel] = tmplab [fromlabel];
+        tmplab.erase (fromlabel);
+    }
+    lab.insert(tmplab.begin(), tmplab.end());
+}
 
 // -------------------- FastBuffStream --------------------
 
@@ -489,7 +507,7 @@ Position QOrVNode::final ()
 
 void QOrVNode::add_labels (Labels &lab)
 {
-    for (int i = 0; i < src->size() && (*src)[0].first == (*src)[i].first; i++)
+    for (unsigned int i = 0; i < src->size() && (*src)[0].first == (*src)[i].first; i++)
         (*src) [i].second->add_labels(lab);
 }
 

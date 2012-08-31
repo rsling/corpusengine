@@ -1,6 +1,9 @@
 /* finlib/config.hh.  Generated from config.hh.in by configure.  */
 /* finlib/config.hh.in.  Generated from configure.ac by autoheader.  */
 
+/* MacOS/DARWIN system */
+/* #undef DARWIN */
+
 /* Define to 1 if you have the <dlfcn.h> header file. */
 #define HAVE_DLFCN_H 1
 

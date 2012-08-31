@@ -40,7 +40,7 @@ public:
     }
     FromFile &operator++ ();
     const Value& operator* () const {return *curr;}
-    const Value& get() {const Value *r = curr; ++*this; return *r;}
+    Value get() {Value r = *curr; ++*this; return r;}
     bool operator! () const {return  rest > 0;}
     void seek (off_t pos) {
 	fseeko (input, pos * sizeof(Value), SEEK_SET);

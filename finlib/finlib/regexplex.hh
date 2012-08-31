@@ -1,4 +1,4 @@
-// Copyright (c) 1999-2010  Pavel Rychly
+// Copyright (c) 1999-2011  Pavel Rychly
 
 #ifndef FINLIB_REGEXPLEX_HH
 #define FINLIB_REGEXPLEX_HH
@@ -6,6 +6,11 @@
 #include <finlib/fsop.hh>
 #include <finlib/regpref.hh>
 #include <finlib/generator.hh>
+#include <finlib/config.hh>
+
+#if defined DARWIN
+#include <libiberty.h>
+#endif
 
 
 template <class Revidx, class Lexicon>
@@ -92,19 +97,20 @@ protected:
     regexp_pattern *pat;
     int currid;
     bool finished;
+    bool negative;
     void locate () {
         finished = true;
         while (!lexit->end()) {
             currid = lexit->next();
-            if (pat->match (lex.id2str (currid))) {
+            if (pat->match (lex.id2str (currid)) == !negative) {
                 finished = false;
                 break;
             }
         }
     }
 public:
-    regexp2idsStream (Lexicon &l, Generator<int> *li, regexp_pattern *p)
-        : lex (l), lexit (li), pat (p), finished (false) {
+    regexp2idsStream (Lexicon &l, Generator<int> *li, regexp_pattern *p, bool negative = false)
+        : lex (l), lexit (li), pat (p), finished (false), negative(negative) {
         locate();
     }
     virtual int next() {
@@ -121,30 +127,43 @@ public:
 template <class Lexicon>
 Generator<int> *regexp2ids (Lexicon &lex, const char *pattern,
         const char *locale = NULL, const char *encoding = NULL,
-        bool ignorecase = false)
+        bool ignorecase = false, const char *filter_pattern = NULL)
 {
     regexp_pattern *pat = new regexp_pattern (pattern, locale, encoding, ignorecase);
+    Generator<int> *ids;
+
     if (pat->no_meta_chars() && !ignorecase) {
+        // pattern is no regexp
         int id = lex.str2id (pattern);
         delete pat;
         if (id < 0)
             return new EmptyGenerator<int>();
         else
-            return new SequenceGenerator<int> (id, id);
+            ids = new SequenceGenerator<int> (id, id);
+    } else {
+        if (ignorecase)
+            ids = new SequenceGenerator<int> (0, lex.size() -1);
+        else // try non-regexp prefix
+            ids = lex.pref2ids (pat->prefix());
+        if (ids->end())
+            return new EmptyGenerator<int>();
+        if (pat->compile()) {
+            delete pat;
+            return new EmptyGenerator<int>();
+        }
+        ids = new regexp2idsStream<Lexicon> (lex, ids, pat);
     }
 
-    Generator<int> *ids;
-    if (ignorecase)
-        ids = new SequenceGenerator<int> (0, lex.size() -1);
-    else
-        ids = lex.pref2ids (pat->prefix());
-    if (ids->end())
-        return new EmptyGenerator<int>();
-    if (pat->compile()) {
-        delete pat;
-        return new EmptyGenerator<int>();
+    if (filter_pattern) {
+        regexp_pattern *filter = new regexp_pattern (filter_pattern, locale, encoding, ignorecase);
+        if (filter->compile()) {
+            delete filter;
+            return new EmptyGenerator<int>();
+        }
+        return new regexp2idsStream<Lexicon> (lex, ids, filter, true);
+    } else {
+        return ids;
     }
-    return new regexp2idsStream<Lexicon> (lex, ids, pat);
 }
 
 #endif

@@ -1,4 +1,4 @@
-// Copyright (c) 1999-2008  Pavel Rychly 
+// Copyright (c) 1999-2011  Pavel Rychly
 
 #ifndef FINLIB_RANGE_HH
 #define FINLIB_RANGE_HH
@@ -19,6 +19,7 @@ public:
     virtual NumOfPos num_next_pos (Position pos) = 0;
     virtual RangeStream *whole() = 0;
     virtual RangeStream *part(FastStream *p) = 0;
+    virtual int nesting_at (NumOfPos idx) = 0;
 };
 
 ranges* create_ranges(const std::string &path, const std::string &type);

@@ -1,4 +1,4 @@
-// Copyright (c) 2001-2008  Pavel Rychly
+// Copyright (c) 2001-2012  Pavel Rychly
 
 #ifndef FINLIB_WRITELEX_HH
 #define FINLIB_WRITELEX_HH
@@ -22,15 +22,15 @@
 class write_lexicon
 {
     struct string_hash {
-	HASH_NAMESPACE hash<const char*> h;
-	string_hash() {}
-	size_t operator()(const std::string &s) const {
-	    return h (s.c_str());
-	}
+        HASH_NAMESPACE hash<const char*> h;
+        string_hash() {}
+        size_t operator()(const std::string &s) const {
+            return h (s.c_str());
+        }
     };
     struct int_1 {
-	int i;
-	int_1(): i(-1) {}
+        int i;
+        int_1(): i(-1) {}
     };
 
     const std::string filename;
@@ -38,9 +38,9 @@ class write_lexicon
     HASH_NAMESPACE hash_map<std::string,int_1,string_hash> cache;
     HASH_NAMESPACE hash_map<std::string,int,string_hash> added;
     FILE *lexf;
-    ToFile<int> *lidxf;
+    ToFile<lexpos> *lidxf;
     ToFile<int> *lsrtf;
-    unsigned int lexftell;
+    lexpos lexftell;
     int nextid;
     map_lexicon *lex;
     int new_item (const char *str);
@@ -54,4 +54,20 @@ public:
 
 int make_lex_srt_file (const std::string &filename);
 
+class write_unique_lexicon
+{
+    const std::string filename;
+    FILE *lexf;
+    ToFile<lexpos> *lidxf;
+    lexpos lexftell;
+    int nextid;
+public:
+    write_unique_lexicon (const std::string &filename);
+    ~write_unique_lexicon ();
+    int str2id(const char *str);
+    int size() {return nextid;}
+};
+
 #endif
+
+// vim: ts=4 sw=4 sta et sts=4 si cindent tw=80:

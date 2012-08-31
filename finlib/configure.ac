@@ -1,14 +1,14 @@
 # Process this file with autoconf to produce a configure script.
-# Copyright (c) 2003-2010 Pavel Rychly
+# Copyright (c) 2003-2012 Pavel Rychly
 
-AC_COPYRIGHT([Copyright (c) 1999-2010, Pavel Rychly])
-AC_INIT(finlib, 2.11, pary@fi.muni.cz)
+AC_COPYRIGHT([Copyright (c) 1999-2012, Pavel Rychly])
+AC_INIT(finlib, 2.19.3, pary@fi.muni.cz)
 AC_CONFIG_AUX_DIR(config)
 AC_CONFIG_HEADER(finlib/config.hh)
 AC_CONFIG_SRCDIR(finlib/fstream.hh)
 AM_INIT_AUTOMAKE
 
-#AC_CONFIG_MACRO_DIR(config)
+AC_CONFIG_MACRO_DIR(config)
 
 # Checks for programs.
 AC_PROG_CXX
@@ -34,6 +34,10 @@ AC_FUNC_MMAP
 AC_FUNC_STAT
 AC_CHECK_FUNCS([memmove setlocale strchr strdup strerror strpbrk])
 AC_REPLACE_FUNCS([getopt])
+
+case $host_os in
+    *darwin* ) AC_DEFINE([DARWIN], [1], [MacOS/DARWIN system]) ;;
+esac
 
 # Regexp implementation selection (--with-icu, --with-pcre)
 regexpimpl=regex
@@ -61,6 +65,8 @@ AC_ARG_WITH(pcre,
 	   if test $regexpimpl = icu; then
 	      AC_MSG_ERROR([cannot use both ICU and pcre regexps, select one])
 	   fi
+	   test $PCRE_VERSION || PCRE_VERSION=`pcre-config --version` || AC_MSG_ERROR([pcre-config not found, export PCRE_VERSION=<pcreversion>])
+	   AX_COMPARE_VERSION([$PCRE_VERSION],[ge],[8.10],[AC_MSG_NOTICE([Found PCRE version $PCRE_VERSION])],[AC_MSG_ERROR([Need PCRE version >= 8.10])])
 	   regexpimpl=pcre
 
 	   # find pcre library

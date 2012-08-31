@@ -1,23 +1,17 @@
-// Copyright (c) 1999-2010  Pavel Rychly
+// Copyright (c) 1999-2011  Pavel Rychly
 
 #ifndef FINLIB_FSTREAM_HH
 #define FINLIB_FSTREAM_HH
 
 #include <finlib/config.hh>
 #include <map>
+#include <climits>
 
 typedef long long int Position; // must be signed
 typedef Position NumOfPos;
 typedef std::map<int,Position> Labels;
 #define STR2NUMPOS(s) atoll(s)
-
-
-#if defined __WORDSIZE && defined INT64_MAX && __WORDSIZE == 64
-const Position maxPosition = INT64_MAX;
-#else
-const Position maxPosition = 2147483647;
-#endif
-
+const Position maxPosition = LLONG_MAX;
 
 class FastStream {
 protected:

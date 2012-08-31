@@ -1,4 +1,4 @@
-// Copyright (c) 1999-2008  Pavel Rychly 
+// Copyright (c) 1999-2011  Pavel Rychly
 
 #include <finlib/binfile.hh>
 #include <finlib/range.hh>
@@ -42,6 +42,8 @@ public:
     virtual NumOfPos num_next_pos (Position pos);
     virtual RangeStream *whole();
     virtual RangeStream *part(FastStream *p);
+    virtual int nesting_at (NumOfPos idx)
+        {return rngf[idx].end < 0 ? 1 : 0;}
 };
 
 
@@ -84,7 +86,7 @@ protected:
     bool locate();
 public:
     part_range (IntRanges *r, FastStream *p, int nest = 0);
-    ~part_range() {}
+    ~part_range() {delete pos;}
     virtual bool next ();
     virtual Position peek_beg () const;
     virtual Position peek_end () const;
@@ -113,7 +115,7 @@ NumOfPos int_ranges<RngStorage>::num_at_pos (Position pos)
         while (wr.peek_beg() != wr.final() && (*wr.curr).end < 0 
                && wr.peek_beg() <= pos ) {
             // nested ranges
-            if (wr.peek_end() >= pos && wr.peek_end() - wr.peek_beg() < rngsize) {
+            if (wr.peek_end() > pos && wr.peek_end() - wr.peek_beg() < rngsize) {
                 rngnum = wr.curr - rngf.at(0);
                 rngsize = wr.peek_end() - wr.peek_beg();
             }
@@ -202,7 +204,7 @@ Position whole_range<IntRanges>::find_beg (Position pos)
     }
     if ((*curr).beg < pos) 
 	++curr;
-    else {
+    else if (prev < curr){
 	typename IntRanges::rng_iter curr_1 = curr;
 	--curr_1;
 	while (prev < curr && (*curr_1).beg == pos) {

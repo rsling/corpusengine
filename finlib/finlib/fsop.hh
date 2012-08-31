@@ -1,4 +1,4 @@
-// Copyright (c) 1999-2008  Pavel Rychly
+// Copyright (c) 1999-2012  Pavel Rychly
 
 #ifndef FINLIB_FSOP_HH
 #define FINLIB_FSOP_HH
@@ -6,6 +6,7 @@
 #ifndef SWIG
 #include <finlib/fstream.hh>
 #include <finlib/binfile.hh>
+#include <finlib/generator.hh>
 #include <vector>
 
 
@@ -56,6 +57,34 @@ public:
     virtual Position final () {return finval;}
 };
 
+template <class Value>
+class Gen2Fast: public FastStream {
+private:
+    Generator<Value> *gen;
+    Position next_item;
+public:
+    Gen2Fast (Generator<Value> *generator):
+        gen(generator) {}
+    virtual ~Gen2Fast() {delete gen;}
+    virtual Position peek () {return next_item;}
+    virtual Position next () {
+        if (!gen->end()) {
+            Position curr = next_item;
+            next_item = gen->next();
+            return curr;
+        } else {
+            return next_item;
+        }
+    }
+    virtual Position find (Position pos) {
+        while (next_item < pos && !gen->end())
+            next();
+        return next_item;
+    }
+    virtual NumOfPos rest_min () {return 0;}
+    virtual NumOfPos rest_max () {return gen->size();}
+    virtual Position final () {return maxPosition;}
+};
 
 #ifndef SWIG
 
@@ -341,6 +370,21 @@ class AddLabel : public FastStream {
 public:
     AddLabel (FastStream *source, int lab = 0);
     virtual ~AddLabel ();
+    virtual Position peek ();
+    virtual Position next ();
+    virtual Position find (Position pos);
+    virtual NumOfPos rest_min ();
+    virtual NumOfPos rest_max ();
+    virtual Position final ();
+    virtual void add_labels (Labels &lab);
+};
+
+class ChangeLabel : public FastStream {
+    int fromlabel, tolabel;
+    FastStream *src;
+public:
+    ChangeLabel (FastStream *source, int fromlab = 0, int tolab = 0);
+    virtual ~ChangeLabel ();
     virtual Position peek ();
     virtual Position next ();
     virtual Position find (Position pos);

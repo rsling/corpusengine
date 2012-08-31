@@ -5,6 +5,7 @@
 #endif
 
 #include <finlib/writelex.hh>
+#include <finlib/log.hh>
 #include <algorithm>
 #include <iostream>
 #include <unistd.h>
@@ -15,38 +16,42 @@
 
 using namespace std;
 
+// -------------------- write_lexicon ------------------------
+
 write_lexicon::write_lexicon (const string &filename, int maxitems)
     : filename (filename), maxitems (maxitems), cache(maxitems), 
       added(maxitems), lex (NULL) 
 {
     // keep hash tables at most 80% full
     maxitems = (unsigned int)(maxitems * 0.8); 
-    lidxf = new ToFile<int>(filename + ".lex.idx", true);
+    lidxf = new ToFile<lexpos>(filename + ".lex.idx", true);
     lsrtf = new ToFile<int>(filename + ".lex.srt", true);
     nextid = lidxf->tell();
     if (nextid > 0) {
-	// ensure correct data files
-	int lsrt_size = lsrtf->tell();
-	delete lidxf;
-	delete lsrtf;
-	if (nextid != lsrt_size) {
-	    // corrupted .lex.srt
-	    cerr << "lexicon (" << filename 
-		 << ") datafiles corrupted, repairing ..." << endl;
-	    ToFile<int> tf ((filename + ".lex.srt").c_str());
-	    for (int i = 0; i < nextid; i++)
-		    tf(i);
-	}
-	make_lex_srt_file (filename);
-	lidxf = new ToFile<int>(filename + ".lex.idx", true);
-	lsrtf = new ToFile<int>(filename + ".lex.srt", true);
+        // ensure correct data files
+        int lsrt_size = lsrtf->tell();
+        delete lidxf;
+        delete lsrtf;
+        if (nextid != lsrt_size) {
+            // corrupted .lex.srt
+            CERR << "lexicon (" << filename
+                 << ") datafiles corrupted, repairing ..." << endl;
+            {
+                ToFile<int> tf ((filename + ".lex.srt").c_str());
+                for (int i = 0; i < nextid; i++)
+                    tf(i);
+            } // free tf
+            make_lex_srt_file (filename);
+        }
+        lidxf = new ToFile<lexpos>(filename + ".lex.idx", true);
+        lsrtf = new ToFile<int>(filename + ".lex.srt", true);
     }
 
     lexf = fopen ((filename + ".lex").c_str(), "ab");
     fseek (lexf, 0, SEEK_END);
     lexftell = ftell (lexf);
     if (nextid > 0)
-	lex = new map_lexicon(filename);
+        lex = new map_lexicon(filename);
 }
 
 write_lexicon::~write_lexicon ()
@@ -57,22 +62,22 @@ write_lexicon::~write_lexicon ()
 int write_lexicon::str2id(const char *str)
 {
     if (cache.size() > maxitems) {
-        cerr << "lexicon (" << filename 
-		<< ") str2id-clear cache\n";
-	cache.clear();
+        CERR << "lexicon (" << filename
+                << ") str2id-clear cache\n";
+        cache.clear();
     }
     int_1 &idref = cache [str];
     if (idref.i == -1) {
-	int id;
+        int id;
         HASH_NAMESPACE hash_map<std::string,int,string_hash>::const_iterator i;
-	i = added.find(str);
-	if (i != added.end()) {
-		id = i->second;
-	} else if (!lex || (id = lex->str2id (str)) < 0) {
-	    id = new_item (str);
-	    added [str] = id;
-	}
-	idref.i = id;
+        i = added.find(str);
+        if (i != added.end()) {
+            id = i->second;
+        } else if (!lex || (id = lex->str2id (str)) < 0) {
+            id = new_item (str);
+            added [str] = id;
+        }
+        idref.i = id;
     }
     return idref.i;
 }
@@ -86,11 +91,11 @@ int write_lexicon::new_item (const char *str)
     fwrite (str, len +1, 1, lexf);
     lexftell += len +1;
     if (added.size() > maxitems) {
-	flush_hash();
-	lex = new map_lexicon(filename);
-	lexf = fopen ((filename + ".lex").c_str(), "ab");
-	lidxf = new ToFile<int>(filename + ".lex.idx", true);
-	lsrtf = new ToFile<int>(filename + ".lex.srt", true);
+        flush_hash();
+        lex = new map_lexicon(filename);
+        lexf = fopen ((filename + ".lex").c_str(), "ab");
+        lidxf = new ToFile<lexpos>(filename + ".lex.idx", true);
+        lsrtf = new ToFile<int>(filename + ".lex.srt", true);
     }
     return id;
 }
@@ -102,39 +107,39 @@ struct compare_lex_items {
     compare_lex_items (map_lexicon *l) :lex (l) {}
     inline bool operator() (const int &x, const int &y)
     {
-	return strcmp (lex->id2str (x), lex->id2str (y)) < 0;
+        return strcmp (lex->id2str (x), lex->id2str (y)) < 0;
     }
 };
 
 
 int make_lex_srt_file (const string &filename)
 {
-    cerr << "lexicon (" << filename 
-	 << ") make_lex_srt_file\n";
+    CERR << "lexicon (" << filename
+         << ") make_lex_srt_file\n";
     int srtsize;
     struct stat st;
     string fname = filename + ".lex.srt";
     if (stat (fname.c_str(), &st) < 0)
-	throw FileAccessError (fname, "make_lex_srt_file:stat");
+        throw FileAccessError (fname, "make_lex_srt_file:stat");
     srtsize = st.st_size / sizeof (int);
     int *srtfile;
 
 #ifdef HAVE_MMAP
     int fd = open (fname.c_str(), O_RDWR);
     srtfile = (int *)mmap (0, st.st_size, PROT_READ|PROT_WRITE, 
-			   MAP_SHARED, fd, 0);
+                           MAP_SHARED, fd, 0);
     if (srtfile == MAP_FAILED)
-	throw FileAccessError (fname, "make_lex_srt_file:mmap");
+        throw FileAccessError (fname, "make_lex_srt_file:mmap");
     close (fd);
 #else // HAVE_MMAP
     FILE *f = fopen (fname.c_str(), "r+b");
     if (!f)
-	throw FileAccessError (fname, "make_lex_srt_file:fopen");
+        throw FileAccessError (fname, "make_lex_srt_file:fopen");
     srtfile = new int [srtsize];
     if (!srtfile)
-	throw FileAccessError (fname, "make_lex_srt_file:new");
+        throw FileAccessError (fname, "make_lex_srt_file:new");
     if (fread (srtfile, 1, st.st_size, f) < (size_t) st.st_size)
-	throw FileAccessError (fname, "make_lex_srt_file:fread");
+        throw FileAccessError (fname, "make_lex_srt_file:fread");
 #endif
 
     map_lexicon *tmplex = new map_lexicon (filename);
@@ -144,14 +149,14 @@ int make_lex_srt_file (const string &filename)
 
 #ifdef HAVE_MMAP
     if (msync ((caddr_t) srtfile, st.st_size, MS_SYNC) == -1)
-	throw FileAccessError (fname, "make_lex_srt_file:msync"); 
+        throw FileAccessError (fname, "make_lex_srt_file:msync"); 
     if (munmap ((caddr_t) srtfile, st.st_size) == -1)
-	throw FileAccessError (fname, "make_lex_srt_file:munmap"); 
+        throw FileAccessError (fname, "make_lex_srt_file:munmap"); 
 #else // HAVE_MMAP
     if (fseeko (f, 0, SEEK_SET))
-	throw FileAccessError (fname, "make_lex_srt_file:fseek");
+        throw FileAccessError (fname, "make_lex_srt_file:fseek");
     if (fwrite (srtfile, 1, st.st_size, f) < (size_t) st.st_size)
-	throw FileAccessError (fname, "make_lex_srt_file:fwrite");
+        throw FileAccessError (fname, "make_lex_srt_file:fwrite");
     fclose (f);
     delete srtfile;
 #endif
@@ -162,17 +167,56 @@ int make_lex_srt_file (const string &filename)
 void write_lexicon::flush_hash()
 {
     if (lex) {
-	delete lex;
-	lex = NULL;
+        delete lex;
+        lex = NULL;
     }
     fclose (lexf);
     delete lsrtf;
     delete lidxf;
     if (!added.empty()) {
-	int srtsize = make_lex_srt_file (filename);
-	if (srtsize != nextid)
-	    cerr << "incorrect lex size: srtsize=" << srtsize 
-		 << " nextid=" << nextid << endl;
+        int srtsize = make_lex_srt_file (filename);
+        if (srtsize != nextid)
+            CERR << "incorrect lex size: srtsize=" << srtsize
+                 << " nextid=" << nextid << endl;
     }
     added.clear();
 }
+
+// ------------------ write_unique_lexicon ---------------------
+
+write_unique_lexicon::write_unique_lexicon (const string &filename)
+    : filename (filename)
+{
+    lidxf = new ToFile<lexpos>(filename + ".lex.idx", true);
+    nextid = lidxf->tell();
+    lexf = fopen ((filename + ".lex").c_str(), "ab");
+    fseek (lexf, 0, SEEK_END);
+    lexftell = ftell (lexf);
+}
+
+write_unique_lexicon::~write_unique_lexicon ()
+{
+    fclose (lexf);
+    delete lidxf;
+    {
+    // create .lex.srt from scratch
+    ToFile<int> tf ((filename + ".lex.srt").c_str());
+    for (int i = 0; i < nextid; i++)
+        tf(i);
+    tf.flush();
+    } // calls tf destructor
+    make_lex_srt_file (filename);
+}
+
+int write_unique_lexicon::str2id (const char *str)
+{
+    int len = strlen (str);
+    int id = nextid++;
+    lidxf->put (lexftell);
+    fwrite (str, len +1, 1, lexf);
+    lexftell += len +1;
+    return id;
+}
+
+
+// vim: ts=4 sw=4 sta et sts=4 si cindent tw=80:
