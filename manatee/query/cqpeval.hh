@@ -8,7 +8,7 @@
 #include "corpus.hh"
 
 void throwEvalQueryException (pANTLR3_BASE_RECOGNIZER recognizer, pANTLR3_UINT8 * tokenNames);
-void escapeString(pANTLR3_COMMON_TOKEN token);
+void unescapeString (pANTLR3_COMMON_TOKEN token);
 void rangeRegexp(pANTLR3_COMMON_TOKEN token, int order);
 
 class EvalQueryException: public std::exception {

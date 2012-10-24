@@ -1,8 +1,9 @@
-//  Copyright (c) 1999-2010  Pavel Rychly
+//  Copyright (c) 1999-2012  Pavel Rychly
 
 #include "concord.hh"
 #include "conccrit.hh"
 #include "bgrstat.hh"
+#include "utf8.hh"
 #include <finlib/fsstat.hh>
 #include <finlib/srtruns.hh>
 #include "frsop.hh"
@@ -142,5 +143,49 @@ void Concordance::freq_dist (const char *crit, NumOfPos limit,
         }
     return;
 }
+
+void Concordance::sort_idx (const char *crit, vector<string> &chars,
+                             vector<int> &idxs, bool firstCharOnly)
+{
+    if (!view) { // concordance is not sorted
+        return;
+    }
+    vector<criteria*>cr;
+    prepare_criteria (this, crit, cr);
+    if (cr.empty())
+        return;
+
+    criteria *prepcrit = cr[0];
+    data_t data;
+    string last;
+
+    // XXX could be speeded up by binary search
+    for (Position idx=0; idx < size(); idx++) {
+        string curr(prepcrit->get (this, (*view)[idx], true));
+        if (((firstCharOnly && utf8char(curr.c_str(),0) != utf8char(last.c_str(),0)) ||
+             (!firstCharOnly && curr != last)) && data.find(curr) == data.end()) {
+            data[curr] = idx;
+            last = curr;
+        }
+    }
+    // free criteria
+    vector<criteria*>::iterator ci;
+    for (ci = cr.begin(); ci != cr.end(); ci++)
+        delete *ci;
+    // sort according to idx
+    typedef pair<NumOfPos, const char*> str_idx;
+    vector<str_idx> sorted_data;
+    for (data_t::iterator mi=data.begin(); mi != data.end(); mi++) {
+        sorted_data.push_back (make_pair ((*mi).second, (*mi).first.c_str()));
+    }
+    std::sort (sorted_data.begin(), sorted_data.end());
+    // output results
+    for (vector<str_idx>::iterator mi=sorted_data.begin(); mi != sorted_data.end(); mi++) {
+        idxs.push_back ((*mi).first);
+        chars.push_back ((*mi).second);
+    }
+    return;
+}
+
 
 // vim: ts=4 sw=4 sta et sts=4 si cindent tw=80:

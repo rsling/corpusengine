@@ -1,7 +1,8 @@
-//  Copyright (c) 1999-2007  Pavel Rychly
+//  Copyright (c) 1999-2011  Pavel Rychly
 
 
 #include "conccrit.hh"
+#include "utf8.hh"
 #include <sstream>
 #include <cstring>
 #include <cstdlib>
@@ -18,6 +19,12 @@
 
 
 using namespace std;
+
+static const char *utf82lower (const unsigned char *str, 
+                               const char *, const char *)
+{
+    return (const char *) utf8_tolower (str);
+}
 
 #ifdef USE_ICU
 
@@ -231,28 +238,28 @@ PosAttr *Concordance::criteria::get_attr()
     return NULL;
 }
 
+typedef const char * tolower_fn_t(const char *, const char *, const char *);
 
 class criteria_base : public Concordance::criteria {
 protected:
     bool ignore_case;
     bool retrograde;
-    PosAttr *pa;
     const char *locale;
     const char *encoding;
+    PosAttr *pa;
+    tolower_fn_t *tolower_fn;
+
     criteria_base (Concordance *conc, string attr_opt)
         : ignore_case (false), retrograde (false), locale (NULL), 
         encoding (conc->corp->get_conf ("ENCODING").c_str()) {
         strip_options (attr_opt);
         pa = conc->corp->get_attr (attr_opt);
-        if (!locale)
-            // set default attribute locale
-            locale = pa->locale;
-        if (CorpInfo::str2bool(conc->corp->get_conf(pa->name + ".MULTIVALUE"))) {
+        locale = pa->locale; // set default attribute locale
+        if (CorpInfo::str2bool(conc->corp->get_conf(pa->name + ".MULTIVALUE")))
             multisep = conc->corp->get_conf(pa->name + ".MULTISEP").c_str();
-        } else {
-            multisep = NULL;
-        }
     }
+    criteria_base (): ignore_case (false), retrograde (false), locale (NULL),
+                      encoding (NULL), pa (NULL) {}
 public:
     virtual ~criteria_base() {}
     virtual const char *get_str (Concordance *conc, ConcIndex idx) =0;
@@ -267,7 +274,12 @@ public:
             for (unsigned i = slash +1; i < attr_opt.length(); i++) {
                 switch (attr_opt[i]) {
                 case 'i':
-                    ignore_case = true; break;
+                    ignore_case = true; 
+                    if (!strcmp(encoding,"UTF-8"))
+                        tolower_fn = (tolower_fn_t*) utf82lower;
+                    else
+                        tolower_fn = str2lower;
+                    break;
                 case 'r':
                     retrograde = true; break;
                 case 'L':
@@ -285,24 +297,46 @@ public:
             attr_opt.replace (slash, attr_opt.length() - slash, "");
         }
     }
-    virtual const char *get (Concordance *conc, ConcIndex idx, bool case_only=false) 
+    virtual const char *get (Concordance *conc, ConcIndex idx,
+                             bool case_retro=false)
     {
         const char *s = get_str (conc, idx);
-        return apply_opts (s, case_only);
+        return apply_opts (s, case_retro);
     }
-    const char *apply_opts (const char *str, bool case_only=false) {
+    const char *apply_opts (const char *str, bool case_retro=false) {
         if (ignore_case)
-            str = str2lower (str, locale, encoding);
-        if (case_only)
-            return str;
+            str = tolower_fn (str, locale, encoding);
         if (retrograde)
             str = str2retro (str, encoding);
+        if (case_retro)
+            return str;
         if (locale)
             str = str2locale (str, locale, encoding);
         return str;
     }
     virtual PosAttr *get_attr() {
         return pa;
+    }
+};
+
+// -------------------- crit_struct_nr -------------------
+class crit_struct_nr: public criteria_base {
+    Structure *str;
+public:
+    crit_struct_nr (Concordance *conc, const string &str) :
+        str(conc->corp->get_struct (str)) {}
+    virtual ~crit_struct_nr() {}
+    virtual const char *get_str (Concordance *conc, ConcIndex idx) {
+        static string buff;
+        Position n = str->rng->num_at_pos (conc->beg_at (idx));
+        if (n == -1) {
+            buff = "";
+            return buff.c_str();
+        }
+        stringstream ss;
+        ss << str->name << '#' << n;
+        buff = ss.str();
+        return buff.c_str();
     }
 };
 
@@ -415,8 +449,13 @@ prepare_criteria (Concordance *conc, const char *critstr,
             string right (ctxs, i+1);
             vec.push_back (new crit_range (conc, attrs, left.c_str(), 
                                           right.c_str()));
-        } else
-            vec.push_back (new crit_pos_attr (conc, attrs, ctxs.c_str()));
+        } else {
+            try {
+                vec.push_back (new crit_pos_attr (conc, attrs, ctxs.c_str()));
+            } catch (AttrNotFound) {
+                vec.push_back (new crit_struct_nr (conc, attrs));
+            }
+        }
     }
 }
 

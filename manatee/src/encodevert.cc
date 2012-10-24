@@ -1,10 +1,11 @@
-// Copyright (c) 1999-2011  Pavel Rychly
+// Copyright (c) 1999-2012  Pavel Rychly
 
 #include <finlib/fstream.hh>
 #include <finlib/writelex.hh>
 #include <finlib/fromtof.hh>
 #include <finlib/fingetopt.hh>
 #include <finlib/consumer.hh>
+#include <finlib/log.hh>
 #include "config.hh"
 #include "corpconf.hh"
 #include <sstream>
@@ -19,6 +20,10 @@
 #if defined DARWIN
 #include <sys/sysctl.h>
 #endif
+#include <limits>
+#include <stdexcept>
+
+#define MAX_NESTING 100
 
 using namespace std;
 
@@ -84,7 +89,7 @@ type2consumer (const string &typestr, TextConsumer::TextType default_type)
 {
     if (typestr == "FD_FBD")
         return TextConsumer::tdeltabig;
-    else if (typestr == "FD_FGD" || typestr == "NoMem")
+    else if (typestr == "FD_FGD" || typestr == "NoMem" || typestr == "MD_MGD")
         return TextConsumer::tdeltagiga;
     else if (typestr == "MD_MI")
         return TextConsumer::tint;
@@ -179,32 +184,41 @@ class write_attr {
 public:
     string name;
 protected:
-    write_lexicon lex;
-    TextConsumer *corp;
-    RevFileConsumer *rev;
     Position currpos;
     char *default_val;
+public:
+    write_attr (const string &filename, const char *def)
+        : name (filename), 
+          default_val (strdup(def)) {}
+    virtual ~write_attr () {
+        free(default_val);
+    }
+    virtual void write (char *str, const char *curr_fileline = 0) = 0;
+    virtual void fill_up_to (Position pos) = 0;
+    virtual void write (const char *str, Position pos, const char *curr_fileline=0) = 0;
+    Position get_pos() {return currpos;}
+};
+
+class write_full_attr: public write_attr {
+protected:
+    write_lexicon lex;
+    RevFileConsumer *rev;
+    TextConsumer *corp;
     bool multivalue;
     const char multisep;
 public:
-    write_attr (const string &filename, 
+    write_full_attr (const string &filename,
                 TextConsumer::TextType tt=TextConsumer::tdelta,
                 const char *def="", bool multiv=false, const char multis=',',
                 const char *lexiconsize="")
-        : name (filename), 
-          lex (filename, tt_scaling(tt, lex_mem, lexiconsize)),
-          corp (TextConsumer::create (tt, name, append_opt)),
-          rev (RevFileConsumer::create (name, tt_scaling(tt, rev_mem), 
-                                        1, append_opt)),
-          currpos (append_opt ? corp->curr_size() : 0), 
-          default_val (strdup(def)),
-          multivalue (multiv), multisep (multis) {
+        : write_attr (filename, def),
+        lex (filename, tt_scaling(tt, lex_mem, lexiconsize)),
+        rev (RevFileConsumer::create (name, tt_scaling(tt, rev_mem), 1, append_opt)),
+        corp (TextConsumer::create (tt, name, append_opt)),
+        multivalue (multiv), multisep (multis) {
+        currpos = append_opt ? corp->curr_size() : 0;
     }
-    ~write_attr () {
-        delete corp;
-        delete rev;
-        free(default_val);
-    }
+    ~write_full_attr () {delete rev; delete corp;}
     void write (char *str, const char *curr_fileline = 0) {
         if (!str)
             str = default_val;
@@ -217,7 +231,7 @@ public:
             if (!curr_fileline) {
                 curr_fileline = fileline();
             }
-            cerr << curr_fileline << "stripping space in attribute value\n";
+            CERR << curr_fileline << "stripping space in attribute value\n";
         }
         int id = lex.str2id (str);
         corp->put (id);
@@ -264,7 +278,7 @@ public:
         if (pos < currpos) {
             if (!curr_fileline)
                 curr_fileline = fileline();
-            cerr << curr_fileline 
+            CERR << curr_fileline
                  << "error: corrupted file (" << name 
                  << "), incorrect position: " << pos 
                  << " instead of " << currpos << '\n';
@@ -273,17 +287,65 @@ public:
         fill_up_to (pos);
         write ((char *) str, curr_fileline);
     }
-    Position get_pos() {return currpos;}
+};
+
+class write_unique_attr: public write_attr {
+protected:
+    write_unique_lexicon lex;
+public:
+    write_unique_attr (const string &filename, const char *def="")
+        : write_attr(filename, def), lex (filename) {
+        currpos = append_opt ? lex.size() : 0;
+    }
+    ~write_unique_attr () { /* XXX check that lex is indeed unique */ }
+    void write (char *str, const char *curr_fileline = 0) {
+        if (!str)
+            str = default_val;
+        char *begin = str;
+        size_t end;
+        for (; *str == ' '; str++);
+        for (end = strlen(str) - 1; str[end] == ' '; end--);
+        if (begin != str || end != strlen(str) - 1) {
+            str[end + 1] = 0;
+            if (!curr_fileline) {
+                curr_fileline = fileline();
+            }
+            CERR << curr_fileline << "stripping space in attribute value\n";
+        }
+        lex.str2id (str);
+        currpos++;
+    }
+    void fill_up_to (Position pos) {
+        for (; currpos < pos; currpos++)
+            lex.str2id (default_val);
+    }
+    void write (const char *str, Position pos, const char *curr_fileline=0) {
+        if (pos < currpos) {
+            if (!curr_fileline)
+                curr_fileline = fileline();
+            CERR << curr_fileline
+                 << "error: corrupted file (" << name
+                 << "), incorrect position: " << pos
+                 << " instead of " << currpos << '\n';
+            return;
+        }
+        fill_up_to (pos);
+        write ((char *) str, curr_fileline);
+    }
+
 };
 
 write_attr *new_write_attr (const string &filename, CorpInfo::MSS &aopts, 
                             TextConsumer::TextType deftt)
 {
-    return 
-        new write_attr (filename, type2consumer (aopts["TYPE"], deftt), 
-                        aopts["DEFAULTVALUE"].empty() ? "===NONE===" : aopts["DEFAULTVALUE"].c_str(), 
-                        CorpInfo::str2bool (aopts["MULTIVALUE"]),
-                        aopts["MULTISEP"][0], aopts["LEXICONSIZE"].c_str());
+    if (aopts["TYPE"] == "UNIQUE") return
+        new write_unique_attr (filename,
+            aopts["DEFAULTVALUE"].empty() ? "===NONE===" : aopts["DEFAULTVALUE"].c_str());
+    else return
+        new write_full_attr (filename, type2consumer (aopts["TYPE"], deftt),
+            aopts["DEFAULTVALUE"].empty() ? "===NONE===" : aopts["DEFAULTVALUE"].c_str(),
+            CorpInfo::str2bool (aopts["MULTIVALUE"]),
+            aopts["MULTISEP"][0], aopts["LEXICONSIZE"].c_str());
 }
 
 class int_writer {
@@ -301,8 +363,8 @@ class IntWriter: public int_writer
     ToFile<IntType> rng;
 public:
     IntWriter(const string &path): rng(path, append_opt) {}
-    virtual void put (Position p) {rng(p);}
     virtual void takeback (int count) {rng.takeback(count);}
+    virtual void put (Position p);
     virtual Position size() {return rng.tell();}
 };
 
@@ -312,6 +374,13 @@ int_writer *create_int_writer (const string &filename, const string &type)
         return new IntWriter<int64_t>(filename);
     else
         return new IntWriter<int32_t>(filename);
+}
+
+template <> void IntWriter<int64_t>::put (Position p) {rng(p);}
+template <> void IntWriter<int32_t>::put (Position p) {
+    if (p > numeric_limits<int32_t>::max())
+        throw overflow_error ("Too many positions, use file64/map64");
+    rng(p);
 }
 
 class write_region {
@@ -347,7 +416,7 @@ protected:
     }
     virtual void store_val (const char *valuestr, const string &val_fileline) {
         if (!vals)
-            vals = new write_attr (path + ".val", TextConsumer::tint);
+            vals = new write_full_attr (path + ".val", TextConsumer::tint);
         vals->write (valuestr, regnum, val_fileline.c_str());
     }
 public:
@@ -361,6 +430,7 @@ public:
             flush_notstored();
             delete vals;
         }
+        delete rng;
     }
     virtual bool is_open() {
         return !notstored.empty() && notstored[0].end == -1;
@@ -377,13 +447,22 @@ public:
             if (is_open())
                 notstored[0].end = pos;
             if (lastpos == pos) {
-                cerr << fileline() << "warning: opening structure (" << base
+                CERR << fileline() << "warning: opening structure (" << base
                      << ") on the same position, ignoring "
                     "the previous empty one\n";
                 notstored.pop_back();
             } else {
                 flush_notstored();
                 lastpos = pos;
+            }
+        }
+        if (notstored.size() >= MAX_NESTING) {
+            CERR << notstored[0].val_fileline
+                 << "warning: closing too many nested structures (" << base
+                 << "), first open structure starts here, maximum allowed nesting is "
+                 << MAX_NESTING << "\n";
+            while (is_open()) {
+                close(pos);
             }
         }
         notstored.push_back(Nested_rng(pos));
@@ -394,7 +473,7 @@ public:
     }
     virtual void close (Position pos, int warn = 0) {
         if (!is_open()) {
-            cerr << fileline() << "warning: closing non opened structure (" 
+            CERR << fileline() << "warning: closing non opened structure ("
                  << base << ")\n";
             return;
         }
@@ -402,7 +481,7 @@ public:
             if (notstored[i].end == -1) {
                 notstored[i].end = pos;
                 if (warn) {
-                    cerr << fileline() 
+                    CERR << fileline()
                          << "warning: auto-closing structure '" << base << "'\n"
                          << notstored[i].val_fileline << "   ... opened here\n";
                 }
@@ -455,6 +534,19 @@ public:
                         CorpInfo::str2bool(strci->opts["NESTED"]) : false),
           structci (strci) {}
     virtual ~write_region_attr () {
+        if (structci) {
+            // add missing attributes present in configuration
+            for (CorpInfo::VSC::iterator i = structci->attrs.begin();
+                 i != structci->attrs.end(); i++) {
+                if (!attrs[(*i).first]) {
+                    attrs[(*i).first] = new_write_attr(path + '.' + (*i).first,
+                                        structci->find_attr ((*i).first),
+                                        TextConsumer::tint);
+                    CERR << "warning: structure attribute (" << base << "."
+                         << (*i).first << ") never present\n";
+                }
+            }
+        }
         flush_notstored();
         for (MSW::iterator i=attrs.begin(); i != attrs.end(); i++) {
             if ((*i).second == ignored_attr)
@@ -473,12 +565,12 @@ public:
         while (*s) {
             s = read_literal (s, attr_name, sizeof (attr_name));
             if (attr_name[0] == 0) {
-                cerr << val_fileline << "empty attribute name\n";
+                CERR << val_fileline << "empty attribute name\n";
                 break;
             }
             s = skip_white (s);
             if (*s != '=') {
-                cerr << val_fileline << "expecting `=', got `" << *s << "'\n";
+                CERR << val_fileline << "expecting `=', got `" << *s << "'\n";
                 break;
             }
             s++;
@@ -495,12 +587,12 @@ public:
                                             structci->find_attr (attr_name),
                                             TextConsumer::tint);
                     } catch (CorpInfoNotFound &err) {
-                        cerr << val_fileline << "structure attribute (" 
+                        CERR << val_fileline << "structure attribute ("
                              << err.name << ") not defined, ignoring\n";
                         a = ignored_attr;                       
                     }
                 } else {
-                    a = new write_attr (path + '.' + attr_name,
+                    a = new write_full_attr (path + '.' + attr_name,
                                         TextConsumer::tint);
                 }
                 attrs [attr_name] = a;
@@ -526,7 +618,7 @@ FILE* open_source (const char *in_name, CorpInfo *ci)
         if (in_name[0] == '|') {
             FILE *p = try_popen (in_name+1, "r");
             if (p == NULL) {
-                cerr << "encodevert: cannot execute command `" << in_name+1 
+                CERR << "encodevert: cannot execute command `" << in_name+1
                      << "' [" << strerror (errno) << "]\n";
                 return NULL;
             }
@@ -535,7 +627,7 @@ FILE* open_source (const char *in_name, CorpInfo *ci)
         } else {
             FILE *ret;
             if (!(ret = fopen(in_name, "r"))) {
-                cerr << "encodevert: cannot open file `" << in_name 
+                CERR << "encodevert: cannot open file `" << in_name
                      << "' [" << strerror (errno) << "]\n";
             }
             infilename = in_name;
@@ -577,14 +669,12 @@ int encode (const string &corp_name, const string &corp_path,
             // allow at most 2-times more memory than available
             max_memory = mem;
         mem = estimate_mem_usage(ci);
-        if (verbose)
-            cerr << "Available memory " << available_memory() 
-                 << "MB, estimated usage " << mem / (1024 * 1024) << "MB\n";
+        CERR << "Available memory " << available_memory()
+             << "MB, estimated usage " << mem / (1024 * 1024) << "MB\n";
         if (mem > max_memory * 1024 * 1024) {
             float scale = float(max_memory) * 1024 * 1024 / mem;
             bucket_size = (long int) (bucket_size * scale);
-            if (verbose)
-                cerr << "   limiting memory: bucket_size=" << bucket_size << "\n";
+            CERR << "   limiting memory: bucket_size=" << bucket_size << "\n";
         }
     }
 
@@ -599,7 +689,7 @@ int encode (const string &corp_name, const string &corp_path,
 #  define mkdir_args , S_IRWXU | S_IRWXG | S_IXOTH | S_IROTH
 #endif
         if (mkdir (path.c_str() mkdir_args)) {
-            cerr << "encodevert: cannot make directory `" << path << "'\n";
+            CERR << "encodevert: cannot make directory `" << path << "'\n";
             return 1;
         }
     }
@@ -622,7 +712,7 @@ int encode (const string &corp_name, const string &corp_path,
             if (ci)
                 wa = new_write_attr (path + a, ci->find_attr (a), text_type);
             else
-                wa = new write_attr (path + a, text_type);
+                wa = new write_full_attr (path + a, text_type);
             attrs.push_back (wa);
         }
     } else {
@@ -640,7 +730,7 @@ int encode (const string &corp_name, const string &corp_path,
         }
     }
     if (attrs.empty()) {
-        cerr << "encodevert: no attributes specified!\n";
+        CERR << "encodevert: no attributes specified!\n";
         return 2;
     }
 
@@ -681,7 +771,7 @@ int encode (const string &corp_name, const string &corp_path,
          */
         regpat = new regex_t;
         if (regcomp (regpat, regpatstr.c_str(), REG_EXTENDED)) {
-            cerr << "encodevert: regular expression compilation error\n";
+            CERR << "encodevert: regular expression compilation error\n";
             delete regpat;
             regpat = NULL;
         }
@@ -697,10 +787,10 @@ int encode (const string &corp_name, const string &corp_path,
 #define NUM_OF_SUBEXPR 5
     regmatch_t regmatch[NUM_OF_SUBEXPR];
     linenum = 0;
-    while (line = getline (in_file, line, line_alloc, &line_alloc)) {
+    while ((line = getline (in_file, line, line_alloc, &line_alloc))) {
         linenum++;
         if (linenum % 1000000 == 0)
-            cerr << "Processed " << linenum << " lines, " 
+            CERR << "Processed " << linenum << " lines, "
                  << attrs[0]->get_pos() << " positions.\n";
 
         // strip ending whitespaces
@@ -711,7 +801,7 @@ int encode (const string &corp_name, const string &corp_path,
 
         // ignore empty lines
         if (len == 0) {
-            cerr << fileline() << "warning: empty line, ignoring\n";
+            CERR << fileline() << "warning: empty line, ignoring\n";
             continue;
         }
         // ignore <! and <?
@@ -752,7 +842,7 @@ int encode (const string &corp_name, const string &corp_path,
                 (*i)->write (s);
             }
             if (val[0] != '\0')
-                cerr << fileline() << "too many attributes\n";
+                CERR << fileline() << "too many attributes\n";
         }
     }
 
@@ -760,36 +850,30 @@ int encode (const string &corp_name, const string &corp_path,
     if (in_file != stdin)
         fclose(in_file);
 
-    if (verbose)
-        cerr << "Reading input file finished." << endl;
+    CERR << "Reading input file finished." << endl;
     Position finalpos = attrs[0]->get_pos();
     show_structs = NULL;
     for (MWR::iterator i=structs.begin(); i != structs.end(); i++) {
-        if (verbose)
-            cerr << "Closing structure " << (*i).first << " ...\n";
+        CERR << "Closing structure " << (*i).first << " ...\n";
         while ((*i).second->is_open())
             (*i).second->close (finalpos, 1);
         delete (*i).second;
-        if (verbose)
-            cerr << "            ... finished.\n";
+        CERR << "            ... finished.\n";
     }
     for (VWA::iterator i=attrs.begin(); i != attrs.end(); i++) {
-        if (verbose)
-            cerr << "Closing attribute " << (*i)->name << " ...\n";
+        CERR << "Closing attribute " << (*i)->name << " ...\n";
         delete (*i);
-        if (verbose)
-            cerr << "            ... finished.\n";
+        CERR << "            ... finished.\n";
     }
 
-    cerr << "Processed " << linenum << " lines, " 
+    CERR << "Processed " << linenum << " lines, "
          << finalpos << " positions.\n";
 
 
     // create dynamic attributes
     for (vector<string>::iterator i=dynattrs.begin(); 
          i != dynattrs.end(); i++) {
-        if (verbose)
-            cerr << "Creating dynamic attribute " << *i << endl;
+        CERR << "Creating dynamic attribute " << *i << endl;
         system (("mkdynattr " + corp_name + " " + *i).c_str());
     }
     return 0;
@@ -878,12 +962,12 @@ int main (int argc, char **argv)
         }
     }
     if (oattrs.empty() && corpname == NULL) {
-        cerr << "You have to specify corpus name or at least one attribute!\n";
+        CERR << "You have to specify corpus name or at least one attribute!\n";
         usage (progname);
         return 2;
     }
     if (corpdir == NULL && corpname == NULL) {
-        cerr << "You have to specify corpus name or corpus directory!\n";
+        CERR << "You have to specify corpus name or corpus directory!\n";
         usage (progname);
         return 2;
     }
@@ -896,7 +980,7 @@ int main (int argc, char **argv)
                        (ob ? TextConsumer::tdeltagiga : TextConsumer::tdelta), 
                        ox, ov);
     } catch (exception &ex) {
-        cerr << "encodevert error: " << ex.what() << '\n';
+        CERR << "encodevert error: " << ex.what() << '\n';
         return 1;
     }
 }

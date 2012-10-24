@@ -1,4 +1,6 @@
 #! /usr/bin/env python
+#  Copyright (c) 2010-2012  Pavel Rychly
+
 import manatee, os, sys
 
 if not sys.argv[2:]:
@@ -13,7 +15,7 @@ examples:freqs.py susanne '[lemma="house"]' 'word -1'
 	sys.exit(1)
 
 if not os.getenv('MANATEE_REGISTRY'):
-	os.environ['MANATEE_REGISTRY'] = '/corpora/manatee/registry'
+	os.environ['MANATEE_REGISTRY'] = '/corpora/registry'
 
 
 corp = manatee.Corpus(sys.argv[1])
@@ -35,7 +37,6 @@ else:
 words = manatee.StrVector()
 freqs = manatee.IntVector()
 norms = manatee.IntVector()
-
 conc.freq_dist (context, limit, words, freqs, norms)
                 #'attribute context'
 		          #limit

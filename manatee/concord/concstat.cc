@@ -1,4 +1,4 @@
-//  Copyright (c) 1999-2007  Pavel Rychly
+//  Copyright (c) 1999-2011  Pavel Rychly
 
 #include "concord.hh"
 #include "conccrit.hh"
@@ -235,6 +235,8 @@ CollocItems (Concordance *conc, const string &attr_name, char sort_fun_code,
       f_B (conc->viewsize()), N (conc->corp_size)
 {
     hash_map<int,NumOfPos> bs;
+    set<int> collocs;
+    set<int>::iterator it;
     for (Position i = 0; i < conc->size(); i++) {
         if (conc->beg_at(i) == -1) continue;
         if (fromw < 0) {
@@ -242,7 +244,7 @@ CollocItems (Concordance *conc, const string &attr_name, char sort_fun_code,
             for (int d = fromw; d < 0 && d <= tow; d++) {
                 int id = pi->next();
                 if (attr->freq (id) >= minfreq)
-                    bs [id] ++;
+                    collocs.insert(id);
             }
             delete pi;
         }
@@ -252,10 +254,14 @@ CollocItems (Concordance *conc, const string &attr_name, char sort_fun_code,
             for (; d <= tow; d++) {
                 int id = pi->next();
                 if (attr->freq (id) >= minfreq)
-                    bs [id] ++;
+                    collocs.insert(id);
             }
             delete pi;
         }
+        for (it = collocs.begin(); it != collocs.end(); it ++) {
+            bs [*it] ++;
+        }
+        collocs.clear();
     }
 
     bigram_fun *sortfn = code2bigram_fun (sort_fun_code);

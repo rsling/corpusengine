@@ -1,4 +1,4 @@
-// Copyright (c) 1999-2010 Pavel Rychly
+// Copyright (c) 1999-2012 Pavel Rychly
 
 #include <finlib/seek.hh>
 #include <cstdio>
@@ -6,6 +6,7 @@
 #include "cqpParser.hpp"
 #include "cqpTreeWalker.hpp"
 #include "cqpeval.hh"
+#include "config.hh"
 #include <iostream>
 
 using namespace std;
@@ -18,13 +19,7 @@ int main(int argc, char ** argv)
         corpname = argv[1];
     }
 
-    char *inputQuery = (char *) malloc(4096);
-    /*
-     * If we use antlr3NewAsciiStringInPlaceStream, this *must* be allocated
-     * dynamicaly/staticaly, but not on the stack! Otherwise one needs to use
-     * antlr3NewAsciiStringCopyStream which unnecessarily copies the input
-     */
-    
+    string inputQuery;
     pcqpLexer lexer;
     pcqpParser parser;
     cqpParser_query_return cqpAST;
@@ -34,15 +29,14 @@ int main(int argc, char ** argv)
     pANTLR3_COMMON_TREE_NODE_STREAM nodes;
     
     try {
-        cin.getline(inputQuery, 4096);
-        input = antlr3NewAsciiStringInPlaceStream ((pANTLR3_UINT8) inputQuery,
-                (ANTLR3_UINT32)strlen(inputQuery),(pANTLR3_UINT8)"CQP Stream");
-
-        /*
-         * For file input use:
-         * input   = antlr3AsciiFileStreamNew((pANTLR3_UINT8)"test.in");
-         */
-
+        getline(cin, inputQuery);
+#ifdef ANTLR_34_API
+        input = antlr3StringStreamNew ((pANTLR3_UINT8) inputQuery.c_str(), ANTLR3_ENC_8BIT,
+                (ANTLR3_UINT32) inputQuery.length(),(pANTLR3_UINT8)"CQP Stream");
+#else
+        input = antlr3NewAsciiStringInPlaceStream ((pANTLR3_UINT8) inputQuery.c_str(),
+                (ANTLR3_UINT32) inputQuery.length(),(pANTLR3_UINT8)"CQP Stream");
+#endif
         if (input == NULL) {
             fprintf(stderr, 
                     "Unable to set up input stream due to malloc() failure\n");
@@ -168,7 +162,6 @@ int main(int argc, char ** argv)
         printf ("exception: %s\n", e.what());
     }
     
-    free(inputQuery);
     return 0;
 }
 

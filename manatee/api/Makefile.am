@@ -34,24 +34,21 @@ libmanatee_jni_la_SOURCES = manatee_java_wrap.cc
 libmanatee_jni_la_LDFLAGS = -module -avoid-version -no-undefined $(ZTHREAD_LIBS)
 
 if LOCALBZR
-manatee_py_wrap.cc manatee.py: manatee.i
+SWIGAPI = manatee.i common.i
+manatee_py_wrap.cc manatee.py: $(SWIGAPI)
 	$(SWIG) -python -c++ -shadow -o $@ $<
-#	sed -i -e 's,pointer for callbacks \*/, */ const,' \
-#	   -e 's,char \*c = methods,const &,' \
-#	   -e 's,char \*name = c, const &,' $@
 
-manatee_pe_wrap.cc manatee.pm: manatee.i
+manatee_pe_wrap.cc manatee.pm: $(SWIGAPI)
 	$(SWIG) -perl  -c++ -shadow -o $@ $<
 
-manatee_rb_wrap.cc: manatee.i
+manatee_rb_wrap.cc: $(SWIGAPI)
 	$(SWIG) -ruby  -c++ -o $@ $<
 
 JAVA_PACKAGE_NAME=com.sketchengine.manatee
 
-manatee_java_wrap.cc: manatee.i
+manatee_java_wrap.cc: $(SWIGAPI)
 	mkdir -p java
 	$(SWIG) -java -c++ -package $(JAVA_PACKAGE_NAME)  -o $@ -outdir java $<
-
 endif
 
 EXTRA_DIST = corpquery.pl java example.java
@@ -60,20 +57,20 @@ NEEDED_LIBS =  $(FINLIB_LDFLAG) $(ANTLR_LDFLAG) $(REGEX_LDFLAG)
 
 _manatee_la_CPPFLAGS = $(AM_CPPFLAGS) $(PYTHON_CPPFLAGS) \
 	-I$(top_srcdir)/corp -I$(top_srcdir)/query \
-	-I$(top_srcdir)/concord $(ZTHREAD_CPPFLAGS)
+	-I$(top_srcdir)/concord $(ZTHREAD_CPPFLAGS) -I$(top_srcdir)/stat
 _manatee_la_LIBADD = ../src/libbuiltinmanatee.la $(NEEDED_LIBS)
 
 manatee_la_CPPFLAGS = $(AM_CPPFLAGS) $(PERL_CPPFLAGS) \
 	-I$(top_srcdir)/corp -I$(top_srcdir)/query \
-	-I$(top_srcdir)/concord $(ZTHREAD_CPPFLAGS)
+	-I$(top_srcdir)/concord $(ZTHREAD_CPPFLAGS) -I$(top_srcdir)/stat
 manatee_la_LIBADD = ../src/libbuiltinmanatee.la $(NEEDED_LIBS)
 
 manatee_ruby_la_CPPFLAGS = $(AM_CPPFLAGS) $(RUBY_CPPFLAGS) \
 	-I$(top_srcdir)/corp -I$(top_srcdir)/query \
-	-I$(top_srcdir)/concord $(ZTHREAD_CPPFLAGS)
+	-I$(top_srcdir)/concord $(ZTHREAD_CPPFLAGS) -I$(top_srcdir)/stat
 manatee_ruby_la_LIBADD = ../src/libbuiltinmanatee.la $(NEEDED_LIBS)
 
 libmanatee_jni_la_CPPFLAGS = $(AM_CPPFLAGS) $(JAVA_CPPFLAGS) \
 	-I$(top_srcdir)/corp -I$(top_srcdir)/query \
-	-I$(top_srcdir)/concord $(ZTHREAD_CPPFLAGS)
+	-I$(top_srcdir)/concord $(ZTHREAD_CPPFLAGS) -I$(top_srcdir)/stat
 libmanatee_jni_la_LIBADD = ../src/libbuiltinmanatee.la $(NEEDED_LIBS)

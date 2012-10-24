@@ -1,10 +1,11 @@
-//  Copyright (c) 1999-2007  Pavel Rychly
+//  Copyright (c) 1999-2011  Pavel Rychly
 
 #include <finlib/lexicon.hh>
 #include <finlib/revidx.hh>
 #include <finlib/text.hh>
 #include <finlib/regexplex.hh>
 #include "posattr.hh"
+#include "pauniq.hh"
 #include <set>
 
 using namespace std;
@@ -39,7 +40,7 @@ const char *encoding2c_str (const string &encoding)
 //-------------------- GenPosAttr<RevClass,TextClass> --------------------
 
 template <class RevClass, class TextClass, class LexClass, 
-          class NormClass=MapBinFile<uint32_t> >
+          class NormClass=MapBinFile<int64_t> >
 class GenPosAttr : public PosAttr
 {
 public:
@@ -87,11 +88,11 @@ public:
         {return new TextIter (txt.at (pos), lex);}
     virtual FastStream *id2poss (int id) {return rev.id2poss (id);}
     virtual FastStream *compare2poss (const char *pat, int cmp, bool ignorecase) 
-	{return ::compare2poss (rev, lex, pat, cmp, ignorecase);}
+        {return ::compare2poss (rev, lex, pat, cmp, ignorecase);}
     virtual FastStream *regexp2poss (const char *pat, bool ignorecase)
         {return ::regexp2poss (rev, lex, pat, locale, encoding, ignorecase);}
-    virtual Generator<int> *regexp2ids (const char *pat, bool ignorecase) 
-        {return ::regexp2ids (lex, pat, locale, encoding, ignorecase);}
+    virtual Generator<int> *regexp2ids (const char *pat, bool ignorecase, const char *filter_pat)
+        {return ::regexp2ids (lex, pat, locale, encoding, ignorecase, filter_pat);}
     virtual NumOfPos freq (int id) {return rev.count (id);}
     virtual NumOfPos norm (int id) {return normf ? (*normf)[id] : freq (id);}
     virtual NumOfPos size() {return txt.size();}
@@ -102,6 +103,8 @@ public:
 
 //-------------------- GenPosAttr instances --------------------
 
+typedef GenPosAttr<map_delta_revidx, giga_delta_text<MapBinFile<uint8_t> >, map_lexicon>
+        MD_MGD_PosAttr;
 typedef GenPosAttr<map_delta_revidx, map_delta_text, map_lexicon> 
         MD_MD_PosAttr;
 typedef GenPosAttr<file_delta_revidx, map_delta_text, map_lexicon> 
@@ -138,6 +141,9 @@ PosAttr *createPosAttr (string &typecode, const string &path, const string &n,
 
     if (typecode == "default")
         return new MD_MD_PosAttr (path, n, locale, encoding, text_size);
+    else if (typecode == "UNIQUE")
+        return createUniqPosAttr (path, n, locale, encoding, text_size);
+    else TEST_CODE (MD_MGD);
     else TEST_CODE (MD_MD);
     else TEST_CODE (FD_MD);
     else TEST_CODE (FD_FD);

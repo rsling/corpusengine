@@ -12,12 +12,12 @@ class Concordance::criteria {
 public:
     char separator;
     const char *multisep;
-    criteria(): separator('\t') {}
+    criteria(): separator('\t'), multisep (NULL) {}
     virtual ~criteria();
     virtual void push (Concordance *conc, ConcIndex idx, 
                       std::vector<std::string> &v) =0;
     virtual const char *get (Concordance *conc, ConcIndex idx,
-                            bool case_only=false) =0;
+                            bool case_retro=false) =0;
     virtual PosAttr *get_attr();
 };
 

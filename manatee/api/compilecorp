@@ -37,6 +37,8 @@ explicitly requested.
     --no-histograms         do not compile histograms
     --no-subcorpora         do not compile subcorpora
     --no-sizes              do not compile sizes
+    --no-parallel           do not parallelize processing
+                            (currently only sketches are parallelized)
 
     -h, --help              print this info"
 
@@ -52,10 +54,11 @@ explicitly requested.
     NO_HISTOGRAMS=0
     NO_SUBCORPORA=0
     NO_SIZES=0
+    NO_PARALLEL=0
 
     OPTS=`getopt -n $THIS -o h -l recompile-corpus,recompile-sketches,\
 recompile-thesaurus,recompile-histograms,recompile-subcorpora,recompile-sizes,\
-no-sketches,no-thesaurus,no-histograms,no-subcorpora,no-sizes \
+no-sketches,no-thesaurus,no-histograms,no-subcorpora,no-sizes,no-parallel \
 -- "$@"`
     if [ $? != 0 ]; then
         echo "$USAGE"
@@ -85,6 +88,7 @@ no-sketches,no-thesaurus,no-histograms,no-subcorpora,no-sizes \
              --no-histograms) NO_HISTOGRAMS=1; shift;;
              --no-subcorpora) NO_SUBCORPORA=1; shift;;
              --no-sizes)      NO_SIZES=1; shift;;
+             --no-parallel)   NO_PARALLEL=1; shift;;
              -h|--help) echo "$USAGE"; return 0;;
              --) shift; break;;
              *) echo "Internal error!"; return 1;;
@@ -99,6 +103,7 @@ no-sketches,no-thesaurus,no-histograms,no-subcorpora,no-sizes \
     # check if required programs are available
     checkprogram encodevert || return 1
     checkprogram corpinfo || return 1
+    checkprogram mksubc  || return 1
     if [ $NO_SKETCHES = 0 ]; then
         HINT="or use --no-sketches"
         checkprogram genws "$HINT" || return 1
@@ -131,7 +136,7 @@ no-sketches,no-thesaurus,no-histograms,no-subcorpora,no-sizes \
     VERTICAL="`corpinfo -g VERTICAL "$CORPUS"`"
     WSDEF="`corpinfo -g WSDEF "$CORPUS"`"
     WSHIST="`corpinfo -g WSHIST "$CORPUS"`"
-    SUBCORPDEF="`corpinfo -g SUBCORPDEF "$CORPUS"`"
+    SUBCDEF="`corpinfo -g SUBCDEF "$CORPUS"`"
     WSBASE="`corpinfo -g WSBASE "$CORPUS"`"
     WSATTR="`corpinfo -g WSATTR "$CORPUS"`"
     WSTHES="`corpinfo -g WSTHES "$CORPUS"`"
@@ -145,7 +150,7 @@ no-sketches,no-thesaurus,no-histograms,no-subcorpora,no-sizes \
     echo "VERTICAL=$VERTICAL"
     echo "WSDEF=$WSDEF"
     echo "WSHIST=$WSHIST"
-    echo "SUBCORPDEF=$SUBCORPDEF"
+    echo "SUBCDEF=$SUBCDEF"
     echo "WSBASE=$WSBASE"
     echo "WSATTR=$WSATTR"
     echo "WSTHES=$WSTHES"
@@ -218,6 +223,8 @@ no-sketches,no-thesaurus,no-histograms,no-subcorpora,no-sizes \
 
         echo "Compiling corpus..."
         encodevert -c "$@" || return 1
+        echo "Compiling frequencies..."
+        mksubc "$CORPUS"
         CORPUS_COMPILED=1
     fi
 
@@ -267,11 +274,19 @@ no-sketches,no-thesaurus,no-histograms,no-subcorpora,no-sizes \
                 WSDEF="$TMPWSDEF"
             fi
 
-            genws "$CORPUS" "$WSATTR" "$WSBASE" "$WSDEF" | mkwmap "$WSBASE"
+            echo "Using word sketch definitions from $WSDEF"
+            if [ $NO_PARALLEL = 1 ]; then
+                genws "$CORPUS" "$WSATTR" "$WSBASE" "$WSDEF" | mkwmap "$WSBASE"
+            else
+                parws "$CORPUS" "$WSDEF"
+            fi
             mkwmrank "$WSBASE"
 
             # remove TMPWSDEF
             rm -f "$TMPWSDEF"
+
+            # cache will get cleared
+            touch "$PATH_/"word.text
 
             SKETCHES_COMPILED=1
         fi
@@ -366,9 +381,9 @@ no-sketches,no-thesaurus,no-histograms,no-subcorpora,no-sizes \
     # SIZES ################################################################
 
     SIZES_COMPILED=0
-    COMPILED_SIZES_FILE=""
+    COMPILED_SIZES_FILE="$PATH_"/sizes
     if [ $CORPUS_COMPILED = 1 ]; then
-        [ -f "$PATH_"/sizes ] && SIZES_COMPILED=1
+        [ -f $COMPILED_SIZES_FILE ] && SIZES_COMPILED=1
     fi
 
     if [ $NO_SIZES = 1 ]; then
@@ -381,7 +396,7 @@ no-sketches,no-thesaurus,no-histograms,no-subcorpora,no-sizes \
             echo "Sizes are compiled"
             if [ $RECOMPILE_SIZES = 1 ]; then
                 echo "Deleting existing sizes..."
-                rm -f "$PATH_"/sizes
+                rm -f $COMPILED_SIZES_FILE
                 COMPILE_SIZES=1
             fi
         else
@@ -404,32 +419,51 @@ no-sketches,no-thesaurus,no-histograms,no-subcorpora,no-sizes \
                 WORDCOUNT=`paste $TMPDIR/tmp_lex $TMPDIR/tmp_revcnt |awk '{s+=$1*$2};END{print s}'`
                 echo "Removing $TMPDIR..."
                 rm -rf $TMPDIR
+                mknorms "$CORPUS" $DOCSTRUCTURE wordcount
             else
                 echo "No document structure ($DOCSTRUCTURE) found"
                 WORDCOUNT=`lsclex -f "$CORPUS" word | cut -f2,3 | grep -v "^$NONWORDRE	" | awk -F"\t" '{SUM+=$2} END {print SUM}'`
             fi
             TOKENCOUNT=`corpinfo -s "$CORPUS"`
-            echo -e "tokencount $TOKENCOUNT\nwordcount $WORDCOUNT" > "$PATH_"/sizes
+            echo -e "tokencount $TOKENCOUNT\nwordcount $WORDCOUNT" > $COMPILED_SIZES_FILE
             DOCCOUNT=`python -c "from manatee import Corpus; c=Corpus('$CORPUS'); print c.get_struct('$DOCSTRUCTURE').size()" 2>/dev/null`
             [ -z $DOCCOUNT ] && DOCCOUNT=0
             PARCOUNT=`python -c "from manatee import Corpus; c=Corpus('$CORPUS'); print c.get_struct('p').size()" 2>/dev/null`
             [ -z $PARCOUNT ] && PARCOUNT=0
             SENTCOUNT=`python -c "from manatee import Corpus; c=Corpus('$CORPUS'); print c.get_struct('s').size()" 2>/dev/null`
             [ -z $SENTCOUNT ] && SENTCOUNT=0
-            echo -e "doccount $DOCCOUNT\nparcount $PARCOUNT\nsentcount $SENTCOUNT" >> "$PATH_"/sizes
+            echo -e "doccount $DOCCOUNT\nparcount $PARCOUNT\nsentcount $SENTCOUNT" >> $COMPILED_SIZES_FILE
             echo "Sizes computed."
         fi
     fi
 
     # SUBCORPORA ################################################################
 
+    SUBCDIR="$PATH_"/subcorp/
+
+    if [ $NO_SUBCORPORA = 1 ]; then
+        echo "Compiling subcorpora disabled; skipping..."
+    elif [ $CORPUS_COMPILED = 0 ]; then
+        echo "Corpus is not compiled; skipping subcorpora..."
+    elif [ -z "$SUBCDEF" ]; then
+        echo "SUBCDEF path not specified in the configuration file; skipping subcorpora..."
+    else
+        if [ $RECOMPILE_SUBCORPORA = 1 ]; then
+            echo "Deleting existing subcorpora..."
+            rm -rf "$SUBCDIR"
+        fi
+        echo "Compiling subcorpora..."
+        mksubc "$CORPUS" "$SUBCDIR" "$SUBCDEF"
+    fi
+
     # CHECK IF ALL OK ###########################################################
     if [ ! -d "$PATH_" ]; then
         echo "$THIS: warning: PATH dir ($PATH_) not created" >&2
     else
-        if ls "$PATH_" | grep -q '#'; then
+        TMPFILES=`ls -1 "$PATH_" | grep '#' | grep -v '^wsdef#' | grep -v '\.log$'`
+        if [ "$TMPFILES" ]; then
             echo "$THIS: warning: temporary files left in the PATH dir ($PATH_):" >&2
-            ls -l "$PATH_" | grep '#' >&2
+            echo $TMPFILES >&2
         fi
     fi
 }
@@ -451,3 +485,5 @@ if [ -f "$LOGFILEPATH" ]; then
 fi
 
 rm -f "$TMPLOGFILE" "$LOGFILEPATH"
+
+# vim: ts=4 sw=4 sta et sts=4 si tw=80:

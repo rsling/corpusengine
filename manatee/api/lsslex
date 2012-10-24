@@ -4,7 +4,7 @@ import manatee
 import sys
 
 if not sys.argv[3:]:
-    print 'usage: lsslex.py COPRNAME STRUCTNAME STRUCTATTR'
+    print 'usage: lsslex.py CORPNAME STRUCTNAME STRUCTATTR'
     print '        lists number of tokens for all structure attribute values'
     print 'example: lsslex.py bnc bncdoc alltyp'
     sys.exit(1)

@@ -1,4 +1,4 @@
-//  Copyright (c) 2000-2010 Pavel Rychly
+//  Copyright (c) 2000-2011 Pavel Rychly
 
 #include <finlib/fsop.hh>
 #include <finlib/lexicon.hh>
@@ -28,13 +28,19 @@ public:
     };
     PosAttr *rattr;
     DynFun *fun;
+    bool ownedByCorpus;
     DynAttr (DynFun *fn, PosAttr *attr, const string &attrpath = "", 
-             const string &n = "", const string &loc="", const string &enc="")
+             const string &n = "", const string &loc="", const string &enc="",
+             bool ownedByCorpus = true)
         : PosAttr (attrpath, n, loc == "" ? attr->locale : loc, 
                    attr->encoding), 
-          rattr (attr), fun(fn) {}
-    virtual ~DynAttr () { delete fun; }
-
+          rattr (attr), fun(fn), ownedByCorpus(ownedByCorpus) {}
+    virtual ~DynAttr () {
+        delete fun;
+        if (!ownedByCorpus) {
+            delete rattr;
+        }
+    }
     virtual int id_range () {return 0;}
     virtual const char* id2str (int id) {return "";}
     virtual int str2id(const char *str) {return 0;}
@@ -51,7 +57,7 @@ public:
         {return new EmptyStream();}
     virtual FastStream *compare2poss (const char *pat, int, bool)
         {return new EmptyStream();}
-    virtual Generator<int> *regexp2ids (const char *pat, bool ignorecase)
+    virtual Generator<int> *regexp2ids (const char *pat, bool ignorecase, const char *filter_pat)
         {return new EmptyGenerator<int>();}
     virtual NumOfPos freq (int id) {return 0;}
     virtual NumOfPos norm (int id) {return 0;}
@@ -72,8 +78,9 @@ public:
     };
     map_lexicon lex;
     DynAttr_withLex (DynFun *fn, PosAttr *attr, const string &attrpath,
-                     const string &n, const string &loc="", bool transq=false)
-        : DynAttr (fn, attr, attrpath, n, loc),
+                     const string &n, const string &loc="", bool transq=false,
+                     bool ownedByCorpus = true)
+        : DynAttr (fn, attr, attrpath, n, loc, "", ownedByCorpus),
           transquery (transq), lex (attrpath) {}
     virtual int id_range () {return lex.size();}
     virtual const char* id2str (int id) {return lex.id2str (id);}
@@ -85,8 +92,8 @@ public:
         {return (*fun) (rattr->pos2str (pos));}
     virtual IDIterator * posat (Position pos) 
         {return new IDIter (rattr->textat (pos), *this);}
-    virtual Generator<int> *regexp2ids (const char *pat, bool ignorecase)
-        {return ::regexp2ids (lex, pat, locale, encoding, ignorecase);}
+    virtual Generator<int> *regexp2ids (const char *pat, bool ignorecase, const char *filter_pat)
+        {return ::regexp2ids (lex, pat, locale, encoding, ignorecase, filter_pat);}
  
 };
 
@@ -97,8 +104,8 @@ public:
     map_delta_revidx rev;
     DynAttr_withIndex (DynFun *fn, PosAttr *attr, const string &attrpath,
                        const string &n, const string &loc="", 
-                       bool transq=false)
-        : DynAttr_withLex (fn, attr, attrpath, n, loc, transq),
+                       bool transq=false, bool ownedByCorpus = true)
+        : DynAttr_withLex (fn, attr, attrpath, n, loc, transq, ownedByCorpus),
           rev (attrpath) {}
     virtual FastStream *id2poss (int id)
         {return ID_list2poss (rev.id2poss (id));}
@@ -151,14 +158,17 @@ NumOfPos DynAttr_withIndex::norm (int id) {
 
 PosAttr *createDynAttr (const string &type, const string &apath, 
                         const string &n, DynFun *fun, PosAttr *from, 
-                        const string &locale, bool trasquery)
+                        const string &locale, bool trasquery,
+                        bool ownedByCorpus)
 {
     if (type == "default" || type == "plain")
-        return new DynAttr (fun, from, apath, n, locale);
+        return new DynAttr (fun, from, apath, n, locale, "", ownedByCorpus);
     else if (type == "lexicon")
-        return new DynAttr_withLex (fun, from, apath, n, locale, trasquery);
+        return new DynAttr_withLex (fun, from, apath, n, locale, trasquery,
+                                    ownedByCorpus);
     else if (type == "index")
-        return new DynAttr_withIndex (fun, from, apath, n, locale, trasquery);
+        return new DynAttr_withIndex (fun, from, apath, n, locale, trasquery,
+                                      ownedByCorpus);
     else
         throw AttrNotFound ("Dynamic (" + type + "):" + apath);
 }

@@ -1,4 +1,4 @@
-//  Copyright (c) 1999-2010 Pavel Rychly
+//  Copyright (c) 1999-2012 Pavel Rychly
 
 #include <fstream>
 #include <iostream>
@@ -7,11 +7,12 @@
 #include "corpconfLexer.hpp"
 #include "corpconfParser.hpp"
 #include "corpconf.hh"
+#include "config.hh"
 
 using namespace std;
 
 #ifndef MANATEE_REGISTRY_STR
-#define MANATEE_REGISTRY_STR "/nlp/corpora/manatee/registry"
+#define MANATEE_REGISTRY_STR "/corpora/registry"
 #endif
 
 CorpInfo *loadCorpInfo (const string &corp_name_or_path)
@@ -53,7 +54,11 @@ CorpInfo *loadCorpInfo (const string &corp_name_or_path)
     }
     input.close();
 
+#ifdef ANTLR_34_API
+    pANTLR3_INPUT_STREAM inputStream = antlr3FileStreamNew((pANTLR3_UINT8) config_path.c_str(), ANTLR3_ENC_8BIT);
+#else
     pANTLR3_INPUT_STREAM inputStream = antlr3AsciiFileStreamNew((pANTLR3_UINT8) config_path.c_str());
+#endif
     if (inputStream == NULL) {
         throw bad_alloc();
     }
@@ -72,6 +77,7 @@ CorpInfo *loadCorpInfo (const string &corp_name_or_path)
     CorpInfo *c = new CorpInfo();
     parser->config (parser, *c);
     c->set_defaults();
+    c->conffile = config_path;
     
     parser->free(parser);
     tokenStream->free(tokenStream);

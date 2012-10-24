@@ -1,14 +1,15 @@
-# Copyright (c) 2003-2008  Pavel Rychly
+# Copyright (c) 2003-2012  Pavel Rychly
 
 ANTLR_GENERATED = corpconfLexer.hpp corpconfLexer.cpp corpconfParser.hpp corpconfParser.cpp corpconf.tokens
 
 noinst_LTLIBRARIES = libcorp.la
 libcorp_la_SOURCES = corpconf.cc corpus.cc dynattr.cc dynfun.cc \
 	loadconf.cc posattr.cc struct.cc subcorp.cc bgrstat.cc calign.cc \
-	$(ANTLR_GENERATED) dynattr.hh dynfun.hh 
-#pauniq.cc 
+	$(ANTLR_GENERATED) dynattr.hh dynfun.hh virtcorp.cc utf8.cc \
+	pauniq.cc pauniq.hh
 
-corp_headers = corpus.hh corpconf.hh posattr.hh bgrstat.hh subcorp.hh 
+corp_headers = corpus.hh corpconf.hh posattr.hh bgrstat.hh subcorp.hh \
+	virtcorp.hh utf8.hh excep.hh
 
 if MANATEE_CXXLIB
 pkginclude_HEADERS = $(corp_headers)
@@ -19,7 +20,7 @@ endif
 
 libcorp_la_LIBADD = $(LIBLTDL)
 
-EXTRA_DIST = stddynfun.c
+EXTRA_DIST = stddynfun.c langcodes.cc
 
 AM_CPPFLAGS = -I$(top_srcdir)/query $(INCLTDL)
 

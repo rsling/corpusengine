@@ -1,9 +1,8 @@
-//  Copyright (c) 1999-2011  Pavel Rychly
+//  Copyright (c) 1999-2012  Pavel Rychly
 
 #include "config.hh"
 #include "corpconf.hh"
-
-using namespace std;
+#include "langcodes.cc"
 
 CorpInfo::CorpInfo (type_t t)
     :type (t)
@@ -11,7 +10,7 @@ CorpInfo::CorpInfo (type_t t)
 }
 
 CorpInfo::CorpInfo (CorpInfo *x)
-    :type (x->type)
+    :type (x->type), conffile (x->conffile)
 {
     for (MSS::iterator i = x->opts.begin(); i != x->opts.end(); i++)
         opts [(*i).first] = (*i).second;
@@ -63,10 +62,10 @@ static void set_defs_from_array (CorpInfo::MSS &opts,
     }
 }
 
-void CorpInfo::set_defaults (type_t d_type) {
+void CorpInfo::set_defaults (CorpInfo *global, type_t d_type) {
     static const char *attr_defs[] 
         = {"ENCODING", "", "MULTIVALUE", "n", "MULTISEP", ",", 
-           "LOCALE", "C", "TYPE", "default", "DYNTYPE", "index",
+           "TYPE", "default", "DYNTYPE", "index",
            NULL};
     static const char *struct_attr_defs[] = {"TYPE", "MD_MI", NULL};
 
@@ -75,18 +74,22 @@ void CorpInfo::set_defaults (type_t d_type) {
         type = d_type;
     switch (type) {
     case Corpus_type:
-        if (opts["DEFAULTATTR"] == "") {
+        if (opts["DEFAULTATTR"].empty()) {
             if (attrs.size() > 0)
                 opts["DEFAULTATTR"] = attrs[0].first;
             else
                 opts["DEFAULTATTR"] = "word";
         }
-        if (opts["PATH"] != "") {
+        if (!opts["PATH"].empty()) {
             string path = opts ["PATH"];
             if (*(path.end() -1) != '/') {
                 path += '/';
                 opts ["PATH"] = path;
             }
+        }
+        if ((opts["ENCODING"] == "utf-8") || 
+            !strcasecmp(opts["ENCODING"].c_str(), "utf8")) {
+            opts["ENCODING"] = "UTF-8";
         }
         if (opts["DOCSTRUCTURE"] == "") {
             opts["DOCSTRUCTURE"] = "doc";
@@ -94,22 +97,49 @@ void CorpInfo::set_defaults (type_t d_type) {
         if (opts["NONWORDRE"] == "") {
             opts["NONWORDRE"] = "[^[:alpha:]].*";
         }
+        if (opts["MAXCONTEXT"] == "") {
+            opts["MAXCONTEXT"] = "100";
+        }
+        if (opts["MAXDETAIL"] == "") {
+            opts["MAXDETAIL"] = opts["MAXCONTEXT"];
+        }
         for (VSC::iterator i = attrs.begin(); i != attrs.end(); i++)
-            (*i).second->set_defaults (Attr_type);
+            (*i).second->set_defaults (this, Attr_type);
         for (VSC::iterator i = structs.begin(); i != structs.end(); i++) {
             (*i).second->opts["PATH"] = opts ["PATH"] + (*i).first + '.';
-            (*i).second->set_defaults (Struct_type);
+            (*i).second->set_defaults (this, Struct_type);
         }
         for (VSC::iterator i = procs.begin(); i != procs.end(); i++)
-            (*i).second->set_defaults (Proc_type);
+            (*i).second->set_defaults (this, Proc_type);
         break;
     case Attr_type:
         opt_defs = attr_defs;
+        if (opts["LOCALE"].empty()) {
+            if (!global->opts["DEFAULTLOCALE"].empty()) {
+                opts["LOCALE"] = global->opts["DEFAULTLOCALE"];
+                break;
+            }
+            if (!global->opts["LANGUAGE"].empty()) {
+                const char* langcode =
+                    (*langcodes) [global->opts["LANGUAGE"].c_str()];
+                if (langcode)
+                    try {
+                        opts["LOCALE"] = string(langcode) + "." +
+                                         global->opts["ENCODING"];
+                        locale(opts["LOCALE"].c_str()); // test availability
+                        global->opts["DEFAULTLOCALE"] = opts["LOCALE"];
+                        break;
+                    } catch (...) {}
+            }
+            opts["LOCALE"] = global->opts["DEFAULTLOCALE"] = "C";
+        }
+        if (str2bool (global->opts["NESTED"]))
+            opts["MULTIVALUE"] = "y";
         break;
     case Struct_type:
         for (VSC::iterator i = attrs.begin(); i != attrs.end(); i++) {
             set_defs_from_array ((*i).second->opts, struct_attr_defs);
-            (*i).second->set_defaults (Attr_type);
+            (*i).second->set_defaults (this, Attr_type);
         }
         break;
     case Proc_type:
@@ -167,13 +197,24 @@ string &CorpInfo::find_opt (const string &path)
                 if (val.empty())
                     val = "#";
             } else if (path == "SHORTREF") {
-                string refs = find_opt ("STRUCTATTRLIST");
-                if ((i = refs.find (',')) >= 0)
-                    refs.erase (i);
-                if (refs.empty())
-                    val = "#";
-                else
-                    val = '=' + refs;
+                string doc = find_opt ("DOCSTRUCTURE");
+                try {
+                    find_attr(doc + ".id");
+                    val = '=' + doc + ".id";
+                } catch (CorpInfoNotFound) {
+                    try {
+                        find_struct(doc);
+                        val = doc;
+                    } catch (CorpInfoNotFound) {
+                        string refs = find_opt ("STRUCTATTRLIST");
+                        if ((i = refs.find (',')) >= 0)
+                            refs.erase (i);
+                        if (refs.empty())
+                            val = "#";
+                        else
+                            val = '=' + refs;
+                    }
+                }
             } else if (path == "ATTRLIST") {
                 for (VSC::iterator j = attrs.begin(); j != attrs.end(); j++)
                     val += (*j).first + ',';

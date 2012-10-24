@@ -1,11 +1,11 @@
-// Copyright (c) 1999-2007  Pavel Rychly
+// Copyright (c) 1999-2012  Pavel Rychly
 
 #ifndef POSATTR_HH
 #define POSATTR_HH
 
+#include "excep.hh"
 #include <finlib/fstream.hh>
 #include <finlib/generator.hh>
-#include <string>
 #include <exception>
 
 class CorpInfo;
@@ -44,7 +44,7 @@ public:
     virtual FastStream *id2poss (int id) =0;
     virtual FastStream *regexp2poss (const char *pat, bool ignorecase) =0;
     virtual FastStream *compare2poss (const char *pat, int cmp, bool ignorecase) =0;
-    virtual Generator<int> *regexp2ids (const char *pat, bool ignorecase) =0;
+    virtual Generator<int> *regexp2ids (const char *pat, bool ignorecase, const char *filter_pat = NULL) =0;
     virtual NumOfPos freq (int id) =0;
     virtual NumOfPos norm (int id) =0;
     virtual NumOfPos size() =0;
@@ -57,16 +57,6 @@ const char *locale2c_str (const std::string &locale);
 PosAttr *createPosAttr (std::string &typecode, const std::string &path, 
                         const std::string &n, const std::string &locale, 
                         const std::string &encoding, NumOfPos text_size=0);
-
-class AttrNotFound: public std::exception {
-    const std::string _what;
-public:
-    const std::string name;
-    AttrNotFound (const std::string &name)
-        :_what ("AttrNotFound (" + name + ")"), name (name) {}
-    virtual const char* what () const throw () {return _what.c_str();}
-    virtual ~AttrNotFound() throw() {}
-};
 
 
 PosAttr *findPosAttr (const std::string &corpus_name, 

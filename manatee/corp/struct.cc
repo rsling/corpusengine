@@ -1,4 +1,4 @@
-//  Copyright (c) 1999-2008  Pavel Rychly
+//  Copyright (c) 1999-2012  Pavel Rychly
 
 #include "corpus.hh"
 
@@ -17,8 +17,11 @@ class StructPosAttr : public PosAttr
     Structure *st;
     PosAttr *pa;
     Position lastrng;
+    bool nested;
+    char multisep;
     Position locate_rng (Position pos) {
-        if (st->rng->beg_at (lastrng) <= pos && st->rng->end_at (lastrng) >= pos)
+        if (!nested && // no cache for nested structures
+            st->rng->beg_at (lastrng) <= pos && st->rng->end_at (lastrng) > pos)
             return lastrng;
         else {
             Position n = st->rng->num_at_pos (pos);
@@ -30,7 +33,9 @@ class StructPosAttr : public PosAttr
 public:
     StructPosAttr (Structure *st, PosAttr *pa)
         : PosAttr (pa->attr_path, (st->name + '.' + pa->name), pa->locale),
-          st (st), pa(pa), lastrng (0)
+          st (st), pa(pa), lastrng (0), 
+          nested (CorpInfo::str2bool(st->get_conf("NESTED"))),
+          multisep (st->conf->find_attr(pa->name)["MULTISEP"][0])
     {}
     virtual ~StructPosAttr () {}
     virtual int id_range () {return pa->id_range();}
@@ -42,18 +47,35 @@ public:
     }
     virtual const char* pos2str (Position pos) {
         Position n = locate_rng (pos);
-        return (n == -1) ? "" : pa->pos2str (n);
+        if (n == -1)
+            return "";
+        if (!nested || !st->rng->nesting_at(n))
+            return pa->pos2str (n);
+        while (st->rng->nesting_at(n))
+            n--;
+        string ret = "";
+        while ((st->rng->nesting_at(n) || pos >= st->rng->beg_at(n))
+               && n < st->rng->size()) {
+            if (pos >= st->rng->beg_at(n) && pos < st->rng->end_at(n)) {
+                ret += pa->pos2str (n);
+                ret += multisep;
+            }
+            n++;
+        }
+        if (!ret.empty())
+            ret.replace (ret.length() -1, 1, "");
+        return ret.c_str();
     }
-    virtual IDIterator *posat (Position pos) {return NULL; /*XXX*/}
-    virtual TextIterator *textat (Position pos) {return NULL; /*XXX*/}
-    virtual FastStream *id2poss (int id) {return NULL; /*XXX*/}
-    virtual FastStream *regexp2poss (const char *pat, bool) {return NULL; /*XXX*/}
-    virtual FastStream *compare2poss (const char *pat, int, bool) {return NULL; /*XXX*/}
-    virtual Generator<int> *regexp2ids (const char *pat, bool ignorecase) 
-        {return pa->regexp2ids (pat,ignorecase);}
+    virtual IDIterator *posat (Position pos) {NOTIMPLEMENTED}
+    virtual TextIterator *textat (Position pos) {NOTIMPLEMENTED}
+    virtual FastStream *id2poss (int id) {NOTIMPLEMENTED}
+    virtual FastStream *regexp2poss (const char *pat, bool) {NOTIMPLEMENTED}
+    virtual FastStream *compare2poss (const char *pat, int, bool) {NOTIMPLEMENTED}
+    virtual Generator<int> *regexp2ids (const char *pat, bool ignorecase, const char *filter_pat)
+        {return pa->regexp2ids (pat,ignorecase,filter_pat);}
     virtual NumOfPos freq (int id) {return pa->freq (id);}
     virtual NumOfPos norm (int id) {return pa->norm (id);}
-    virtual NumOfPos size () {return 0;/*XXX*/}
+    virtual NumOfPos size () {NOTIMPLEMENTED}
 };
 
 
@@ -63,7 +85,9 @@ PosAttr* Corpus::get_struct_pos_attr (const std::string &strname,
 {
     Structure* s = get_struct (strname);
     PosAttr* a = s->get_attr (attname);
-    return new StructPosAttr (s, a); // XXX mem leak
+    StructPosAttr *spa = new StructPosAttr (s, a);
+    attrs.push_back (pair<string,PosAttr*> (strname + "." + attname, spa));
+    return spa;
 }
 
 

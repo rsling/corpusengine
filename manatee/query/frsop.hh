@@ -1,4 +1,4 @@
-// Copyright (c) 1999-2010  Pavel Rychly
+// Copyright (c) 1999-2011  Pavel Rychly
 
 #ifndef FINLIB_FRSOP_HH
 #define FINLIB_FRSOP_HH
@@ -73,7 +73,7 @@ class RQcontainNode: public RangeStream {
     bool finished;
     Position locate ();
 public:
-    RQcontainNode (RangeStream *in, RangeStream *out);
+    RQcontainNode (RangeStream *out, RangeStream *in);
     virtual ~RQcontainNode () {delete inside; delete outside;}
     REQUIRED_RangeStream_METHODS;
 };
@@ -227,11 +227,23 @@ public:
 
 inline RangeStream *RQConcatNode (RangeStream *s1, RangeStream *s2)
 {
+    if (s1->end() && s1->epsilon())
+        return s2;
+    if (s2->end() && s2->epsilon())
+        return s1;
+    if (s1->end() || s2->end())
+        return new Pos2Range(new EmptyStream());
     return new RQSortBeg (new RQConcatLeftEndSorted (new RQSortEnd (s1), s2));
 }
 
 inline RangeStream *RQConcatNodeUnsort (RangeStream *s1, RangeStream *s2)
 {
+    if (s1->end() && s1->epsilon())
+        return s2;
+    if (s2->end() && s2->epsilon())
+        return s1;
+    if (s1->end() || s2->end())
+        return new Pos2Range(new EmptyStream());
     return new RQConcatLeftEndSorted (new RQSortEnd (s1), s2);
 }
 

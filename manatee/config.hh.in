@@ -3,6 +3,9 @@
 /* Define this to an absolute name of <antlr3config.h>. */
 #undef ABSOLUTE_ANTLR3CONFIG_H
 
+/* Uses antlr >= 3.4 API */
+#undef ANTLR_34_API
+
 /* MacOS/DARWIN system */
 #undef DARWIN
 

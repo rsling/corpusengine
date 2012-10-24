@@ -23,6 +23,7 @@ protected:
     OSvec structs;
     ORvec refs;
     bool useview;
+    bool inutf8;
 
     Position kwbeg, kwend, ctxbeg, ctxend;
     Tokens outrefs, outleft, outkwic, outright;

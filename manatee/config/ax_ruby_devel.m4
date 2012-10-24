@@ -57,6 +57,7 @@
 AC_DEFUN([AX_RUBY_DEVEL],[
     AC_REQUIRE([AX_WITH_RUBY])
     AS_IF([test -n "$1"], [AX_PROG_RUBY_VERSION([$1])])
+    AX_PROG_RUBY_VERSION("1.9", [RUBY_CONFIG="RbConfig"], [RUBY_CONFIG="Config"])
 
     #
     # Check if you have mkmf, else fail
@@ -76,11 +77,19 @@ $ac_mkmf_result. The Ruby bindings won't be built.])
 	    #
 	    AC_MSG_CHECKING([for Ruby include path])
 	    if test -z "$RUBY_CPPFLAGS"; then
-	        ruby_path=`$RUBY -rmkmf -e 'print Config::CONFIG[["archdir"]]'`
+	        ruby_path=`$RUBY -rmkmf -e "print $RUBY_CONFIG::CONFIG[[\"rubyhdrdir\"]]"`
 	        if test -n "${ruby_path}"; then
 	                ruby_path="-I$ruby_path"
 	        fi
 	        RUBY_CPPFLAGS=$ruby_path
+	        ruby_arch=`$RUBY -rmkmf -e "print $RUBY_CONFIG::CONFIG[[\"arch\"]]"`
+	        if test -n "${ruby_arch}"; then
+	            RUBY_CPPFLAGS="$ruby_path $ruby_path/$ruby_arch"
+	        fi
+	        ruby_archdir=`$RUBY -rmkmf -e "print $RUBY_CONFIG::CONFIG[[\"archdir\"]]"`
+	        if test -n "${ruby_archdir}"; then
+	            RUBY_CPPFLAGS="$ruby_path $ruby_path/$ruby_arch -I$ruby_archdir"
+	        fi
 	    fi
 	    AC_MSG_RESULT([$RUBY_CPPFLAGS])
 	    AC_SUBST([RUBY_CPPFLAGS])
@@ -90,7 +99,7 @@ $ac_mkmf_result. The Ruby bindings won't be built.])
 	    #
 	    AC_MSG_CHECKING([for Ruby library path])
 	    if test -z "$RUBY_LDFLAGS"; then
-	        RUBY_LDFLAGS=`$RUBY -rmkmf -e 'print Config::CONFIG[["LIBRUBYARG_SHARED"]]'`
+	        RUBY_LDFLAGS=`$RUBY -rmkmf -e "print $RUBY_CONFIG::CONFIG[[\"LIBRUBYARG_SHARED\"]]"`
 	    fi
 	    AC_MSG_RESULT([$RUBY_LDFLAGS])
 	    AC_SUBST([RUBY_LDFLAGS])
@@ -100,7 +109,7 @@ $ac_mkmf_result. The Ruby bindings won't be built.])
 	    #
 	    AC_MSG_CHECKING([for Ruby site-packages path])
 	    if test -z "$RUBY_SITE_PKG"; then
-	        RUBY_SITE_PKG=`$RUBY -rmkmf -e 'print Config::CONFIG[["sitearchdir"]]'`
+	        RUBY_SITE_PKG=`$RUBY -rmkmf -e "print $RUBY_CONFIG::CONFIG[[\"vendorarchdir\"]]"`
 	    fi
 	    AC_MSG_RESULT([$RUBY_SITE_PKG])
 	    AC_SUBST([RUBY_SITE_PKG])
@@ -110,7 +119,7 @@ $ac_mkmf_result. The Ruby bindings won't be built.])
 	    #
 	    AC_MSG_CHECKING(ruby extra libraries)
 	    if test -z "$RUBY_EXTRA_LIBS"; then
-	       RUBY_EXTRA_LIBS=`$RUBY -rmkmf -e 'print Config::CONFIG[["SOLIBS"]]'`
+	       RUBY_EXTRA_LIBS=`$RUBY -rmkmf -e "print $RUBY_CONFIG::CONFIG[[\"SOLIBS\"]]"`
 	    fi
 	    AC_MSG_RESULT([$RUBY_EXTRA_LIBS])
 	    AC_SUBST(RUBY_EXTRA_LIBS)
@@ -121,7 +130,7 @@ $ac_mkmf_result. The Ruby bindings won't be built.])
 	    #
 	    # AC_MSG_CHECKING(ruby extra linking flags)
 	    # if test -z "$RUBY_EXTRA_LDFLAGS"; then
-	    # RUBY_EXTRA_LDFLAGS=`$RUBY -rmkmf -e 'print Config::CONFIG[["LINKFORSHARED"]]'`
+	    # RUBY_EXTRA_LDFLAGS=`$RUBY -rmkmf -e "print $RUBY_CONFIG::CONFIG[[\"LINKFORSHARED\"]]"`
 	    # fi
 	    # AC_MSG_RESULT([$RUBY_EXTRA_LDFLAGS])
 	    # AC_SUBST(RUBY_EXTRA_LDFLAGS)

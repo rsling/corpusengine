@@ -52,7 +52,10 @@ class ctx_struct_beg : public simple_context::context_fun {
 public:
     ctx_struct_beg (ranges *rng, int delta) : rng (rng), delta (delta) {}
     virtual Position operator() (Position pos) {
-	return rng->beg_at (rng->num_at_pos (pos) + delta);
+        NumOfPos n = rng->num_at_pos (pos);
+        if (n == -1)
+            return -1;
+        return rng->beg_at (min(max(NumOfPos(0), n + delta), rng->size()-1));
     }
 };
 
@@ -62,7 +65,10 @@ class ctx_struct_end : public simple_context::context_fun {
 public:
     ctx_struct_end (ranges *rng, int delta) : rng (rng), delta (delta) {}
     virtual Position operator() (Position pos) {
-	return rng->end_at (rng->num_at_pos (pos) + delta) -1;
+        NumOfPos n = rng->num_at_pos (pos);
+        if (n == -1)
+            return -1;
+        return rng->end_at (min(max(NumOfPos(0), n + delta), rng->size()-1)) -1;
     }
 };
 

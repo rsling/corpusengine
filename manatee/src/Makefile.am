@@ -1,6 +1,7 @@
 # Copyright (c) 2003-2008  Pavel Rychly
 
-bin_PROGRAMS = manateesrv corpinfo encodevert mkdynattr lscbgr lsclex mknorms
+bin_PROGRAMS = manateesrv corpinfo encodevert mkdynattr lscbgr lsclex mknorms \
+	mkvirt
 corpinfo_SOURCES = corpinfo.cc
 encodevert_SOURCES = encodevert.cc
 mkdynattr_SOURCES = mkdynattr.cc
@@ -8,6 +9,7 @@ lscbgr_SOURCES = lscbgr.cc
 lsclex_SOURCES = lsclex.cc
 manateesrv_SOURCES = manateesrv.cc
 mknorms_SOURCES = mknorms.cc
+mkvirt_SOURCES = mkvirt.cc
 
 lib_LTLIBRARIES = libmanatee.la
 libmanatee_la_SOURCES = 

@@ -98,10 +98,9 @@ int main(int argc, char **argv)
 	    bgrname = defaultbgr.c_str();
 	}
 	BigramStream bb (bgrname, first_id);
-	int size;
+	int size = attr->size();
 	bigram_fun* *stat_funs = NULL;
 	if (*show_stat) {
-	    size = attr->size();
 	    stat_funs = new bigram_fun*[strlen (show_stat)];
 	    bigram_fun **s = stat_funs;
 	    for (char *c = show_stat; *c; c++, s++)

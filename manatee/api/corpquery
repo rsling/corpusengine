@@ -1,23 +1,31 @@
 #!/usr/bin/env python
 
-
-#def print_kwic (posattr, begin, end, context, separator=('<', '>')):
-#    iter = posattr.textat (max (begin - context, 0))
-#    for x in range (min (context, begin)):
-#            print iter.next(),
-#    print separator[0],
-#    for x in range (end - begin):
-#            print iter.next(),
-#    print separator[1],
-#    for x in range (context):
-#            print iter.next(),
-#    print
+import manatee
 
 def print_region(region):
     for i in range(0, len(region), 2):
         print "%s" % region[i],
 
-def corp_query (corpname, query, refattr, ctxSize, hardcut, attrs, structs):
+def print_result(posBegin, posEnd, refattr, corp, attrs, structs, lrCtxSize):
+    if refattr:
+        ref = corp.get_attr (refattr)
+        print '#%i,%s' % (posBegin, ref.pos2str (posBegin)),
+    else:
+        print '#%i' % posBegin,
+
+    corpRegion = manatee.CorpRegion(corp, attrs, structs)
+    leftCtx = corpRegion.region(posBegin - lrCtxSize[0], posBegin)
+    kwic = corpRegion.region(posBegin, posEnd)
+    rightCtx = corpRegion.region(posEnd, posEnd + lrCtxSize[1])
+
+    print_region(leftCtx)
+    print "<",
+    print_region(kwic)
+    print ">",
+    print_region(rightCtx)
+    print
+
+def corp_query (corpname, query, refattr, ctxSize, hardcut, attrs, structs, defattr, gdex_conf):
 
     try:
         ctxSize = int(ctxSize)
@@ -25,51 +33,50 @@ def corp_query (corpname, query, refattr, ctxSize, hardcut, attrs, structs):
     except:
         lrCtxSize = map(int, ctxSize.split(","))
 
-    import manatee
     corp = manatee.Corpus (corpname)
+    corp.set_default_attr(defattr)
     result = corp.eval_query (query)
-
-    word = corp.get_attr ('-')
-    if refattr:
-        ref = corp.get_attr (refattr)
-
-    while (hardcut > 0 or hardcut == -1) and not result.end():
-        posBegin = result.peek_beg()
-        posEnd = result.peek_end()
-        if refattr:
-            print '#%i,%s' % (posBegin, ref.pos2str (posBegin)),
-        else:
-            print '#%i' % posBegin,
-
-        corpRegion = manatee.CorpRegion(corp, attrs, structs)
-        leftCtx = corpRegion.region(posBegin - lrCtxSize[0], posBegin)
-        kwic = corpRegion.region(posBegin, posEnd)
-        rightCtx = corpRegion.region(posEnd, posEnd + lrCtxSize[1])
-
-        #print_kwic (word, posBegin, posEnd, context)
-        print_region(leftCtx)
-        print "<",
-        print_region(kwic)
-        print ">",
-        print_region(rightCtx)
-        print
-
-        result.next()
-        if hardcut != -1:
-            hardcut = hardcut - 1
-
+    if gdex_conf:
+        try:
+            import gdex
+        except:
+            import gdex_old as gdex
+        result.thisown = False
+        conc = manatee.Concordance (corp, result)
+        if gdex_conf == "-":
+            gdex_conf = None
+        try:
+            G = gdex.GDEX (corp, gdex_conf)
+        except:
+            G = gdex.GDEX (corp) # old GDEX
+        G.entryConc (conc) # load input
+        if hardcut == -1:
+            hardcut = 100
+        G_sort = G.best_k (hardcut, hardcut) # compute and return sorted list
+        for _, concnum in G_sort:
+            print_result(conc.beg_at(concnum), conc.end_at(concnum), refattr, corp, attrs, structs, lrCtxSize)
+    else:
+        while (hardcut > 0 or hardcut == -1) and not result.end():
+            print_result(result.peek_beg(), result.peek_end(), refattr, corp, attrs, structs, lrCtxSize)
+            result.next()
+            if hardcut != -1:
+                hardcut -= 1
 
 
 if __name__ == '__main__':
-    from sys import argv
-    args = {"-r" : None, "-c" : 15, "-h" : -1, "-a" : "word,lemma,tag", "-s" : "s,p,doc"}
+    from sys import argv, path
+    from distutils.sysconfig import get_python_lib;
+    args = {"-r" : None, "-c" : 15, "-h" : -1, "-a" : "word,lemma,tag",
+            "-s" : "s,p,doc", "-d": "word", "-g" : None, 
+            "-m" : get_python_lib() + "/bonito2/"}
     if argv[2:]:
         import getopt
-        opts, _ = getopt.getopt(argv[3:], "r:c:h:a:s:")
+        opts, _ = getopt.getopt(argv[3:], "r:c:h:a:s:d:g:m:")
         args.update(dict(opts))
-        corp_query(argv[1], argv[2], args["-r"], args["-c"], int(args["-h"]), args["-a"], args["-s"])
+        path.insert(0, args["-m"])
+        corp_query(argv[1], argv[2], args["-r"], args["-c"], int(args["-h"]), args["-a"], args["-s"], args["-d"], args["-g"])
     else:
-        print '''Usage: corpquery.py CORPUSNAME QUERY \n
+        print '''Usage: corpquery.py CORPUSNAME QUERY [ OPTIONS ]\n
 Options:\n
   -r ATTR               reference attribute
                         (default: %s)
@@ -82,6 +89,14 @@ Options:\n
   -s STR1,STR2...       comma separated list of structures to be shown
                         (use struct.attr or struct.* to show structure attributes;
                         default: %s)
-''' % (args["-r"], args["-c"], args["-h"], args["-a"], args["-s"])
+  -d DEFAULT_ATTR       default positional attribute
+                        (default: %s)
+  -g GDEX_CONF          use GDEX with a given GDEX_CONF configuration file
+                        (default: %s; use - for default configuration)
+                        use -h to set the result size (default: 100)
+  -m GDEX_MODULE_DIR    GDEX module path (directory with gdex.py or gdex_old.py)
+                        (default: %s)
+''' % (args["-r"], args["-c"], args["-h"], args["-a"], args["-s"], args["-d"], args["-g"],
+        args["-m"])
 
 # vim: ts=4 sw=4 sta et sts=4 si tw=80:

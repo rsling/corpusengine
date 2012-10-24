@@ -1,4 +1,4 @@
-//  Copyright (c) 1999-2008  Pavel Rychly
+//  Copyright (c) 1999-2011  Pavel Rychly
 
 #ifndef CONCORD_HH
 #define CONCORD_HH
@@ -106,7 +106,7 @@ public:
     Corpus * const corp;
     const NumOfPos corp_size;
 
-    Concordance (Corpus *corp, RangeStream *query);
+    Concordance (Corpus *corp, RangeStream *query, int inccolln=0);
     Concordance (Concordance &x);
     Concordance (Corpus *corp, const char *filename);
     ~Concordance ();
@@ -118,7 +118,8 @@ public:
     bool finished() const {return !rng_mutex;}
 
     void set_collocation (int collnum, const std::string &cquery, 
-                          const char *lctx, const char *rctx, int rank);
+                          const char *lctx, const char *rctx, int rank,
+                          bool exclude_kwic = false);
 
     Position beg_at (ConcIndex idx) {
         lock();
@@ -200,6 +201,8 @@ public:
                     std::vector<std::string> &words, 
                     std::vector<int> &freqs, 
                     std::vector<int> &norms);
+    void sort_idx (const char *crit, std::vector<std::string> &chars,
+                   std::vector<int> &idxs, bool firstCharOnly = true);
     void poss_of_selected_lines (std::ostream &out, const char *rngs);
     void delete_lines (const char *rngs);
     void reduce_lines (const char *crit);
@@ -207,6 +210,7 @@ public:
     void reduce_view_lines (const char *crit);
     void delete_pnfilter (int collnum, bool positive);
     void swap_kwic_coll (int collnum);
+    void extend_kwic_coll (int collnum);
     void shuffle();
     void make_grouping();
 };

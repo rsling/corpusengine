@@ -1,13 +1,11 @@
-// 	$Id: frconcat.cc,v 2.3 2006/09/13 21:54:50 pary Exp $
-// Copyright (c) 1999-2006  Pavel Rychly
+// Copyright (c) 1999-2011 Pavel Rychly
 
-
+#include <assert.h>
 #include "frsop.hh"
-
 
 //XXXX vsechny peek_* vraci pri zarazce stejnou hodnotu (finval) !!!
 //XXXX co se stane, kdyz volam find_beg/end (pos) pro pos > finval ???
-
+//     -- MilosJ, 2011: pro find_end to zacykli
 using namespace std;
 
 template <class T>
@@ -21,6 +19,7 @@ RQConcatLeftEndSorted::RQConcatLeftEndSorted (RangeStream *s1, RangeStream *s2)
     :src1 (s1), src2 (s2), opt1 (s1->epsilon()), opt2 (s2->epsilon()), 
      finval (inline_min (src1->final(), src2->final()))
 {
+    assert(finval);
     locate();
 }
 
@@ -28,7 +27,7 @@ RQConcatLeftEndSorted::RQConcatLeftEndSorted (RangeStream *s1, RangeStream *s2)
 void RQConcatLeftEndSorted::skip_empty_regions()
 {
     if (peek_beg() == peek_end())
-	    next();
+            next();
 }
 
 Position RQConcatLeftEndSorted::locate()
@@ -41,60 +40,60 @@ Position RQConcatLeftEndSorted::locate()
     Position v1 = src1->peek_end(), v2 = src2->peek_beg();
     // locate connection (v1 == v2)
     while (true) {
-	if ((v1 >= finval && v2 >= finval) || (v1 >= finval && !opt1) ||
-	    (v2 >= finval && !opt2)) {
-	    begs.push_back (finval);
-	    ends.push_back (finval);
-	    labs1.push_back (Labels());
-	    labs2.push_back (Labels());
-	    return finval;
-	}
-	if (v1 == v2)
-	    break;
-	if (v1 < v2) {
-	    if (opt2) {
-		v2 = v1;
-		break;
-	    }
-	    src1->find_end (v2);
-	    v1 = src1->peek_end();
-	} else {
-	    if (opt1) {
-		v1 = v2;
-		break;
-	    }
-	    v2 = src2->find_beg (v1);
-	}
+        if ((v1 >= finval && v2 >= finval) || (v1 >= finval && !opt1) ||
+            (v2 >= finval && !opt2)) {
+            begs.push_back (finval);
+            ends.push_back (finval);
+            labs1.push_back (Labels());
+            labs2.push_back (Labels());
+            return finval;
+        }
+        if (v1 == v2)
+            break;
+        if (v1 < v2) {
+            if (opt2) {
+                v2 = v1;
+                break;
+            }
+            src1->find_end (v2);
+            v1 = src1->peek_end();
+        } else {
+            if (opt1) {
+                v1 = v2;
+                break;
+            }
+            v2 = src2->find_beg (v1);
+        }
     }
 
     // fill up begs
     if (opt1) {
-	Labels l;
-	src1->add_labels (l);
-	labs1.push_back (l);
-	begs.push_back (v2);
+        Labels l;
+        src1->add_labels (l);
+        labs1.push_back (l);
+        begs.push_back (v2);
     }
     while (src1->peek_end() == v1) {
-	Labels l;
-	src1->add_labels (l);
-	labs1.push_back (l);
-	begs.push_back (src1->peek_beg());
-	src1->next();
+        Labels l;
+        src1->add_labels (l);
+        labs1.push_back (l);
+        begs.push_back (src1->peek_beg());
+        src1->next();
     }
 
     // fill up ends
     while (src2->peek_beg() == v2) {
-	Labels l;
-	src2->add_labels (l);
-	labs2.push_back (l);
-	ends.push_back (src2->peek_end());
-	src2->next();
+        Labels l;
+        src2->add_labels (l);
+        labs2.push_back (l);
+        ends.push_back (src2->peek_end());
+        src2->next();
     }
     if (opt2) {
-	Labels l;
-	src2->add_labels (l);
-	labs2.push_back (l);
-	ends.push_back (v1);
+        Labels l;
+        src2->add_labels (l);
+        labs2.push_back (l);
+        ends.push_back (v1);
     }
 
     skip_empty_regions();
@@ -104,9 +103,9 @@ Position RQConcatLeftEndSorted::locate()
 bool RQConcatLeftEndSorted::next()
 {
     if (++currend >= ends.size()) {
-	currend = 0;
-	if (++currbeg >= begs.size())
-	    return locate() < finval;
+        currend = 0;
+        if (++currbeg >= begs.size())
+            return locate() < finval;
     }
     skip_empty_regions();
     return true;
@@ -131,13 +130,13 @@ void RQConcatLeftEndSorted::add_labels (Labels &lab) const
 Position RQConcatLeftEndSorted::find_beg (Position pos)
 {
     if (begs [currbeg] >= pos)
-	return begs [currbeg];
+        return begs [currbeg];
     if (begs [begs.size() -1] >= pos) {
-	if (begs [currbeg] < pos)
-	    currend = 0;
-	while (begs [currbeg] < pos)
-	    currbeg++;
-	return begs [currbeg];
+        if (begs [currbeg] < pos)
+            currend = 0;
+        while (begs [currbeg] < pos)
+            currbeg++;
+        return begs [currbeg];
     }
     src1->find_beg (pos);
     return locate();
@@ -146,9 +145,9 @@ Position RQConcatLeftEndSorted::find_beg (Position pos)
 Position RQConcatLeftEndSorted::find_end (Position pos)
 {
     if (ends [ends.size() -1] >= pos) {
-	while (ends [currend] < pos)
-	    currend++;
-	return begs [currbeg];
+        while (ends [currend] < pos)
+            currend++;
+        return begs [currbeg];
     }
     src2->find_end (pos);
     return locate();
@@ -157,14 +156,14 @@ Position RQConcatLeftEndSorted::find_end (Position pos)
 NumOfPos RQConcatLeftEndSorted::rest_min () const
 {
     return begs[0] == finval ? 0 :
-	(ends.size() - currend +1 + ends.size() * (begs.size() - currbeg));
+        (ends.size() - currend +1 + ends.size() * (begs.size() - currbeg));
 }
 
 NumOfPos RQConcatLeftEndSorted::rest_max () const
 {
     return begs[0] == finval ? 0 :
-	(ends.size() - currend + ends.size() * (begs.size() - currbeg)
-	 + src1->rest_max() * src2->rest_max());
+        (ends.size() - currend + ends.size() * (begs.size() - currbeg)
+         + src1->rest_max() * src2->rest_max());
 }
 
 Position RQConcatLeftEndSorted::final () const
@@ -188,14 +187,14 @@ bool RQConcatLeftEndSorted::epsilon() const
 void RQSortBeg::updatefirst()
 {
     while (src->peek_beg() < finval &&
-	   (que.empty() || src->peek_beg() < que.top().end)) {
-	PosPair pp (src->peek_beg(), src->peek_end());
-	src->add_labels (pp.lab);
-	que.push (pp);
-	src->next();
+           (que.empty() || src->peek_beg() < que.top().end)) {
+        PosPair pp (src->peek_beg(), src->peek_end());
+        src->add_labels (pp.lab);
+        que.push (pp);
+        src->next();
     }
     if (que.empty())
-	que.push (PosPair (finval, finval));
+        que.push (PosPair (finval, finval));
 }
 
 bool RQSortBeg::next ()
@@ -203,11 +202,11 @@ bool RQSortBeg::next ()
     Position prev_beg = que.top().beg;
     Position prev_end = que.top().end;
     if (prev_beg == finval)
-	return false;
+        return false;
     do {
-	que.pop(); 
+        que.pop(); 
     } while (!que.empty() && 
-	     prev_beg == que.top().beg && prev_end == que.top().end);
+             prev_beg == que.top().beg && prev_end == que.top().end);
     updatefirst();
     return que.top().beg != finval;
 }
@@ -231,28 +230,28 @@ void RQSortBeg::add_labels (Labels &lab) const
 Position RQSortBeg::find_beg (Position pos) 
 {
     if (src->peek_end() < pos) {
-	src->find_beg (pos);
-	que = priority_queue<PosPair>();
-	updatefirst();
+        src->find_beg (pos);
+        que = priority_queue<PosPair>();
+        updatefirst();
     }
     if (pos >= finval)
-	pos = finval;
+        pos = finval;
     while (que.top().beg < pos)
-	next();
+        next();
     return que.top().beg;
 }
 
 Position RQSortBeg::find_end (Position pos) 
 {
     if (src->peek_end() < pos - MAX_RANGE_SIZE) {
-	src->find_end (pos);
-	que = priority_queue<PosPair>();
-	updatefirst();
+        src->find_end (pos);
+        que = priority_queue<PosPair>();
+        updatefirst();
     }
     if (pos >= finval)
-	pos = finval;
+        pos = finval;
     while (que.top().end < pos)
-	next();
+        next();
     return que.top().beg;
 }
 
@@ -285,14 +284,14 @@ bool RQSortBeg::epsilon() const
 void RQSortEnd::updatefirst()
 {
     while (src->peek_beg() < finval &&
-	   (que.empty() || src->peek_beg() < que.top().end)) {
-	PosPair pp (src->peek_beg(), src->peek_end());
-	src->add_labels (pp.lab);
-	que.push (pp);
-	src->next();
+           (que.empty() || src->peek_beg() < que.top().end)) {
+        PosPair pp (src->peek_beg(), src->peek_end());
+        src->add_labels (pp.lab);
+        que.push (pp);
+        src->next();
     }
     if (que.empty())
-	que.push (PosPair (finval, finval));
+        que.push (PosPair (finval, finval));
 }
 
 bool RQSortEnd::next ()
@@ -300,11 +299,11 @@ bool RQSortEnd::next ()
     Position prev_beg = que.top().beg;
     Position prev_end = que.top().end;
     if (prev_beg == finval)
-	return false;
+        return false;
     do {
-	que.pop(); 
+        que.pop(); 
     } while (!que.empty() && 
-	     prev_beg == que.top().beg && prev_end == que.top().end);
+             prev_beg == que.top().beg && prev_end == que.top().end);
     updatefirst();
     return que.top().beg != finval;
 }
@@ -328,28 +327,28 @@ void RQSortEnd::add_labels (Labels &lab) const
 Position RQSortEnd::find_beg (Position pos) 
 {
     if (src->peek_end() < pos) {
-	src->find_beg (pos);
-	que = priority_queue<PosPair>();
-	updatefirst();
+        src->find_beg (pos);
+        que = priority_queue<PosPair>();
+        updatefirst();
     }
     if (pos >= finval)
-	pos = finval;
+        pos = finval;
     while (que.top().beg < pos)
-	next();
+        next();
     return que.top().beg;
 }
 
 Position RQSortEnd::find_end (Position pos) 
 {
     if (src->peek_end() < pos - MAX_RANGE_SIZE) {
-	src->find_end (pos);
-	que = priority_queue<PosPair>();
-	updatefirst();
+        src->find_end (pos);
+        que = priority_queue<PosPair>();
+        updatefirst();
     }
     if (pos >= finval)
-	pos = finval;
+        pos = finval;
     while (que.top().end < pos)
-	next();
+        next();
     return que.top().beg;
 }
 
@@ -390,21 +389,21 @@ void RSFindBack::strip_buff (Position pos)
     vector<rangeitem>::iterator delto = buff.begin();
     Position p = pos - MAX_RANGE_SIZE;
     while ((*delto).beg < p)
-	delto++;
+        delto++;
     if (delto != buff.begin())
-	buff.erase (buff.begin(), delto);
+        buff.erase (buff.begin(), delto);
     curridx = buff.size() -1;
 }
 
 bool RSFindBack::next ()
 {
     if (++curridx < buff.size()) {
-	return true;
+        return true;
     } else {
-	Position p = buff.back().beg;
-	buff.push_back (rangeitem (src->peek_beg(), src->peek_end()));
-	strip_buff (p);
-	return src->next();
+        Position p = buff.back().beg;
+        buff.push_back (rangeitem (src->peek_beg(), src->peek_end()));
+        strip_buff (p);
+        return src->next();
     }
 }
 
@@ -425,48 +424,48 @@ void RSFindBack::add_labels (Labels &lab) const
 Position RSFindBack::find_beg (Position pos) 
 {
     if (pos <= buff.back().beg) {
-	// mame ulozeno
-	curridx=0; 
-	while (pos > buff [curridx].beg)
-	    curridx++;
-	return buff [curridx].beg;
+        // mame ulozeno
+        curridx=0; 
+        while (pos > buff [curridx].beg)
+            curridx++;
+        return buff [curridx].beg;
     } else {
-	if (buff.back().beg + MAX_RANGE_SIZE < pos) {
-	    // jsme daleko, muzeme vyprazdnit
-	    buff.clear();
-	    src->find_beg (pos - MAX_RANGE_SIZE);
-	}
-	if (pos >= finval)
-	    pos = finval;
-	Position p;
-	do {
-	    buff.push_back (rangeitem (p=src->peek_beg(), src->peek_end()));
-	    src->next();
-	} while (p < pos);
-	strip_buff (pos);
-	return p;
+        if (buff.back().beg + MAX_RANGE_SIZE < pos) {
+            // jsme daleko, muzeme vyprazdnit
+            buff.clear();
+            src->find_beg (pos - MAX_RANGE_SIZE);
+        }
+        if (pos >= finval)
+            pos = finval;
+        Position p;
+        do {
+            buff.push_back (rangeitem (p=src->peek_beg(), src->peek_end()));
+            src->next();
+        } while (p < pos);
+        strip_buff (pos);
+        return p;
     }
 }
 
 Position RSFindBack::find_end (Position pos) 
 {
     if (pos >= finval)
-	pos = finval;
+        pos = finval;
     if (buff.back().beg + 2 * MAX_RANGE_SIZE < pos) {
-	// jsme daleko, muzeme vyprazdnit
-	buff.clear();
-	src->find_beg (pos - 2 * MAX_RANGE_SIZE);
+        // jsme daleko, muzeme vyprazdnit
+        buff.clear();
+        src->find_beg (pos - 2 * MAX_RANGE_SIZE);
     } else {
-	curridx = 0;
-	while (curridx < buff.size() && pos > buff [curridx].end)
-	    curridx++;
-	if (curridx < buff.size())
-	    return buff [curridx].beg;
+        curridx = 0;
+        while (curridx < buff.size() && pos > buff [curridx].end)
+            curridx++;
+        if (curridx < buff.size())
+            return buff [curridx].beg;
     }
     Position p;
     do {
-	buff.push_back (rangeitem (src->peek_beg(), p=src->peek_end()));
-	src->next();
+        buff.push_back (rangeitem (src->peek_beg(), p=src->peek_end()));
+        src->next();
     } while (p < pos);
     strip_buff (pos);
     return buff.back().beg;
@@ -498,3 +497,4 @@ bool RSFindBack::epsilon() const
     return src->epsilon();
 }
 
+// vim: ts=4 sw=4 sta et sts=4 si cindent tw=80:

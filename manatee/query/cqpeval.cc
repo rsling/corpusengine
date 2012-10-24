@@ -1,9 +1,10 @@
-// Copyright (c) 2001-2010 Pavel Rychly
+// Copyright (c) 2001-2012 Pavel Rychly
 
 #include "cqpeval.hh"
 #include "cqpLexer.hpp"
 #include "cqpParser.hpp"
 #include "cqpTreeWalker.hpp"
+#include "config.hh"
 #include <sstream>
 #include <iostream>
 
@@ -16,14 +17,11 @@ RangeStream *eval_cqpquery (const char *query, Corpus *corp)
     if (!query)
     throw EvalQueryException ("Internal Error: eval_cqpquery(query==NULL)");
     
-    //cerr << "eval_cqpquery[" << corp << "]:" << query << endl; 
-
-    /*
-     * Be careful when supplying input query: since we use the antlr3NewAsciiStringInPlaceStrea stream, the input ***MUST*** be allocated on heap,
-     * otherwise it segfaults (probably a bug in ANTLR, will be discussed with upstream). Alternatively we could use antlr3NewAsciiStringCopyStream, 
-     * which copies the input -- and hence is slightly less efficient.
-     */
+#ifdef ANTLR_34_API
+    pANTLR3_INPUT_STREAM input = antlr3StringStreamNew ((pANTLR3_UINT8) query, ANTLR3_ENC_8BIT, (ANTLR3_UINT32) strlen(query), (pANTLR3_UINT8) "CQP Stream");
+#else
     pANTLR3_INPUT_STREAM input = antlr3NewAsciiStringInPlaceStream ((pANTLR3_UINT8) query, (ANTLR3_UINT32) strlen(query), (pANTLR3_UINT8) "CQP Stream");
+#endif
     if (input == NULL) {
         throw std::bad_alloc();
     }
@@ -90,14 +88,11 @@ FastStream *eval_cqponepos (const char *query, Corpus *corp)
     if (!query)
     throw EvalQueryException ("Internal Error: eval_cqponepos(query==NULL)");
 
-    //cerr << "eval_cqpquery[" << corp << "]:" << query << endl;  
-
-    /*
-     * Be careful when supplying input query: since we use the antlr3NewAsciiStringInPlaceStrea stream, the input ***MUST*** be allocated on heap,
-     * otherwise it segfaults (probably a bug in ANTLR, will be discussed with upstream). Alternatively we could use antlr3NewAsciiStringCopyStream, 
-     * which copies the input -- and hence is slightly less efficient.
-     */
+#ifdef ANTLR_34_API
+    pANTLR3_INPUT_STREAM input = antlr3StringStreamNew ((pANTLR3_UINT8) query, ANTLR3_ENC_8BIT, (ANTLR3_UINT32) strlen(query), (pANTLR3_UINT8) "CQP Stream");
+#else
     pANTLR3_INPUT_STREAM input = antlr3NewAsciiStringInPlaceStream ((pANTLR3_UINT8) query, (ANTLR3_UINT32) strlen(query), (pANTLR3_UINT8) "CQP Stream");
+#endif
     if (input == NULL) {
         throw std::bad_alloc();
     }
@@ -160,7 +155,8 @@ FastStream *eval_cqponepos (const char *query, Corpus *corp)
 
 void throwEvalQueryException (pANTLR3_BASE_RECOGNIZER recognizer, pANTLR3_UINT8 * tokenNames) {
     
-    char exMessage[1024];
+    char fullExMessage[1024];
+    char *exMessage = fullExMessage;
 
     pANTLR3_LEXER           lexer;  
     pANTLR3_PARSER          parser;
@@ -169,7 +165,6 @@ void throwEvalQueryException (pANTLR3_BASE_RECOGNIZER recognizer, pANTLR3_UINT8 
     pANTLR3_INPUT_STREAM    ips;
     pANTLR3_STRING          ttext;
     pANTLR3_EXCEPTION       ex;
-    ANTLR3_UCHAR            theChar;
     pANTLR3_COMMON_TOKEN    theToken;
     pANTLR3_BASE_TREE       theBaseTree;
     pANTLR3_COMMON_TREE     theCommonTree;
@@ -179,7 +174,7 @@ void throwEvalQueryException (pANTLR3_BASE_RECOGNIZER recognizer, pANTLR3_UINT8 
     ex      =       recognizer->state->exception;
     ttext   =       NULL;
 
-    sprintf(exMessage, " : error %d : %s", recognizer->state->exception->type, (pANTLR3_UINT8) (recognizer->state->exception->message));
+    exMessage += sprintf(exMessage, " %d: %s", recognizer->state->exception->type, (pANTLR3_UINT8) (recognizer->state->exception->message));
 
     // How we determine the next piece is dependent on which thing raised the
     // error.
@@ -194,14 +189,9 @@ void throwEvalQueryException (pANTLR3_BASE_RECOGNIZER recognizer, pANTLR3_UINT8 
         parser      = NULL;
         tparser     = NULL;
         ips         = lexer->input;
-        theChar     = (ANTLR3_UCHAR) (recognizer->state->exception->c);
         ttext       = NULL;
 
-        sprintf(exMessage, ", at position %d", recognizer->state->exception->charPositionInLine);
-        if  (theChar != '\0')
-        {
-            sprintf(exMessage, " near %c ", theChar);
-        }
+        exMessage += sprintf(exMessage, ", at position %d: '%s'", recognizer->state->exception->charPositionInLine, ips->nextChar);
         break;
 
     case    ANTLR3_TYPE_PARSER:
@@ -212,20 +202,20 @@ void throwEvalQueryException (pANTLR3_BASE_RECOGNIZER recognizer, pANTLR3_UINT8 
         tparser     = NULL;
         is          = parser->tstream->istream;
         theToken    = (pANTLR3_COMMON_TOKEN)(recognizer->state->exception->token);
-        ttext       = theToken->toString(theToken);
+        ttext       = parser->tstream->toStringTT(parser->tstream, theToken, theToken);
 
-        sprintf(exMessage, ", at position %d", recognizer->state->exception->charPositionInLine);
+        exMessage += sprintf(exMessage, ", at position %d", recognizer->state->exception->charPositionInLine);
         if  (theToken != NULL)
         {
             if (theToken->type == ANTLR3_TOKEN_EOF)
             {
-                sprintf(exMessage, ", at <EOF>");
+                exMessage += sprintf(exMessage, ", at <EOF>");
             }
             else
             {
                 // Guard against null text in a token
                 //
-                sprintf(exMessage, " near %s ", ttext == NULL ? (pANTLR3_UINT8)"<no text for the token>" : ttext->chars);
+                exMessage += sprintf(exMessage, " near %s ", ttext == NULL ? (pANTLR3_UINT8)"<no text for the token>" : ttext->chars);
             }
         }
         break;
@@ -246,14 +236,14 @@ void throwEvalQueryException (pANTLR3_BASE_RECOGNIZER recognizer, pANTLR3_UINT8 
             {
                 theToken    = (pANTLR3_COMMON_TOKEN)    theBaseTree->getToken(theBaseTree);
             }
-            sprintf(exMessage, ", at position %d", theBaseTree->getCharPositionInLine(theBaseTree));
-            sprintf(exMessage, ", near %s", ttext->chars);
+            exMessage += sprintf(exMessage, ", at position %d", theBaseTree->getCharPositionInLine(theBaseTree));
+            exMessage += sprintf(exMessage, ", near %s", ttext->chars);
         }
         break;
 
     default:
         
-        sprintf(exMessage, "Internal error: unknown parser type");
+        exMessage += sprintf(exMessage, "Internal error: unknown parser type");
         break;
     }
 
@@ -281,17 +271,17 @@ void throwEvalQueryException (pANTLR3_BASE_RECOGNIZER recognizer, pANTLR3_UINT8 
         //
         if  (tokenNames == NULL)
         {
-            sprintf(exMessage, ": Extraneous input ");
+            exMessage += sprintf(exMessage, ": Extraneous input ");
         }
         else
         {
             if  (ex->expecting == ANTLR3_TOKEN_EOF)
             {
-                sprintf(exMessage, ": Extraneous input - expected <EOF>");
+                exMessage += sprintf(exMessage, ": Extraneous input - expected <EOF>");
             }
             else
             {
-                sprintf(exMessage, ": Extraneous input - expected %s", tokenNames[ex->expecting]);
+                exMessage += sprintf(exMessage, ": Extraneous input - expected %s", tokenNames[ex->expecting]);
             }
         }
         break;
@@ -305,17 +295,17 @@ void throwEvalQueryException (pANTLR3_BASE_RECOGNIZER recognizer, pANTLR3_UINT8 
         //
         if  (tokenNames == NULL)
         {
-            sprintf(exMessage, ": Missing token (%d)", ex->expecting);
+            exMessage += sprintf(exMessage, ": Missing token (%d)", ex->expecting);
         }
         else
         {
             if  (ex->expecting == ANTLR3_TOKEN_EOF)
             {
-                sprintf(exMessage, ": Missing <EOF>");
+                exMessage += sprintf(exMessage, ": Missing <EOF>");
             }
             else
             {
-                sprintf(exMessage, ": Missing %s", tokenNames[ex->expecting]);
+                exMessage += sprintf(exMessage, ": Missing %s", tokenNames[ex->expecting]);
             }
         }
         break;
@@ -328,7 +318,7 @@ void throwEvalQueryException (pANTLR3_BASE_RECOGNIZER recognizer, pANTLR3_UINT8 
         // You may get this if there are not more tokens and more are needed
         // to complete a parse for instance.
         //
-        sprintf(exMessage, ": syntax error");    
+        exMessage += sprintf(exMessage, ": syntax error");
         break;
 
     case    ANTLR3_MISMATCHED_TOKEN_EXCEPTION:
@@ -344,17 +334,17 @@ void throwEvalQueryException (pANTLR3_BASE_RECOGNIZER recognizer, pANTLR3_UINT8 
         //
         if  (tokenNames == NULL)
         {
-            sprintf(exMessage, ": syntax error");
+            exMessage += sprintf(exMessage, ": syntax error");
         }
         else
         {
             if  (ex->expecting == ANTLR3_TOKEN_EOF)
             {
-                sprintf(exMessage, ": expected <EOF>");
+                exMessage += sprintf(exMessage, ": expected <EOF>");
             }
             else
             {
-                sprintf(exMessage, ": expected %s", tokenNames[ex->expecting]);
+                exMessage += sprintf(exMessage, ": expected %s", tokenNames[ex->expecting]);
             }
         }
         break;
@@ -366,7 +356,7 @@ void throwEvalQueryException (pANTLR3_BASE_RECOGNIZER recognizer, pANTLR3_UINT8 
         // you should. It means that at the point where the current token occurred
         // that the DFA indicates nowhere to go from here.
         //
-        sprintf(exMessage, ": cannot match to any expected input");
+        exMessage += sprintf(exMessage, ": cannot match to any expected input");
 
         break;
 
@@ -383,7 +373,7 @@ void throwEvalQueryException (pANTLR3_BASE_RECOGNIZER recognizer, pANTLR3_UINT8 
             // possible tokens at this point, but we did not see any
             // member of that set.
             //
-            sprintf(exMessage, ": unexpected input, expected one of: ");
+            exMessage += sprintf(exMessage, ": unexpected input, expected one of: ");
 
             // What tokens could we have accepted at this point in the
             // parse?
@@ -406,14 +396,14 @@ void throwEvalQueryException (pANTLR3_BASE_RECOGNIZER recognizer, pANTLR3_UINT8 
                     //
                     if  (tokenNames[bit])
                     {
-                        sprintf(exMessage, "%s%s", count > 0 ? ", " : "", tokenNames[bit]); 
+                        exMessage += sprintf(exMessage, "%s%s", count > 0 ? ", " : "", tokenNames[bit]);
                         count++;
                     }
                 }
             }
             else
             {
-                sprintf(exMessage, "(no tokens)");
+                exMessage += sprintf(exMessage, "(no tokens)");
             }
         }
         break;
@@ -424,7 +414,7 @@ void throwEvalQueryException (pANTLR3_BASE_RECOGNIZER recognizer, pANTLR3_UINT8 
         // but found a token that ended that sequence earlier than
         // we should have done.
         //
-        sprintf(exMessage, ": missing elements ");
+        exMessage += sprintf(exMessage, ": missing elements ");
         break;
 
     default:
@@ -434,7 +424,7 @@ void throwEvalQueryException (pANTLR3_BASE_RECOGNIZER recognizer, pANTLR3_UINT8 
         // then we are just going to report what we know about the
         // token.
         //
-        sprintf(exMessage, ": syntax not recognized ");
+        exMessage += sprintf(exMessage, ": syntax not recognized ");
         break;
     }
 
@@ -480,28 +470,19 @@ void throwEvalQueryException (pANTLR3_BASE_RECOGNIZER recognizer, pANTLR3_UINT8 
             //XXX HOW TO FREE THE PARSER AND LEXER FROM HERE?
             break;
     }
-    throw EvalQueryException (exMessage);       
+    throw EvalQueryException (fullExMessage);
 }
 
-void escapeString(pANTLR3_COMMON_TOKEN token) {
+void unescapeString(pANTLR3_COMMON_TOKEN token) {
     char* fixedString = (char *) token->getText(token)->chars; 
-    char escapedString[2 * strlen(fixedString) + 1];
-    size_t i, j;
-    for (i = 0, j = 0; i < strlen(fixedString); i++, j++) {
-        if (!isalnum(fixedString[i])) { // prefix non-alpha-numeric characters with backslash
-            if (fixedString[i] == '\\' && i + 1 < strlen(fixedString) && fixedString[i + 1] == '"') {
-                i++; // \" goes to "
-            } else if (fixedString[i] == '\\' && i + 1 < strlen(fixedString) && fixedString[i + 1] == '\\') {
-                escapedString[j++] = '\\';
-                i++; // must preserve double backslash
-            } else {
-                escapedString[j++] = '\\';
-            }
-        }
-        escapedString[j] = fixedString[i];
+    size_t i, j, len = strlen (fixedString);
+    for (i = 0, j = 0; i < len; i++, j++) {
+        if (fixedString[i] == '\\' && i + 1 < len
+            && (fixedString[i + 1] == '"' || fixedString[i + 1] == '\\'))
+            i++; // \" goes to "
+        fixedString[j] = fixedString[i];
     }
-    escapedString[j] = '\0';
-    token->setText8(token, (pANTLR3_UINT8) escapedString);
+    fixedString[j] = '\0';
 }
 
 // vim: ts=4 sw=4 sta et sts=4 si cindent tw=80:

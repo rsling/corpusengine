@@ -1,4 +1,4 @@
-//  Copyright (c) 1999-2011  Pavel Rychly
+//  Copyright (c) 1999-2012  Pavel Rychly
 
 #ifndef CORPUS_HH
 #define CORPUS_HH
@@ -6,8 +6,9 @@
 #include <finlib/range.hh>
 #include "posattr.hh"
 #include "corpconf.hh"
+#include "virtcorp.hh"
+#include "excep.hh"
 #include <vector>
-#include <string>
 
 class Structure;
 
@@ -26,8 +27,11 @@ protected:
     PosAttr *defaultattr;
     int maxctx;
     int hardcut;
+    VirtualCorpus *virt;
     virtual PosAttr *setup_attr (const std::string &name);
     virtual Structure *setup_struct (const std::string &name);
+    PosAttr *get_struct_pos_attr (const std::string &strname,
+                                  const std::string &attname);
 public:
     type_t type;
     CorpInfo *conf;
@@ -39,8 +43,6 @@ public:
     PosAttr *get_default_attr();
     void set_default_attr (const std::string &attname);
     Structure *get_struct (const std::string &name);
-    PosAttr *get_struct_pos_attr (const std::string &strname, 
-                                  const std::string &attname);
     virtual Position size() {
         return get_default_attr()->size();
     }
@@ -49,11 +51,15 @@ public:
     const std::string &get_conf (const std::string &item) {
         return conf->find_opt (item);
     }
+    const std::string &get_conffile () {
+        return conf->conffile;
+    }
     int get_hardcut() {return hardcut;}
     int get_maxctx() {return maxctx;}
     virtual RangeStream *map_aligned (const std::string &al_corpname, 
                                       Corpus *al_corp, RangeStream *src);
     const std::string get_sizes();
+    virtual NumOfPos compute_docf(FastStream *poss, RangeStream *struc);
 };
 
 
