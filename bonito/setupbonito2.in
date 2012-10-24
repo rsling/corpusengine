@@ -1,5 +1,5 @@
 #!/bin/bash
-# $Id: setupbonito2.in,v 1.10 2006-02-06 08:37:42 pary Exp $
+# Copyright (c) 2003-2011  Pavel Rychly
 
 cgipath=$1
 datapath=$2
@@ -31,6 +31,14 @@ done
 if test -f $DESTDIR$cgipath/run.cgi
 then
     echo "Preserving existing '$DESTDIR$cgipath/run.cgi' file."
+    cd $DESTDIR$cgipath
+    ln -sf run.cgi run.py
+    STR=`python -c 'from run import BonitoCGI; b=BonitoCGI(); print type(b.corpname)==type("") and b.corpname'`
+    if [ "$STR" != "False" ]; then
+        echo "WARNING: Your run.cgi specifies corpname as Python str, now it should be Unicode instead:"
+        echo "Modify \"corpname = '$STR'\" to \"corpname = u'$STR'\""
+    fi
+    rm -f run.py*
 else
     sed -e "s,@MANATEE_REGISTRY\@,$MANATEE_REGISTRY,g" \
 	-e "s,@datapath\@,$datapath,g" $datadir/run.cgi > $DESTDIR$cgipath/run.cgi

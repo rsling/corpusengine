@@ -1,4 +1,5 @@
 import manatee
+import random
 import re
 
 
@@ -180,7 +181,9 @@ class GDEX:
          Uses a faster algorithm, but if there are more than one examples with best score, it can return a different one from best_k(1)."""
       best = -1
       best_score = -1
-      for i in range(min(self.conc.size(), maxconcsize)):
+      concsize = self.conc.size()
+      samplesize = min(concsize, maxconcsize)
+      for i in sorted(random.Random(5).sample(xrange(concsize), samplesize)):
         self.next_line(i)
         score = self.weighted_score()
         if score > best_score :

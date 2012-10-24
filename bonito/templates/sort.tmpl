@@ -5,17 +5,18 @@
 $_("Sort form")#slurp
 #end def
 
-#attr $focus = "'select'"
-
-#def helpblock
-  #if $varExists('helpsite')
-  <li class="context_help"><a href="${helpsite}sortconc" rel="help">$_("? Help on Sort form")</a></li>
-  #end if
-#end def
+#attr $focus = "'help_icon'"
 
 #def main
 #filter WebSafe
-<h3>$_("Simple Sort")</h3>
+<h3>$_("Simple Sort")
+    #if $varExists('helpsite')
+    <a href="${helpsite}sortconc" rel="help" title='$_("? Help on Sort form")' target="_blank" name="help_icon" id="help_icon">
+      <img src="$files_path/img/help.png" alt='$_("? Help on Sort form")' />
+    </a>
+    #end if
+</h3>
+
 <form action="sortx">
 <fieldset>
 #filter None
@@ -26,10 +27,10 @@ $input_hidden
     <th>$_("Attribute"):</th>
     <td><select name="sattr" id="select">
   #for $a in $Sort_attrlist
-    <option value="$a['n']">$_($a['n'])</option>
+    <option value="$a.n">$a.n</option>
   #end for
   #for $a in $StructAttrList
-    <option value="$a['n']">$_($a['label'])</option>
+    <option value="$a.n">$a.label</option>
   #end for
   </select></td>
   </tr>
@@ -77,16 +78,17 @@ $input_hidden
 </form>
 
 <h3>$_("Multilevel sort")</h3>
+
 <form action="mlsortx">
 <fieldset>
 #filter None
 $input_hidden
 #end filter
-<table rules="cols" cellpadding="5"><tr><td>
+<table rules="cols" cellpadding="5"><tr><td onclick="setMaxLvl('lvl1')">
   <table class="form slim">
   <tr>
     <td colspan="2">
-  <label><input type="radio" name="sortlevel" value="1"
+  <label><input type="radio" name="sortlevel" value="1" id="lvl1" onchange="document.maxlvl=this.value;"
   #if $sortlevel == 1
     checked="checked"
   #end if
@@ -97,10 +99,10 @@ $input_hidden
     <th>$_("Attribute"):</th>
     <td><select name="ml1attr">
   #for $a in $Sort_attrlist
-    <option value="$a['n']">$_($a['n'])</option>
+    <option value="$a.n">$a.n</option>
   #end for
   #for $a in $StructAttrList
-    <option value="$a['n']">$_($a['label'])</option>
+    <option value="$a.n">$a.label</option>
   #end for
   </select></td>
   </tr>
@@ -121,19 +123,19 @@ $input_hidden
   <th class="tall">$_("Position"):</th>
   <td><select name="ml1ctx" size="5">
   #for $p in $Pos_ctxs
-    <option value="$p['ctx']"
-    #if $p['ctx'] == $ml1ctx
+    <option value="$p.ctx"
+    #if $p.ctx == $ml1ctx
       selected="selected"
     #end if
-    >$_($p['n'])</option>
+    >$p.n</option>
   #end for
   </select></td>
   </tr>
 </table>
-</td><td>
+</td><td onclick="setMaxLvl('lvl2')">
 <table class="form slim">
 <tr>
-  <td colspan="2"><label><input type="radio" name="sortlevel" value="2"
+  <td colspan="2"><label><input type="radio" name="sortlevel" value="2" id="lvl2" onchange="document.maxlvl=this.value;"
   #if $sortlevel == 2
     checked="checked"
   #end if
@@ -144,10 +146,10 @@ $input_hidden
   <th>$_("Attribute"):</th>
   <td><select name="ml2attr">
   #for $a in $Sort_attrlist
-    <option value="$a['n']">$_($a['n'])</option>
+    <option value="$a.n">$a.n</option>
   #end for
   #for $a in $StructAttrList
-    <option value="$a['n']">$_($a['label'])</option>
+    <option value="$a.n">$a.label</option>
   #end for
   </select></td>
 </tr>
@@ -168,20 +170,20 @@ $input_hidden
   <th class="tall">$_("Position"):</th>
   <td><select name="ml2ctx" size="5">
   #for $p in $Pos_ctxs
-    <option value="$p['ctx']"
-    #if $p['ctx'] == $ml2ctx
+    <option value="$p.ctx"
+    #if $p.ctx == $ml2ctx
       selected="selected"
     #end if
-    >$_($p['n'])</option>
+    >$p.n</option>
   #end for
   </select></td>
 </tr>
 </table>
-</td><td>
+</td><td onclick="setMaxLvl('lvl3')">
 <table class="form slim">
 <tr>
 <td colspan="2">
-<label><input type="radio" name="sortlevel" value="3"
+<label><input type="radio" name="sortlevel" value="3" id="lvl3" onchange="document.maxlvl=this.value;"
   #if $sortlevel == 3
     checked="checked"
   #end if
@@ -191,10 +193,10 @@ $input_hidden
   <th>$_("Attribute"):</th>
   <td><select name="ml3attr">
   #for $a in $Sort_attrlist
-    <option value="$a['n']">$_($a['n'])</option>
+    <option value="$a.n">$a.n</option>
   #end for
   #for $a in $StructAttrList
-    <option value="$a['n']">$_($a['label'])</option>
+    <option value="$a.n">$a.label</option>
   #end for
   </select></td>
 </tr>
@@ -215,11 +217,11 @@ $input_hidden
   <th class="tall">$_("Position"):</th>
   <td><select name="ml3ctx" size="5">
   #for $p in $Pos_ctxs
-    <option value="$p['ctx']"
-    #if $p['ctx'] == $ml3ctx
+    <option value="$p.ctx"
+    #if $p.ctx == $ml3ctx
       selected="selected"
     #end if
-    >$_($p['n'])</option>
+    >$p.n</option>
   #end for
   </select></td>
   </tr>

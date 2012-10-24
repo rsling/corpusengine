@@ -11,12 +11,6 @@ $_("Save Concordance Form")#slurp
 loadHideElementStore('${files_path}');#slurp
 #end def
 
-#def helpblock
-  #if $varExists('helpsite')
-  <li class="context_help"><a href="${helpsite}saveconc" rel="help">$_("? Help on Saving Conc.")</a></li>
-  #end if
-#end def
-
 #def main
 #filter WebSafe
 #if $Desc
@@ -37,19 +31,19 @@ loadHideElementStore('${files_path}');#slurp
 <tbody>
 #for $d in $Desc
   <tr>
-    <td>$d['op']
+    <td>$d.op
     </td><td>
-    #if $d['churl']
-      #set $href = $d['churl'] + ';' + $globals
+    #if $d.churl
+      #set $href = $d.churl + ';' + $globals
       <a href="$href">
     #end if
-    $d['arg']
-    #if $d['churl']
+    $d.arg
+    #if $d.churl
       </a>
     #end if
-    #set $href = 'view?' + $d['tourl'] + ';' + $globals
+    #set $href = 'view?' + $d.tourl + ';' + $globals
     </td><td align="right">
-      <a href="$href">$d['size']</a>
+      <a href="$href">$d.size</a>
     </td>
   </tr>
 #end for
@@ -57,7 +51,13 @@ loadHideElementStore('${files_path}');#slurp
 </fieldset>
 
 #end if
-<h3>$_("Save Concordance")</h3>
+<h3>$_("Save Concordance")
+    #if $varExists('helpsite')
+    <a href="${helpsite}saveconc" rel="help" title='$_("? Help on Saving Conc.")' target="_blank" name="help_icon" id="help_icon">
+      <img src="$files_path/img/help.png" alt='$_("? Help on Saving Conc.")' />
+    </a>
+    #end if
+</h3>
 <form action="saveconc">
 <fieldset>
 #filter None

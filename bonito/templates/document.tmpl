@@ -1,11 +1,13 @@
+#unicode UTF-8
 #import urllib
+#import re
 
 #attr $focus = ""
 
 #if $format == 'text'
 $text
 #else:
-<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd">
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd"> 
 <html xmlns="http://www.w3.org/1999/xhtml">
 #filter WebSafe
 <head><title>$title</title>
@@ -19,10 +21,11 @@ $text
 <link rel="stylesheet" type="text/css" href="$files_path/css/${css_prefix}horizontal.css" />
 #end if
 <script src="$files_path/js/hideelem.js" type="text/javascript"></script>
+<script src="$files_path/js/prototype-1.3.1.js" type="text/javascript"></script>
 #block headers
 #end block
 #if $getVar('ca_headers', '')
-$ca_headers
+$ca_headers.replace('$SKE_METHOD', $methodname)
 #else
 #if $getVar('ga_identifier', '')
 <script type="text/javascript">
@@ -42,14 +45,164 @@ $ca_headers
 #end if
 </head>
 
-<body onload="targetedLinks();#block bodyonload##end block#;#if $focus#focusEx($focus);#end if#" #block bodyargs##end block#>
-$body
+<body onload="#block bodyonload##end block#;#if $focus#focusEx($focus);#end if#" #block bodyargs##end block#>
+
+#if $varExists('_ca_topbar')
+$_ca_topbar.replace('$IQUERY', $iquery)
+#else
+#filter WebSafe
+<form id="help-search-form" action="" onsubmit="cmdHelp('https://trac.sketchengine.co.uk/');">
+<table id="topbar">
+  <tr>
+    <td rowspan="2">
+      <a href="$_home_url">
+        <img id="logo" alt="$_("Sketch Engine")" src="$files_path/img/${css_prefix}logo.png" />
+      </a>
+    </td>
+    <td id="topbar-navigation">
+            $_("Search")
+            <input type="text" id="searchhelp" />
+            $_("in")
+            <a href='https://trac.sketchengine.co.uk/' onclick="cmdHelp('https://trac.sketchengine.co.uk/');return false;">$_("Help")</a>
+    </td>
+  </tr>
+</table>
+</form>
+
+<form id="corpus-search-form" action="simple_search">
+<table id="toolbar">
+  <tr>
+    <td id="toolbar-info">
+    <ul>
+      <li>User: <strong>$_user</strong></li>
+      <li>$_("Corpus"): <strong>$corp_full_name</strong></li>
+      #if $usesubcorp
+      <li>$_("Subcorpus"): <strong>$usesubcorp</strong></li>
+      #end if
+    </ul>
+        
+    </td>
+    <td id="corpus-search">
+      <input type="submit" value="$_("Search")" />
+      <input type="text" name="iquery" value="$iquery" id="ssearch_query" />
+      $_("in")
+      #filter None
+      $corp_sel(onchange=False)
+      #end filter
+    </td>
+  </tr>
+</table>
+</form>
+#end filter
+#end if
+
+<hr class="hidden" />
+
+#filter WebSafe
+<div id="container">
+<div id="sidebar">
+<div id="in-sidebar">
+  <ul>
+    <li><a title="$_("New query entry form")" href="first_form?$corpname_url;lemma=$lemma;lpos=$lpos">$_("Concordance")</a></li>
+    <li><a title="$_("Various methods for creating word lists")" href="wordlist_form?$corpname_url">$_("Word List")</a></li>
+#if $has_wsketch
+    <li><a title="$_("Word Sketch query entry form")" href="wsketch_form?$corpname_url;lemma=$lemma;lpos=$lpos">$_("Word Sketch")</a></li>
+    <li><a title="$_("Thesaurus query entry form")" href="thes_form?$corpname_url;lemma=$lemma;lpos=$lpos">$_("Thesaurus")</a></li>
+    <li><a title="$_("Find X entry form")" href="findx_form?$corpname_url">$_("Find X")</a></li>
+    <li><a title="$_("Word sketch difference")" href="wsdiff_form?$corpname_url;lemma=$lemma;lpos=$lpos">$_("Sketch-Diff")</a></li>
+  #if $can_wseval
+    <li><a title="$_("Word Sketch Evaluation")" href="wseval_form?$corpname_url;lemma=$lemma;lpos=$lpos">$_("Sketch-Eval")</a></li>
+  #end if
+  #if $can_annotate
+    <li><a title="$_("Corpus Pattern Analysis")" href="cpa_form?$corpname_url;lemma=$lemma;lpos=$lpos">$_("CPA")</a></li>
+  #end if
+  #if $alpha_features
+    <li><a title="$_("Word Sketch Patterns")" href="patterns_form?$corpname_url;lemma=$lemma;lpos=$lpos">$_("Word Sketch Patterns")</a></li>
+  #end if
+  #if $getVar('lg_switch_content', '')
+    <script>
+    var url = window.location.toString();
+    if (url.indexOf('?') == -1) { url += '?'; }
+    document.write('<li><a href="' + url + ';uilang=$lg_switch_content[0]">$lg_switch_content[1]</a></li>')
+    </script>
+  #end if
+#end if
+  #if $varExists('helpsite')
+    <a href="${helpsite}../MainLinkHelp" rel="help" target="_blank" title='$_("? Help on main menu")'>
+      <img src="$files_path/img/help.png" alt='$_("? Help on main menu")' />
+    </a>
+  #end if
+  </ul>
+  <hr/>
+  <div id="submenu">
+  <ul>
+  #filter WebSafe
+  #block left_submenu_save
+  #end block
+  #block left_submenu_options
+  #end block
+  #block left_submenu
+  #end block
+  #block left_submenu_expert
+  #end block
+  #block left_submenu_help
+  #end block
+
+  #end filter
+  </ul>
+  </div>
+  <a class="menu_switch" onclick="cmdSwitchMenu('$files_path')">$_("Menu position")</a>
+</div>
+</div>
+
+<div id="body">
+<div id="in-body">
+#if $error
+ <div id="error">
+    $error
+    <button onclick="history.back(1);">$_("Back")</button>
+ </div>
+#end if
+#filter None
+$main
+#end filter
+ <div id="version">
+   <div id="lc_logo">
+   <a href="http://www.sketchengine.co.uk">Lexical Computing Ltd.
+   <img alt="Lexical Computing logo" src="$files_path/img/lc_logo_small.png" />
+   </a></div>
+   Sketch Engine (ver:$_version)
+#unless $_anonymous
+  <br/>$_("Interface language"):
+  <a onclick="save_uilang('en')">English</a> |
+  <a onclick="save_uilang('cs')">česky</a> |
+  <a onclick="save_uilang('zh_CN')">简体中文</a> |
+  <a onclick="save_uilang('zh_TW')">繁體中文</a> |
+  <a onclick="save_uilang('ga')">Gaeilge</a> |
+  <a onclick="save_uilang('sl')">Slovenski</a>
+#end unless
+ </div>
+
+</div>
+</div>
+</div>
+
+<script type="text/javascript">
+function save_uilang(value) {
+  params = 'corpname=$corpname;attrs2save=uilang;uilang=' + value;
+  new Ajax.Request('save_global_attrs', {method: 'get', parameters: params, asynchronous: false});
+  window.location.reload();
+}
+</script>
+
+#end filter
+
 </body>
 </html>
 
 #end if
 
-## ******** Common methods definitions ******** ##
+################################################################# Common methods
 
 #def corp_sel($onchange=True)
 ## Select corpus name
@@ -60,15 +213,14 @@ $corp_full_name</b><br>
     <input type="hidden" name="corpname" value="$corpname" />
   #end unless
 #else
-<input type="hidden" name="reload" />
 <select name="corpname"
   #if $onchange
     onchange="this.form.reload.value=1;if(this.form.usesubcorp)this.form.usesubcorp.value='';this.form.submit();"
   #end if
   >
   #for $c in $Corplist
-    #set $selected = ($c['id'] == $corpname) and 'selected="selected"' or ''
-    <option value="$c['id']" $selected>$c['name']</option>
+    #set $selected = ($c.id == $corpname) and 'selected="selected"' or ''
+    <option value="$c.id" $selected>$c.name</option>
   #end for
 </select>
 #end if
@@ -89,6 +241,7 @@ $corp_sel
 <td>
 <input type="hidden" name="corpname" value="$corpname" />
 #end if
+<input type="hidden" name="reload" />
 </td>
 </tr>
 </tbody>
@@ -105,10 +258,10 @@ $corp_sel
     <option value="">$_("None (whole corpus)")</option>
     #for $l in $LastSubcorp
       <option
-      #if $l['n'] == $getVar($nameid, '')
+      #if $l.n == $getVar($nameid, '')
         selected
       #end if
-      >$l['n']</option>
+      >$l.n</option>
     #end for
     </select>
     <i>
@@ -116,7 +269,7 @@ $corp_sel
     </i>
 #end if
 <i>
-#if not $_open_version
+#if not $_anonymous
   <a href="subcorp_form?$corpname_url">$_("create new")</a>
 #end if
 </i>
@@ -130,7 +283,7 @@ $corp_sel
   <input type="hidden" name="q" value="${qq['q'], also='"'}" />
 #end for
 #for $g in $Globals
-  <input type="hidden" name="$g['name']" value="$g['value']" />
+  <input type="hidden" name="$g.name" value="$g.value" />
 #end for
 #end def
 
@@ -142,25 +295,25 @@ $corp_sel
   #set $showhiddenlist = $getVar("showhidden", '').split(".")
 
   <table><tr><td colspan="4" align="right">
-  #for $nn in $TextTypeSel['Normslist']
+  #for $nn in $TextTypeSel.Normslist
     #if $nn.n == $subcnorm
       <b>
     #end if
-    <a href="$methodname?$corpname_url;reload=1;subcnorm=$nn['n']">$nn['label']</a>
+    <a href="$methodname?$corpname_url;reload=1;subcnorm=$nn.n">$nn.label</a>
     #if $nn.n == $subcnorm
       </b>
     #end if
   #end for
   </td></tr>
-  #for $t in $TextTypeSel['Blocks']
+  #for $t in $TextTypeSel.Blocks
   <tr valign="top">
-    #for $l in $t['Line']
+    #for $l in $t.Line
     <td>
     <table class="envelope" width="100%">
       <thead>
         <tr>
-        <th align="left">$_($l['label'])</th>
-      #if $TextTypeSel['Normslist'] and not $l.has_key('textboxlength') and not $l.has_key('hierarchical')
+        <th align="left">$l.label</th>
+      #if $TextTypeSel.Normslist and not $l.has_key('textboxlength') and not $l.has_key('hierarchical')
         <th>#</th>
       #end if
         </tr>
@@ -171,39 +324,40 @@ $corp_sel
       #if $l.has_key('Values')
         #if $l.has_key('hierarchical')
           <tr><td><ul>
-          #set $hsep = $l['hierarchical']
-          #for $v in $l['Values']
-            #if $v['startdiv']
-              #set $hidden = ("div_"+$v['key'] in $showhiddenlist) and 'class="visible"' or 'class="hidden"'
-              <ul id="div_$v['key']" $hidden>
+          #set $hsep = $l.hierarchical
+          #for $v in $l.Values
+            #if $v.startdiv
+              #set $hidden = ("div_"+$v.key in $showhiddenlist) and 'class="visible"' or 'class="hidden"'
+              <ul id="div_$v.key" $hidden>
             #end if
             <li>
-            #if $v['display_plus']
-            #set $icon = ("div_"+$v['key']+$hsep+$v['label'] in $showhiddenlist) and 'minus' or 'plus'
-            <img src="$files_path/img/${icon}.png" id="div_$v['key']$hsep${v['label']}img" alt="$_("hide/show")" onclick="cmdHideElementStore('div_$v['key']$hsep$v['label']', 1, '${files_path}');" />
+            #if $v.display_plus
+            #set $icon = ("div_"+$v.key+$hsep+$v.label in $showhiddenlist) and 'minus' or 'plus'
+            <img src="$files_path/img/${icon}.png" id="div_$v.key$hsep${v['label']}img" alt="$_("hide/show")" onclick="cmdHideElementStore('div_$v.key$hsep$v.label', 1, '${files_path}');" />
             #else
             <img src="$files_path/img/grey.png" alt="$_("leaf")" width="13" height="0" class="opaque" />
             #end if
-            #if $v['v']
-              <input type="checkbox" name="sca_$l['name']" value="$v['v']" />
-<label for="sca_$l['name']">$_($v['label'])</label>
-              #if $TextTypeSel['Normslist'] and not $l.has_key('textboxlength')
+            #if $v.v
+              <input type="checkbox" name="sca_$l.name" value="$v.v" />
+<label for="sca_$l.name">$v.label</label>
+              #if $TextTypeSel.Normslist and not $l.has_key('textboxlength')
                 ($v.get('xcnt', ''))
               #end if
             #end if
-            #if not $v['display_plus']
+            #if not $v.display_plus
             </li>
             #end if
-            #for $i in $range($v['enddiv'])
+            #for $i in $range($v.enddiv)
               </ul></li>
             #end for
           #end for
           </ul></td></tr>
         #else
-          #for $v in $l['Values']
-            #if $v['v']
-              <tr><td><label><input type="checkbox" name="sca_$l['name']" value="$v['v']" /> $_($v['v'])</label></td>
-              #if $TextTypeSel['Normslist'] and not $l.has_key('textboxlength') and not $l.has_key('hierarchical')
+          #for $v in $l.Values
+            #if $v.v
+              <tr><td><label><input type="checkbox" name="sca_$l.name" value="$v.v" 
+                  onclick="check_toggle_status('mainform', 'sca_$l.name', '$_('Select All')', '$_('Deselect All')');" /> $v.v</label></td>
+              #if $TextTypeSel.Normslist and not $l.has_key('textboxlength') and not $l.has_key('hierarchical')
                 <td align="right">$v.get('xcnt', '')</td>
               #end if
               </tr>
@@ -211,17 +365,18 @@ $corp_sel
           #end for
         #end if
      <tr><td>
-     <input type="button" value="$_('Select All')" onclick="select_all_chboxes('mainform', 'sca_$l['name']')" />
+     <input type="button" id="toggle_button_sca_$l.name" name="toggle_button_sca_$l.name" value="$_('Select All')" 
+         onclick="toggle_select('mainform', 'sca_$l.name', '$_('Select All')', '$_('Deselect All')')" />
      </td></tr>
       #end if
       #if $l.has_key('textboxlength')
         <tr><td>
-   <input id="scaid_$l['name']" name="sca_$l['name']"
-           type="text" size="$l['textboxlength']" />
+   <input id="scaid_$l.name" name="sca_$l.name"
+           type="text" size="$l.textboxlength" />
    <script type="text/javascript">
-       new Ajax.Autocompleter('scaid_$l['name']',
+       new Ajax.Autocompleter('scaid_$l.name',
          'subcorp_auto_complete', 'attr_vals',
-         {parameters: '$corpname_url;avattr=$l['name']',
+         {parameters: '$corpname_url;avattr=$l.name',
          paramName: 'avpat', tokens: '|'})
    </script>
    </td></tr>
@@ -243,8 +398,7 @@ $corp_sel
 <tbody id="qnode">
 #set $querytype = $getVar("query_type", '')
 #set $showhiddenlistsimple = $getVar("showhidsim", '').split(".")
-#set $hidden = ('querytypeel' in $showhiddenlistsimple) and 'visible' or 'hidden'
-<tr class="required $hidden" id="querytypeel">
+<tr class="required" id="querytypeel">
   <th>$_("Query Type"):</th>
   <td><select id="queryselector" name="queryselector" onchange="cmdSwitchQuery();">
 #set $selected = ($querytype == 'iqueryrow' or $querytype == '') and 'selected="selected"' or ''
@@ -284,11 +438,11 @@ $corp_sel
     $_("PoS"):<select name="lpos">
       <option value="">$_("unspecified")</option>
       #for $lp in $Lposlist
-        <option value="$lp['v']"
-	#if $lp['v'] == $lpos
+        <option value="$lp.v"
+	#if $lp.v == $lpos
 	  selected="selected"
 	#end if
-	>$lp['n']</option>
+	>$lp.n</option>
       #end for
       </select>
     </span>
@@ -309,11 +463,11 @@ $corp_sel
     $_("PoS"):<select name="wpos">
     <option value="">$_("unspecified")</option>
     #for $wp in $Wposlist
-      <option value="$wp['v']"
-      #if $wp['v'] == $wpos
+      <option value="$wp.v"
+      #if $wp.v == $wpos
         selected="selected"
       #end if
-      >$wp['n']</option>
+      >$wp.n</option>
     #end for
     </select>
     </span>
@@ -339,20 +493,67 @@ $corp_sel
   <span class="no-wrap">
   $_("Default attribute"):<select name="default_attr">
   #for $a in $AttrList
-    <option value="$a['n']"
-    #if $a['n'] == $default_attr
+    <option value="$a.n"
+    #if $a.n == $default_attr
       selected="selected"
     #end if
-    >$_($a['label'])</option>
+    >$a.label</option>
   #end for
   </select>
 #if $tagsetdoc
-  <a href="$tagsetdoc">$_("Tagset summary")</a>
+  <a target="_blank" href="$tagsetdoc">$_("Tagset summary")</a>
 #end if
   </span>
 </td></tr>
 </tbody>
 #end def
+
+
+#def cup_err_menu
+## error menu
+<script type="text/javascript">
+function show_cup_hl() {
+  cup_hl_div = document.getElementById('cup_hl')
+  if (cup_hl_div.style.display == 'block') {
+    cup_hl_div.style.display = 'none';
+  } else {
+    cup_hl_div.style.display = 'block';
+  }
+}
+</script>
+
+<tbody id="cup_err_menu">
+  <tr>
+  <th>
+  <select name="errcorr_switch">
+    <option value="e">$_("Error Code")</option>
+    <option value="c">$_("Correction Code")</option>
+  </select>:
+  </th>
+  <td><input type="text" id="cup_err_code" name="cup_err_code" size="2" value="$getVar('cup_err_code', '')" /></td>
+  </tr><tr>
+  <th align="left">$_("Incorrect word(s)"): </th>
+  <td><input type="text" id="cup_err" name="cup_err" size="20" value="$getVar('cup_err', '')" /></td>
+  </tr><tr>
+  <th align="left">$_("Corrected word(s)"): </th>
+  <td><input type="text" id="cup_corr" name="cup_corr" size="20" value="$getVar('cup_corr', '')" /></td>
+  </tr><tr>
+  <td align="left"><a href="$getVar('errcodes_link', '')" rel="info">error codes</a>
+  </td><td>
+  <a href="" onclick="show_cup_hl();return false;">$_("highlighting options")</a>
+  <div id="cup_hl" name="cup_hl" style="display:none">
+  #for $hl, $label in (('e', $_('Highlight error words')),
+                       ('c', $_('Highlight corrected words')),
+                       ('b', $_('Highlight both')),
+                       ('q', $_('Highlight query result')))
+    #set $checked = $cup_hl == $hl and 'checked' or ''
+    <label><input type="radio" id="cup_hl" name="cup_hl" value="$hl" $checked />$label</label><br/>
+  #end for
+  </div>
+  </td></tr>
+</tbody>
+#end def
+
 
 #def urlquote($word)
 ## quoting strings in URLs
@@ -361,6 +562,11 @@ $corp_sel
   #else
     #return urllib.quote_plus($word.encode('utf8'))
   #end if
+#end def
+
+#def url_sub($url, $option_name, $new_value)
+## substituting options in URL to change one particular setting
+  #return re.sub('(^|[;&])%s=[^;&]*([;&]|$)' % $option_name, ';%s=%s;' % ($option_name, $new_value), $url)
 #end def
 
 #def gdexconf_select($select_name, $gdexconf, $tblex=False)
@@ -377,3 +583,5 @@ $corp_sel
         #end for
     </select>
 #end def
+
+

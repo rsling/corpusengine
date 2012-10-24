@@ -40,19 +40,19 @@ function copy_to_clipboard(text2copy, path) {
 
 function normalize_element(id) {
   text = document.getElementById(id).innerHTML;
-  return text.replace("<B>", "<b>").replace("</B>", "</b>");
+  return text.replace("<B>", "<b>").replace("</B>", "</b>").replace(/===NONE===/g, "");
 }
 
 function replace_tags(id, tag) {
   if (document.getElementById(id) == null) return '';
   text = document.getElementById(id).innerHTML;
-  return text.replace("<B>", "<" + tag + ">").replace("</B>", "</" + tag + ">").replace("<b>", "<" + tag + ">").replace("</b>", "</" + tag + ">");
+  return text.replace("<B>", "<" + tag + ">").replace("</B>", "</" + tag + ">").replace("<b>", "<" + tag + ">").replace("</b>", "</" + tag + ">").replace(/===NONE===/g, "");
 }
 
 function remove_tags(id) {
   if (document.getElementById(id) == null) return '';
   text = document.getElementById(id).innerHTML;
-  return text.replace("<B>", "").replace("</B>", "").replace("<b>", "").replace("</b>", "");
+  return text.replace("<B>", "").replace("</B>", "").replace("<b>", "").replace("</b>", "").replace(/===NONE===/g, "");
 }
 
 // one-click copying in concordance
@@ -152,7 +152,8 @@ function xml_to_clip(template, lemma, gramrel, path) {
   xml = '';
 
   // decide which template to use
-  if (template == 'vanilla') xml = vanilla(lemma, gramrel);
+  if (template == 'vanilla' || template == 'vanilla2')
+                                                 xml = vanilla(lemma, gramrel);
   else if (template == 'ukwac_mcd') xml = ukwac_mcd(lemma, gramrel);
   else if (template == 'oec_oup_shogakukan') xml = oec_oup_shogakukan();
   else if (template == 'ANW_INL') xml = anw_inl(lemma, gramrel);

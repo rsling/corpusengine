@@ -1,8 +1,8 @@
 # Process this file with autoconf to produce a configure script.
-# Copyright (c) 2003-2011  Pavel Rychly
+# Copyright (c) 2003-2012  Pavel Rychly
 
-AC_COPYRIGHT([Copyright (c) 2003-2011, Pavel Rychly])
-AC_INIT(bonito2, open-2.68, pary@textforge.cz)
+AC_COPYRIGHT([Copyright (c) 2003-2012, Pavel Rychly])
+AC_INIT(bonito2, open-2.91.13, pary@fi.muni.cz)
 AC_CONFIG_AUX_DIR(config)
 AC_CONFIG_SRCDIR(conclib.py)
 AM_INIT_AUTOMAKE

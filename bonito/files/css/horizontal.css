@@ -7,6 +7,8 @@
 
 #in-sidebar {
     border: 0px solid #000;
+    position: static;
+    min-height: 3em;
 }
 
 
@@ -33,6 +35,7 @@
     border: 1px solid black;
     padding: 8px;
     margin: 0 0 0 -20px;
+    background-color: #9CE;
 }
 
 #sidebar .submenu li{
@@ -42,6 +45,8 @@
 #sidebar .menu_switch,
 #sidebar .context_help {
     float: right;
+    position: static;
+    margin-bottom: 1em;
 }
 
 #sidebar li:hover .submenu {

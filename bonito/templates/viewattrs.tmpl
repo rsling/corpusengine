@@ -5,13 +5,7 @@
 $_("View options")#slurp
 #end def
 
-#attr $focus = "'firstattr'"
-
-#def helpblock
-  #if $varExists('helpsite')
-  <li class="context_help"><a href="${helpsite}ViewOptions" rel="help">$_("? Help on View Options")</a></li>
-  #end if
-#end def
+#attr $focus = "'help_icon'"
 
 #def bodyonload
 #filter WebSafe
@@ -24,7 +18,13 @@ alert('$_("Selected options successfully saved")')#slurp
 
 #def main
 #filter WebSafe
-<h3>$_("View options")</h3>
+<h3>$_("View options")
+    #if $varExists('helpsite')
+    <a href="${helpsite}ViewOptions" rel="help" title='$_("? Help on View Options")' target="_blank" name="help_icon" id="help_icon">
+      <img src="$files_path/img/help.png" alt='$_("? Help on View Options")' />
+    </a>
+    #end if
+</h3>
 
 <form id="mainform" action='viewattrsx'>
 <fieldset>
@@ -44,8 +44,8 @@ $input_hidden
     <td valign="top">
       #set $navid = 'id="firstattr"'
       #for $a in $Availattrs
-        #set $checked = ($a['checked']) and 'checked="checked"' or ''
-        <label><input type='checkbox' name='setattrs' value='$a['n']' $checked $navid/> $_($a['n'])</label><br/>
+        #set $checked = ($a.checked) and 'checked="checked"' or ''
+        <label><input type='checkbox' name='setattrs' value='$a.n' $checked $navid/> $a.n</label><br/>
         #set $navid = ''
       #end for
       <hr/>
@@ -65,16 +65,16 @@ $input_hidden
     <td valign="top">
         <select name='setstructs' size="13" multiple="multiple">
       #for $a in $Availstructs
-        #set $selected = ($a['sel']) and 'selected="selected"' or ''
-        <option value='$a['n']' $selected>&lt;$a['n']&gt; $a['label']</option>
+        #set $selected = ($a.sel) and 'selected="selected"' or ''
+        <option value='$a.n' $selected>&lt;$a.n&gt; $a.label</option>
       #end for
         </select>
     </td>
     #end if
     <td valign="top"><select name='setrefs' size="13" multiple="multiple">
     #for $a in $Availrefs
-        #set $selected = ($a['sel']) and 'selected="selected"' or ''
-        <option value='$a['n']' $selected>$_($a['label'])</option>
+        #set $selected = ($a.sel) and 'selected="selected"' or ''
+        <option value='$a.n' $selected>$a.label</option>
     #end for
     </select>
     </td>
@@ -130,7 +130,7 @@ $gdexconf_select('gdexconf', $gdexconf)
          #if $t == $tbl_template
            selected="selected"
          #end if
-         >$t</option>
+         >$tbl_labels.get($t, $t)</option>
        #end if
      #end for
   </select>
@@ -138,7 +138,7 @@ $gdexconf_select('gdexconf', $gdexconf)
 
 <div class="buttons">
   <input type="submit" value='$_("Change View Options")' />
-  #unless $_open_version
+  #unless $_anonymous
   <input class="button" type="button" value='$_("Save Options")' onclick="redirect_to_save(document.getElementById('mainform'), 'save_viewattrs')" />
   #end unless
 </div>

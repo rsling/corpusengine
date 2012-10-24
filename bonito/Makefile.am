@@ -1,7 +1,7 @@
-# Copyright (c) 2003-2010  Pavel Rychly
+# Copyright (c) 2003-2011  Pavel Rychly
 
 
-pkgpython_PYTHON = CGIPublisher.py version.py tbl_settings.py \
+pkgpython_PYTHON = CGIPublisher.py version.py tbl_settings.py butils.py \
 	corplib.py conclib.py conccgi.py usercgi.py daemonize.py gdex_old.py
 
 nobase_pkgpython_PYTHON = simplejson/decoder.py simplejson/encoder.py \
@@ -18,12 +18,14 @@ mostlyclean-local:
 
 DIRS  = css js img misc
 FILES = index.html
-FILES_CSS =	ca_bonito_common.css view.css bonito.css tables.css forms.css horizontal.css
+FILES_CSS =	ca_bonito_common.css view.css bonito.css tables.css forms.css \
+			horizontal.css cup_horizontal.css cup_ca_bonito_common.css \
+			cup_view.css cup_bonito.css cup_tables.css cup_forms.css
 FILES_JS = hideelem.js annotconc.js controls.js effects.js prototype-1.3.1.js \
 			util.js detail.js tblex.js
-FILES_IMG =	minus.png plus.png red.png grey.png edit-copy.png \
+FILES_IMG =	minus.png plus.png red.png grey.png edit-copy.png help.png \
 			edit-copy-selected.png sortleft.png sortnode.png sortright.png \
-			logo.png lc_logo_small.png
+			logo.png lc_logo_small.png cup_logo.png
 FILES_MISC = clipboard.swf
 
 
@@ -45,7 +47,7 @@ TEMPLATES = freq freqs fullref reduce_form first_form \
 	concdesc filter_form saveconc_form saveconc \
 	savecoll savefreq savewl savecoll_form savefreq_form savewl_form \
 	addlngrouplabel selectstored lngroupinfo \
-	document topmenu leftmenu conc cpa_form simple_search\
+	document conc cpa_form simple_search\
 	$(WSTEMPLATES)
 
 TEMPLATE_MODULES = $(patsubst %,cmpltmpl/%.py,$(TEMPLATES))
@@ -62,7 +64,7 @@ cmpltmpl/%.py: templates/%.tmpl
 
 
 
-GETTEXT_LANGS = cs_CZ ga zh_CN zh_TW
+GETTEXT_LANGS = cs_CZ ga zh_CN zh_TW sl_SI
 XGETTEXT_PROCESS = $(GETTEXT_LANGS:%=xgettext --language=Python -j -o locale/%/LC_MESSAGES/ske.po *.py cmpltmpl/*.py;)
 
 nobase_dist_data_DATA = $(GETTEXT_LANGS:%=locale/%/LC_MESSAGES/ske.mo)
@@ -72,7 +74,9 @@ nobase_dist_data_DATA = $(GETTEXT_LANGS:%=locale/%/LC_MESSAGES/ske.mo)
 	msgfmt -o $@ $<
 
 locale: $(TEMPLATE_MODULES) $(pkgpython_PYTHON)
+	for LL in $(GETTEXT_LANGS); do cp locale/$$LL/LC_MESSAGES/ske.po ske.po; grep -v '^#:' <ske.po >locale/$$LL/LC_MESSAGES/ske.po ske.po; done
 	$(XGETTEXT_PROCESS)
+	rm ske.po
 
 
 SETUPDIRS = $(DIRS)
@@ -97,4 +101,9 @@ setupbonito2: Makefile $(srcdir)/setupbonito2.in
 	$(edit) $(srcdir)/setupbonito2.in >$@.tmp
 	chmod +x $@.tmp
 	mv $@.tmp $@
+
+changelog:
+	wget http://trac.sketchengine.co.uk/wiki/SkE/Changelog?format=txt -O - | dos2unix > ChangeLog
+
+.PHONY:	changelog
 

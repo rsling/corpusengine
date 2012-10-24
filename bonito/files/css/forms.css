@@ -16,3 +16,8 @@
 .application select {
      border: solid 1px #32427e
 }
+
+/* BUTTONS */
+div.buttons {
+    padding-top: 1em;
+}

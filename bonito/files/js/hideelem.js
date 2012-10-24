@@ -1,5 +1,36 @@
 // various custom functions (not only hiding elements)
 
+function setMaxLvl(id) {
+   var l = document.getElementById(id);
+   if(document.maxlvl < l.value || document.maxlvl == null){
+       l.checked = true;
+       document.maxlvl = l.value;
+   }
+}
+
+function cmdHideElementOnly(elementid) {
+   var elstyle = window.document.getElementById(elementid).style;
+   var cookieval = getCookieValue("showhidsim");
+   cookieval = cookieval.replace(new RegExp("\\." + elementid + "\\b", "g"), "");
+   elstyle.display = "none";
+   var date = new Date();
+   date.setTime(date.getTime() + (30*24*60*60*1000));
+   document.cookie = "showhidsim=" + cookieval
+         + "; expires=" + date.toGMTString();
+}
+
+function cmdShowElementOnly(elementid) {
+   var elstyle = window.document.getElementById(elementid).style;
+   var cookieval = getCookieValue("showhidsim");
+   cookieval = cookieval.replace(new RegExp("\\." + elementid + "\\b", "g"), "");
+   cookieval += "." + elementid;
+   elstyle.display = "";
+   var date = new Date();
+   date.setTime(date.getTime() + (30*24*60*60*1000));
+   document.cookie = "showhidsim=" + cookieval
+         + "; expires=" + date.toGMTString();
+}
+
 function getCookieValue(cookiename) {
 	var allcookies = document.cookie;
 	var pos = allcookies.indexOf(cookiename + "=");
@@ -78,6 +109,27 @@ function cmdHideElementStoreSimple(elementid, storeval) {
 		document.cookie = "showhidsim=" + cookieval
 				+ "; expires=" + date.toGMTString();
 	}
+}
+
+function handleCUPMenuAtOnload() { // special hack for CUP
+  var q_id = 'qnode';
+  var err_id = 'cup_err_menu';
+  q_cookie = false;
+  err_cookie = false;
+  if (window.document.getElementById(err_id) != null) { // cup menu there
+     var els = getCookieValue("showhidsim").split(".");
+     for (var i=0; i < els.length; i++) {
+        if (els[i] == q_id) { q_cookie = true; }
+        if (els[i] == err_id) { err_cookie = true; }
+     }
+     if (q_cookie && !err_cookie) { // show query
+        cmdHideElementOnly(err_id); cmdShowElementOnly(q_id);
+     } else { // show error menu
+        cmdHideElementOnly(q_id); cmdShowElementOnly(err_id);
+     }
+  } else {
+     window.document.getElementById(q_id).style.display = "";
+  }
 }
 
 function loadHideElementStoreSimple(){
@@ -208,6 +260,45 @@ function redirect_to_save(form, save_function) {
 }
 
 
+function toggle_select(formname, name, str_select, str_deselect) {
+    // check what is on button, run appropriate function
+    var toggle_button = document.getElementById("toggle_button_" + name);
+
+    if (toggle_button.value == str_select) {
+        select_all_chboxes(formname, name);
+        toggle_button.value = str_deselect;
+        return;
+    }
+    if (toggle_button.value == str_deselect) {
+        deselect_all_chboxes(formname, name);
+        toggle_button.value = str_select;
+        return;
+    }
+}
+
+
+function check_toggle_status(formname, name, str_select, str_deselect) {
+    // checks whether none or all checkboxes are checked or unchecked
+    // when appropriate, change button value
+    var form = document.getElementById(formname);
+    var all = true;
+    var none = true;
+
+    for (var i = 0; i < form.elements.length; i++) {
+        var e = form.elements[i];
+        if ((e.name == name) && (e.type == 'checkbox')) {
+            if (e.checked) { none = false; }
+            else           { all = false; }
+        }
+    }
+
+    var toggle_button = document.getElementById("toggle_button_" + name);
+
+    if (all) { toggle_button.value = str_deselect; }
+    if (none) { toggle_button.value = str_select; }
+}
+
+
 function deselect_all_chboxes(formname, name) {
   var form = document.getElementById(formname);
   for (var i = 0; i < form.elements.length; i++) {
@@ -240,17 +331,6 @@ function cmdHelp(generic) {
     }
 }
 
-
-function targetedLinks() {  
- if (!document.getElementsByTagName) return;  
- var anchors = document.getElementsByTagName("a");  
- for (var i=0; i<anchors.length; i++) {  
-   var anchor = anchors[i];
-   if (anchor.getAttribute("href") &&  
-       anchor.getAttribute("rel") != null)
-     anchor.target = anchor.getAttribute("rel");
- }  
-}
 
 function focusEx(focus) {
 	elem = document.getElementById(focus)

@@ -16,7 +16,7 @@ $_("Save Frequency List")#slurp
 $input_hidden
 #end filter
 #for $f in $FCrit
-  <input type="hidden" name="fcrit" value="$f['fcrit']" />
+  <input type="hidden" name="fcrit" value="$f.fcrit" />
 #end for
 #set $paging = 0
 #if $len($FCrit) == 1
@@ -26,6 +26,10 @@ $input_hidden
 <input type="hidden" name="ftt_include_empty" value="$ftt_include_empty" />
 <input type="hidden" name="ml" value="$ml" />
 <input type="hidden" name="flimit" value="$flimit" />
+
+<input type="hidden" name="wlpat" value="$wlpat" />   ## wlpat and wlattr are
+<input type="hidden" name="wlattr" value="$wlattr" /> ## used for mlwordlist
+<input type="hidden" name="wlcache" value="$wlcache" />
 
 <table class="form">
   <tr>

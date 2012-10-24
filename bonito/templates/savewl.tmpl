@@ -3,18 +3,14 @@
 ## XML format
 <?xml version='1.0' encoding='$corpencoding'?>
 
-#if $keywords
-<keywords>
-#else
 <word_list>
-#end if
 #if $heading
   <heading>
     <corpus>$corpname</corpus>
   #if $usesubcorp
     <subcorpus>$usesubcorp</subcorpus>
   #end if
-  #if $keywords
+  #if $Keywords
     <ref_corpus>$ref_corpname</ref_corpus>
     #if $ref_usesubcorp
     <ref_subcorpus>$ref_usesubcorp</ref_subcorpus>
@@ -26,8 +22,8 @@
   <items attr="$wlattr">
   #for $i in $Items
     <item>
-      <str>$i['str']</str>
-      <freq>$i['freq']</freq>
+      <str>$i.str</str>
+      <freq>$i.freq</freq>
     </item>
   #end for
   </items>
@@ -36,43 +32,31 @@
   <items attr="$wlattr">
   #for $k in $Keywords
     <item>
-      <str>$k['str']</str>
-      <freq>$k['freq']</freq>
-      <arf>$k['arf']</arf>
-      <arf_mill>$k['arf_mill']</arf_mill>
+      <str>$k.str</str>
+      <freq>$k.freq</freq>
+      <rel>$k.rel</rel>
       <freq_ref>$k.get('freq_ref', '0')</freq_ref>
-      <arf_ref>$k['arf_ref']</arf_ref>
-      <arf_mill_ref>$k['arf_mill_ref']</arf_mill_ref>
-      <score>$k['score']</score>
+      <rel_ref>$k.get('rel_ref', '0')</rel_ref>
+      <score>$k.score</score>
     </item>
   #end for
 </items>
 #end if
 #end if
-#if $keywords
-</keywords>
-#else
 </word_list>
-#end if
 
 #end filter
 #else
 ## Text format
 #if $heading
-  #if $keywords
-\# Keywords
-  #else
 \# Word List
-  #end if
 
 \# Corpus:    $corpname
-
   #if $usesubcorp
 \# Subcorpus: $usesubcorp
   #end if
-  #if $keywords
+  #if $Keywords
 \# Reference corpus:    $ref_corpname
-
     #if $ref_usesubcorp
 \# Reference subcorpus: $ref_usesubcorp
     #end if
@@ -84,18 +68,17 @@
 $wlattr	Freq
 ------------------------------
   #for $i in $Items
-$i['str']	$i['freq']
+$i.str	$i.freq
   #end for
 #else
 
   #if $Keywords
-$wlattr	Freq	ARF	ARF/mill	Freq_ref	ARF_ref	ARF/mil_ref	Score
+$wlattr	Freq	Freq/mill	Freq_ref	Freq_ref/mill	Score
 ----------------------------------------------------------------------------------
     #for $k in $Keywords
-$k['str']	$k['freq']	$k['arf']	$k['arf_mill']	$k.get('freq_ref', '0')	$k['arf_ref']	$k['arf_mill_ref']	$k['score']
+$k.str	$k.freq	$k.rel   $k.get('freq_ref', '0')	$k.get('rel_ref', '0') $k.score
     #end for
   #end if
 #end if
 
 #end if
-

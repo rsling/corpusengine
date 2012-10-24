@@ -3,11 +3,13 @@
 
 <table id="full_ref">
 #for $r in $Refs
-  <tr><td><b>$_($r['name'])</b></td><td>
-  #if $r.val.startswith('http://')
-    <a href="$r.val">$r.val</a>
-  #else
-    $_($r.val)
+  #if not $hidenone or ($r.val and $r.val != '===NONE===')
+    <tr><td><b>$r.name</b></td><td>
+    #if $r.val.startswith('http://')
+      <a href="$r.val" target="_blank">$r.val</a>
+    #else
+      $r.val
+    #end if
   #end if
   </td></tr>
 #end for

@@ -7,18 +7,18 @@ $_("Sample form")#slurp
 
 #attr $focus = "'number'"
 
-#def helpblock
-  #if $varExists('helpsite')
-  <li class="context_help"><a href="${helpsite}sampleconc" rel="help">$_("? Help on Sample form")</a></li>
-  #end if
-#end def
-
 #def sampleblock
 #end def
 
 #def main
 #filter WebSafe
-<h3>$_("Random sample")</h3>
+<h3>$_("Random sample")
+    #if $varExists('helpsite')
+    <a href="${helpsite}sampleconc" rel="help" title='$_("? Help on Sample form")' target="_blank" name="help_icon" id="help_icon">
+      <img src="$files_path/img/help.png" alt='$_("? Help on Sample form")' />
+    </a>
+    #end if
+</h3>
 
 <form action="reduce">
 <fieldset>

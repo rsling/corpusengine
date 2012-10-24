@@ -1,0 +1,75 @@
+= The Sketch Engine Changelog =
+
+(see also [http://trac.sketchengine.co.uk/wiki/SkE/Manatee manatee changelog])
+
+=== beta features ===
+ * bilingual word sketches for parallel corpora.
+
+=== 2012-07-01 bonito2 v2.91.9 ===
+ * interface language switch (Czech, English, Irish, Chinese)
+ * keywords based on word sketches
+ * shortcut for switching salience/frequencies sorting in Word Sketches
+ * shortcut switch between Word Sketches in "flat" format and structured according to grammatical relations
+ * WS keyword can be part of a gramrel name -- use %w.
+ * multiword sketches
+ * parallel corpora concordancing
+ * multilevel frequencies have fourth level and automatically selects the higer level
+ * toggle "select/deselect all" in Text Types section of Concordance form
+ * full corpus names in wordlist results
+
+=== 2011-09-01 bonito2 v2.80.3 ===
+ * commonest match feature added to wseval
+
+=== 2011-08-03 bonito2 v2.80 ===
+ * Selection list for gramrels in word sketch form
+
+=== 2011-08-01 bonito2 v2.79 ===
+ * wordsketch as wordlist (unstructured ws)
+
+=== 2011-07-31 bonito2 v2.78 ===
+ * *FIXORDER directive in sketch grammar files
+ * Sketch Diff by subcorpora
+ * Sketch Diff by word form
+ * "Char" field added to the concordance form
+ * first version of subcorpus hypotheses testing
+ * new comprehensible wordlist form:
+   * more possible option combinations
+   * blacklists
+   * filtering non-words
+   * document counts statistic added
+ * WRAPDETAIL configuration option
+ * new error corpus functionality
+ * per-million figures in the concordance view
+ * "jump to" function on sorted concordance
+ * wide context frame displays structures
+
+=== 2011-01-31 bonito2 v2.59.1 ===
+ * new interface design
+ * keywords across different corpora
+ * Chinese localisation added
+ * simple search feature (all in one)
+ * Tickbox Lexicography for clustered word sketches
+ * text type multiselect for fields with many values and free input (using the '''|''' character)
+ * support for documentation link for text types (ATTRDOC registry option)
+ * support for sorting text types according to their numeric value (NUMERIC registry option)
+ * support for accessing whole document text in the wide context window (STRUCTCX registry option)
+
+=== 2010-02-11 bonito2 v1.43.6 ===
+ * added support for Constructions
+ * hierarchical header fields in the interface
+ * option for displaying empty text types in frequency
+ * header fields added as option for sorting and wordlists
+ * header fields added to the filter form
+ * Irish localization added
+
+=== 2009-07-01 bonito2 v1.35 ===
+ * SimpleMaths for keywords implemented
+ * added support for created values in word sketches (new COLLOC directive in sketch grammar)
+
+=== 2009-06-22 bonito2 v1.34 ===
+ * added ARF as an option for word list output
+
+=== selected features in previous versions ===
+ * Enhanced wordlist functions: multilevel wordlist, input from file
+ * 'Select All' buttons added to text types boxes
+ * special handling of '--' in query box: sand--box  --> (sandbox | sand box | sand-box)

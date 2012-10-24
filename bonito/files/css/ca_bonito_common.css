@@ -60,6 +60,10 @@ img.inline_icon {
     text-align: justify;
 }
 
+.center {
+    text-align: center;
+}
+
 .hidden {
     display: none;
 }
@@ -86,14 +90,15 @@ p.footer {
 
 /* TOPBAR, SIDEBAR */
 #topbar,
-#sidebar,
-#sidebar .submenu {
+#sidebar {
     background-color: #9ce;
 }
 
 #topbar a,
 #sidebar a {
     color: #000;
+    font-weight: bold;
+    text-decoration: none;
 }
 
 /* TOPBAR */
@@ -108,8 +113,8 @@ p.footer {
 }
 
 #logo {
-    padding-top: .5em;
-    padding-bottom: .5em;
+    width: 180px;
+    padding-bottom: .4em;
 }
 
 #help-search,
@@ -124,7 +129,7 @@ p.footer {
 
 #help-search,
 #topbar-navigation {
-    padding-top: 1.5em;
+    padding-top: 1em;
     padding-bottom: .5em;
 }
 
@@ -147,13 +152,8 @@ p.footer {
 
 #toolbar-info {
     text-align: left;
-}
-
-#toolbar-info li {
-    text-align: left;
     white-space: nowrap;
 }
-
 
 #help-search-form,
 #corpus-search-form {
@@ -163,7 +163,6 @@ p.footer {
 }
 
 #corpus-search {
-    align: right;
     text-align: right;
     white-space: nowrap;
 }
@@ -204,6 +203,8 @@ p.footer {
     padding: 1em;
     border-right: 1px solid #000;
     border-bottom: 1px solid #000;
+    min-height: 50em;
+    position: relative;
 }
 
 #sidebar ul,
@@ -219,6 +220,12 @@ p.footer {
 
 #sidebar .submenu {
     margin: 0 0 .3em .3em;
+}
+
+#sidebar .menu_switch {
+    position: absolute;
+    bottom: 0px;
+    margin-bottom: 1em;
 }
 
 #sidebar ul img {
@@ -240,42 +247,6 @@ p.footer {
 
 #in-body {
     padding: 1.5em 1.5em 1.5em 1.5em;
-}
-
-/* POPUP WINDOWS */
-div.popup {
-    position: absolute;
-    margin-top: 1.5em;
-    border: 1px solid black;
-    width: 20em;
-    text-align: left;
-    background-color: #fff;
-    white-space: normal;
-    visibility: hidden;
-}
-
-div.popup div.menubar {
-    width: auto;
-    background-color: #9ce;
-    padding: 1px;
-    margin: 0 !important;
-}
-
-div.popup div.menubar label {
-    display: block;
-    float: left;
-    padding-left: 3px;
-}
-
-div.popup img {
-    width: 11px;
-    height: 11px;
-    vertical-align: top;
-}
-
-div.popup div.content {
-    padding: 3px;
-    margin: 0 !important;
 }
 
 /*************************************************************************
@@ -335,11 +306,6 @@ table.data th {
     background-color: #9ce;
 }
 
-table.data th.super {
-    text-align: center;
-}
-
-
 table.data .actions {
     border-right: 0px;
 }
@@ -360,7 +326,3 @@ table.data td.actions img {
     white-space: nowrap;
 }
 
-/* BUTTONS */
-div.buttons {
-    padding-top: 1em;
-}

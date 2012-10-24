@@ -15,19 +15,20 @@ alert('$_("Selected options successfully saved")')#slurp
 #end filter
 #end def
 
-#def helpblock
-  #if $varExists('helpsite')
-  <li class="context_help"><a href="${helpsite}collocconc" rel="help">$_("? Help on Collocations")</a></li>
-  #end if
-#end def
-
 #def collblock
 #end def
 
 #def main
 #filter WebSafe
 ### menu
-<h3>$_("Collocation candidates")</h3>
+<h3>$_("Collocation candidates")
+    #if $varExists('helpsite')
+    <a href="${helpsite}collocconc" rel="help" title='$_("? Help on Collocations")' target="_blank" name="help_icon" id="help_icon">
+      <img src="$files_path/img/help.png" alt='$_("? Help on Collocations")' />
+    </a>
+    #end if
+</h3>
+
 <form id="mainform" action="collx">
 <fieldset>
 #filter None
@@ -38,7 +39,7 @@ $input_hidden
   <th>$_("Attribute"):
   <select name="cattr">
   #for $a in $Coll_attrlist
-    <option value="$a['n']" #if $cattr == $a['n'] then 'selected="selected"' else ''# >$_($a['label'])</option>
+    <option value="$a.n" #if $cattr == $a.n then 'selected="selected"' else ''# >$a.label</option>
   #end for
   </select>
 
@@ -82,7 +83,7 @@ $input_hidden
 
 <div class="buttons">
   <input type="submit" value="$_("Make Candidate List")" id="submit" />
-  #unless $_open_version
+  #unless $_anonymous
   <input class="button" type="button" value='$_("Save Options")' onclick="redirect_to_save(document.getElementById('mainform'), 'save_coll_options')" />
   #end unless
 </div>

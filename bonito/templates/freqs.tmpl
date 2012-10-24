@@ -2,34 +2,51 @@
 #extends conc
 
 #def title
+#if $methodname == 'struct_wordlist'
+#set global $methodhref = $methodname
+#set global $arghref = '%s;%s;flimit=%s;freq_sort=%s;ml=%s;fpage=%s;wlcache=%s;blcache=%s;ftt_include_empty=%s;wlpat=%s;wlattr=%s' % ($globals, $fcrit, $flimit, $freq_sort, $ml, $fpage, $wlcache, $blcache, $ftt_include_empty, $wlpat, $wlattr)
+#else
+#set global $methodhref = 'freqs'
+#set global $arghref = '%s;%s;%s;flimit=%s;freq_sort=%s;ml=%s;fpage=%s;ftt_include_empty=%s' % ($q, $globals, $fcrit, $flimit, $freq_sort, $ml, $fpage, $ftt_include_empty)
+#end if
+#set global $allhref = $methodhref+ '?' +$arghref
 $_("Frequency list")#slurp
 #end def
 
 #attr $focus = "'next'"
 
-#def left_submenu_save
+#def left_submenu_options
 #filter WebSafe
-<li><a title="$_("Save Frequency list to a text file or XML")" href="savefreq_form?$q;$globals;$fcrit;ml=$ml&amp;flimit=$flimit&amp;freq_sort=$freq_sort&amp;fpage=$fpage&amp;ftt_include_empty=$ftt_include_empty">$_("Save")</a></li>
+#if $methodname=='struct_wordlist'
+  <li><a href="wordlist_form?$arghref">$_("Change options")</a></li>
+#end if
 #end filter
 #end def
 
+#def left_submenu_save
+#filter WebSafe
+<li><a title="$_("Save Frequency list to a text file or XML")" href="savefreq_form?$arghref">$_("Save")</a></li>
+#end filter
+#end def
 
 #def main
 #filter WebSafe
-#set global $allhref = 'freqs?%s;%s;%s;flimit=%s;freq_sort=%s;ml=%s' % ($q, $globals, $fcrit, $flimit, $freq_sort, $ml)
 
 <h3>$_("Frequency list")</h3>
 
-<form action="freqs">
+<form action="$methodhref" method="POST">
 <fieldset class="float">
 #filter None
 $input_hidden
 #end filter
   #for $f in $FCrit
-        <input type="hidden" name="fcrit" value="$f['fcrit']" />
+        <input type="hidden" name="fcrit" value="$f.fcrit" />
   #end for
         <input type="hidden" name="ml" value="$ml" />
+        <input type="hidden" name="fpage" value="$fpage" />
         <input type="hidden" name="ftt_include_empty" value="$ftt_include_empty" />
+        <input type="hidden" name="wlpat" value="$wlpat" />
+        <input type="hidden" name="wlattr" value="$wlattr" />
   $_("Frequency limit"): <input type="text" name="flimit" value="$flimit" size="7" />
   <input type="submit" value="$_("Set limit")" />
 </fieldset>
@@ -39,7 +56,7 @@ $input_hidden
 #block navigation($navid="next")
 #if $paging and ($fpage > 1 or not $lastpage)
 <div class="bonito-pagination">
-<form action="freqs">
+<form action="$methodhref" method="POST">
 <fieldset class="float">
   #if $fpage > 1
     <div class="bonito-pagination-left">
@@ -52,8 +69,10 @@ $input_hidden
   #filter None
   $input_hidden
   #end filter
+    <input type="hidden" name="wlpat" value="$wlpat" />
+    <input type="hidden" name="wlattr" value="$wlattr" />
   #for $fcr in $FCrit
-    <input type="hidden" name="fcrit" value="$fcr['fcrit']" />
+    <input type="hidden" name="fcrit" value="$fcr.fcrit" />
   #end for
     <input type="hidden" name="flimit" value='$flimit' />
     <input type="hidden" name="freq_sort" value='$freq_sort' />
@@ -83,43 +102,41 @@ $input_hidden
 #for $b in $Blocks
   <tr>
   <th></th>
-  #for $h in $b['Head']
-    <th><a href="freqs?$q;$globals;$fcrit;flimit=$flimit;freq_sort=$h['s'];ftt_include_empty=$ftt_include_empty">
-      $_($h['n'])</a>
-    </th>
+  #for $h in $b.Head
+    <th><a href="$methodhref?$url_sub($arghref, 'freq_sort', $h.s)">$h.n</a></th>
   #end for
   </tr>
 
   #for $i in $b.get('Items', [])
-    #if len($i['Word'][0]['n']) == 0:
+    #if len($i.Word[0]['n']) == 0:
       #continue
     #end if
   <tr
     #if $i.has_key('class')
-      class="$i['class']"
+      class="$i.class"
     #end if
   >
     <td>
     #if $i.get('pfilter', '')
-<a href='view?$q;$globals;$i.get('pfilter')'>p</a>/#slurp
-      #if $len($b.get('Head')) < 3 and $i.get('nfilter', '')
-<a href='view?$q;$globals;$i.get('nfilter')'>n</a></td>
+<a href='view?$q$i.get('pfilter');$globals'>p</a>/#slurp
+      #if $i.get('nfilter', '')
+<a href='view?$q$i.get('nfilter');$globals'>n</a></td>
       #else
-<span class="disabled" title="Negative filters are disabled for multilevel freqs">n</span>
+<span class="disabled" title="Negative filter not available">n</span>
       #end if
     #end if
-    #for $w in $i['Word']
-      <td>$w['n']</td>
+    #for $w in $i.Word
+      <td>$w.n</td>
     #end for
-    <td align="right">$i['freq']</td>
+    <td align="right">$i.freq</td>
     #if $i.has_key('rel')
-      <td align="right">$i['rel']</td>
+      <td align="right">$i.rel</td>
     #end if
-    #if $i['norel']
-      <td><div class="bar" style="height:10px;width:${i['fbar']}px;"></div><img src="$files_path/img/red.png" class="hidden" height="10" width="$i['fbar']" alt="${i['fbar']}" />
+    #if $i.norel
+      <td><div class="bar" style="height:10px;width:${i['fbar']}px;"></div><img src="$files_path/img/red.png" class="hidden" height="10" width="$i.fbar" alt="${i['fbar']}" />
       </td>
     #else
-      <td><div class="bar" style="height:${i['freqbar']}px;width:${i['relbar']}px;"></div><img src="$files_path/img/red.png" class="hidden" height="$i['freqbar']" width="$i['relbar']" alt="${i['relbar']}" /></td>
+      <td><div class="bar" style="height:${i['freqbar']}px;width:${i['relbar']}px;"></div><img src="$files_path/img/red.png" class="hidden" height="$i.freqbar" width="$i.relbar" alt="${i['relbar']}" /></td>
     #end if
   </tr>
   #end for
