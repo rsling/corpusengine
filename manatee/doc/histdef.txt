@@ -1,0 +1,64 @@
+###############################################################################
+# SkE histograms definition file
+###############################################################################
+#
+# Histograms can be defined in two ways. Either by specifying two CQL queries
+# Q1 and Q2, or by specifying the name of grammatical relation (WS) for Word
+# Sketches. For each word the value for the histogram is computed as follows:
+#
+# 1. Q1 and Q2 case
+#    a) if Q2 is specified:
+#               hist(word) = freq(Q1[word]) / (freq(Q1[word]) + freq(Q2[word]))
+#    b) if Q2 is omitted:
+#               hist(word) = freq(Q1[word]) / freq(word)
+#
+# 2. WS case:
+#               hist(word) = freq(WS[word]) / freq(word)
+#
+# where
+# - Q1[word], Q2[word] denote the substitution of the word to the query for the
+#   %s wild character
+# - WS[word] denotes the occurances of the word in the grammatical relation WS
+# - freq(x) denotes the frequency of the entity x in the corpus
+#
+# Apart from that, regular expression (RE) can be specified for removing some
+# words from consideration. Only the words matching the RE will be considered.
+# This is mainly for efficiency reasons.
+#
+#
+# Histograms definition format
+# ----------------------------
+#
+# =histogram_id
+# HR Histogram human readable name  # optional
+# Q1 query_1
+# Q2 query_2                        # optional
+# RE regular_expression             # optional
+#
+# or
+#
+# =histogram_id
+# HR Histogram human readable name  # optional
+# WS wsdef_relation_name
+# RE regular_expression             # optional
+#
+#
+# All strings starting with # are comments and are ignored to the end of line.
+#
+###############################################################################
+
+=passive_all
+HR passive
+WS passive
+RE -v$
+
+=sing_plur
+HR plural
+Q1 [lempos="%s" & tag="NN1"]
+Q2 [lempos="%s" & tag="NN2"]
+RE -n$
+
+=ing_noing
+HR -ing
+Q1 [lempos="%s" & tag="V.G"]
+RE -v$
