@@ -1,4 +1,4 @@
-// Copyright (c) 1999-2010  Pavel Rychly
+// Copyright (c) 1999-2013  Pavel Rychly, Milos Jakubicek
 
 #ifndef FINLIB_FRSTREAM_HH
 #define FINLIB_FRSTREAM_HH
@@ -11,7 +11,7 @@ protected:
     RangeStream () {}
 public:
     virtual ~RangeStream () {}
-    virtual bool end() {return peek_beg() >= final();}
+    virtual bool end() const {return peek_beg() >= final();}
     virtual bool next() =0;
     virtual Position peek_beg() const =0;
     virtual Position peek_end() const =0;

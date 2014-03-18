@@ -1,4 +1,4 @@
-// Copyright (c) 2001-2012  Pavel Rychly
+// Copyright (c) 2001-2012  Pavel Rychly, Milos Jakubicek
 
 #ifndef FINLIB_WRITELEX_HH
 #define FINLIB_WRITELEX_HH

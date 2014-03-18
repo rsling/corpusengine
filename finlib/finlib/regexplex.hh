@@ -1,4 +1,4 @@
-// Copyright (c) 1999-2011  Pavel Rychly
+// Copyright (c) 1999-2014  Pavel Rychly, Milos Jakubicek
 
 #ifndef FINLIB_REGEXPLEX_HH
 #define FINLIB_REGEXPLEX_HH
@@ -8,7 +8,7 @@
 #include <finlib/generator.hh>
 #include <finlib/config.hh>
 
-#if defined DARWIN
+#if defined FINLIB_DARWIN
 #include <libiberty.h>
 #endif
 
@@ -19,6 +19,10 @@ FastStream *regexp2poss (Revidx &rev, Lexicon &lex, const char *pattern,
                          bool ignorecase = false)
 {
     regexp_pattern pat (pattern, locale, encoding, ignorecase);
+
+    if (pat.any())
+        return new SequenceStream (0, rev.maxpos() - 1, rev.maxpos());
+
     if (pat.no_meta_chars()) {
         int id = lex.str2id (pattern);
         if (id < 0)
@@ -34,13 +38,13 @@ FastStream *regexp2poss (Revidx &rev, Lexicon &lex, const char *pattern,
     if (pat.compile())
         return new EmptyStream();
 
-    pss_vector *fsv = new pss_vector;
+    std::vector<FastStream*> *fsv = new std::vector<FastStream*>;
     fsv->reserve(32);
     while (!ids->end()) {
         int id = ids->next();
         if (pat.match (lex.id2str (id))) {
             FastStream *s = rev.id2poss (id);
-            fsv->push_back(pos_stream_pair (s->peek(), s));
+            fsv->push_back(s);
         }
     }
     delete ids;
@@ -50,7 +54,7 @@ FastStream *regexp2poss (Revidx &rev, Lexicon &lex, const char *pattern,
         delete fsv;
         return new EmptyStream();
     case 1: {
-        FastStream *f = fsv->front().second;
+        FastStream *f = fsv->front();
         delete fsv;
         return f;
     }
@@ -63,14 +67,14 @@ template <class Revidx, class Lexicon>
 FastStream *compare2poss (Revidx &rev, Lexicon &lex, const char *pattern,
                          int order, bool ignorecase = false)
 {
-    pss_vector *fsv = new pss_vector;
+    std::vector<FastStream*> *fsv = new std::vector<FastStream*>;
     fsv->reserve(32);
     for (int id = 0; id < lex.size(); id++) {
         const char *str = lex.id2str (id);
         int cmp = strverscmp(str, pattern);
         if ((order < 0 && cmp <= 0) || (order > 0 && cmp >= 0)) {
             FastStream *s = rev.id2poss (id);
-            fsv->push_back(pos_stream_pair (s->peek(), s));
+            fsv->push_back(s);
         }
     }
 
@@ -79,7 +83,7 @@ FastStream *compare2poss (Revidx &rev, Lexicon &lex, const char *pattern,
         delete fsv;
         return new EmptyStream();
     case 1: {
-        FastStream *f = fsv->front().second;
+        FastStream *f = fsv->front();
         delete fsv;
         return f;
     }
@@ -132,7 +136,9 @@ Generator<int> *regexp2ids (Lexicon &lex, const char *pattern,
     regexp_pattern *pat = new regexp_pattern (pattern, locale, encoding, ignorecase);
     Generator<int> *ids;
 
-    if (pat->no_meta_chars() && !ignorecase) {
+    if (pat->any()) {
+        ids = new SequenceGenerator<int> (0, lex.size() -1);
+    } else if (pat->no_meta_chars() && !ignorecase) {
         // pattern is no regexp
         int id = lex.str2id (pattern);
         delete pat;

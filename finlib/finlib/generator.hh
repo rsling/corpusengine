@@ -1,4 +1,3 @@
-// 	$Id: generator.hh,v 2.0.1.1 2004-03-16 23:28:42 pary Exp $
 // Copyright (c) 1999-2003  Pavel Rychly
 
 #ifndef FINLIB_GENERATOR_HH

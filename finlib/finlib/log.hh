@@ -1,9 +1,11 @@
-// Copyright (c) 2012  Milos Jakubicek
+// Copyright (c) 2013  Milos Jakubicek
 
 #ifndef FINLIB_LOG_HH
 #define FINLIB_LOG_HH
 
 const char *currtime();
+// extern "C" so that it can be checked by autoconf
+extern "C" const char *finlib_version();
 #define CERR std::cerr << currtime()
 
 #endif

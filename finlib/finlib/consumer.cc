@@ -1,4 +1,4 @@
-// Copyright (c) 2003-2011  Pavel Rychly
+// Copyright (c) 2003-2011  Pavel Rychly, Milos Jakubicek
 
 #include <finlib/seek.hh>
 #include <finlib/excep.hh>
@@ -142,7 +142,8 @@ public:
         if (append_to_end) {
             // read stored parameters
             {
-                BinFile<unsigned char>::const_iterator t (textf, 16);
+                BinFile<unsigned char>::const_iterator t (textf, 16,
+                                                          path.c_str());
                 read_bits<BinFile<unsigned char>::const_iterator,
                     unsigned char, Position> rb (t);
                 seg_size = rb.delta() -1;

@@ -232,7 +232,7 @@ int main (int argc, char **argv)
     int num_of_files = 0;
     int start_num = 0;
     int minbgr = 0;
-    int maxitems = 0;
+//    int maxitems = 0;
     int maxparts = 0;
     bool nosum = false;
     const char *progname = argv[0];
@@ -267,7 +267,7 @@ int main (int argc, char **argv)
 		nosum = true;
 		break;
 	    case 't':
-		maxitems = atol (optarg);
+//		maxitems = atol (optarg);
 		break;
 	    case 'p':
 		maxparts = atol (optarg);

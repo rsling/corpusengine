@@ -1,4 +1,4 @@
-// Copyright (c) 1999-2012  Pavel Rychly
+// Copyright (c) 1999-2014  Pavel Rychly, Milos Jakubicek
 
 #ifndef FINLIB_FSOP_HH
 #define FINLIB_FSOP_HH
@@ -8,7 +8,10 @@
 #include <finlib/binfile.hh>
 #include <finlib/generator.hh>
 #include <vector>
+#include <queue>
+#include <stdexcept>
 
+using namespace std;
 
 class EmptyStream: public FastStream {
 protected:
@@ -64,7 +67,9 @@ private:
     Position next_item;
 public:
     Gen2Fast (Generator<Value> *generator):
-        gen(generator) {}
+        gen(generator) {
+            next_item = gen->end() ? final() : gen->next();
+        }
     virtual ~Gen2Fast() {delete gen;}
     virtual Position peek () {return next_item;}
     virtual Position next () {
@@ -73,12 +78,15 @@ public:
             next_item = gen->next();
             return curr;
         } else {
+            next_item = final();
             return next_item;
         }
     }
     virtual Position find (Position pos) {
         while (next_item < pos && !gen->end())
             next();
+        if (next_item < pos) // => gen->end()
+            return next();
         return next_item;
     }
     virtual NumOfPos rest_min () {return 0;}
@@ -123,13 +131,12 @@ public:
         {return (current <= last) ? *(current++) : finval;}
     virtual Position find (Position pos);
     virtual NumOfPos rest_min ()
-        {return (last - current);}
+        {return (last - current + 1);}
     virtual NumOfPos rest_max  ()
-        {return (last - current);}
+        {return (last - current + 1);}
     virtual Position final ()
         {return finval;}
 };
-
 
 template <class AtomType>
 Position MemFastStream<AtomType>::find (Position pos)
@@ -152,6 +159,33 @@ Position MemFastStream<AtomType>::find (Position pos)
         return finval;
     }
 }
+
+
+template <class AtomType>
+class Fast2Mem: public FastStream {
+private:
+    AtomType *mem;
+    MemFastStream<AtomType> *mfs;
+public:
+    Fast2Mem (FastStream *src, NumOfPos size) {
+        mem = new AtomType[size];
+        AtomType *it = mem;
+        Position p, fin = src->final();
+        while ((p = src->next()) < fin && it < mem + size)
+            *it++ = p;
+        if (it != mem + size || p < fin)
+            throw runtime_error("FastStream size does not match expected size");
+        delete src;
+        mfs = new MemFastStream<AtomType> (mem, size, fin);
+    }
+    ~Fast2Mem () {delete mfs; delete[] mem;}
+    virtual Position peek () {return mfs->peek();}
+    virtual Position next () {return mfs->next();}
+    virtual Position find (Position pos) {return mfs->find (pos);}
+    virtual NumOfPos rest_min () {return mfs->rest_min();}
+    virtual NumOfPos rest_max () {return mfs->rest_max();}
+    virtual Position final () {return mfs->final();}
+};
 
 
 class FileFastStream: public FastStream {
@@ -289,21 +323,16 @@ public:
     virtual void add_labels (Labels &lab);
 };
 
-#ifndef SWIG
 typedef std::pair<Position,FastStream*> pos_stream_pair;
 typedef std::vector<pos_stream_pair> pss_vector;
-#endif
-
 class QOrVNode: public FastStream {
     inline void updatefirst();
+    bool skip;
 protected:
     pss_vector *src;
     Position finval;
 public:
-#ifndef SWIG
-    QOrVNode (pss_vector *source);
-#endif
-    QOrVNode (std::vector<FastStream*> *source);
+    QOrVNode (std::vector<FastStream*> *source, bool skip_duplicates = true);
     virtual ~QOrVNode ();
     virtual Position peek ();
     virtual Position next ();
@@ -385,6 +414,34 @@ class ChangeLabel : public FastStream {
 public:
     ChangeLabel (FastStream *source, int fromlab = 0, int tolab = 0);
     virtual ~ChangeLabel ();
+    virtual Position peek ();
+    virtual Position next ();
+    virtual Position find (Position pos);
+    virtual NumOfPos rest_min ();
+    virtual NumOfPos rest_max ();
+    virtual Position final ();
+    virtual void add_labels (Labels &lab);
+};
+
+class SwapKwicColl: public FastStream {
+    void updatefirst();
+protected:
+    class PosLabel {
+    public:
+        Position pos;
+        Labels lab;
+        Position coll;
+        PosLabel (Position p) : pos (p), coll (p) {}
+        bool operator < (const PosLabel &x) const {return coll > x.coll;}
+    };
+    FastStream *src;
+    Position finval;
+    int collnum;
+    std::priority_queue<PosLabel> que;
+public:
+    SwapKwicColl (FastStream *s, int c) : src (s), finval (s->final()),
+                                          collnum (c) {updatefirst();}
+    virtual ~SwapKwicColl () {delete src;}
     virtual Position peek ();
     virtual Position next ();
     virtual Position find (Position pos);

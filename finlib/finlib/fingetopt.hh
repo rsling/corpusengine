@@ -1,12 +1,11 @@
-//  $Id: fingetopt.hh,v 2.0.1.1 2004-03-16 23:28:42 pary Exp $
-// Copyright (c) 2003  Pavel Rychly
+// Copyright (c) 2013  Pavel Rychly
 
 #ifndef FINLIB_FINGETOPT_HH
 #define FINLIB_FINGETOPT_HH
 
 #include <finlib/config.hh>
 
-#if ! HAVE_GETOPT
+#if ! FINLIB_HAVE_GETOPT
 
 extern const char *optarg;
 extern int optind;

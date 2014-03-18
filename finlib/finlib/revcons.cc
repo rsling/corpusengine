@@ -1,4 +1,4 @@
-// Copyright (c) 1999-2012  Pavel Rychly
+// Copyright (c) 1999-2014  Pavel Rychly, Milos Jakubicek
 
 #include <finlib/config.hh>
 #include <finlib/consumer.hh>
@@ -53,8 +53,8 @@ class tempdeltarev {
         PosWriter *crevs;
         int nextid;
         NumOfPos id_count;
-        uniq_data () :filenum (0), prev (-1,0), cntf (NULL), cntf64(NULL),
-            idxf(NULL), nextid (0), id_count (0) {}
+        uniq_data () :filenum (0), prev (-1,0), cntf (NULL), idxf(NULL),
+            cntf64(NULL), nextid (0), id_count (0) {}
     };
     uniq_data *data;
     const string filename;
@@ -88,7 +88,7 @@ public:
     }
     void operator() (idpos x);    
     void nextRun() {}
-    unsigned int get_curr_seek();
+    off_t get_curr_seek();
 };
 
 void tempdeltarev::open_next () 
@@ -135,10 +135,10 @@ void tempdeltarev::write_id (int newid)
     }
 
     data->crevs->new_block();
-    unsigned int seek =  get_curr_seek();
+    off_t seek = get_curr_seek();
 
     data->idxf->put (seek);
-    if (data->prev.first > newid) {
+    if (data->prev.first > newid || seek > numeric_limits<uint32_t>::max()) {
         open_next();
         data->nextid = 0;
         data->crevs->new_block();
@@ -151,7 +151,7 @@ void tempdeltarev::write_id (int newid)
     }
 }
 
-unsigned int tempdeltarev::get_curr_seek()
+off_t tempdeltarev::get_curr_seek()
 {
     off_t seeko = data->fiter->tell();
     while (seeko % alignmult) {
@@ -163,10 +163,100 @@ unsigned int tempdeltarev::get_curr_seek()
 
 //message msg;
 
-typedef vector<file_file_delta_revidx*> Revs;
+typedef delta_revidx<BinCachedFile<uint8_t,64>,
+                     BinCachedFile<uint32_t,32> > cfile_cfile_delta_revidx;
+typedef vector<cfile_cfile_delta_revidx*> Revs;
+
+/*
+ * Assumes that positions are sorted only within a single run,
+ * not across all runs
+ */
+static void join_id_part_sort (int id, Revs &inrevs, PosWriter &crevs,
+                               ToFile<uint32_t> &cntf, ToFile<int64_t> &cntf64)
+{
+    vector<FastStream*> *fsv = new vector<FastStream*>(inrevs.size());
+    NumOfPos total = 0;
+    Position lastpos = -1;
+    Revs::iterator f = inrevs.begin();
+    int i = 0;
+    while (f != inrevs.end()) {
+        if ((*f)->maxid() <= id) {
+            delete *f;
+            f = inrevs.erase (f);
+            fsv->pop_back();
+            continue;
+        }
+        NumOfPos count = (*f)->count (id);
+        total += count;
+        (*fsv)[i++] = (*f)->id2poss (id);
+        f++;
+    }
+    if (fsv->size()) {
+        QOrVNode *fss = new QOrVNode (fsv);
+        while (fss->peek() < fss->final()) {
+            Position d = fss->next();
+            if (d > lastpos)
+                crevs.delta (d - lastpos);
+            else
+                total--;
+            lastpos = d;
+        }
+        delete fss;
+        if (total > numeric_limits<uint32_t>::max()) {
+            cntf64 (id);
+            cntf64 (total);
+            cntf (0);
+        } else {
+            cntf (total);
+        }
+    } else
+        delete fsv;
+}
+
+/*
+ * Assumes that positions are sorted within each run and across all runs, i.e.
+ * all positions in run #i are smaller than all positions in runs #i+1,...,#n
+ */
+static void join_id_total_sort (int id, Revs &inrevs, PosWriter &crevs,
+                               ToFile<uint32_t> &cntf, ToFile<int64_t> &cntf64)
+{
+    NumOfPos total = 0;
+    Position lastpos = -1;
+    Revs::iterator f=inrevs.begin();
+    while (f != inrevs.end()) {
+        if ((*f)->maxid() <= id) {
+            delete *f;
+            f = inrevs.erase (f);
+            continue;
+        }
+        NumOfPos count = (*f)->count (id);
+        total += count;
+
+        FastStream *s = (*f)->id2poss (id);
+        while (count--) {
+            Position d = s->next();
+            if (d > lastpos)
+                crevs.delta (d - lastpos);
+            else
+                total--;
+            lastpos = d;
+        }
+        delete s;
+        f++;
+    }
+    if (inrevs.size()) {
+        if (total > numeric_limits<uint32_t>::max()) {
+            cntf64 (id);
+            cntf64 (total);
+            cntf (0);
+        } else {
+            cntf (total);
+        }
+    }
+}
 
 static void joinrevfiles (Revs &inrevs, const string &outfilename, 
-                          int alignmult)
+                          int alignmult, bool partially_sorted)
 {
     {
         // test file size of the result 
@@ -190,8 +280,6 @@ static void joinrevfiles (Revs &inrevs, const string &outfilename,
         //msg ("join init OK");
         int id = 0;
         while (inrevs.size()) {
-            NumOfPos total = 0;
-            Position lastpos = -1;
             crevs.new_block();
             off_t seeko = _xxx.tell();
             while (seeko % alignmult) {
@@ -199,40 +287,10 @@ static void joinrevfiles (Revs &inrevs, const string &outfilename,
                 ++seeko;
             }
             idxf (seeko / alignmult);
-
-            Revs::iterator f=inrevs.begin();
-            while (f != inrevs.end()) {
-                if ((*f)->maxid() <= id) {
-                    delete *f;
-                    f = inrevs.erase (f);
-                    continue;
-                }
-                NumOfPos count = (*f)->count (id);
-                total += count;
-
-                FastStream *s = (*f)->id2poss (id);
-                //msg ("subtotal: %i, %i", id, count);
-                while (count--) {
-                    Position d = s->next();
-                    //msg ("store: %i", d - lastpos);
-                    if (d > lastpos)
-                        crevs.delta (d - lastpos);
-                    else
-                        total--;
-                    lastpos = d;
-                }
-                delete s;
-                f++;
-            }
-            if (inrevs.size()) {
-                if (total > numeric_limits<uint32_t>::max()) {
-                    cntf64 (id);
-                    cntf64 (total);
-                    cntf (0);
-                } else {
-                    cntf (total);
-                }
-            }
+            if (partially_sorted)
+                join_id_part_sort (id, inrevs, crevs, cntf, cntf64);
+            else
+                join_id_total_sort (id, inrevs, crevs, cntf, cntf64);
             id++;
         }
         //XXX tady se vola destruktor _xxx
@@ -242,7 +300,8 @@ static void joinrevfiles (Revs &inrevs, const string &outfilename,
 
 
 
-void finish_rev_files (const string &outname, int num_of_files, int align)
+void finish_rev_files (const string &outname, int num_of_files, int align,
+                       bool part_sorted)
 {
     if (num_of_files > 1) {
         // join parts
@@ -251,13 +310,13 @@ void finish_rev_files (const string &outname, int num_of_files, int align)
         while (from_num < num_of_files) {
             r.clear();
             if (from_num > 0) {
-                r.push_back (new file_file_delta_revidx
+                r.push_back (new cfile_cfile_delta_revidx
                              (numbered_name (outname, 0)));
             }
             bool finished = true;
             for (int i = from_num; i < num_of_files; i++) {
                 try {
-                    r.push_back (new file_file_delta_revidx
+                    r.push_back (new cfile_cfile_delta_revidx
                                  (numbered_name (outname, i))); 
                 } catch (FileAccessError &e) {
                     if ((e.err == EMFILE || e.err == ENFILE)
@@ -265,7 +324,7 @@ void finish_rev_files (const string &outname, int num_of_files, int align)
                         delete r.back();
                         r.erase (r.end() -1);
                         //cerr << "partial join " << from_num << '-' << i-1 << endl; 
-                        joinrevfiles (r, outname, align);
+                        joinrevfiles (r, outname, align, part_sorted);
                         rename_rev_files (outname, numbered_name (outname, 0));
                         from_num = i -1;
                         finished = false;
@@ -277,7 +336,7 @@ void finish_rev_files (const string &outname, int num_of_files, int align)
             }
             if (finished) break;
         }
-        joinrevfiles (r, outname, align);
+        joinrevfiles (r, outname, align, part_sorted);
         for (int i = 0; i < num_of_files; i++) {
             string s = numbered_name (outname, i);
             unlink ((s + ".rev").c_str());
@@ -297,18 +356,19 @@ class DeltaRevFileConsumer : public RevFileConsumer
     SortedRuns<tempdeltarev, idpos> *drevcons;
     const string outname;
     const int alignmult;
+    bool part_sorted;
 public:
     DeltaRevFileConsumer (const char *filename, int buff_size, int align,
-                          bool append=false)
+                          bool append=false, bool part_sort=false)
         : oi (new tempdeltarev (filename, align, append)), 
           drevcons (new SortedRuns<tempdeltarev, idpos> (oi, buff_size)),
-          outname (filename), alignmult (align)
+          outname (filename), alignmult (align), part_sorted (part_sort)
     {}
     virtual ~DeltaRevFileConsumer() {
         drevcons->flush();
         int num_of_files = oi->num_of_files();
         delete drevcons;
-        finish_rev_files (outname, num_of_files, alignmult);
+        finish_rev_files (outname, num_of_files, alignmult, part_sorted);
     }
     virtual void put (int id, Position pos) {
         (*drevcons) (idpos(id, pos));
@@ -317,9 +377,10 @@ public:
 
 RevFileConsumer* 
 RevFileConsumer::create (const string &path, int buff_size, int align,
-                         bool append)
+                         bool append, bool part_sort)
 {
-    return new DeltaRevFileConsumer (path.c_str(), buff_size, align, append);
+    return new DeltaRevFileConsumer
+           (path.c_str(), buff_size, align, append, part_sort);
 }
 
 // vim: ts=4 sw=4 sta et sts=4 si cindent tw=80:

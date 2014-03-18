@@ -1,17 +1,17 @@
-// Copyright (c) 1999-2010  Pavel Rychly
+// Copyright (c) 1999-2010  Pavel Rychly, Milos Jakubicek
 
 #ifndef FINLIB_REGPREF_HH
 #define FINLIB_REGPREF_HH
 
 #include <finlib/config.hh>
 
-#if defined USE_REGEX
+#if defined FINLIB_USE_REGEX
 #include <cstdlib>
 #include <regex.h>
-#elif defined USE_PCRE
+#elif defined FINLIB_USE_PCRE
 #include <pcre.h>
 #include <pcreposix.h>
-#elif defined USE_ICU
+#elif defined FINLIB_USE_ICU
 #include <unicode/ucnv.h>
 #include <unicode/regex.h>
 #endif
@@ -19,11 +19,11 @@
 class regexp_pattern
 {
 protected:
-#if defined USE_REGEX
+#if defined FINLIB_USE_REGEX
     regex_t *comp;
-#elif defined USE_PCRE
+#elif defined FINLIB_USE_PCRE
     pcre *comp;
-#elif defined USE_ICU
+#elif defined FINLIB_USE_ICU
     UConverter *conv;
     RegexPattern *comp;
 #endif
@@ -32,7 +32,7 @@ protected:
     char *pat;
     char *pref;
     int options;
-    bool no_meta;
+    bool no_meta, anything;
     regexp_pattern () {}
     regexp_pattern (regexp_pattern &rp) {}
 public:
@@ -44,9 +44,10 @@ public:
     bool compile();
     bool match (const char *str);
     bool no_meta_chars() {return no_meta;}
+    bool any() {return anything;}
 };
 
-#ifdef USE_PCRE
+#ifdef FINLIB_USE_PCRE
 const unsigned char *get_pcre_lower_table (const char *locale);
 const unsigned char *get_pcre_collate_table (const char *locale);
 #endif

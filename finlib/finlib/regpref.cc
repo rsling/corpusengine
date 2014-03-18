@@ -1,15 +1,15 @@
-// Copyright (c) 1999-2011 Pavel Rychly
+// Copyright (c) 1999-2011 Pavel Rychly, Milos Jakubicek
 
 #include <finlib/regpref.hh>
 #include <cstring>
 #include <cstdlib>
 
-#if defined USE_REGEX
-#elif defined USE_PCRE
+#if defined FINLIB_USE_REGEX
+#elif defined FINLIB_USE_PCRE
 #include <clocale>
 #include <map>
 #include <string>
-#elif defined USE_ICU
+#elif defined FINLIB_USE_ICU
 #include <iostream>
 using namespace std;
 #endif
@@ -17,15 +17,15 @@ using namespace std;
 
 #define METACHARS "\\^$.[|(?*+{"
 
-#if defined USE_REGEX
-    #define REGPAT_OPTS REG_NOSUB
+#if defined FINLIB_USE_REGEX
+    #define REGPAT_OPTS 0
     #define REGPAT_ICASE REG_ICASE
     #define REGPAT_UTF8 0
-#elif defined USE_PCRE
-    #define REGPAT_OPTS PCRE_NO_AUTO_CAPTURE
+#elif defined FINLIB_USE_PCRE
+    #define REGPAT_OPTS 0
     #define REGPAT_ICASE PCRE_CASELESS
     #define REGPAT_UTF8 ( PCRE_UTF8 | PCRE_UCP )
-#elif defined USE_ICU
+#elif defined FINLIB_USE_ICU
     #define REGPAT_ICASE UREGEX_CASE_INSENSITIVE
 #else
     #define REGPAT_OPTS 0
@@ -34,7 +34,7 @@ using namespace std;
 #endif
 
 
-#ifdef USE_PCRE
+#ifdef FINLIB_USE_PCRE
 
 class pcre_locale_tables
 {
@@ -47,7 +47,7 @@ public:
         loc2tab.insert (CT::value_type ("", NULL));
         loc2tab.insert (CT::value_type ("C", NULL));
         loc2tab.insert (CT::value_type ("POSIX", NULL));
-#ifdef BUILDIN_PCRE_TABLES
+#ifdef FINLIB_BUILDIN_PCRE_TABLES
 #define INSTALL_PCRE(x) loc2tab.insert (CT::value_type (#x, pcre_tables_##x))
 #include <finlib/buildin_tables.cc>
 #endif
@@ -60,7 +60,7 @@ public:
             return (*i).second;
         else {
             tab_t tab;
-#ifdef BUILDIN_PCRE_TABLES
+#ifdef FINLIB_BUILDIN_PCRE_TABLES
             tab = NULL;
 #else
             char *prev_locale = setlocale (LC_CTYPE, locale);
@@ -102,29 +102,43 @@ const unsigned char *get_pcre_collate_table (const char *locale)
 regexp_pattern::regexp_pattern (const char *pattern, const char *loc, 
                                 const char *enc, bool ignorecase, int addopt)
     : comp (NULL), locale (loc), encoding (enc), pref (NULL),
-      options (addopt |REGPAT_OPTS), no_meta (false)
+      options (addopt |REGPAT_OPTS), no_meta (false), anything (false)
 {
     if (ignorecase)
         options |= REGPAT_ICASE;
     if (!strcasecmp(enc, "utf-8"))
         options |= REGPAT_UTF8;
 
-#if defined USE_PCRE || defined USE_REGEX
-    {
-        int len = strlen(pattern);
-        pat = new char[len + 5];
-        strcpy (pat, "^(");
-        strcpy (pat+2, pattern);
-        strcpy (pat+2+len, ")$");
-    }
+#if defined FINLIB_USE_PCRE
+    int len = strlen(pattern);
+    pat = new char[len + 7];
+    strcpy (pat, "^(?:");
+    strcpy (pat+4, pattern);
+    strcpy (pat+4+len, ")$");
+#elif defined FINLIB_USE_REGEX
+    int len = strlen(pattern);
+    pat = new char[len + 5];
+    strcpy (pat, "^(");
+    strcpy (pat+2, pattern);
+    strcpy (pat+2+len, ")$");
 #else
     pat = strdup (pattern);
 #endif
 
+    char anylang[] = ".*";
+    const char *p = pattern;
+
+    if (pattern[0] != '\0') {
+        while (!strncmp(anylang, p, 2))
+            p += 2;
+        if (*p == '\0')
+            anything = true;
+    }
+
     if (strchr (pattern, '|'))
         pref = strdup("");
     else {
-        const char *p = strpbrk (pattern, METACHARS);
+        p = strpbrk (pattern, METACHARS);
         if (p == NULL) {
             pref = strdup(pattern);
             no_meta = true;
@@ -142,7 +156,7 @@ regexp_pattern::regexp_pattern (const char *pattern, const char *loc,
          }
     }
 
-#if defined USE_ICU
+#if defined FINLIB_USE_ICU
     {
         UErrorCode err = U_ZERO_ERROR;
         conv = ucnv_open (encoding, &err);
@@ -155,20 +169,20 @@ regexp_pattern::regexp_pattern (const char *pattern, const char *loc,
 
 bool regexp_pattern::compile()
 {
-#if defined USE_REGEX
+#if defined FINLIB_USE_REGEX
     comp = new regex_t;
     if (regcomp (comp, pat, options)) {
         delete comp;
         comp = NULL;
     }
     return comp == NULL;
-#elif defined USE_PCRE
+#elif defined FINLIB_USE_PCRE
     const char *errptr;
     int erroffset;
     comp = pcre_compile (pat, options, &errptr, &erroffset, 
                          locale_tabs [locale]);
     return comp == NULL;
-#elif defined USE_ICU
+#elif defined FINLIB_USE_ICU
     UErrorCode err = U_ZERO_ERROR;
     UnicodeString uspat (pat, -1, conv, err);
     comp = RegexPattern::compile (uspat, options, err);
@@ -181,19 +195,19 @@ bool regexp_pattern::compile()
 regexp_pattern::~regexp_pattern()
 {
     if (comp) {
-#if defined USE_REGEX
+#if defined FINLIB_USE_REGEX
         regfree (comp);
-#elif defined USE_PCRE
+#elif defined FINLIB_USE_PCRE
         free (comp);
-#elif defined USE_ICU
+#elif defined FINLIB_USE_ICU
         //delete comp;
 #endif
     }
-#if defined USE_ICU
+#if defined FINLIB_USE_ICU
     if (conv)
         ucnv_close (conv);
 #endif
-#if defined USE_PCRE || defined USE_REGEX
+#if defined FINLIB_USE_PCRE || defined FINLIB_USE_REGEX
     delete[] pat;
 #else
     free (pat);
@@ -206,11 +220,11 @@ bool regexp_pattern::match (const char *str)
     if (comp == NULL)
         return false;
     else {
-#if defined USE_REGEX
+#if defined FINLIB_USE_REGEX
         return regexec (comp, str, 0, NULL, 0) == 0;
-#elif defined USE_PCRE
+#elif defined FINLIB_USE_PCRE
         return pcre_exec (comp, NULL, str, strlen (str), 0, 0, NULL, 0) >= 0;
-#elif defined USE_ICU
+#elif defined FINLIB_USE_ICU
         UErrorCode err = U_ZERO_ERROR;
         UnicodeString us (str, -1, conv, err);
         if (U_FAILURE (err)) {

@@ -1,7 +1,7 @@
-// Copyright (c) 2001-2008  Pavel Rychly
+// Copyright (c) 2001-2008  Pavel Rychly, Milos Jakubicek
 
-#ifdef USE_CREATEFILE
-#undef USE_CREATEFILE
+#ifdef FINLIB_USE_CREATEFILE
+#undef FINLIB_USE_CREATEFILE
 #endif
 
 #include <finlib/writelex.hh>
@@ -10,7 +10,7 @@
 #include <iostream>
 #include <unistd.h>
 
-#ifdef HAVE_MMAP
+#ifdef FINLIB_HAVE_MMAP
 #include <sys/mman.h>
 #endif
 
@@ -124,7 +124,7 @@ int make_lex_srt_file (const string &filename)
     srtsize = st.st_size / sizeof (int);
     int *srtfile;
 
-#ifdef HAVE_MMAP
+#ifdef FINLIB_HAVE_MMAP
     int fd = open (fname.c_str(), O_RDWR);
     srtfile = (int *)mmap (0, st.st_size, PROT_READ|PROT_WRITE, 
                            MAP_SHARED, fd, 0);
@@ -147,7 +147,7 @@ int make_lex_srt_file (const string &filename)
     sort (srtfile, srtfile + srtsize, lexsrt);
     delete tmplex;
 
-#ifdef HAVE_MMAP
+#ifdef FINLIB_HAVE_MMAP
     if (msync ((caddr_t) srtfile, st.st_size, MS_SYNC) == -1)
         throw FileAccessError (fname, "make_lex_srt_file:msync"); 
     if (munmap ((caddr_t) srtfile, st.st_size) == -1)

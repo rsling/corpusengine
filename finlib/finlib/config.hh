@@ -1,3 +1,7 @@
+#ifndef _FINLIB_CONFIG_HH
+#define _FINLIB_CONFIG_HH 1
+ 
+/* finlib/config.hh. Generated automatically at end of configure. */
 /* finlib/config.hh.  Generated from config.hh.in by configure.  */
 /* finlib/config.hh.in.  Generated from configure.ac by autoheader.  */
 
@@ -5,121 +9,196 @@
 /* #undef DARWIN */
 
 /* Define to 1 if you have the <dlfcn.h> header file. */
-#define HAVE_DLFCN_H 1
+#ifndef FINLIB_HAVE_DLFCN_H
+#define FINLIB_HAVE_DLFCN_H 1
+#endif
 
 /* Define to 1 if you have the <fcntl.h> header file. */
-#define HAVE_FCNTL_H 1
+#ifndef FINLIB_HAVE_FCNTL_H
+#define FINLIB_HAVE_FCNTL_H 1
+#endif
 
 /* Define to 1 if fseeko (and presumably ftello) exists and is declared. */
-#define HAVE_FSEEKO 1
+#ifndef FINLIB_HAVE_FSEEKO
+#define FINLIB_HAVE_FSEEKO 1
+#endif
 
 /* Define to 1 if you have the `getopt' function. */
-#define HAVE_GETOPT 1
+#ifndef FINLIB_HAVE_GETOPT
+#define FINLIB_HAVE_GETOPT 1
+#endif
 
 /* Define to 1 if you have the `getpagesize' function. */
-#define HAVE_GETPAGESIZE 1
+#ifndef FINLIB_HAVE_GETPAGESIZE
+#define FINLIB_HAVE_GETPAGESIZE 1
+#endif
 
 /* Define to 1 if you have the <inttypes.h> header file. */
-#define HAVE_INTTYPES_H 1
+#ifndef FINLIB_HAVE_INTTYPES_H
+#define FINLIB_HAVE_INTTYPES_H 1
+#endif
 
 /* Define to 1 if you have the `memmove' function. */
-#define HAVE_MEMMOVE 1
+#ifndef FINLIB_HAVE_MEMMOVE
+#define FINLIB_HAVE_MEMMOVE 1
+#endif
 
 /* Define to 1 if you have the <memory.h> header file. */
-#define HAVE_MEMORY_H 1
+#ifndef FINLIB_HAVE_MEMORY_H
+#define FINLIB_HAVE_MEMORY_H 1
+#endif
 
 /* Define to 1 if you have a working `mmap' system call. */
-#define HAVE_MMAP 1
+#ifndef FINLIB_HAVE_MMAP
+#define FINLIB_HAVE_MMAP 1
+#endif
 
 /* Define to 1 if you have the <netinet/in.h> header file. */
-#define HAVE_NETINET_IN_H 1
+#ifndef FINLIB_HAVE_NETINET_IN_H
+#define FINLIB_HAVE_NETINET_IN_H 1
+#endif
 
 /* Define to 1 if you have the `setlocale' function. */
-#define HAVE_SETLOCALE 1
+#ifndef FINLIB_HAVE_SETLOCALE
+#define FINLIB_HAVE_SETLOCALE 1
+#endif
 
 /* Define to 1 if `stat' has the bug that it succeeds when given the
    zero-length file name argument. */
 /* #undef HAVE_STAT_EMPTY_STRING_BUG */
 
 /* Define to 1 if you have the <stdint.h> header file. */
-#define HAVE_STDINT_H 1
+#ifndef FINLIB_HAVE_STDINT_H
+#define FINLIB_HAVE_STDINT_H 1
+#endif
 
 /* Define to 1 if you have the <stdlib.h> header file. */
-#define HAVE_STDLIB_H 1
+#ifndef FINLIB_HAVE_STDLIB_H
+#define FINLIB_HAVE_STDLIB_H 1
+#endif
 
 /* Define to 1 if you have the `strchr' function. */
-#define HAVE_STRCHR 1
+#ifndef FINLIB_HAVE_STRCHR
+#define FINLIB_HAVE_STRCHR 1
+#endif
 
 /* Define to 1 if you have the `strdup' function. */
-#define HAVE_STRDUP 1
+#ifndef FINLIB_HAVE_STRDUP
+#define FINLIB_HAVE_STRDUP 1
+#endif
 
 /* Define to 1 if you have the `strerror' function. */
-#define HAVE_STRERROR 1
+#ifndef FINLIB_HAVE_STRERROR
+#define FINLIB_HAVE_STRERROR 1
+#endif
 
 /* Define to 1 if you have the <strings.h> header file. */
-#define HAVE_STRINGS_H 1
+#ifndef FINLIB_HAVE_STRINGS_H
+#define FINLIB_HAVE_STRINGS_H 1
+#endif
 
 /* Define to 1 if you have the <string.h> header file. */
-#define HAVE_STRING_H 1
+#ifndef FINLIB_HAVE_STRING_H
+#define FINLIB_HAVE_STRING_H 1
+#endif
 
 /* Define to 1 if you have the `strpbrk' function. */
-#define HAVE_STRPBRK 1
+#ifndef FINLIB_HAVE_STRPBRK
+#define FINLIB_HAVE_STRPBRK 1
+#endif
 
 /* Define to 1 if you have the <sys/param.h> header file. */
-#define HAVE_SYS_PARAM_H 1
+#ifndef FINLIB_HAVE_SYS_PARAM_H
+#define FINLIB_HAVE_SYS_PARAM_H 1
+#endif
 
 /* Define to 1 if you have the <sys/stat.h> header file. */
-#define HAVE_SYS_STAT_H 1
+#ifndef FINLIB_HAVE_SYS_STAT_H
+#define FINLIB_HAVE_SYS_STAT_H 1
+#endif
 
 /* Define to 1 if you have the <sys/types.h> header file. */
-#define HAVE_SYS_TYPES_H 1
+#ifndef FINLIB_HAVE_SYS_TYPES_H
+#define FINLIB_HAVE_SYS_TYPES_H 1
+#endif
 
 /* Define to 1 if you have the <unistd.h> header file. */
-#define HAVE_UNISTD_H 1
+#ifndef FINLIB_HAVE_UNISTD_H
+#define FINLIB_HAVE_UNISTD_H 1
+#endif
 
 /* Define to 1 if `lstat' dereferences a symlink specified with a trailing
    slash. */
-#define LSTAT_FOLLOWS_SLASHED_SYMLINK 1
+#ifndef FINLIB_LSTAT_FOLLOWS_SLASHED_SYMLINK
+#define FINLIB_LSTAT_FOLLOWS_SLASHED_SYMLINK 1
+#endif
 
 /* Define to the sub-directory in which libtool stores uninstalled libraries.
    */
-#define LT_OBJDIR ".libs/"
+#ifndef FINLIB_LT_OBJDIR
+#define FINLIB_LT_OBJDIR ".libs/"
+#endif
 
 /* Name of package */
-/* #undef PACKAGE */
+#ifndef FINLIB_PACKAGE
+#define FINLIB_PACKAGE "finlib"
+#endif
 
 /* Define to the address where bug reports for this package should be sent. */
-/* #undef PACKAGE_BUGREPORT */
+#ifndef FINLIB_PACKAGE_BUGREPORT
+#define FINLIB_PACKAGE_BUGREPORT "pary@fi.muni.cz"
+#endif
 
 /* Define to the full name of this package. */
-/* #undef PACKAGE_NAME */
+#ifndef FINLIB_PACKAGE_NAME
+#define FINLIB_PACKAGE_NAME "finlib"
+#endif
 
 /* Define to the full name and version of this package. */
-/* #undef PACKAGE_STRING */
+#ifndef FINLIB_PACKAGE_STRING
+#define FINLIB_PACKAGE_STRING "finlib 2.28.2"
+#endif
 
 /* Define to the one symbol short name of this package. */
-/* #undef PACKAGE_TARNAME */
+#ifndef FINLIB_PACKAGE_TARNAME
+#define FINLIB_PACKAGE_TARNAME "finlib"
+#endif
 
 /* Define to the home page for this package. */
-/* #undef PACKAGE_URL */
+#ifndef FINLIB_PACKAGE_URL
+#define FINLIB_PACKAGE_URL ""
+#endif
 
 /* Define to the version of this package. */
-/* #undef PACKAGE_VERSION */
+#ifndef FINLIB_PACKAGE_VERSION
+#define FINLIB_PACKAGE_VERSION "2.28.2"
+#endif
 
 /* Define to 1 if you have the ANSI C header files. */
-#define STDC_HEADERS 1
+#ifndef FINLIB_STDC_HEADERS
+#define FINLIB_STDC_HEADERS 1
+#endif
 
 /* Define to 1 if using ICU regexps */
 /* #undef USE_ICU */
 
 /* Define to 1 if using pcre regexps */
-#define USE_PCRE 1
+#ifndef FINLIB_USE_PCRE
+#define FINLIB_USE_PCRE 1
+#endif
 
 /* Define to 1 if using standard regexps */
 /* #undef USE_REGEX */
 
 /* Version number of package */
-/* #undef VERSION */
+#ifndef FINLIB_VERSION
+#define FINLIB_VERSION "2.28.2"
+#endif
+
+/* Enable large inode numbers on Mac OS X 10.5.  */
+#ifndef _DARWIN_USE_64_BIT_INODE
+# define _DARWIN_USE_64_BIT_INODE 1
+#endif
 
 /* Number of bits in a file offset, on hosts where this is settable. */
 /* #undef _FILE_OFFSET_BITS */
@@ -144,3 +223,6 @@
 
 /* Define to `unsigned int' if <sys/types.h> does not define. */
 /* #undef size_t */
+ 
+/* once: _FINLIB_CONFIG_HH */
+#endif

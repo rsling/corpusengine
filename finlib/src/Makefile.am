@@ -1,6 +1,6 @@
-# Copyright (c) 2003-2007  Pavel Rychly
+# Copyright (c) 2003-2013  Pavel Rychly, Milos Jakubicek
 
-bin_PROGRAMS = mkdrev mkdtext mkbgr lslex lsbgr dumpdtext
+bin_PROGRAMS = mkdrev mkdtext mkbgr lslex lsbgr dumpdtext dumpdrev
 
 noinst_HEADERS = message.hh
 
@@ -10,6 +10,7 @@ mkbgr_SOURCES = mkbgr.cc message.cc
 lslex_SOURCES = lslex.cc message.cc
 lsbgr_SOURCES = lsbgr.cc message.cc
 dumpdtext_SOURCES = dumpdtext.cc
+dumpdrev_SOURCES= dumpdrev.cc
 
-AM_CPPFLAGS = -I$(top_srcdir) -I$(top_builddir)
+AM_CPPFLAGS += -I$(top_srcdir) -I$(top_builddir)
 LDADD = $(top_builddir)/finlib/libfin.la

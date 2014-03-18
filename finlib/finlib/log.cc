@@ -1,5 +1,6 @@
-// Copyright (c) 2012  Milos Jakubicek
+// Copyright (c) 2013  Milos Jakubicek
 
+#include "config.hh"
 #include <ctime>
 #include <iostream>
 
@@ -13,5 +14,8 @@ const char *currtime()
     strftime (buffer, 80, "[%Y%m%d-%H:%M:%S] ", timeinfo);
     return (const char*) &buffer;
 }
+
+// extern "C" so that it can be checked by autoconf
+extern "C" const char *finlib_version() {return FINLIB_VERSION;}
 
 // vim: ts=4 sw=4 sta et sts=4 si cindent tw=80:

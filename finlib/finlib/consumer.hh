@@ -1,5 +1,4 @@
-// 	$Id: consumer.hh,v 2.2 2004-11-18 15:16:16 pary Exp $
-// Copyright (c) 2003,2004  Pavel Rychly
+// Copyright (c) 2003-2013  Pavel Rychly, Milos Jakubicek
 
 #ifndef FINLIB_CONSUMER_HH
 #define FINLIB_CONSUMER_HH
@@ -18,7 +17,7 @@ public:
 
     typedef enum {tdelta, tdeltabig, tint, tdeltagiga} TextType;
     static TextConsumer* create (TextType tt, const std::string &path, 
-				 bool append=false);
+                                 bool append=false);
 };
 
 
@@ -31,12 +30,14 @@ public:
     virtual void put (int id, Position pos) =0;
 
     static RevFileConsumer* create (const std::string &path, 
-				    int buff_size=1048576, int align=1,
-				    bool append=false);
+                                    int buff_size=1048576, int align=1,
+                                    bool append=false, bool part_sort=false);
 };
 
 
 void finish_rev_files (const std::string &outname, int num_of_files, 
-		       int align);
+                       int align, bool part_sort=false);
 
 #endif
+
+// vim: ts=4 sw=4 sta et sts=4 si cindent tw=80:

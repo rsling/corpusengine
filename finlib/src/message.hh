@@ -1,4 +1,3 @@
-// 	$Id: message.hh,v 2.1 2004-03-29 14:02:55 pary Exp $
 // Copyright (c) 2001-2003  Pavel Rychly
 
 #ifndef MESSAGES_HH

@@ -1,21 +1,25 @@
 # Process this file with autoconf to produce a configure script.
-# Copyright (c) 2003-2012 Pavel Rychly
+# Copyright (c) 2003-2014 Pavel Rychly, Milos Jakubicek
 
-AC_COPYRIGHT([Copyright (c) 1999-2012, Pavel Rychly])
-AC_INIT(finlib, 2.19.3, pary@fi.muni.cz)
+AC_COPYRIGHT([Copyright (c) 1999-2014, Pavel Rychly, Milos Jakubicek])
+AC_INIT(finlib, 2.28.2, pary@fi.muni.cz)
 AC_CONFIG_AUX_DIR(config)
-AC_CONFIG_HEADER(finlib/config.hh)
+AX_PREFIX_CONFIG_H(finlib/config.hh, FINLIB, finlib/config.hh)
 AC_CONFIG_SRCDIR(finlib/fstream.hh)
 AM_INIT_AUTOMAKE
 
 AC_CONFIG_MACRO_DIR(config)
-
 # Checks for programs.
 AC_PROG_CXX
 AC_PROG_LIBTOOL
 
 # Checks for libraries.
 AC_SEARCH_LIBS([strverscmp],[iberty strverscmp],[],[AC_MSG_ERROR([The strverscmp() function is not available. Most probably you are using a non-GNU system, in which case you should try to install the libiberty library (provided under GPL) or download and compile strverscmp sources from GNUlib (provided under GPL) and make sure configure finds them by setting the LIBS and LDFLAGS environment variables appropriately.])])
+
+AM_CXXFLAGS="-fexceptions -fstack-protector --param=ssp-buffer-size=4"
+AM_CPPFLAGS="-Wall -Wp,-D_FORTIFY_SOURCE=2 -Wno-deprecated"
+AC_SUBST(AM_CXXFLAGS)
+AC_SUBST(AM_CPPFLAGS)
 
 # Checks for header files.
 AC_HEADER_STDC
@@ -41,8 +45,7 @@ esac
 
 # Regexp implementation selection (--with-icu, --with-pcre)
 regexpimpl=regex
-AC_ARG_WITH(icu,
-[  --with-icu          Use ICU regexps],
+AC_ARG_WITH(icu,AS_HELP_STRING([--with-icu],[Use ICU regexps]),
 [
    case "${withval}" in
        yes) 
@@ -55,8 +58,7 @@ AC_ARG_WITH(icu,
        *) AC_MSG_ERROR(bad value ${withval} for --with-icu) ;;
    esac
 ])
-AC_ARG_WITH(pcre,
-[  --with-pcre          Use pcre regexps],
+AC_ARG_WITH(pcre,AS_HELP_STRING([--with-pcre],[Use PCRE regexps]),
 [
    case "${withval}" in
        yes) 

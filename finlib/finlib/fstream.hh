@@ -1,4 +1,4 @@
-// Copyright (c) 1999-2011  Pavel Rychly
+// Copyright (c) 1999-2011  Pavel Rychly, Milos Jakubicek
 
 #ifndef FINLIB_FSTREAM_HH
 #define FINLIB_FSTREAM_HH

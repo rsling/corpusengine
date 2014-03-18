@@ -1,4 +1,4 @@
-// Copyright (c) 1999-2012  Pavel Rychly
+// Copyright (c) 1999-2014  Pavel Rychly, Milos Jakubicek
 
 #ifndef FINLIB_REVIDX_HH
 #define FINLIB_REVIDX_HH
@@ -11,6 +11,7 @@
 #include <finlib/fromtof.hh>
 #include <string>
 #include <vector>
+#include <iterator>
 
 #if defined __GNUC__ && __GNUC__ >= 3
 #include <ext/hash_map>
@@ -24,78 +25,29 @@
 #define HASH_NAMESPACE std::
 #endif
 
-template <class RevFileClass>
-class gen_cqp_revidx {
-protected:
-    const RevFileClass crevf;
-    const RevFileClass crdxf;
-    const RevFileClass ccntf;
-    typedef typename RevFileClass::const_iterator IT;
-    const Position maxpos;
-public:
-    gen_cqp_revidx (const std::string &filename, Position mpos=maxPosition)
-        : crevf (filename + ".corpus.rev"), crdxf (filename + ".corpus.rdx"),
-          ccntf (filename + ".corpus.cnt"), maxpos (mpos)
-        {}
-    //~gen_cqp_revidx ();
-    FastStream *id2poss (int id) const {
-        if (id >= 0) {
-            int idx = crdxf [id];
-            return new FIFastStream<IT> (crevf.at (idx), ccntf [id]);
-        } else
-            return new EmptyStream();
-    }
-        
-    int count (int id) const {return ccntf [id];}
-    int maxid () const {return ccntf.size();}
-};
-
-typedef gen_cqp_revidx<BinFile<int32_t> > cqp_revidx;
-typedef gen_cqp_revidx<MapNetIntFile> orig_cqp_revidx;
-
-
-class map_int_revidx {
-protected:
-    const MapBinFile<int32_t> crevf;
-    const MapBinFile<int32_t> crdxf;
-    const Position maxpos;
-public:
-    map_int_revidx (const std::string &filename, Position mpos=maxPosition)
-        : crevf (filename + ".rev"), crdxf (filename + ".rev.idx"), 
-        maxpos (mpos) {}
-    FastStream *id2poss (int id) const {
-        if (id >= 0) {
-            int idx = crdxf [id];
-            return new MemFastStream<const int> (crevf.at(idx), 
-                                                 crdxf [id+1] - idx, maxpos);
-        } else
-            return new EmptyStream();
-    }
-    int count (int id) const {return crdxf [id+1] - crdxf [id];}
-    int maxid () const {return crdxf.size() -1;}
-};
-
-
-
 template <class RevFileClass, class IdxFileClass=MapBinFile<uint32_t> >
 class delta_revidx
 {
 protected:
     RevFileClass crevf;
-    const IdxFileClass crdxf;
-    const IdxFileClass cntf;
-    const Position maxpos;
+    IdxFileClass crdxf;
+    IdxFileClass cntf;
+    const Position maxpos_val;
+    int maxid_val;
     int alignmult;
     HASH_NAMESPACE hash_map<int, NumOfPos> cnt_ovf;
+    static const size_t isize = sizeof (typename std::iterator_traits
+                         <typename RevFileClass::const_iterator>::value_type);
 public:
     delta_revidx (const std::string &filename, Position mpos=maxPosition,
                   int align=1) 
         : crevf (filename + ".rev"), crdxf (filename + ".rev.idx"), 
-          cntf (filename + ".rev.cnt"), maxpos (mpos), alignmult (align) {
+          cntf (filename + ".rev.cnt"), maxpos_val (mpos), maxid_val (0),
+          alignmult (align) {
         if (crdxf[0] > 0) {
             // read alignmult
              DeltaPosStream<typename RevFileClass::const_iterator> 
-                 dps (crevf.at (6), 1, 1024);
+                 dps (crevf.at (6 / isize), 1, 1024, 6 % isize * 8);
              alignmult = dps.next();
         }
         try {
@@ -105,28 +57,38 @@ public:
         } catch (FileAccessError) {}
     }
     //~delta_revidx ();
-    FastStream *id2poss (int id) const {
-        if (id >= 0) {
-            return new DeltaPosStream<typename RevFileClass::const_iterator> 
-                (crevf.at (off_t(crdxf [id]) * off_t(alignmult)), 
-                 count(id), maxpos);
+    FastStream *id2poss (int id) {
+        NumOfPos c;
+        if (id >= 0 && (c = count(id)) > 0) {
+            const off_t seek = off_t(crdxf [id]) * off_t(alignmult);
+            FastStream *fs =
+                new DeltaPosStream<typename RevFileClass::const_iterator>
+                (crevf.at (seek / isize), c, maxpos_val, seek % isize * 8);
+            if (c < RevFileClass::buffsize)
+                fs = new Fast2Mem <Position> (fs, c);
+            return fs;
         } else
             return new EmptyStream();
     }
-    NumOfPos count (int id) const {
+    NumOfPos count (int id) {
         HASH_NAMESPACE hash_map<int, NumOfPos>::const_iterator it = cnt_ovf.find(id);
         if (it != cnt_ovf.end())
             return it->second;
         return cntf [id];
     }
-    int maxid () const {return cntf.size();}
+    int maxid () {
+        if (!maxid_val)
+            maxid_val = cntf.size();
+        return maxid_val;
+    }
     off_t data_size () const {return crevf.size();}
+    Position maxpos() const {return maxpos_val;}
 };
 
 
-typedef delta_revidx<MapBinFile<uint8_t> > map_delta_revidx;
-typedef delta_revidx<BinCachedFile<uint8_t> > file_delta_revidx;
-typedef delta_revidx<BinCachedFile<uint8_t>,
+typedef delta_revidx<MapBinFile<uint64_t> > map_delta_revidx;
+typedef delta_revidx<BinCachedFile<uint64_t> > file_delta_revidx;
+typedef delta_revidx<BinCachedFile<uint64_t>,
                      BinFile<uint32_t> > file_file_delta_revidx;
     
 

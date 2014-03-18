@@ -1,4 +1,4 @@
-// Copyright (c) 1999-2012  Pavel Rychly
+// Copyright (c) 1999-2013  Pavel Rychly, Milos Jakubicek
 
 #include <finlib/config.hh>
 #include <finlib/consumer.hh>
@@ -14,9 +14,10 @@ using namespace std;
 
 void usage()
 {
-    cerr << "usage: mkdtext [-b] [-g] [-a] DELTATEXT_PATH [FILENAME]\n"
+    cerr << "usage: mkdtext [-b|-g|-i] [-a] DELTATEXT_PATH [FILENAME]\n"
          << "    -b    create big_delta_text\n"
          << "    -g    create giga_delta_text\n"
+         << "    -i    create int_text\n"
          << "    -a    append positions to the end\n"
          << "    -e    only write header according to .off/.seg\n"
         ;
@@ -32,7 +33,7 @@ int main (int argc, char **argv)
     {
         // process options
         int c;
-        while ((c = getopt (argc, argv, "?haebg")) != -1)
+        while ((c = getopt (argc, argv, "?haebgi")) != -1)
             switch (c) {
             case 'a':
                 append_to_end = true;
@@ -45,6 +46,9 @@ int main (int argc, char **argv)
                 break;
             case 'g':
                 ttype = TextConsumer::tdeltagiga;
+                break;
+            case 'i':
+                ttype = TextConsumer::tint;
                 break;
             case 'h':
             case '?':
@@ -66,14 +70,18 @@ int main (int argc, char **argv)
         }
     }
 
+    if (append_to_end) {
+        cerr << "Appending not yet implemented, sorry.\n";
+        return 2;
+    }
     int seg_size = 128;
     if (ttype == TextConsumer::tdeltagiga)
         seg_size = 64;
-    string path = string (outname) + ".text";
     try {
         if (write_header) {
-            string segpath = string (outname) + ".text.seg";
-            string offpath = string (outname) + ".text.off";
+            string path = string (outname) + ".text";
+            string segpath = path + ".seg";
+            string offpath = path + ".off";
             FILE *textf = fopen (path.c_str(), "rb+");
             if (!textf)
                 throw FileAccessError (path, "cannot access .text file");
@@ -108,7 +116,7 @@ int main (int argc, char **argv)
             return 0;
         }
         TextConsumer *dtextcons = 
-            TextConsumer::create (ttype, path);
+            TextConsumer::create (ttype, string (outname));
         FromFile<int> ci (input);
         while (!ci) {
             dtextcons->put (*ci);

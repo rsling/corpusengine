@@ -1,4 +1,4 @@
-// Copyright (c) 1999-2011  Pavel Rychly
+// Copyright (c) 1999-2013  Pavel Rychly, Milos Jakubicek
 
 #include <finlib/binfile.hh>
 #include <finlib/range.hh>
@@ -30,12 +30,12 @@ public:
     typedef typename RngStorage::const_iterator rng_iter;
 
     int_ranges (const std::string &filename)
-	: rngf (filename) {}
+        : rngf (filename) {}
     virtual ~int_ranges() {}
     virtual NumOfPos size ()
-	{return rngf.size();}
+        {return rngf.size();}
     virtual Position beg_at (NumOfPos idx)
-	{return rngf[idx].beg;}
+        {return rngf[idx].beg;}
     virtual Position end_at (NumOfPos idx)
         {return abs(rngf[idx].end);}
     virtual NumOfPos num_at_pos (Position pos);
@@ -57,8 +57,8 @@ public:
     int nestval;
     whole_range (IntRanges *r, int nest = 0);
     whole_range (typename IntRanges::rng_iter from, 
-		 typename IntRanges::rng_iter to, 
-		 Position fin = 2000000000, int nest = 0);
+                 typename IntRanges::rng_iter to,
+                 Position fin = 2000000000, int nest = 0);
     ~whole_range () {}
     virtual bool next () {return (++curr < last);}
     virtual Position peek_beg () const;
@@ -90,7 +90,7 @@ public:
     virtual bool next ();
     virtual Position peek_beg () const;
     virtual Position peek_end () const;
-    virtual void add_labels (Labels &lab) const {}
+    virtual void add_labels (Labels &lab) const {pos->add_labels (lab);}
     virtual Position find_beg (Position pos);
     virtual Position find_end (Position pos);
     virtual NumOfPos rest_min () const {return (last - curr);/*XXX pos->rest_min();*/}
@@ -126,11 +126,12 @@ NumOfPos int_ranges<RngStorage>::num_at_pos (Position pos)
     // handling of empty structures around pos
     if (wr.peek_beg() == wr.peek_end() && wr.peek_beg() == pos+1)
         // empty struct following pos
-	return wr.curr - rngf.at(0);
-    --wr.curr;
+        return wr.curr - rngf.at(0);
+    if (rngf.at(0) < wr.curr)
+        --wr.curr;
     if (wr.peek_beg() == wr.peek_end() && wr.peek_beg() == pos)
         // empty struct preceeding pos
-	return wr.curr - rngf.at(0);
+        return wr.curr - rngf.at(0);
     return -1;
 }
 
@@ -138,7 +139,7 @@ template <class RngStorage>
 NumOfPos int_ranges<RngStorage>::num_next_pos (Position pos)
 {
     whole_range<int_ranges<RngStorage> > wr (this);
-    wr.find_end (pos);
+    wr.find_end (pos +1);
     return wr.curr - rngf.at(0);
 }
 
@@ -167,8 +168,8 @@ whole_range<IntRanges>::whole_range (IntRanges *r, int nest)
 
 template <class IntRanges>
 whole_range<IntRanges>::whole_range (typename IntRanges::rng_iter from, 
-				     typename IntRanges::rng_iter to,
-				     Position fin, int nest)
+                                     typename IntRanges::rng_iter to,
+                                     Position fin, int nest)
     : curr (from), last (to), finval (fin), nestval (nest) 
 {
 }
@@ -193,24 +194,24 @@ Position whole_range<IntRanges>::find_beg (Position pos)
     typename IntRanges::rng_iter prev = curr;
     off_t incr = 1;
     while ((curr + incr) < last && (*(curr + incr)).beg <= pos) {
-	curr += incr;
-	incr *= 2;
+        curr += incr;
+        incr *= 2;
     }
     while (incr > 0) {
-	if ((curr + incr) < last && (*(curr + incr)).beg <= pos) {
-	    curr += incr;
-	}
-	incr /= 2;
+        if ((curr + incr) < last && (*(curr + incr)).beg <= pos) {
+            curr += incr;
+        }
+        incr /= 2;
     }
     if ((*curr).beg < pos) 
-	++curr;
+        ++curr;
     else if (prev < curr){
-	typename IntRanges::rng_iter curr_1 = curr;
-	--curr_1;
-	while (prev < curr && (*curr_1).beg == pos) {
-	    --curr;
-	    --curr_1;
-	}
+        typename IntRanges::rng_iter curr_1 = curr;
+        --curr_1;
+        while (prev < curr && (*curr_1).beg == pos) {
+            --curr;
+            --curr_1;
+        }
     }
     return (curr < last) ? (*curr).beg : finval;
 }
@@ -221,20 +222,20 @@ Position whole_range<IntRanges>::find_end (Position pos)
     typename IntRanges::rng_iter prev = curr;
     off_t incr = 1;
     while ((curr + incr) < last && abs((*(curr + incr)).end) <= pos) {
-	curr += incr;
-	incr *= 2;
+        curr += incr;
+        incr *= 2;
     }
     while (incr > 0) {
-	if ((curr + incr) < last && abs((*(curr + incr)).end) <= pos) {
-	    curr += incr;
-	}
-	incr /= 2;
+        if ((curr + incr) < last && abs((*(curr + incr)).end) <= pos) {
+            curr += incr;
+        }
+        incr /= 2;
     }
     // go back out of nested ranges (end < 0)
     while (prev < curr && (*curr).end < 0)
         --curr;
     // go forward to locate the matching end
-    while (abs((*curr).end) < pos && curr < last) 
+    while (curr < last && abs((*curr).end) < pos)
         ++curr;
     return (curr < last) ? (*curr).beg : finval;
 }
@@ -268,9 +269,9 @@ template <class IntRanges>
 bool part_range<IntRanges>::locate()
 {
     if (curr <= pos->peek())
-	curr = pos->peek();
+        curr = pos->peek();
     else
-	curr = pos->find (curr);
+        curr = pos->find (curr);
     return curr < last;
 }
 
@@ -286,14 +287,14 @@ Position part_range<IntRanges>::find_end (Position pos)
 {
     int incr = 1;
     while ((curr + incr) < last && abs(rng->rngf [curr + incr].end) <= pos) {
-	curr += incr;
-	incr *= 2;
+        curr += incr;
+        incr *= 2;
     }
     while (incr > 0) {
-	if ((curr + incr) < last && abs(rng->rngf [curr + incr].end) <= pos) {
-	    curr += incr;
-	}
-	incr /= 2;
+        if ((curr + incr) < last && abs(rng->rngf [curr + incr].end) <= pos) {
+            curr += incr;
+        }
+        incr /= 2;
     }
 
     // go back out of nested ranges (end < 0)
@@ -310,14 +311,14 @@ Position part_range<IntRanges>::find_beg (Position pos)
 {
     int incr = 1;
     while ((curr + incr) < last && rng->rngf [curr + incr].beg <= pos) {
-	curr += incr;
-	incr *= 2;
+        curr += incr;
+        incr *= 2;
     }
     while (incr > 0) {
-	if ((curr + incr) < last && rng->rngf [curr + incr].beg <= pos) {
-	    curr += incr;
-	}
-	incr /= 2;
+        if ((curr + incr) < last && rng->rngf [curr + incr].beg <= pos) {
+            curr += incr;
+        }
+        incr /= 2;
     }
     if (rng->rngf [curr].beg < pos) curr ++;
     return locate() ? rng->rngf [curr].beg : finval;
@@ -332,14 +333,16 @@ Position part_range<IntRanges>::find_beg (Position pos)
 ranges* create_ranges(const std::string &path, const std::string &type)
 {
     if (type == "file32") {
-	return new int_ranges<BinCachedFile<rangeitem<int32_t> > > (path);
+        return new int_ranges<BinCachedFile<rangeitem<int32_t> > > (path);
     } else if (type == "map32") {
-	return new int_ranges<MapBinFile<rangeitem<int32_t> > > (path);
+        return new int_ranges<MapBinFile<rangeitem<int32_t> > > (path);
     } else if (type == "file64") {
-	return new int_ranges<BinCachedFile<rangeitem<int64_t> > > (path);
+        return new int_ranges<BinCachedFile<rangeitem<int64_t> > > (path);
     } else if (type == "map64") {
-	return new int_ranges<MapBinFile<rangeitem<int64_t> > > (path);
+        return new int_ranges<MapBinFile<rangeitem<int64_t> > > (path);
     } else
-	// default file32
-	return new int_ranges<BinFile<rangeitem<int32_t> > > (path);
+        // default file32
+        return new int_ranges<BinFile<rangeitem<int32_t> > > (path);
 }
+
+// vim: ts=4 sw=4 sta et sts=4 si cindent tw=80:

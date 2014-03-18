@@ -1,4 +1,4 @@
-// Copyright (c) 1999-2012  Pavel Rychly
+// Copyright (c) 1999-2013  Pavel Rychly, Milos Jakubicek
 
 #include <finlib/fsop.hh>
 #include <algorithm>
@@ -17,8 +17,10 @@ Position AddLabel::find (Position pos) {return src->find (pos);}
 NumOfPos AddLabel::rest_min () {return src->rest_min();}
 NumOfPos AddLabel::rest_max () {return src->rest_max();}
 Position AddLabel::final () {return src->final();}
-void AddLabel::add_labels (Labels &lab)
-   {if (label) lab [label] = src->peek();}
+void AddLabel::add_labels (Labels &lab) {
+    if (label) lab [label] = src->peek();
+    else src->add_labels(lab);
+}
 
 ChangeLabel::ChangeLabel (FastStream *source, int fromlab, int tolab)
     : fromlabel (fromlab), tolabel (tolab), src (source) {}
@@ -402,23 +404,25 @@ struct less_peek_struct
 
 static less_peek_struct less_peek;
 
-QOrVNode::QOrVNode (pss_vector *source)
-    :src (source), finval ((*src)[0].second->final())
-{
-    //XXX misto sort staci make_hash
-    sort (src->begin(), src->end(), less_peek);
-}
-
-QOrVNode::QOrVNode (vector<FastStream*> *source)
-    :src (new pss_vector), finval ((*source)[0]->final())
+QOrVNode::QOrVNode (vector<FastStream*> *source, bool skip_duplicates)
+    : skip (skip_duplicates), src (new pss_vector), finval (0)
 {
     for (vector<FastStream*>::iterator i=source->begin(); 
-         i < source->end(); ++i)
+         i < source->end(); ++i) {
+        if ((*i)->peek() >= (*i)->final()) {
+            delete *i;
+            continue;
+        }
         src->push_back (pos_stream_pair ((*i)->peek(), *i));
+        if ((*i)->final() > finval)
+            finval = (*i)->final();
+    }
     delete source;
-
-    //XXX misto sort staci make_hash
-    sort (src->begin(), src->end(), less_peek);
+    if (src->empty()) {
+        FastStream *dummy = new EmptyStream();
+        src->push_back (pos_stream_pair (dummy->peek(), dummy));
+    }
+    make_heap (src->begin(), src->end(), not2(less_peek));
 }
 
 QOrVNode::~QOrVNode ()
@@ -432,7 +436,10 @@ inline void QOrVNode::updatefirst()
 {
     int len = src->size();
     pos_stream_pair first = (*src)[0];
-    Position value = first.first;
+    Position value = first.second->peek();
+    if (value >= first.second->final())
+        value = finval;
+    first.first = value;
     int hole = 0;
     int child = 2;
     while (child <= len) {
@@ -455,12 +462,10 @@ Position QOrVNode::peek ()
 Position QOrVNode::next ()
 {
     Position ret = (*src) [0].second->next();
-    (*src) [0].first = (*src) [0].second->peek();
     updatefirst();
-    while ((*src)[0].first == ret && (*src) [0].first < finval) {
+    while (skip && (*src)[0].first == ret && (*src) [0].first < finval) {
         //throw out the same values
         (*src) [0].second->next();
-        (*src) [0].first = (*src) [0].second->peek();
         updatefirst();
     }
     return ret;
@@ -469,7 +474,7 @@ Position QOrVNode::next ()
 Position QOrVNode::find (Position pos)
 {
     do {
-        (*src) [0].first = (*src) [0].second->find (pos);
+        (*src) [0].second->find (pos);
         updatefirst();
     } while (pos > (*src) [0].first && (*src) [0].first < finval);
     return (*src) [0].first;
@@ -507,7 +512,9 @@ Position QOrVNode::final ()
 
 void QOrVNode::add_labels (Labels &lab)
 {
-    for (unsigned int i = 0; i < src->size() && (*src)[0].first == (*src)[i].first; i++)
+    (*src) [0].second->add_labels(lab);
+    for (unsigned int i = 1;
+         skip && i < src->size() && (*src)[0].first == (*src)[i].first; i++)
         (*src) [i].second->add_labels(lab);
 }
 
@@ -652,6 +659,72 @@ QFilterFnNode::~QFilterFnNode ()
 bool QFilterFnNode::correct_pos (Position pos)
 {
     return corrfn (pos);
+}
+
+//-------------------- SwapKwicColl --------------------
+
+#define MAX_COLL_DISTANCE 128
+
+void SwapKwicColl::updatefirst()
+{
+    while (src->peek() < finval &&
+           (que.empty() || que.top().coll + MAX_COLL_DISTANCE < src->peek())) {
+        PosLabel pl (src->peek());
+        src->add_labels (pl.lab);
+        Labels::const_iterator it = pl.lab.find (collnum);
+        src->next();
+        if (it == pl.lab.end())
+            continue;
+        pl.coll = it->second;
+        que.push (pl);
+    }
+    if (que.empty())
+        que.push (PosLabel (finval));
+}
+
+Position SwapKwicColl::next ()
+{
+    Position prev = que.top().coll;
+    if (prev == finval)
+        return finval;
+    do {
+        que.pop();
+    } while (!que.empty() && prev == que.top().coll);
+    updatefirst();
+    return que.top().coll;
+}
+
+Position SwapKwicColl::peek ()
+{
+    return que.top().coll;
+}
+
+void SwapKwicColl::add_labels (Labels &lab)
+{
+    const Labels &l = que.top().lab;
+    lab.insert (l.begin(), l.end());
+    lab[collnum] = que.top().pos; // switch coll to KWIC
+}
+
+Position SwapKwicColl::find (Position pos)
+{
+    while (peek() < pos) next();
+    return peek();
+}
+
+NumOfPos SwapKwicColl::rest_min ()
+{
+    return src->rest_min() + que.size();
+}
+
+NumOfPos SwapKwicColl::rest_max ()
+{
+    return src->rest_max() + que.size();
+}
+
+Position SwapKwicColl::final ()
+{
+    return finval;
 }
 
 // vim: ts=4 sw=4 sta et sts=4 si cindent tw=80:

@@ -1,4 +1,4 @@
-// Copyright (c) 1999-2011  Pavel Rychly
+// Copyright (c) 1999-2014  Pavel Rychly, Milos Jakubicek
 
 #ifndef FINLIB_BINFILE_HH
 #define FINLIB_BINFILE_HH
@@ -12,10 +12,10 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
-#ifdef HAVE_NETINET_IN_H
+#ifdef FINLIB_HAVE_NETINET_IN_H
 #  include <netinet/in.h>
 #  define MapNetIntFile_ntohl ntohl
-#elif defined USE_BYTESWAP
+#elif defined FINLIB_USE_BYTESWAP
 #include <byteswap.h>
 #define MapNetIntFile_ntohl bswap_32
 #else
@@ -24,9 +24,9 @@
       (((x) & 0x0000ff00) <<  8) | (((x) & 0x000000ff) << 24))
 #endif
 
-#ifdef HAVE_MMAP
+#ifdef FINLIB_HAVE_MMAP
 #include <sys/mman.h>
-#elif defined USE_CREATEFILE
+#elif defined FINLIB_USE_CREATEFILE
 #include <windows.h>
 #endif
 
@@ -39,13 +39,16 @@ class BinFile {
     const std::string name;
     off_t size_s;
 public:
-    class const_iterator {
+    static const int buffsize = 0;
+    class const_iterator:
+            public std::iterator<std::random_access_iterator_tag, AtomType> {
         FILE *file;
         off_t curr_offset;
+        const char *name;
     public:
         typedef AtomType value_type;
-        const_iterator (FILE *f, off_t offset) 
-            : file (f), curr_offset (offset) {}
+        const_iterator (FILE *f, off_t offset, const char *filename)
+            : file (f), curr_offset (offset), name (filename) {}
         const_iterator& operator ++() {curr_offset++; return *this;}
         const_iterator& operator --() {curr_offset--; return *this;}
         AtomType operator *() const;
@@ -56,7 +59,7 @@ public:
         const_iterator& operator +=(off_t delta) 
             {curr_offset += delta; return *this;}
         const_iterator operator +(off_t delta) const
-            {return const_iterator (file, curr_offset + delta);}
+            {return const_iterator (file, curr_offset + delta, name);}
         off_t operator -(const const_iterator &x) const
             {return curr_offset - x.curr_offset;}
     };
@@ -67,11 +70,15 @@ public:
         struct stat statbuf;
         stat (name.c_str(), &statbuf);
         size_s = statbuf.st_size / sizeof (AtomType);
+        if (statbuf.st_size % sizeof (AtomType))
+            size_s++;
     }
     ~BinFile () {if (file) fclose (file);}
     off_t size () const {return size_s;}
     AtomType operator[] (off_t pos) const;
-    const_iterator at (off_t pos) const {return const_iterator (file, pos);}
+    const_iterator at (off_t pos) const {
+        return const_iterator (file, pos, name.c_str());
+    }
 };
 
 
@@ -80,7 +87,8 @@ AtomType BinFile<AtomType>::const_iterator::operator *() const
 {
     AtomType i;
     fseeko (file, curr_offset * sizeof (AtomType), SEEK_SET);
-    fread (&i, sizeof (AtomType), 1, file);
+    if (fread (&i, 1, sizeof (AtomType), file) < 1)
+        throw FileAccessError (name, "BinFile: operator *()");
     return i;
 }
 
@@ -89,40 +97,59 @@ AtomType BinFile<AtomType>::operator[] (off_t pos) const
 {
     AtomType i;
     fseeko (file, pos * sizeof (AtomType), SEEK_SET);
-    fread (&i, sizeof (AtomType), 1, file);
+    if (fread (&i, 1, sizeof (AtomType), file) < 1)
+        throw FileAccessError (name, "BinFile: operator []");
     return i;
 }
 
 
 // -------------------- BinCachedFile<AtomType> --------------------
 
-template <class AtomType, int buffsize=128>
+/*
+ *                curr // retrieved by *-operator
+ *                |              curr_offset
+ *                |<--- rest --->| // rest = curr_offset - curr
+ *                v              |
+ *          [---------buff-------] // 0 <= sizeof(buffer) <= maxbuffsize
+ *                               |
+ *                               | const_iterator
+ *                               v
+ * [============= FILE * ========================]
+ */
+template <class AtomType, int maxbuffsize=128>
 class BinCachedFile {
 public:
+    static const int buffsize = maxbuffsize;
     class const_iterator;
 private:
     FILE *file;
+    off_t size_s;
     const_iterator *cache;
     off_t last_pos;
     const std::string name;
 public:
-    class const_iterator {
+    class const_iterator:
+            public std::iterator<std::random_access_iterator_tag, AtomType> {
         FILE *file;
-        AtomType buff[buffsize];
+        AtomType buff[maxbuffsize];
+        int buffsize;
         AtomType *curr;
         int rest;
         off_t curr_offset; // from which offset to read for next buffer
         const std::string name;
     public:
         typedef AtomType value_type;
-        const_iterator (FILE *f, off_t offset, const std::string filename)
-            : file (f), rest (0), curr_offset (offset), name (filename)
+        const_iterator (FILE *f, off_t offset, const std::string filename,
+                        int bsize)
+            : file (f), buffsize (bsize), rest (0), curr_offset (offset),
+              name (filename)
             {++*this;}
         const_iterator (const const_iterator *cache, off_t offset) 
-            : file (cache->file), rest (cache->rest), 
-              curr_offset (cache->curr_offset), name (cache->name) {
+            : file (cache->file), buffsize (cache->buffsize),
+              rest (cache->rest), curr_offset (cache->curr_offset),
+              name (cache->name) {
             if (offset >= curr_offset - buffsize && offset < curr_offset) {
-                memcpy (buff, cache->buff, sizeof(buff)); 
+                memcpy (buff, cache->buff, buffsize * sizeof(AtomType));
                 rest =  curr_offset - offset;
                 curr = buff + (buffsize - rest);
             } else {
@@ -132,21 +159,28 @@ public:
             }
         }
         const_iterator (const const_iterator &x)
-            : file (x.file), curr (buff + (x.curr - x.buff)),
+            : file (x.file), buffsize (x.buffsize),
+              curr (buff + (x.curr - x.buff)),
               rest (x.rest), curr_offset (x.curr_offset), name(x.name) {
-            memcpy (buff, x.buff, sizeof(buff)); 
+            memcpy (buff, x.buff, buffsize * sizeof(AtomType));
         }
         const_iterator& operator=(const const_iterator &x) {
-            file = x.file; curr = buff + (x.curr - x.buff); 
+            file = x.file; buffsize = x.buffsize;
+            curr = buff + (x.curr - x.buff);
             rest = x.rest; curr_offset = x.curr_offset;
-            memcpy (buff, x.buff, sizeof(buff));
+            memcpy (buff, x.buff, buffsize * sizeof(AtomType));
             return *this;
         }
         const_iterator& operator ++() {
             if (rest <= 1) {
                 if (fseeko (file, curr_offset * sizeof(AtomType), SEEK_SET))
                     throw FileAccessError (name, "BinCachedFile++");
-                rest = fread (buff, sizeof (AtomType), buffsize, file);
+                size_t rest_bytes = fread (buff, 1,
+                                        sizeof (AtomType) * maxbuffsize, file);
+                rest = rest_bytes / sizeof (AtomType);
+                if (rest_bytes % sizeof (AtomType))
+                    rest++;
+                buffsize = rest;
                 curr = buff;
                 curr_offset += rest;
             } else {
@@ -163,7 +197,10 @@ public:
                 rest -= delta;
                 curr += delta;
             } else {
-                curr_offset += delta - rest;
+                off_t new_offset = curr_offset + delta - rest;
+                if (new_offset < 0)
+                    return *this;
+                curr_offset = new_offset;
                 rest = 0;
                 ++*this;
             }
@@ -175,11 +212,17 @@ public:
             {return curr_offset - rest - x.curr_offset + x.rest;}
         bool operator< (const const_iterator &x) const
             {return curr_offset - rest < x.curr_offset - x.rest;}
+        off_t tell() {return curr_offset - rest;}
     };
     BinCachedFile (const std::string &filename) 
         :file (fopen (filename.c_str(), "rb")), cache(NULL), name (filename) {
         if (file == NULL) 
             throw FileAccessError (filename, "BinCachedFile: fopen");
+        struct stat statbuf;
+        stat (name.c_str(), &statbuf);
+        size_s = statbuf.st_size / sizeof (AtomType);
+        if (statbuf.st_size % sizeof (AtomType))
+            size_s++;
     }
     ~BinCachedFile () {
         if (file) 
@@ -189,11 +232,11 @@ public:
     }
     const_iterator at (off_t pos) const {
         if (cache) return const_iterator (cache, pos);
-        return const_iterator (file, pos, name);
+        return const_iterator (file, pos, name, maxbuffsize);
     }
     AtomType operator[] (off_t pos) {
         if (!cache) {
-            cache = new const_iterator (file, pos, name);
+            cache = new const_iterator (file, pos, name, maxbuffsize);
             last_pos = pos;
         } else if (last_pos != pos) {
             (*cache) += (pos - last_pos);
@@ -201,10 +244,7 @@ public:
         }
         return **cache;
     }
-    off_t size () const {
-        fseeko (file, off_t(0), SEEK_END);
-        return ftello (file) / sizeof (AtomType);
-    }
+    off_t size () const {return size_s;}
 };
 
 // -------------------- MapBinFile<AtomType> --------------------
@@ -212,15 +252,16 @@ public:
 template <class AtomType>
 class MapBinFile {
 public:
-  typedef AtomType value_type;
-  typedef value_type* iterator;
-  typedef const value_type* const_iterator;
+    typedef AtomType value_type;
+    typedef value_type* iterator;
+    typedef const value_type* const_iterator;
+    static const int buffsize = 0;
 protected:
     AtomType *mem;
     AtomType *base;
     unsigned int size_s;
     bool nomap;
-#ifdef USE_CREATEFILE
+#ifdef FINLIB_USE_CREATEFILE
     HANDLE hMap;
     HANDLE hFile;
 #endif
@@ -229,9 +270,9 @@ public:
     ~MapBinFile () {
         if (nomap) delete[] mem;
         else {
-#ifdef HAVE_MMAP
+#ifdef FINLIB_HAVE_MMAP
             munmap ((caddr_t)mem, (size_s + (base - mem)) * sizeof (AtomType));
-#elif defined USE_CREATEFILE
+#elif defined FINLIB_USE_CREATEFILE
             UnmapViewOfFile (mem);
             CloseHandle (hMap);
             CloseHandle (hFile);
@@ -262,8 +303,10 @@ MapBinFile<AtomType>::MapBinFile (const std::string &filename)
     if (stat (filename.c_str(), &st) < 0)
         throw FileAccessError (filename, "MapBinFile:stat");
     size_s = st.st_size / sizeof (AtomType);
+    if (st.st_size % sizeof (AtomType))
+        size_s++;
 
-#if defined HAVE_MMAP || defined USE_CREATEFILE
+#if defined FINLIB_HAVE_MMAP || defined FINLIB_USE_CREATEFILE
     nomap = st.st_size < MIN_MAP_SIZE;
 #else
     nomap = true;
@@ -275,13 +318,13 @@ MapBinFile<AtomType>::MapBinFile (const std::string &filename)
             delete[] mem;
             throw FileAccessError (filename, "MapBinFile:fopen");
         }
-        if (fread (mem, sizeof (AtomType), size_s, f) < size_s) {
+        if ((off_t) fread (mem, 1, st.st_size, f) < st.st_size) {
             delete[] mem;
             throw FileAccessError (filename, "MapBinFile:fread");
         }
         fclose (f);
     } else {
-#ifdef HAVE_MMAP    
+#ifdef FINLIB_HAVE_MMAP
         int fd = open (filename.c_str(), O_RDONLY);
         if (fd < 0) 
             throw FileAccessError (filename, "MapBinFile:open");
@@ -289,7 +332,7 @@ MapBinFile<AtomType>::MapBinFile (const std::string &filename)
         if (mem == MAP_FAILED)
             throw FileAccessError (filename, "MapBinFile:mmap");
         close (fd);
-#elif defined USE_CREATEFILE
+#elif defined FINLIB_USE_CREATEFILE
         hFile = CreateFile (filename.c_str(), GENERIC_READ, FILE_SHARE_READ, 
                             NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
         if (!hFile)

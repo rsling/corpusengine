@@ -1,10 +1,9 @@
-// 	$Id: replacement.cc,v 2.0.1.1 2004-03-16 23:28:42 pary Exp $
-// Copyright (c) 2003  Pavel Rychly
+// Copyright (c) 2013  Pavel Rychly
 
 #include <finlib/config.hh>
 #include <finlib/fingetopt.hh>
 
-#if ! HAVE_GETOPT
+#if ! FINLIB_HAVE_GETOPT
 
 const char *optarg;
 int optind = 1;
