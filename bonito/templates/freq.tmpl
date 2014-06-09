@@ -1,3 +1,5 @@
+## Copyright (c) 2003-2013  Pavel Rychly, Vojtech Kovar, Milos Jakubicek, Milos Husak, Vit Baisa
+
 #from cmpltmpl.conc import conc
 #extends conc
 
@@ -5,9 +7,10 @@
 $_("Frequency form")#slurp
 #end def
 
-#attr $focus = "'submit'"
-
 #def main
+<script type="text/javascript">
+  jQuery(document).ready(function () { jQuery('input[type="submit"]').focus(); });
+</script>
 #filter WebSafe
 <h3>$_("Multilevel frequency distribution")
     #if $varExists('helpsite')
@@ -18,19 +21,20 @@ $_("Frequency form")#slurp
 </h3>
 
 <form action="freqml">
-<fieldset>
 #filter None
 $input_hidden
 #end filter
   <input type="hidden" name="ml" value="1" />
-  $_("Frequency limit"): <input type="text" name="flimit" value="$flimit" size="7" /><br/>
+  $_("Frequency limit"):
+  <input type="text" name="flimit" value="$flimit"
+    size="7" class="check_input pos_integer_zero" /><br/>
   <hr/>
 <table rules="cols" cellpadding="5"><tr>
 #for i, label in enumerate([$_("first level"), $_("second level"),
                             $_("third level"), $_("fourth level")])
 #set $ii = $i+1
-<td onclick="setMaxLvl('lvl$ii')">
-  <label><input type="radio" name="freqlevel" value="$ii" id="lvl$ii" onchange="document.maxlvl=this.value;"
+<td onclick="check_child_radio(this)">
+  <label><input type="radio" name="freqlevel" value="$ii"
   #if $freqlevel == $ii
     checked="checked"
   #end if
@@ -41,9 +45,7 @@ $input_hidden
   #end for
   </select><br/>   
   <label>$_("Ignore case") <input type="checkbox" name="ml${ii}icase" value="i"
-  #if $getVar('ml%dicase'%$ii)
-    checked="checked"
-  #end if
+  #if $getVar('ml%dicase'%$ii) then checked="checked" else '' #
   /></label><br/>
   $_("Position"): <select name="ml${ii}ctx" size="9">
   #for $p in $Pos_ctxs
@@ -58,26 +60,25 @@ $input_hidden
 #end for
 </tr></table>
 <div class="buttons">
-  <input class="submit" type="submit" value="$_("Make Frequency List")" id="submit" />
+  <input class="submit" type="submit" value="$_("Make Frequency List")" />
 </div>
-</fieldset>
 </form>
 
 #if $StructAttrList
 <h3>$_("Text Type frequency distribution")</h3>
 <form action="freqtt">
-<fieldset>
 #filter None
 $input_hidden
 #end filter
 <table class="form">
   <tr>
     <th>$_("Frequency limit"):</th>
-    <td><input type="text" name="flimit" value="$flimit" size="7" /></td>
+    <td><input type="text" name="flimit" value="$flimit" size="7"
+        class="check_input pos_integer_zero" /></td>
   </tr>
   <tr>
-    <th>$_("Include categories with no hits"):</th>
-    <td><input type="checkbox" name="ftt_include_empty" /></td>
+    <th><label for="ftt_include_empty">$_("Include categories with no hits"):</label></th>
+    <td><input type="checkbox" name="ftt_include_empty" id="ftt_include_empty" /></td>
   </tr>
   <tr>
   <td colspan="2">
@@ -92,7 +93,6 @@ $input_hidden
 <div class="buttons">
   <input class="submit" type="submit" value="$_("Make Frequency List")" />
 </div>
-</fieldset>
 </form>
 #end if
 

@@ -1,3 +1,5 @@
+## Copyright (c) 2003-2013  Pavel Rychly, Vojtech Kovar, Milos Jakubicek, Milos Husak, Vit Baisa
+
 #from cmpltmpl.conc import conc
 #extends conc
 
@@ -5,12 +7,15 @@
 $_("Sample form")#slurp
 #end def
 
-#attr $focus = "'number'"
-
 #def sampleblock
 #end def
 
 #def main
+<script type="text/javascript">
+  jQuery(document).ready(function () {
+    jQuery('#number').focus();
+  });
+</script>
 #filter WebSafe
 <h3>$_("Random sample")
     #if $varExists('helpsite')
@@ -21,19 +26,20 @@ $_("Sample form")#slurp
 </h3>
 
 <form action="reduce">
-<fieldset>
 #filter None
 $input_hidden
 #end filter
   $_("Make a random sample from the concordance").
   <br/>  
-  $_("Number of lines in the sample"): <input type="text" name="rlines"
-  value="$rlines" size="7" id="number" /><br/>
+  $_("Number of lines in the sample"):
+  <input type="text" name="rlines" value="$rlines" size="7" id="number"
+      class="check_input pos_integer" />
+  <br/>
 
 <div class="buttons">
-  <input type="submit" value="$_("Create Sample")" />
+  <input type="submit" value="$_("Create Sample")"
+      onclick="store_last_sample(this);" />
 </div>
-</fieldset>
 </form>
 
 #end filter

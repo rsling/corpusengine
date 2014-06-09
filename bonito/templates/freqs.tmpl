@@ -1,3 +1,6 @@
+## Copyright (c) 2003-2013  Pavel Rychly, Vojtech Kovar, Milos Jakubicek, Milos Husak, Vit Baisa
+
+#import locale
 #from cmpltmpl.conc import conc
 #extends conc
 
@@ -12,8 +15,6 @@
 #set global $allhref = $methodhref+ '?' +$arghref
 $_("Frequency list")#slurp
 #end def
-
-#attr $focus = "'next'"
 
 #def left_submenu_options
 #filter WebSafe
@@ -31,11 +32,19 @@ $_("Frequency list")#slurp
 
 #def main
 #filter WebSafe
-
 <h3>$_("Frequency list")</h3>
-
+#if $concsize != $fullsize
+	#set $l=$locale.format("%d",$concsize,grouping=True)
+  <p>
+	#if $q[2] == "R"
+		$_("Using random") $l $_("lines only").#slurp
+	#else
+		#set $rallhref = $methodhref + '?' + $url_sub($arghref, "q", "R" + $q[2:])
+		$_("Using first") $l $_("lines only"). <a href="$rallhref">$_("Use random") $l $_("instead").</a>#slurp
+	#end if
+  </p>
+#end if
 <form action="$methodhref" method="POST">
-<fieldset class="float">
 #filter None
 $input_hidden
 #end filter
@@ -47,9 +56,10 @@ $input_hidden
         <input type="hidden" name="ftt_include_empty" value="$ftt_include_empty" />
         <input type="hidden" name="wlpat" value="$wlpat" />
         <input type="hidden" name="wlattr" value="$wlattr" />
-  $_("Frequency limit"): <input type="text" name="flimit" value="$flimit" size="7" />
+  $_("Frequency limit"):
+  <input type="text" name="flimit" value="$flimit" size="7"
+    class="check_input pos_integer_zero" />
   <input type="submit" value="$_("Set limit")" />
-</fieldset>
 </form>
 
 
@@ -57,11 +67,10 @@ $input_hidden
 #if $paging and ($fpage > 1 or not $lastpage)
 <div class="bonito-pagination">
 <form action="$methodhref" method="POST">
-<fieldset class="float">
   #if $fpage > 1
     <div class="bonito-pagination-left">
-    <a href="$allhref">$_("<< First")</a> |
-    <a href="$allhref;fpage=$(int($fpage) - 1)">$_("< Previous")</a>
+    <a href="$url_sub($allhref, 'fpage', 1)">$_("<< First")</a> |
+    <a href="$url_sub($allhref, 'fpage', int($fpage) - 1)">$_("< Previous")</a>
     </div>
   #end if
 
@@ -79,7 +88,8 @@ $input_hidden
     <input type="hidden" name="ml" value='$ml' />
 
     $_("Page")
-    <input type="text" name="fpage" value="$fpage" size="4" />
+    <input type="text" name="fpage" value="$fpage" size="4"
+        class="check_input pos_integer" />
     <input type="submit" value="$_("Go")" /> 
 </div>
   
@@ -90,25 +100,26 @@ $input_hidden
   #else
   <a id="$navid"></a>
   #end if
-</fieldset>
 </form>
 </div>
 #end if
 #end block
 
-
-
 <table class="result">
 #for $b in $Blocks
+<thead>
   <tr>
   <th></th>
   #for $h in $b.Head
     <th><a href="$methodhref?$url_sub($arghref, 'freq_sort', $h.s)">$h.n</a></th>
   #end for
+    <th></th>
   </tr>
+</thead>
 
+<tbody>
   #for $i in $b.get('Items', [])
-    #if len($i.Word[0]['n']) == 0:
+    #if len($i.Word[0]['n']) == 0 or $i.Word[0]['n'] == '===NONE===':
       #continue
     #end if
   <tr
@@ -118,29 +129,38 @@ $input_hidden
   >
     <td>
     #if $i.get('pfilter', '')
-<a href='view?$q$i.get('pfilter');$globals'>p</a>/#slurp
-      #if $i.get('nfilter', '')
-<a href='view?$q$i.get('nfilter');$globals'>n</a></td>
+<a href='view?$q$i.get('pfilter');$globals'>$_("P")</a> |
+      #if $i.get('nfilter', '') and $concsize != $i.freq
+<a href='view?$q$i.get('nfilter');$globals'>$_("N")</a>
       #else
-<span class="disabled" title="Negative filter not available">n</span>
+        $_("N")
       #end if
     #end if
+    </td>
     #for $w in $i.Word
-      <td>$w.n</td>
+      <td>$w.n.replace('===NONE===', '')</td>
     #end for
-    <td align="right">$i.freq</td>
+    <td align="right">$c($i.freq)</td>
     #if $i.has_key('rel')
-      <td align="right">$i.rel</td>
+      <td align="right">$c($i.rel)</td>
     #end if
     #if $i.norel
-      <td><div class="bar" style="height:10px;width:${i['fbar']}px;"></div><img src="$files_path/img/red.png" class="hidden" height="10" width="$i.fbar" alt="${i['fbar']}" />
+      <td>
+        <div class="bar" style="height:10px;width:${i['fbar']}px;"></div>
+        <img src="$files_path/img/red.png" class="hidden" height="10"
+            width="$i.fbar" alt="${i['fbar']}" />
       </td>
     #else
-      <td><div class="bar" style="height:${i['freqbar']}px;width:${i['relbar']}px;"></div><img src="$files_path/img/red.png" class="hidden" height="$i.freqbar" width="$i.relbar" alt="${i['relbar']}" /></td>
+      <td>
+        <div class="bar" style="height:${i['freqbar']}px;width:${i['relbar']}px;"></div>
+        <img src="$files_path/img/red.png" class="hidden" height="$i.freqbar"
+            width="$i.relbar" alt="${i['relbar']}" />
+      </td>
     #end if
   </tr>
   #end for
 #end for
+</tbody>
 </table>
 #end filter
 

@@ -1,3 +1,5 @@
+## Copyright (c) 2003-2013  Pavel Rychly, Vojtech Kovar, Milos Jakubicek, Milos Husak, Vit Baisa
+
 #from cmpltmpl.document import document
 #extends document
 
@@ -5,9 +7,10 @@
 $_("Save Word List")#slurp
 #end def
 
-#attr $focus = "'submit'"
-
 #def main
+<script type="text/javascript">
+  jQuery(document).ready(function () { jQuery('input[type="submit"]').focus(); });
+</script>
 #filter WebSafe
 <h3>
 #if $keywords
@@ -17,12 +20,12 @@ $_("Save Word List")#slurp
 #end if
 </h3>
 <form action="savewl">
-<fieldset>
 #unless $_corpus_architect
   <input type="hidden" name="corpname" value="$corpname" />
 #end unless
 <input type="hidden" name="wlattr" value="$wlattr" />
 <input type="hidden" name="wlminfreq" value="$wlminfreq" />
+<input type="hidden" name="wlmaxfreq" value="$wlmaxfreq" />
 <input type="hidden" name="wlpat" value="$wlpat" />
 <input type="hidden" name="wlicase" value="$wlicase" />
 <input type="hidden" name="wlmaxitems" value="$wlmaxitems" />
@@ -37,6 +40,9 @@ $_("Save Word List")#slurp
 <input type="hidden" name="wlnums" value="$wlnums" />
 <input type="hidden" name="include_nonwords" value="$include_nonwords" />
 <input type="hidden" name="blcache" value="$blcache" />
+<input type="hidden" name="usengrams" value='$usengrams' />
+<input type="hidden" name="ngrams_n" value='$ngrams_n' />
+
 <table class="form">
   <tr>
     <th>
@@ -79,24 +85,26 @@ $_("Save Word List")#slurp
           checked="checked"
         #end if
         /> $_("Only page"):
-   <input type="text" name="wlpage" value="$wlpage" size="5" />
+   <input type="text" name="wlpage" value="$wlpage" size="5"
+       class="check_input pos_integer" />
       </label>
       </td>
     </tr>
   <tr class="separator">
-    <th>$_("Include heading"):</th>
-    <td><input type="checkbox" name="heading" value="1" checked="checked" /></td>
+    <th><label for="heading">$_("Include heading"):</label></th>
+    <td><input type="checkbox" name="heading" id="heading"
+        value="1" checked="checked" /></td>
   </tr>
   <tr>
     <th>$_("Maximum number of lines"):</th>
-    <td><input type="text" name="maxsavelines" value="$maxsavelines" size="7" /></td>
+    <td><input type="text" name="maxsavelines" value="$maxsavelines" size="7"
+        class="check_input pos_integer" /></td>
   </tr>
 </table>
 
 <div class="buttons">
-<input type="submit" id="submit" value="$_("Save Word List")" />
+<input type="submit" value="$_("Save Word List")" />
 </div>
-</fieldset>
 </form>
 #end filter
 #end def

@@ -1,3 +1,5 @@
+## Copyright (c) 2003-2013  Pavel Rychly, Vojtech Kovar, Milos Jakubicek, Milos Husak, Vit Baisa
+
 #from cmpltmpl.conc import conc
 #extends conc
 
@@ -5,9 +7,12 @@
 $_("Sort form")#slurp
 #end def
 
-#attr $focus = "'help_icon'"
-
 #def main
+<script type="text/javascript">
+  jQuery(document).ready(function () {
+    jQuery('#help_icon').focus();
+  });
+</script>
 #filter WebSafe
 <h3>$_("Simple Sort")
     #if $varExists('helpsite')
@@ -17,8 +22,7 @@ $_("Sort form")#slurp
     #end if
 </h3>
 
-<form action="sortx">
-<fieldset>
+<form action="sortx" class="sortx">
 #filter None
 $input_hidden
 #end filter
@@ -26,8 +30,8 @@ $input_hidden
   <tr>
     <th>$_("Attribute"):</th>
     <td><select name="sattr" id="select">
-  #for $a in $Sort_attrlist
-    <option value="$a.n">$a.n</option>
+  #for $a in $AttrList
+    <option value="$a.n">$a.label</option>
   #end for
   #for $a in $StructAttrList
     <option value="$a.n">$a.label</option>
@@ -54,7 +58,8 @@ $input_hidden
   </tr>
   <tr>
     <th>$_("Number of tokens to sort"):</th>
-    <td><input type="text" name="spos" value="$spos" size="3" /></td>
+    <td><input type="text" name="spos" value="$spos" size="3"
+        class="check_input pos_integer" /></td>
   </tr>
   <tr>
   <td colspan="2">
@@ -74,21 +79,19 @@ $input_hidden
 <div class="buttons">
   <input type="submit" value="$_("Sort Concordance")" />
 </div>
-</fieldset>
 </form>
 
 <h3>$_("Multilevel sort")</h3>
 
 <form action="mlsortx">
-<fieldset>
 #filter None
 $input_hidden
 #end filter
-<table rules="cols" cellpadding="5"><tr><td onclick="setMaxLvl('lvl1')">
+<table rules="cols" cellpadding="5"><tr><td onclick="check_child_radio(this);">
   <table class="form slim">
   <tr>
     <td colspan="2">
-  <label><input type="radio" name="sortlevel" value="1" id="lvl1" onchange="document.maxlvl=this.value;"
+  <label><input type="radio" name="sortlevel" value="1"
   #if $sortlevel == 1
     checked="checked"
   #end if
@@ -98,8 +101,8 @@ $input_hidden
   <tr>
     <th>$_("Attribute"):</th>
     <td><select name="ml1attr">
-  #for $a in $Sort_attrlist
-    <option value="$a.n">$a.n</option>
+  #for $a in $AttrList
+    <option value="$a.n">$a.label</option>
   #end for
   #for $a in $StructAttrList
     <option value="$a.n">$a.label</option>
@@ -132,10 +135,10 @@ $input_hidden
   </select></td>
   </tr>
 </table>
-</td><td onclick="setMaxLvl('lvl2')">
+</td><td onclick="check_child_radio(this);">
 <table class="form slim">
 <tr>
-  <td colspan="2"><label><input type="radio" name="sortlevel" value="2" id="lvl2" onchange="document.maxlvl=this.value;"
+  <td colspan="2"><label><input type="radio" name="sortlevel" value="2"
   #if $sortlevel == 2
     checked="checked"
   #end if
@@ -145,8 +148,8 @@ $input_hidden
 <tr>
   <th>$_("Attribute"):</th>
   <td><select name="ml2attr">
-  #for $a in $Sort_attrlist
-    <option value="$a.n">$a.n</option>
+  #for $a in $AttrList
+    <option value="$a.n">$a.label</option>
   #end for
   #for $a in $StructAttrList
     <option value="$a.n">$a.label</option>
@@ -179,11 +182,11 @@ $input_hidden
   </select></td>
 </tr>
 </table>
-</td><td onclick="setMaxLvl('lvl3')">
+</td><td onclick="check_child_radio(this);">
 <table class="form slim">
 <tr>
 <td colspan="2">
-<label><input type="radio" name="sortlevel" value="3" id="lvl3" onchange="document.maxlvl=this.value;"
+<label><input type="radio" name="sortlevel" value="3"
   #if $sortlevel == 3
     checked="checked"
   #end if
@@ -192,8 +195,8 @@ $input_hidden
 <tr>
   <th>$_("Attribute"):</th>
   <td><select name="ml3attr">
-  #for $a in $Sort_attrlist
-    <option value="$a.n">$a.n</option>
+  #for $a in $AttrList
+    <option value="$a.n">$a.label</option>
   #end for
   #for $a in $StructAttrList
     <option value="$a.n">$a.label</option>
@@ -231,14 +234,11 @@ $input_hidden
 <div class="buttons">
   <input class="submit" type="submit" value="$_("Sort Concordance")" />
 </div>
-</fieldset>
 </form>
 
 #if $annotconc
 <h3>$_("Line group sort") </h3>
 <form action="mlsortx">
-<fieldset>
-</fieldset>
 </form>
 #end if
 #end filter

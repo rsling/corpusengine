@@ -1,11 +1,11 @@
+## Copyright (c) 2003-2013  Pavel Rychly, Vojtech Kovar, Milos Jakubicek, Milos Husak, Vit Baisa
+
 #from cmpltmpl.document import document
 #extends document
 
 #def title
 $_("Subcorpus Info")#slurp
 #end def
-
-#attr $focus = "'subcname'"
 
 #def bodyonload
 #filter WebSafe
@@ -14,9 +14,13 @@ show_subcorpinfo();#slurp
 #end def
 
 #def main
+<script type="text/javascript">
+  jQuery(document).ready(function () {
+    jQuery('#subcname').focus();
+  });
+</script>
 #filter WebSafe
 <form id="subcorpform" action="subcorp">
-<fieldset>
 <table class="form">
 #filter None
 $corp_sel_node
@@ -26,6 +30,7 @@ $corp_sel_node
 <tr>
 <th valign="top">
 $_("Subcorpora"):<br/>
+<input type="hidden" name="delete" value="true" />
 #if $SubcorpList
 <select name="subcname" id="subcname" onchange="show_subcorpinfo();"
         size="#if len($SubcorpList) == 1 then 2 else min(len($SubcorpList), 25)#">
@@ -60,24 +65,26 @@ $_("Subcorpora"):<br/>
 
 #if $SubcorpList and not $_anonymous
 <div class="buttons">
-  <input type="submit" name="delete" value="$_("Delete Selected")" />
+  <input type="submit" value="$_("Delete Selected")" />
 </div>
 #end if
-</fieldset>
 </form>
 
 <script type="text/javascript"> 
-
-function update_subcorpinfo(request) {
-    \$('subcorpinfo').innerHTML = request.responseText;
-}
-
 function show_subcorpinfo() {
-    new Ajax.Request('subcorp_info', 
-                     {parameters: Form.serialize('subcorpform'), 
-		      method:'get', onComplete: update_subcorpinfo});
+    jQuery.ajax({
+        url: 'subcorp_info',
+        data: jQuery('#subcorpform').serialize(), 
+        type: 'GET',
+        beforeSend: function () {
+            jQuery('#subcorpinfo').html('<img src="$files_path/img/loading.gif"'
+                    + 'alt="$_("Loading...")" />');
+        },
+        complete: function (data) {
+            jQuery('#subcorpinfo').html(data.responseText);
+        }
+    });
 }
-   
 </script>
 #end filter
 #end def

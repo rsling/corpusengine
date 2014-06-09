@@ -1,0 +1,127 @@
+## Copyright (c) 2013  Vit Baisa
+
+#from cmpltmpl.document import document
+#extends document
+
+#def title
+$_("Corpus info"): $name
+#end def
+
+#def headers
+<style>
+#footer {
+    clear: both;
+}
+</style>
+#end def
+
+#block main
+#filter WebSafe
+<h3>$name &ndash; statistics and info</h3>
+
+<table class="corpinfo"> <!-- token sizes -->
+  <thead>
+    <tr><th colspan="2">$_("Counts")</th></tr>
+  </thead>
+  <tbody>
+    <tr><th>$_("Tokens")</th><td class="add_commas">$tokens</td></tr>
+    <tr><th>$_("Words")</th><td class="add_commas">$words</th></tr>
+    <tr><th>$_("Sentences")</th><td class="add_commas">$sents</td></tr>
+    <tr><th>$_("Paragraphs")</th><td class="add_commas">$pars</td></tr>
+    <tr><th>$_("Documents")</th><td class="add_commas">$docs</td></tr>
+  </tbody>
+</table>
+
+<table class="corpinfo"> <!-- general info -->
+  <thead>
+    <tr>
+      <th colspan="2">$_("General info")</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr><th>$_("Language")</th><td>$lang</td></tr>
+    <tr><th>$_("Encoding")</th><td>$encoding</td></tr>
+    <tr><th>$_("Compiled")</th><td>$compiled</td></tr>
+    <tr>
+      <th>$_("Tagset doc")</th>
+      #if $tagsetdoc == ''
+      <td>$_("Not specified")</td>
+      #else
+      <td><a href="$tagsetdoc" target="_blank">$_("Description")</a></td>
+      #end if
+    </tr>
+    <tr>
+      <th>$_("Infolink")</th>
+      #if $infohref == ''
+      <td>$_("Not specified")</td>
+      #else
+      <td><a href="$infohref" target="_blank">$_("More info")</a></td>
+      #end if
+    </tr>
+  </tbody>
+</table>
+
+#if $attrs
+<table class="corpinfo"> <!-- lexicon sizes -->
+  <thead>
+    <tr>
+      <th colspan="2">$_("Lexicon sizes")</th>
+    </tr>
+  </thead>
+  <tbody>
+    #for $at in $attrs
+    <tr><th>$at[0]</th><td class="add_commas">$at[1]</td></tr>
+    #end for
+  </tbody>
+</table>
+#end if
+
+#if $structs
+<table class="corpinfo"> <!-- structure sizes -->
+  <thead>
+    <tr>
+      <th colspan="2">$_("Structure sizes")</th>
+    </tr>
+  </thead>
+  <tbody>
+    #for $st in $structs
+    <tr><th>$st[0]</th><td class="add_commas">$st[1]</td></tr>
+    #end for
+  </tbody>
+</table>
+#end if
+
+#if $wposmap
+<table class="corpinfo"> <!-- WPOS mapping -->
+  <thead>
+    <tr>
+      <th colspan="2">
+        $_("Tags legend")#slurp
+        #if $tagsetdoc != ''
+          (<a href="$tagsetdoc" target="_blank">$_("tagset")</a>)
+        #end if
+      </th>
+    </tr>
+  </thead>
+  <tbody>
+    #for $pair in $wposmap
+      <tr><th>$pair[0]</th><td>$pair[1]</td></tr>
+    #end for
+  </tbody>
+</table>
+#end if
+
+#if $lposmap
+<table class="corpinfo"> <!-- LPOS mapping -->
+  <thead>
+    <tr><th colspan="2">$_("Lempos suffixes")</th></tr>
+  </thead>
+  <tbody>
+    #for $pair in $lposmap
+      <tr><th>$pair[0]</th><td>$pair[1]</td></tr>
+    #end for
+  </tbody>
+</table>
+#end if
+#end filter
+#end block

@@ -1,3 +1,5 @@
+## Copyright (c) 2003-2013  Pavel Rychly, Vojtech Kovar, Milos Jakubicek, Milos Husak, Vit Baisa
+
 #from cmpltmpl.document import document
 #extends document
 
@@ -5,25 +7,21 @@
 $_("Create Subcorpus")#slurp
 #end def
 
-#attr focus = "'subcname'"
-
 #def headers
-#filter WebSafe
-<script src="$files_path/js/util.js" type="text/javascript"></script>
-<script src="$files_path/js/effects.js" type="text/javascript"></script>
-<script src="$files_path/js/controls.js" type="text/javascript"></script>
-#end filter
 #end def
 
-
 #def main
+<script type="text/javascript">
+  jQuery(document).ready(function () {
+    jQuery('#subcname').focus();
+  });
+</script>
 #filter WebSafe
 #if $_anonymous
 <br /><br />$_("Sorry, creating user subcorpora is not available in the open version")
 #else
 
 <form action="subcorp" id="mainform" name="mainform">
-<fieldset>
 <table class="form">
 #filter None
 $corp_sel_node
@@ -31,7 +29,8 @@ $corp_sel_node
 <tbody>
 <tr class="required">
 <th>$_("New subcorpus name"):</th>
-<td><input type="text" name="subcname" id="subcname" /></td>
+<td><input type="text" name="subcname" id="subcname"
+    class="check_input empty" /></td>
 </tr>
 </tbody>
 </table>
@@ -43,7 +42,6 @@ $tt_sel
 <div class="buttons">
 <input type="submit" value="$_("Create Subcorpus")" />
 </div>
-</fieldset>
 </form>
 
 #end if

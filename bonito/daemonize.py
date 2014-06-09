@@ -158,7 +158,7 @@ def createDaemon(maxfd=None):
          maxfd = MAXFD
   
    # Iterate through and close all file descriptors.
-   for fd in range(0, maxfd):
+   for fd in xrange(0, maxfd):
       try:
          os.close(fd)
       except OSError:	# ERROR, fd wasn't open to begin with (ignored)

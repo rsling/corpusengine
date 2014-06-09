@@ -1,3 +1,5 @@
+## Copyright (c) 2003-2013  Pavel Rychly, Vojtech Kovar, Milos Jakubicek, Milos Husak, Vit Baisa
+
 #encoding UTF-8
 #from cmpltmpl.document import document
 #extends document
@@ -6,75 +8,171 @@
 $_("Concordance - First query form")#slurp
 #end def
 
-#attr $focus = "cmdGetFocusedId()"
-
 #def bodyonload
-cmdSwitchQuery();loadHideElementStoreSimple();loadHideElementStore('${files_path}');handleCUPMenuAtOnload();#slurp
+show_hide();loadHideElementStore('${files_path}');#slurp
 #end def
 
 #def headers
-#filter WebSafe
-<script src="$files_path/js/util.js" type="text/javascript"></script>
-<script src="$files_path/js/effects.js" type="text/javascript"></script>
-<script src="$files_path/js/controls.js" type="text/javascript"></script>
-#end filter
-#end def
-
-#def left_submenu_help
-  #if $varExists('helpsite')
-  <a href="${helpsite}../ConcordanceQuery" rel="help" target="_blank" title='$_("? Help on Expert Options")'>
-      <img src="$files_path/img/help.png" alt='$_("? Help on Expert options")' />
-  </a>
+<script type="text/javascript">
+jQuery(document).ready(function() {
+  #if $Aligned
+  jQuery('input[name=sel_aligned]').change(function() {
+    var val = jQuery(this).val();
+    if (jQuery(this).is(':checked')) {
+      jQuery('select[name=pcq_pos_neg_'+val+']').show();
+      jQuery('#qtable_'+val).show();
+    }
+    else {
+      jQuery('select[name=pcq_pos_neg_'+val+']').hide();
+      jQuery('#qtable_'+val).hide();
+    }
+  });
+  jQuery('.buttons').removeClass('hidden');
   #end if
-
-#if $getVar('show_cup_menu', '')
-  #if $varExists('helpsite')
-  <li class="context_help"><a href="${helpsite}ConcordanceErrorQuery" rel="help">$_("? Help on Error Query")</a></li>
+  #if $queryselector == 'cqlrow' ## hard-show CQL
+      jQuery('tbody.advanced_query').show();
+      jQuery('tbody.advanced_query tr:gt(0)').css('opacity', '0.3');
+      jQuery('.buttons').removeClass('hidden');
+      switch_active_row(jQuery('#cqlrow')[0], '', 'cql');
+  #else
+    restore_ff_state();
   #end if
-  <li><a onclick="cmdShowElementOnly('qnode');cmdHideElementOnly('cup_err_menu');clearForm(document.getElementById('mainform'));cmdSwitchQuery();">$_("Standard Query")</a></li>
-  <li><a onclick="cmdHideElementOnly('qnode');cmdShowElementOnly('cup_err_menu');clearForm(document.getElementById('mainform'));cmdSwitchQuery();">$_("Error Query")</a></li>
-#end if
+});
+</script>
 #end def
 
 #def left_submenu_expert
-  <li>$_("Expert options"):
-    <ul class="submenu">
-      <li><a onclick="cmdHideElementStoreSimple('contextel', 1);">$_("Context")</a></li>
-      <li><a onclick="cmdHideElementStoreSimple('texttypeel', 1);" >$_("Text Types")</a></li>
-    </ul>
+  #if $getVar('show_cup_menu', '')
+  <li>
+      <a id="switch_err_stand">$_("Std. Query")</a>
+      <script type="text/javascript">
+      jQuery(document).ready(function () {
+            if (jQuery.cookies.get('errstdq') !== 'std') {
+                jQuery('.buttons').removeClass('hidden');
+                jQuery('.err_aux').show();
+            }
+            jQuery('#switch_err_stand').click(function () {
+                if (jQuery(this).text() == '$_("Std. Query")') {
+                    jQuery('#qnode_simple').show();
+                    var ff_main_state = jQuery.cookies.get('ff_main_state') || 'iquery';
+                    if (ff_main_state != 'iquery') {
+                        switch_advanced('');
+                        switch_active_row(jQuery('#'+ff_main_state+'row')[0],
+                                '', ff_main_state);
+                    }
+                    else {
+                        jQuery('input[name="iquery"]').focus();
+                    }
+                    if (jQuery.cookies.get('contextel_view') == 'show' ||
+                            jQuery.cookies.get('texttypeel_view') == 'show') {
+                        jQuery('.buttons').removeClass('hidden');
+                    }
+                    jQuery('#cup_err_menu').hide();
+                    jQuery('#cup_err_code').val('');
+                    jQuery('#cup_err').val('');
+                    jQuery('#cup_corr').val('');
+                    jQuery(this).text('$_("Error Query")');
+                    jQuery.cookies.set("errstdq", "std", opts);
+                    if (jQuery('#contextel').is(':hidden')
+                            && jQuery('#texttypeel').is(':hidden')
+                            && jQuery('tbody.advanced_query').is(':hidden')
+                            && !jQuery('fieldset.parallel').length) {
+                        jQuery('.buttons').addClass('hidden');
+                    }
+                    jQuery('.err_aux').hide();
+                }
+                else {
+                    jQuery('#qnode_simple').hide();
+                    jQuery('#qnode_adv').hide();
+                    jQuery('#wnode_simple input').val('');
+                    jQuery('#wnode_adv input').val('');
+                    jQuery('#cup_err_menu').show();
+                    jQuery(this).text('$_("Std. Query")');
+                    jQuery.cookies.set("errstdq", "err", opts);
+                    jQuery('.buttons').removeClass('hidden');
+                    jQuery('.err_aux').show();
+                }
+            });
+      });
+      </script>
+         #if $varExists('helpsite')
+           <a href="${helpsite}ConcordanceErrorQuery" rel="help" target="_blank" title='$_("? Help on Error Query")'>
+             <img src="$files_path/img/help.png" alt='$_("? Help on Error Query")' />
+            </a>
+         #end if
+  </li>
+  #end if
+  <li>
+      <a href="#" class="err_aux" onclick="toggle_view_store('contextel');
+        return false;">$_("Context")</a>
+  </li>
+  <li><a href="#" class="err_aux" onclick="toggle_view_store('texttypeel');
+        return false;">$_("Text types")</a>
   </li>
 #end def
 
-
 #def main
+
 #filter WebSafe
-<form id="mainform" action="first">
-<fieldset>
+<form id="mainform" action="first" class="first_form">
 <table class="form">
 #filter None
   $corp_sel_node
   $query_node
-  #if $getVar('show_cup_menu', '')
+#if $getVar('show_cup_menu', '')
     $cup_err_menu
-  #end if
-#end filter
+    <script type="text/javascript">
+    jQuery(document).ready(function () {
+        if (jQuery.cookies.get('errstdq') == 'std') {
+            jQuery('#cup_err_menu').hide();
+            jQuery('#switch_err_stand').text('$_("Error Query")');
+        }
+        else {
+            jQuery('#qnode_adv').hide();
+            jQuery('#qnode_simple').hide();
+        }
+    });
+    </script>
+#end if
 </table>
+#if $Aligned
+  <fieldset class="parallel">
+  <legend>$_('Parallel Query')</legend>
+  <table class="form">
+  #set $sel_aln = $align.split(',')
+  #for $a in $Aligned
+    <tr><td valign="top" colspan="2">
+    <label><input type="checkbox" name="sel_aligned" value="$a.n"
+            #if $a.n in $sel_aln# checked #end if# />
+    <b>$a.label</b> ($a.n)</label>
+    <select name="pcq_pos_neg_$a.n" style="display:none;">
+    <option value="pos">$_('Contains')</option>
+    <option value="neg">$_('Does NOT contain')</option>
+    </select>
+    </td>
+    </tr>
+    <tr>
+    <td>
+    <table class="form" id="qtable_$a.n" style="display:none">$query_node('_'+$a.n)</table></td></tr>
+  #end for
+  </table>
+  </fieldset>
+#end if
+
+#end filter
 #if $corp_doc
-  <table><tr><td><a href="$corp_doc" target="blank">corpus documentation</a></td></tr></table>
+  <table><tr><td><a href="$corp_doc" target="blank">$_("Corpus documentation")</a></td></tr></table>
 #end if
-#set $showhiddenlistsimple = $getVar("showhidsim", '').split(".")
-#set $hidden = ('contextel' in $showhiddenlistsimple) and ' visible' or ' hidden'
 
-<div class="advanced_options$hidden" id="contextel">
-<h3>$_("Context")</h3>
+<fieldset class="advanced_options" id="contextel">
+<legend>$_("Context")</legend>
 
-<div class="indent">
+<fieldset>
 #if $has_lemmaattr
-  <h4>$_("Lemma filter")</h4>
+  <legend>$_("Lemma filter")</legend>
 #else
-  <h4>$_("Word form filter")</h4>
+  <legend>$_("Word form filter")</legend>
 #end if
-  <div class="indent">
   <table class="form">
     <tr>
       <th align="left">$_("Window"):</th>
@@ -103,7 +201,7 @@ cmdSwitchQuery();loadHideElementStoreSimple();loadHideElementStore('${files_path
       <th align="left">$_("Word form(s)"):</th>
 #end if
       <td>
-      <input type="text" name="fc_lemword" />
+      <input type="text" name="fc_lemword" class="fc_lemword" />
       <select name="fc_lemword_type">
          <option value="all" #if $fc_lemword_type == 'all' then 'selected="selected"' else ''# >$_("all")</option>
          <option value="any" #if $fc_lemword_type == 'any' then 'selected="selected"' else ''# >$_("any")</option>
@@ -113,11 +211,11 @@ cmdSwitchQuery();loadHideElementStoreSimple();loadHideElementStore('${files_path
       </td>
     </tr>
   </table>
-  </div>
+</fieldset>
 
 #if $Wposlist
-  <h4>$_("PoS filter")</h4>
-  <div class="indent">
+<fieldset>
+  <legend>$_("PoS filter")</legend>
   <table class="form">
     <tr>
       <th align="left">$_("Window"):</th>
@@ -140,13 +238,20 @@ cmdSwitchQuery();loadHideElementStoreSimple();loadHideElementStore('${files_path
       </td>
     </tr>
     <tr>
-      <th align="left" valign="top">$_("PoS"):<br/><span class="explanation">($_("use Ctrl+click for") <br/>
-$_("multiple selection"))</span></th>
-    <td><select name="fc_pos" size="4" multiple="multiple" title="$_("Select one or more PoS tags")">
-    #for $w in $Wposlist
-      <option>$w.n</option>
-    #end for
-      </select>
+      <th align="left" valign="top">$_("PoS"):</th>
+    <td>
+      <div class="multiple_choice">
+        #for $w in $Wposlist
+        <label for="ml_$w.n"><input type="checkbox" name="fc_pos" value="$w.n" id="ml_$w.n"/>$w.n</label>
+        #end for
+      </div>
+      <script type="text/javascript">
+        jQuery(document).ready(function () {
+          jQuery('[id^="ml_"]').change(function () { jQuery(this).parent().toggleClass('sel'); });
+          jQuery('label[for^="ml_"]').mouseenter(function () { jQuery(this).addClass('over'); });
+          jQuery('label[for^="ml_"]').mouseout(function () { jQuery(this).removeClass('over'); });
+        });
+      </script>
     </td>
     <td valign="top">
       <select name="fc_pos_type">
@@ -158,18 +263,14 @@ $_("multiple selection"))</span></th>
       </td>
     </tr>
   </table>
-  </div>
+  </fieldset>
 #end if
-</div>
-</div>
-
+</fieldset>
 
 #if $TextTypeSel
-  #set $hidden = ('texttypeel' in $showhiddenlistsimple) and ' visible' or ' hidden'
-  <div class="advanced_options$hidden" id="texttypeel">
-  <h3>$_("Text Types")</h3>
+  <fieldset class="advanced_options" id="texttypeel">
+  <legend>$_("Text Types")</legend>
 
-  <div class="indent">
   <table><tr>
   <th>
   $_("Subcorpus"):
@@ -185,35 +286,13 @@ $tt_sel
 
 </td></tr>
 </table>
-</div>
-</div>
-#end if
-
-#if $Aligned
-<br/>
-<table class="form">
-  <tr><td colspan="2">
-    $_('This corpus is aligned with')
-    <b>$Aligned[0]['label'] ($Aligned[0]['n'])</b> . You can filter the
-    concordance only to lines where the aligned segment contains or does
-    not contain specified words.
-  </td></tr>
-  <tr class="required" id="pqueryrow">
-    <th>$_('Aligned part'):</th>
-    <td><input type="text" id="pquery" name="pquery" size="60" value="$pquery" /></td>
-  </tr>
-  <tr class="required" id="pqueryrow">
-    <th>$_('NOT in aligned part'):</th>
-    <td><input type="text" id="npquery" name="npquery" size="60" value="$npquery" /></td>
-  </tr>
-</table>
-#end if
-
-<div class="buttons">
-<input class="submit" type="submit" value="$_("Make Concordance")" />
-<input class="button" type="button" value="$_("Clear All")" onclick="clearForm(document.getElementById('mainform'));cmdSwitchQuery();" />
-</div>
 </fieldset>
+#end if
+
+<div class="buttons hidden">
+<input class="submit" type="submit" value="$_('Make Concordance')" />
+<input class="button" type="button" value="$_('Clear All')" onclick="clear_form('mainform');" />
+</div>
 </form>
 #end filter
 #end def

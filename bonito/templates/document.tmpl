@@ -1,8 +1,9 @@
-#unicode UTF-8
-#import urllib
-#import re
+## Copyright (c) 2003-2010  Vojtech Kovar, Milos Jakubicek, Milos Husak, Vit Baisa
 
-#attr $focus = ""
+#import urllib
+#import cgi
+#import re
+#import locale
 
 #if $format == 'text'
 $text
@@ -13,15 +14,20 @@ $text
 <head><title>$title</title>
 #end filter
 <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
-<link rel="stylesheet" type="text/css" href="$files_path/css/${css_prefix}ca_bonito_common.css" />
-<link rel="stylesheet" type="text/css" href="$files_path/css/${css_prefix}tables.css" />
-<link rel="stylesheet" type="text/css" href="$files_path/css/${css_prefix}forms.css" />
-<link rel="stylesheet" type="text/css" href="$files_path/css/${css_prefix}bonito.css" />
-#if $getVar("menupositi", '') == "top"
-<link rel="stylesheet" type="text/css" href="$files_path/css/${css_prefix}horizontal.css" />
+<link rel="stylesheet" type="text/css" href="$files_path/css/bonito.css" />
+<link rel="stylesheet" type="text/css" href="$files_path/css/print_bonito.css" media="print" />
+#if $css_prefix
+    <link rel="stylesheet" type="text/css" href="$files_path/css/${css_prefix}bonito.css" />
 #end if
-<script src="$files_path/js/hideelem.js" type="text/javascript"></script>
-<script src="$files_path/js/prototype-1.3.1.js" type="text/javascript"></script>
+#if $getVar('css_ext_file', '')
+    <link rel="stylesheet" type="text/css" href="$css_ext_file" />
+#end if
+<script src="$files_path/js/jquery-1.7.2.js" type="text/javascript"></script>
+<script type="text/javascript">jQuery.noConflict();</script>
+<script src="$files_path/js/jquery.autocomplete.js" type="text/javascript"></script>
+<script src="$files_path/js/jquery.cookies.js" type="text/javascript"></script>
+<script src="$files_path/js/misc.js" type="text/javascript"></script>
+
 #block headers
 #end block
 #if $getVar('ca_headers', '')
@@ -29,62 +35,69 @@ $ca_headers.replace('$SKE_METHOD', $methodname)
 #else
 #if $getVar('ga_identifier', '')
 <script type="text/javascript">
-
   var _gaq = _gaq || [];
   _gaq.push(['_setAccount', '$ga_identifier']);
   _gaq.push(['_trackPageview']);
-
   (function() {
     var ga = document.createElement('script'); ga.type = 'text/javascript'; ga.async = true;
     ga.src = ('https:' == document.location.protocol ? 'https://ssl' : 'http://www') + '.google-analytics.com/ga.js';
     var s = document.getElementsByTagName('script')[0]; s.parentNode.insertBefore(ga, s);
   })();
-
 </script>
 #end if
 #end if
 </head>
 
-<body onload="#block bodyonload##end block#;#if $focus#focusEx($focus);#end if#" #block bodyargs##end block#>
+<body onload="#block bodyonload##end block#;" #block bodyargs##end block#>
 
 #if $varExists('_ca_topbar')
 $_ca_topbar.replace('$IQUERY', $iquery)
 #else
 #filter WebSafe
-<form id="help-search-form" action="" onsubmit="cmdHelp('https://trac.sketchengine.co.uk/');">
+<form id="help-search-form">
 <table id="topbar">
   <tr>
-    <td rowspan="2">
+    <td>
       <a href="$_home_url">
         <img id="logo" alt="$_("Sketch Engine")" src="$files_path/img/${css_prefix}logo.png" />
       </a>
     </td>
     <td id="topbar-navigation">
-            $_("Search")
-            <input type="text" id="searchhelp" />
-            $_("in")
-            <a href='https://trac.sketchengine.co.uk/' onclick="cmdHelp('https://trac.sketchengine.co.uk/');return false;">$_("Help")</a>
+      <input type="submit" value="$_('Search')" onclick="get_help(); return false;" />
+      <input type="text" id="searchhelp" class="check_input empty" />
+      <span>$_("in")</span>
+      <a href='https://www.sketchengine.co.uk/documentation' target="_blank">$_("Help")</a>
     </td>
+  #if $getVar('sitepics', '')
+    <td id="sitepics">
+    #for $pic in $sitepics
+      <a href="$pic[1]" target="_blank" title="$pic[2]"><img src="$files_path/img/$pic[0]" alt="$pic[2]" /></a>
+    #end for
+    </td>
+  #end if
   </tr>
 </table>
 </form>
 
-<form id="corpus-search-form" action="simple_search">
+<form id="corpus-search-form" action="first">
 <table id="toolbar">
   <tr>
     <td id="toolbar-info">
     <ul>
-      <li>User: <strong>$_user</strong></li>
-      <li>$_("Corpus"): <strong>$corp_full_name</strong></li>
+      <li><strong>$_("user"):</strong> $_user</li>
+      <li><strong>$_("corpus"):</strong>
+        <a href="corp_info?corpname=$corpname" target="_blank">$corp_full_name</a>
+      </li>
       #if $usesubcorp
-      <li>$_("Subcorpus"): <strong>$usesubcorp</strong></li>
+      <li><strong>$_("subcorpus"):</strong> $usesubcorp</li>
       #end if
     </ul>
         
     </td>
     <td id="corpus-search">
       <input type="submit" value="$_("Search")" />
-      <input type="text" name="iquery" value="$iquery" id="ssearch_query" />
+      <input type="text" name="iquery" value="$iquery" id="ssearch_query"
+          class="check_input empty" />
       $_("in")
       #filter None
       $corp_sel(onchange=False)
@@ -96,44 +109,48 @@ $_ca_topbar.replace('$IQUERY', $iquery)
 #end filter
 #end if
 
-<hr class="hidden" />
-
 #filter WebSafe
 <div id="container">
 <div id="sidebar">
 <div id="in-sidebar">
   <ul>
-    <li><a title="$_("New query entry form")" href="first_form?$corpname_url;lemma=$lemma;lpos=$lpos">$_("Concordance")</a></li>
-    <li><a title="$_("Various methods for creating word lists")" href="wordlist_form?$corpname_url">$_("Word List")</a></li>
+    <li id="menu_item_conc"><a title="$_("New query entry form")" href="first_form?$corpname_url;align=$align">$_("Concordance")</a></li>
+    <li id="menu_item_wl"><a title="$_("Various methods for creating word lists")" href="wordlist_form?$corpname_url">$_("Word List")</a></li>
 #if $has_wsketch
-    <li><a title="$_("Word Sketch query entry form")" href="wsketch_form?$corpname_url;lemma=$lemma;lpos=$lpos">$_("Word Sketch")</a></li>
-    <li><a title="$_("Thesaurus query entry form")" href="thes_form?$corpname_url;lemma=$lemma;lpos=$lpos">$_("Thesaurus")</a></li>
-    <li><a title="$_("Find X entry form")" href="findx_form?$corpname_url">$_("Find X")</a></li>
-    <li><a title="$_("Word sketch difference")" href="wsdiff_form?$corpname_url;lemma=$lemma;lpos=$lpos">$_("Sketch-Diff")</a></li>
+    <li id="menu_item_ws"><a title="$_("Word Sketch query entry form")" href="wsketch_form?$corpname_url;lemma=$lemma;lpos=$lpos">$_("Word Sketch")</a></li>
+    <li id="menu_item_thes"><a title="$_("Thesaurus query entry form")" href="thes_form?$corpname_url;lemma=$lemma;lpos=$lpos">$_("Thesaurus")</a></li>
+    <li id="menu_item_findx"><a title="$_("Find X entry form")" href="findx_form?$corpname_url">$_("Find X")</a></li>
+    <li id="menu_item_wsdiff"><a title="$_("Word sketch difference")" href="wsdiff_form?$corpname_url;lemma=$lemma;lpos=$lpos">$_("Sketch-Diff")</a></li>
   #if $can_wseval
-    <li><a title="$_("Word Sketch Evaluation")" href="wseval_form?$corpname_url;lemma=$lemma;lpos=$lpos">$_("Sketch-Eval")</a></li>
+    <li id="menu_item_wseval"><a title="$_("Word Sketch Evaluation")" href="wseval_form?$corpname_url;lemma=$lemma;lpos=$lpos">$_("Sketch-Eval")</a></li>
   #end if
   #if $can_annotate
-    <li><a title="$_("Corpus Pattern Analysis")" href="cpa_form?$corpname_url;lemma=$lemma;lpos=$lpos">$_("CPA")</a></li>
+    <li id="menu_item_cpa"><a title="$_("Corpus Pattern Analysis")" href="cpa_form?$corpname_url;lemma=$lemma;lpos=$lpos">$_("CPA")</a></li>
   #end if
   #if $alpha_features
     <li><a title="$_("Word Sketch Patterns")" href="patterns_form?$corpname_url;lemma=$lemma;lpos=$lpos">$_("Word Sketch Patterns")</a></li>
   #end if
   #if $getVar('lg_switch_content', '')
-    <script>
+    <script type="text/javascript">
     var url = window.location.toString();
     if (url.indexOf('?') == -1) { url += '?'; }
     document.write('<li><a href="' + url + ';uilang=$lg_switch_content[0]">$lg_switch_content[1]</a></li>')
     </script>
   #end if
 #end if
-  #if $varExists('helpsite')
+  <li><a title="$_('Corpus info page for') $corp_full_name" href="corp_info?corpname=$corpname">$_("Corpus Info")</a></li>
+  #if $getVar('helpsite', '')
+    <li>
     <a href="${helpsite}../MainLinkHelp" rel="help" target="_blank" title='$_("? Help on main menu")'>
       <img src="$files_path/img/help.png" alt='$_("? Help on main menu")' />
     </a>
+    </li>
   #end if
+  #for $link in $getVar('sitelinks', [])
+    <li class="sitelink"><a href="$link[0]" target="_blank" title="$link[2]">$link[1]</a></li>
+  #end for
   </ul>
-  <hr/>
+  <hr />
   <div id="submenu">
   <ul>
   #filter WebSafe
@@ -151,55 +168,105 @@ $_ca_topbar.replace('$IQUERY', $iquery)
   #end filter
   </ul>
   </div>
-  <a class="menu_switch" onclick="cmdSwitchMenu('$files_path')">$_("Menu position")</a>
+  <a class="menu_switch">$_("Menu position")</a>
+</div> <!-- in-sidebar -->
+</div> <!-- sidebar -->
+
+<div id="content">
+
+#if $error
+<div>
+  <div id="error">
+    <img src="$files_path/img/error-icon.png" alt="" />
+    <span>$error</span>
+    <a id="close-icon" onclick="jQuery('#error').hide()"><img src="$files_path/img/close-icon.png" /></a>
+  </div>
 </div>
+#end if
+
+#if $saved_attrs
+<div>
+  <div id="notification">
+    <img src="$files_path/img/ok.png" alt="" />
+    <span>$_("Selected options successfully saved")</span>
+    <a id="close-icon" onclick="jQuery('#notification').hide()">
+    <img src="$files_path/img/close-icon.png" /></a>
+  </div>
+</div>
+#end if
+
+<div id="util_menu">
+  <a href="javascript:window.print()" title="$_('Print this page')">
+    <img src="$files_path/img/printer-icon.png" alt="$_('Printer icon')" />
+  </a>
+#if $getVar('permalink_service', '')
+  <a href="#" onclick="permalink('$permalink_service', '#block permalink_url##end block#'); return false;"
+      title="$_('Get short permanent link')">
+    <img src="$files_path/img/permalink-icon.png" alt="$_('Permalink')" />
+  </a>
+#end if
 </div>
 
-<div id="body">
-<div id="in-body">
-#if $error
- <div id="error">
-    $error
-    <button onclick="history.back(1);">$_("Back")</button>
- </div>
-#end if
 #filter None
 $main
 #end filter
- <div id="version">
-   <div id="lc_logo">
-   <a href="http://www.sketchengine.co.uk">Lexical Computing Ltd.
-   <img alt="Lexical Computing logo" src="$files_path/img/lc_logo_small.png" />
-   </a></div>
-   Sketch Engine (ver:$_version)
-#unless $_anonymous
-  <br/>$_("Interface language"):
-  <a onclick="save_uilang('en')">English</a> |
-  <a onclick="save_uilang('cs')">česky</a> |
-  <a onclick="save_uilang('zh_CN')">简体中文</a> |
-  <a onclick="save_uilang('zh_TW')">繁體中文</a> |
-  <a onclick="save_uilang('ga')">Gaeilge</a> |
-  <a onclick="save_uilang('sl')">Slovenski</a>
-#end unless
- </div>
 
-</div>
-</div>
-</div>
+ <div id="footer">
+   <div id="lc_logo">
+   <a href="http://www.sketchengine.co.uk"><img alt="$_('Lexical Computing logo')" src="$files_path/img/lc_logo_new.png" /></a>
+   </div>
+   <div id="ske_version">Sketch Engine (ver:$_version#slurp
+   #if $_majorversionerr
+      &ndash; <span title='$_("You are using Manatee version %s but using version %s.X is required." % ($_majorversionerr[1], $_majorversionerr[0]))'>$_("WARNING")</span>#slurp
+   #elif $_minorversionerr
+      &ndash; <span title='$_("You are using Manatee version %s but at least version %s is required." % ($_minorversionerr[1], $_minorversionerr[0]))'>$_("WARNING")</span>#slurp
+   #end if
+)</div>#slurp
+#unless $_anonymous
+<div id="switch_language">$_("Interface language"):
+  <a onclick="save_uilang('en')">English</a> |
+  <a onclick="save_uilang('cs')">&#269;esky</a> |
+  <a onclick="save_uilang('zh_CN')">&#31616;&#20307;&#20013;&#25991;</a> |
+  <a onclick="save_uilang('zh_TW')">&#32321;&#39636;&#20013;&#25991;</a> |
+  <a onclick="save_uilang('ga')">Gaeilge</a> |
+  <a onclick="save_uilang('sl')">sloven&#x0161;&#269;ina</a> |
+  <a onclick="save_uilang('hr')">hrvatski</a>
+ </div>
+#end unless
+   </div> <!-- div footer -->
+  </div> <!-- container -->
+</div> <!-- content -->
+
+#if $getVar('_html_footer', '')
+#filter None
+$_html_footer
+#end filter
+#end if
 
 <script type="text/javascript">
 function save_uilang(value) {
-  params = 'corpname=$corpname;attrs2save=uilang;uilang=' + value;
-  new Ajax.Request('save_global_attrs', {method: 'get', parameters: params, asynchronous: false});
+  jQuery.ajax({
+    url: 'save_global_attrs',
+    type: 'GET',
+    data: 'corpname=$corpname;attrs2save=uilang;uilang=' + value,
+    async: false
+  });
   window.location.reload();
 }
 </script>
 
 #end filter
 
+<div id="detailframe">
+  <a href="#" id="hideel" onclick="close_detail(); return false;">
+    <img src="$files_path/img/roll_down.png" alt="$_("hide detail")" />
+  </a>
+  <div id="detailframecontent"></div>
+  <textarea></textarea>
+</div>
+
 </body>
 </html>
-
 #end if
 
 ################################################################# Common methods
@@ -213,11 +280,18 @@ $corp_full_name</b><br>
     <input type="hidden" name="corpname" value="$corpname" />
   #end unless
 #else
-<select name="corpname"
+<select name="corpname">
   #if $onchange
-    onchange="this.form.reload.value=1;if(this.form.usesubcorp)this.form.usesubcorp.value='';this.form.submit();"
+     <script type="text/javascript">
+        jQuery('select[name="corpname"]').change(function () {
+            jQuery('input[name="reload"]').val('1');
+            if (jQuery(this).closest('form').attr('usesubcorp'))
+                jQuery(this).closest('form').attr('usesubcorp', '');
+            jQuery('.check_input').removeClass('check_input');
+            jQuery(this).closest('form').submit();
+        });
+   </script>
   #end if
-  >
   #for $c in $Corplist
     #set $selected = ($c.id == $corpname) and 'selected="selected"' or ''
     <option value="$c.id" $selected>$c.name</option>
@@ -233,12 +307,12 @@ $corp_full_name</b><br>
 <tr class="required">
 #if $corplist_size > 1
 <th>$_("Corpus"):</th>
-<td>
+<td colspan="2">
 #filter None
 $corp_sel
 #end filter
 #else
-<td>
+<td colspan="2">
 <input type="hidden" name="corpname" value="$corpname" />
 #end if
 <input type="hidden" name="reload" />
@@ -248,7 +322,6 @@ $corp_sel
 #end if
 #end filter
 #end def
-
 
 #def subcorp_sel($nameid='usesubcorp')
 ## Select subcorpus
@@ -290,11 +363,8 @@ $corp_sel
 
 #def tt_sel
 ## Text Types
-## requires prototype-1.3.1.js, util.js effects.js and controls.js
-  <div class="auto_complete" id="subcorp_auto_complete"></div>
   #set $showhiddenlist = $getVar("showhidden", '').split(".")
-
-  <table><tr><td colspan="4" align="right">
+  <table class="texttypetable"><tr><td colspan="4">
   #for $nn in $TextTypeSel.Normslist
     #if $nn.n == $subcnorm
       <b>
@@ -305,166 +375,217 @@ $corp_sel
     #end if
   #end for
   </td></tr>
+  <tr>
+
   #for $t in $TextTypeSel.Blocks
-  <tr valign="top">
     #for $l in $t.Line
     <td>
-    <table class="envelope" width="100%">
-      <thead>
-        <tr>
-        <th align="left">$l.label</th>
+      <table class="envelope">
+        <thead>
+          <tr>
+          <th align="left">$l.label</th>
       #if $TextTypeSel.Normslist and not $l.has_key('textboxlength') and not $l.has_key('hierarchical')
         <th>#</th>
       #end if
         </tr>
-      </thead>
-      #if $l.attr_doc
-        <tr><td><i><a href="$l.attr_doc">$l.attr_doc_label</a></i></td></tr>
-      #end if
+        </thead>
       #if $l.has_key('Values')
+        #if $l.attr_doc
+          <tr><td><i><a href="$l.attr_doc">$l.attr_doc_label</a></i></td></tr>
+        #end if
         #if $l.has_key('hierarchical')
-          <tr><td><ul>
+        <tr><td><ul class="httypes">
           #set $hsep = $l.hierarchical
+          #set $id_iter = 0
           #for $v in $l.Values
             #if $v.startdiv
-              #set $hidden = ("div_"+$v.key in $showhiddenlist) and 'class="visible"' or 'class="hidden"'
+              #set $hidden = ("div_"+$v.key in $showhiddenlist) and ' ' or 'class="hidden"'
               <ul id="div_$v.key" $hidden>
             #end if
             <li>
             #if $v.display_plus
-            #set $icon = ("div_"+$v.key+$hsep+$v.label in $showhiddenlist) and 'minus' or 'plus'
-            <img src="$files_path/img/${icon}.png" id="div_$v.key$hsep${v['label']}img" alt="$_("hide/show")" onclick="cmdHideElementStore('div_$v.key$hsep$v.label', 1, '${files_path}');" />
+              #set $icon = ("div_"+$v.key+$hsep+$v.label in $showhiddenlist) and 'minus' or 'plus'
+              <img src="$files_path/img/${icon}.png" id="div_$v.key$hsep${v.label}img"
+                  alt="$_("hide/show")" onclick="cmdHideElementStore(this, '${files_path}');"
+                  class="plusminus" />
             #else
-            <img src="$files_path/img/grey.png" alt="$_("leaf")" width="13" height="0" class="opaque" />
+              <img src="$files_path/img/grey.png" alt="$_("leaf")" class="plusminusgrey" />
             #end if
             #if $v.v
-              <input type="checkbox" name="sca_$l.name" value="$v.v" />
-<label for="sca_$l.name">$v.label</label>
+              <input type="checkbox" name="sca_$l.name" value="$v.v" id="sca_${l.name}_${id_iter}"
+                onclick="update_button('tb_sca_$l.name', 'sca_$l.name', '$_('Select All')', '$_('Deselect All')');" />
+              <label for="sca_${l.name}_${id_iter}">$v.label</label>
               #if $TextTypeSel.Normslist and not $l.has_key('textboxlength')
                 ($v.get('xcnt', ''))
               #end if
             #end if
             #if not $v.display_plus
-            </li>
+              </li>
             #end if
             #for $i in $range($v.enddiv)
               </ul></li>
             #end for
+            #set $id_iter += 1
           #end for
           </ul></td></tr>
         #else
+          #set $id_iter = 0
           #for $v in $l.Values
             #if $v.v
-              <tr><td><label><input type="checkbox" name="sca_$l.name" value="$v.v" 
-                  onclick="check_toggle_status('mainform', 'sca_$l.name', '$_('Select All')', '$_('Deselect All')');" /> $v.v</label></td>
+              <tr><td><input type="checkbox" name="sca_$l.name" value="$v.v" id="sca_${l.name}_${id_iter}"
+                onclick="update_button('tb_sca_$l.name', 'sca_$l.name', '$_('Select All')', '$_('Deselect All')');" />
+              <label for="sca_${l.name}_${id_iter}">$v.v</label></td>
               #if $TextTypeSel.Normslist and not $l.has_key('textboxlength') and not $l.has_key('hierarchical')
                 <td align="right">$v.get('xcnt', '')</td>
               #end if
               </tr>
             #end if
+            #set $id_iter += 1
           #end for
         #end if
      <tr><td>
-     <input type="button" id="toggle_button_sca_$l.name" name="toggle_button_sca_$l.name" value="$_('Select All')" 
-         onclick="toggle_select('mainform', 'sca_$l.name', '$_('Select All')', '$_('Deselect All')')" />
+     <input type="button" id="tb_sca_$l.name" name="tb_sca_$l.name" value="$_('Select All')" 
+       onclick="toggle_button('tb_sca_$l.name', 'sca_$l.name', '$_('Select All')', '$_('Deselect All')');" />
      </td></tr>
       #end if
+
       #if $l.has_key('textboxlength')
         <tr><td>
-   <input id="scaid_$l.name" name="sca_$l.name"
-           type="text" size="$l.textboxlength" />
+          <input id="scaid_$l.name" name="sca_$l.name" type="text" size="$l.textboxlength" />
    <script type="text/javascript">
-       new Ajax.Autocompleter('scaid_$l.name',
-         'subcorp_auto_complete', 'attr_vals',
-         {parameters: '$corpname_url;avattr=$l.name',
-         paramName: 'avpat', tokens: '|'})
+     jQuery(document).ready(function() {
+         var options;
+         options = {
+             serviceUrl: 'attr_vals',
+             params: { corpname: '$corpname', avattr: '$l.name' },
+             nothingFound: '$_("Nothing found")'
+         }
+        jQuery('#scaid_$l.name'.replace('.', '\\.')).autocomplete(options);
+      });
    </script>
    </td></tr>
       #end if
+
       #if $l.attr_doc
-        <tr><td><i><a href="$l.attr_doc">$l.attr_doc_label</a></i></td></tr>
+        <tr><td><i><a href="$l.attr_doc" target="_blank">$l.attr_doc_label</a></i></td></tr>
       #end if
+
     </table>
     </td>
     #end for
-  </tr>
+    </tr>
   #end for
   </table>
 #end def
 
-
-#def query_node
+#def query_node($suff='',$filter=False)
 ## basic query node form
-<tbody id="qnode">
-#set $querytype = $getVar("query_type", '')
-#set $showhiddenlistsimple = $getVar("showhidsim", '').split(".")
-<tr class="required" id="querytypeel">
-  <th>$_("Query Type"):</th>
-  <td><select id="queryselector" name="queryselector" onchange="cmdSwitchQuery();">
-#set $selected = ($querytype == 'iqueryrow' or $querytype == '') and 'selected="selected"' or ''
-     <option value="iqueryrow" $selected>$_("Simple")</option>
-  #if $has_lemmaattr
-     #set $selected = ($querytype == 'lemmarow') and 'selected="selected"' or ''
-     <option value="lemmarow" $selected>$_("Lemma")</option>
+<tbody id="qnode_simple$suff" class="simple_query$suff">
+  <tr class="required" id="iqueryrow$suff">
+    <th onclick="switch_active_row(this, '$suff', 'iquery');">
+      $_('Simple query'):
+    </th>
+    <td onclick="switch_active_row(this, '$suff', 'iquery');">
+      <input type="text" name="iquery$suff" id="iquery$suff"
+          value="$getVar('iquery'+$suff, '')"
+          onfocus="switch_active_row(jQuery(this).closest('tr'),
+          '$suff', 'iquery');"/>
+    </td>
+    <td>
+#if not $suff and not $filter
+        <input class="submit" type="submit" value="$_('Make Concordance')" />
+#else
+      <a href="#" id="switch_advanced$suff" onclick="switch_advanced('$suff');
+          return false;">$_('Query types')</a>
+  #if $filter
+      <a href="#" class="ffopts" onclick="toggle_view_store('texttypeel');
+          return false;">$_("Text types")</a>
   #end if
-     #set $selected = ($querytype == 'phraserow') and 'selected="selected"' or ''
-     <option value="phraserow" $selected>$_("Phrase")</option>
-     #set $selected = ($querytype == 'wordrow') and 'selected="selected"' or ''
-     <option value="wordrow" $selected>$_("Word Form")</option>
-     #set $selected = ($querytype == 'charrow') and 'selected="selected"' or ''
-     <option value="charrow" $selected>$_("Character")</option>
-     #set $selected = ($querytype == 'cqlrow') and 'selected="selected"' or ''
-     <option value="cqlrow" $selected>$_("CQL")</option>
-  </select>
-  </td>
-</tr>
-#set $hidden = ($querytype == 'iqueryrow' or $querytype == '' or
-                ($querytype == 'lemmarow' and not $has_lemmaattr)) and 'visible' or 'hidden'
-  <tr class="required $hidden" id="iqueryrow">
-      <th>$_("Query"):</th>
-      <td><input type="text" id="iquery" name="iquery" size="60" value="$iquery" /></td>
+#end if
+    </td>
   </tr>
-#if $has_lemmaattr
-  #set $hidden = ($querytype == 'lemmarow') and 'visible' or 'hidden'
-  <tr class="required $hidden" id="lemmarow">
-      <th>$_("Lemma"):</th><td>
-  #if $q
-    <input type="text" name="lemma" size="60" id="lemma" />
-  #else
-    <input type="text" name="lemma" value="$lemma" size="60" id="lemma" />
-  #end if
-  #if $Lposlist
+    #if not $suff and not $filter
+  <tr>
+      <th></th>
+      <td>
+        <a href="#" id="switch_advanced$suff" onclick="switch_advanced('$suff');
+            return false;">#slurp
+      $_('Query types')</a>
+      <a href="#" class="ffopts" onclick="toggle_view_store('contextel');
+          return false;">$_("Context")</a>
+      <a href="#" class="ffopts" onclick="toggle_view_store('texttypeel');
+          return false;">$_("Text types")</a>
+    </td>
+  </tr>
+    #end if
+</tbody>
+<tbody id="qnode_adv$suff" class="advanced_query$suff #if $suff#hidden#end if#">
+  <tr class="queryselector_row$suff">
+    <th>$_('Query type')</th>
+    <td colspan="2">
+      <label><input type="radio" name="queryselector$suff" id="queryselector$suff" value="iqueryrow" onclick="switch_active_row(this, '$suff', 'iquery');" checked />$_('simple')</label>
+    #if $getVar('has_lemmaattr' + $suff, '')
+      <label><input type="radio" name="queryselector$suff" id="queryselector$suff" value="lemmarow" onclick="switch_active_row(this, '$suff', 'lemma');" />$_('lemma')</label>
+    #end if
+      <label><input type="radio" name="queryselector$suff" id="queryselector$suff" value="phraserow" onclick="switch_active_row(this, '$suff', 'phrase');" />$_('phrase')</label>
+      <label><input type="radio" name="queryselector$suff" id="queryselector$suff" value="wordrow" onclick="switch_active_row(this, '$suff', 'word');" />$_('word')</label>
+      <label><input type="radio" name="queryselector$suff" id="queryselector$suff" value="charrow" onclick="switch_active_row(this, '$suff', 'char');" />$_('character')</label>
+      <label><input type="radio" name="queryselector$suff" id="queryselector$suff" value="cqlrow" onclick="switch_active_row(this, '$suff', 'cql');" />$_('CQL')</label>
+    </td>
+  </tr>
+#if $getVar('has_lemmaattr' + $suff, '')
+  <tr class="required" id="lemmarow$suff" onclick="switch_active_row(this, '$suff', 'lemma');" >
+    <th>$_("Lemma"):</th>
+    <td>
+      <input type="text" name="lemma$suff" id="lemma$suff"
+          value="$getVar('lemma'+$suff, '')"
+          onfocus="switch_active_row(jQuery(this).closest('tr'), '$suff', 'lemma');" />
+     </td>
+  #if $getVar('Lposlist' + $suff, '')
+    <td>
     <span class="no-wrap">
-    $_("PoS"):<select name="lpos">
+    $_("PoS"):<select name="lpos$suff">
       <option value="">$_("unspecified")</option>
-      #for $lp in $Lposlist
+      #for $lp in $getVar('Lposlist' + $suff, '')
         <option value="$lp.v"
-	#if $lp.v == $lpos
-	  selected="selected"
-	#end if
+        #if $lp.v == $getVar('lpos' + $suff, '')
+          selected="selected"
+        #end if
 	>$lp.n</option>
       #end for
       </select>
     </span>
+    </td>
+  #else
+    <td></td>
   #end if
-</td></tr>
+  </tr>
 #end if
-#set $hidden = ($querytype == 'phraserow') and 'visible' or 'hidden'
-<tr class="required $hidden" id="phraserow">
-  <th>$_("Phrase"):</th><td>
-  <input type="text" name="phrase" value="$phrase" size="60" id="phrase" />
-</td></tr>
-#set $hidden = ($querytype == 'wordrow') and 'visible' or 'hidden'
-<tr class="required $hidden" id="wordrow">
-  <th>$_("Word Form"):</th><td>
-  <input type="text" name="word" value="$word" size="60" id="word" />
-  #if $Wposlist
+  <tr class="required" id="phraserow$suff" onclick="switch_active_row(this, '$suff', 'phrase');" >
+    <th>$_("Phrase"):</th>
+    <td>
+      <input type="text" name="phrase$suff"
+          value="$getVar('phrase'+$suff, '')" id="phrase$suff"
+          onfocus="switch_active_row(jQuery(this).closest('tr'), '$suff',
+          'phrase');" />
+    </td>
+  </tr>
+  <tr class="required" id="wordrow$suff" onclick="switch_active_row(this, '$suff', 'word');" >
+    <th>$_("Word Form"):</th>
+    <td>
+      <input type="text" name="word$suff"
+          value="$getVar('word'+$suff, '')" id="word$suff"
+          onfocus="switch_active_row(jQuery(this).closest('tr'), '$suff',
+          'word');" />
+    </td>
+    <td>
+  #if $getVar('Wposlist' + $suff, '')
     <span class="no-wrap">
-    $_("PoS"):<select name="wpos">
+    $_("PoS"):<select name="wpos$suff">
     <option value="">$_("unspecified")</option>
-    #for $wp in $Wposlist
+    #for $wp in $getVar('Wposlist' + $suff)
       <option value="$wp.v"
-      #if $wp.v == $wpos
+      #if $wp.v == $getVar('wpos' + $suff, '')
         selected="selected"
       #end if
       >$wp.n</option>
@@ -473,87 +594,106 @@ $corp_sel
     </span>
   #end if
   <span class="no-wrap">
-  <label>$_("Match case"):</label>
-  <input type="checkbox" name="qmcase" value="1"
-  #if $qmcase
-    checked
+  <input type="checkbox" name="qmcase$suff" value="1" id="qmcase$suff" #slurp
+  #if $getVar('qmcase' + $suff, '')
+    checked #slurp
   #end if
-  />
-  </span>
-</td></tr>
-#set $hidden = ($querytype == 'charrow') and 'visible' or 'hidden'
-<tr class="required $hidden" id="charrow">
-  <th>$_("Character"):</th><td>
-  <input type="text" name="char" value="$char" size="6" id="char" />
-</td></tr>
-#set $hidden = ($querytype == 'cqlrow') and 'visible' or 'hidden'
-<tr class="required $hidden" id="cqlrow">
-  <th title="$_("Corpus Query Language")">$_("CQL"):</th><td>
-  <input type="text" name="cql" value='$cql' size="60" id="cql" />
+    />
+  <label for="qmcase$suff">$_("match case")</label>
+    </span></td>
+  </tr>
+  <tr class="required" id="charrow$suff" onclick="switch_active_row(this, '$suff', 'char');">
+    <th>$_("Character"):</th>
+    <td colspan="2">
+      <input type="text" name="char$suff" value="$getVar('char'+$suff, '')"
+          id="char$suff" onfocus="switch_active_row(jQuery(this).closest('tr'),
+          '$suff', 'char');" />
+    </td>
+  </tr>
+  <tr class="required" id="cqlrow$suff" onclick="switch_active_row(this, '$suff', 'cql');">
+    <th title="$_("Corpus Query Language")">$_("CQL"):</th>
+    <td>
+      <input type="text" name="cql$suff" value='$getVar('cql' + $suff, '')'
+          id="cql$suff" onfocus="switch_active_row(jQuery(this).closest('tr'),
+          '$suff', 'cql');" />
+    </td>
+    <td>
+#if not $suff
   <span class="no-wrap">
-  $_("Default attribute"):<select name="default_attr">
+  $_("Default attribute"):<select name="default_attr$suff">
   #for $a in $AttrList
-    <option value="$a.n"
-    #if $a.n == $default_attr
-      selected="selected"
+    <option value="$a.n" #slurp
+    #if $a.n == $getVar('default_attr' + $suff, '')
+      selected="selected" #slurp
     #end if
-    >$a.label</option>
+    >$a.n#if $a.n != $a.label then ' = ' + $a.label else '' #</option>
   #end for
   </select>
-#if $tagsetdoc
-  <a target="_blank" href="$tagsetdoc">$_("Tagset summary")</a>
-#end if
+  #if $tagsetdoc
+    <a target="_blank" href="$tagsetdoc">$_("Tagset summary")</a>
+  #end if
   </span>
-</td></tr>
+#end if
+    </td>
+  </tr>
 </tbody>
+  #if $suff
+    <tbody><tr><td colspan="2">
+    <input type="checkbox" name="filter_nonempty$suff" id="filter_nonempty$suff"
+     checked />
+    <label for="filter_nonempty$suff">$_('filter out empty lines')</label>
+    </td></tr><tbody>
+  #end if
 #end def
-
 
 #def cup_err_menu
-## error menu
-<script type="text/javascript">
-function show_cup_hl() {
-  cup_hl_div = document.getElementById('cup_hl')
-  if (cup_hl_div.style.display == 'block') {
-    cup_hl_div.style.display = 'none';
-  } else {
-    cup_hl_div.style.display = 'block';
-  }
-}
-</script>
-
-<tbody id="cup_err_menu">
-  <tr>
-  <th>
-  <select name="errcorr_switch">
-    <option value="e">$_("Error Code")</option>
-    <option value="c">$_("Correction Code")</option>
-  </select>:
-  </th>
-  <td><input type="text" id="cup_err_code" name="cup_err_code" size="2" value="$getVar('cup_err_code', '')" /></td>
-  </tr><tr>
-  <th align="left">$_("Incorrect word(s)"): </th>
-  <td><input type="text" id="cup_err" name="cup_err" size="20" value="$getVar('cup_err', '')" /></td>
-  </tr><tr>
-  <th align="left">$_("Corrected word(s)"): </th>
-  <td><input type="text" id="cup_corr" name="cup_corr" size="20" value="$getVar('cup_corr', '')" /></td>
-  </tr><tr>
-  <td align="left"><a href="$getVar('errcodes_link', '')" rel="info">error codes</a>
-  </td><td>
-  <a href="" onclick="show_cup_hl();return false;">$_("highlighting options")</a>
-  <div id="cup_hl" name="cup_hl" style="display:none">
-  #for $hl, $label in (('e', $_('Highlight error words')),
-                       ('c', $_('Highlight corrected words')),
-                       ('b', $_('Highlight both')),
-                       ('q', $_('Highlight query result')))
-    #set $checked = $cup_hl == $hl and 'checked' or ''
-    <label><input type="radio" id="cup_hl" name="cup_hl" value="$hl" $checked />$label</label><br/>
-  #end for
-  </div>
-  </td></tr>
-</tbody>
+  ## error menu
+  <tbody id="cup_err_menu">
+    <tr>
+      <th>
+        <select name="errcorr_switch">
+          <option value="e">$_("Error Code")</option>
+          <option value="c">$_("Correction Code")</option>
+        </select>:
+      </th>
+      <td>
+        <input type="text" id="cup_err_code" name="cup_err_code" size="2"
+            value="$getVar('cup_err_code', '')" />
+      </td>
+    </tr>
+    <tr>
+      <th align="left">$_("Incorrect word(s)"): </th>
+      <td>
+        <input type="text" id="cup_err" name="cup_err" size="20"
+            value="$getVar('cup_err', '')" />
+      </td>
+    </tr>
+    <tr>
+      <th align="left">$_("Corrected word(s)"): </th>
+      <td>
+        <input type="text" id="cup_corr" name="cup_corr" size="20"
+            value="$getVar('cup_corr', '')" />
+      </td>
+    </tr>
+    <tr>
+      <td><a href="#" onclick="window.open('$getVar('errcodes_link', '')', '_blank', 'directories=no,height=500,left=800,location=no,menubar=no,status=no,scrollbars=yes,toolbar=no,top=300,width=500');return false">$_("Error codes")</a></td>
+      <td><a href="#" onclick="jQuery('#cup_hl_line').toggle();return false;">$_("Highlighting options")</a></td>
+    </tr>
+    <tr id="cup_hl_line">
+      <td></td>
+      <td>
+        #for $hl, $label in (('e', $_('Highlight error words')),
+             ('c', $_('Highlight corrected words')),
+             ('b', $_('Highlight both')),
+             ('q', $_('Highlight query result')))
+          #set $checked = $cup_hl == $hl and 'checked' or ''
+          <input type="radio" name="cup_hl" value="$hl" $checked />
+          <label for="cup_hl">$label</label><br />
+        #end for
+      </td>
+    </tr>
+  </tbody>
 #end def
-
 
 #def urlquote($word)
 ## quoting strings in URLs
@@ -564,8 +704,31 @@ function show_cup_hl() {
   #end if
 #end def
 
+#def escape($word)
+## html escaping strings
+  #if $type('') == $type($word)
+    #return cgi.escape($word)
+  #else
+    #return cgi.escape($word.encode('utf8'))
+  #end if
+#end def
+
+#def c($num)
+## adding commas to long numbers according to locale
+  $locale.setlocale($locale.LC_NUMERIC, $getVar('monetary_locale', 'en_US.UTF-8'))
+  #if type(1) == type($num)
+    #return $locale.format("%d", $num, grouping=True)
+  #elif type(1.0) == type($num)
+    #return $locale.format("%.1f", $num, grouping=True)
+  #end if
+  #return $num
+#end def
+
 #def url_sub($url, $option_name, $new_value)
 ## substituting options in URL to change one particular setting
+  #if not re.search('(^|[;&])%s=[^;&]*([;&]|$)' % $option_name, $url)
+    #return $url + ';%s=%s' % ($option_name, $new_value)
+  #end if
   #return re.sub('(^|[;&])%s=[^;&]*([;&]|$)' % $option_name, ';%s=%s;' % ($option_name, $new_value), $url)
 #end def
 
@@ -583,5 +746,3 @@ function show_cup_hl() {
         #end for
     </select>
 #end def
-
-

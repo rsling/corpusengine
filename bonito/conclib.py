@@ -1,11 +1,12 @@
 #!/usr/bin/env python
-# Copyright (c) 2003-2012  Pavel Rychly
-
+# Copyright (c) 2003-2014  Pavel Rychly, Vojtech Kovar, Milos Jakubicek, Milos Husak, Vit Baisa
 
 import manatee
-import os, re
-from sys import stderr
-from butils import *
+import os, re, time, sys
+from butils import set_proctitle
+from conccache import add_to_map, load_map, get_cached_conc,\
+                      get_existing_conc, get_existing_conc_sizes
+from pyconc import PyConc
 
 def tokens2strclass (tokens):
     return [{'str': tokens[i], 'class': tokens[i+1].strip ('{}')}
@@ -16,31 +17,26 @@ def printkwic (conc, froml=0, tol=5, leftctx='15#', rightctx='15#',
                attrs='word', refs='#', maxcontext=0):
     def strip_tags (tokens):
         return ''.join ([tokens[i] for i in range(0, len(tokens), 2)])
-    kl = manatee.KWICLines (conc, leftctx, rightctx, attrs, 'word', 'p', refs, maxcontext)
-    for line in range (froml, tol):
-        kl.nextline (line)
+    kl = manatee.KWICLines (conc.corp(), conc.RS (True), leftctx, rightctx,
+                            attrs, 'word', 'p', refs, maxcontext)
+    while kl.nextline ():
         print '%s %s <%s> %s' % (kl.get_refs(), strip_tags (kl.get_left()),
                                  strip_tags (kl.get_kwic()),
                                  strip_tags (kl.get_right()))
 
 
 def pos_ctxs (min_hitlen, max_hitlen, max_ctx=3):
-    ctxs = [{'n':'%iL' % -c, 'ctx':'%i<0' % c} for c in range (-max_ctx, 0)]
+    ctxs = [{'n': _('%iL') % -c, 'ctx':'%i<0' % c} for c in range (-max_ctx, 0)]
     if max_hitlen == 1:
-        ctxs.append ({'n':'Node', 'ctx': '0~0>0'})
+        ctxs.append ({'n': _('Node'), 'ctx': '0~0>0'})
     else:
         ctxs.extend ([{'n':'Node %i' % c, 'ctx':'%i<0' % c}
                       for c in range (1,max_hitlen+1)])
-    ctxs.extend ([{'n':'%iR' % c, 'ctx':'%i>0' % c}
+    ctxs.extend ([{'n': _('%iR') % c, 'ctx':'%i>0' % c}
                   for c in range (1, max_ctx+1)])
     return ctxs
 
 
-def add_block_items (items, attr='class', val='even', block_size=3):
-    for i in [i for i in range (len (items)) if (i / block_size) % 2]:
-        items[i][attr] = val
-    return items
-        
 def kwicpage (conc, fromp=1, leftctx='40#', rightctx='40#', attrs='word',
               ctxattrs='word', refs='#', structs='p', pagesize=20,
               labelmap={}, righttoleft=False, alignlist=[], copy_icon=0,
@@ -52,10 +48,20 @@ def kwicpage (conc, fromp=1, leftctx='40#', rightctx='40#', attrs='word',
             fromp = 1
     except:
         fromp = 1
-    out = {'Lines': 
-           kwiclines (conc, (fromp -1) * pagesize, fromp * pagesize,
-                      leftctx, rightctx, attrs, ctxattrs, refs, structs,
-                      labelmap, righttoleft, alignlist)}
+    corps_with_colls = manatee.StrVector()
+    conc.get_aligned(corps_with_colls)
+    if not conc.orig_corp.get_conffile() in corps_with_colls:
+        kwcl = kwiclines (conc, (fromp -1) * pagesize, fromp * pagesize,
+                          '0', '0', 'word', '', refs, structs,
+                          labelmap, righttoleft)
+    else:
+        kwcl = kwiclines (conc, (fromp -1) * pagesize, fromp * pagesize,
+                          leftctx, rightctx, attrs, ctxattrs, refs, structs,
+                          labelmap, righttoleft)
+    out = {'Lines': kwcl}
+    add_aligns(out, conc,(fromp -1) * pagesize, fromp * pagesize,
+               leftctx, rightctx, attrs, ctxattrs, refs, structs,
+               labelmap, righttoleft, alignlist)
     if copy_icon:
         from tbl_settings import tbl_refs, tbl_structs
         sen_refs = tbl_refs.get(tbl_template, '') + ',#'
@@ -75,8 +81,6 @@ def kwicpage (conc, fromp=1, leftctx='40#', rightctx='40#', attrs='word',
     if conc.size() > pagesize:
         out['fromp'] = fromp
         out['numofpages'] = numofpages = (conc.size()-1)/pagesize + 1
-        if numofpages < 30:
-            out['Page'] = [{'page':x} for x in range (1, numofpages+1)]
         if fromp < numofpages:
             out['nextlink'] = 'fromp=%i' % (fromp +1)
             out['lastlink'] = 'fromp=%i' % numofpages
@@ -86,13 +90,44 @@ def kwicpage (conc, fromp=1, leftctx='40#', rightctx='40#', attrs='word',
             for part in ('Kwic', 'Left', 'Right'):
                 for item in line[part]:
                     item['str'] = item['str'].replace('===NONE===', '')
+                line['ref'] = line['ref'].replace('===NONE===', '')
     return out
 
+def add_aligns(result, conc, fromline, toline, leftctx='40#', rightctx='40#',
+               attrs='word', ctxattrs='word', refs='#', structs='p',
+               labelmap={}, righttoleft=False, alignlist=[]):
+    if not alignlist: return
+    al_lctx = leftctx.endswith('#') and '0' or leftctx
+    al_rctx = rightctx.endswith('#') and '0' or rightctx
+    al_lines = []
+    corps_with_colls = manatee.StrVector()
+    conc.get_aligned(corps_with_colls)
+    result['CollCorps'] = list(corps_with_colls)
+    result['Par_conc_corpnames'] = [{'n': c.get_conffile(),
+                                     'label': c.get_conf('NAME')
+                                              or c.get_conffile()}
+                                    for c in [conc.orig_corp]+alignlist]
+    for al_corp in alignlist:
+        al_corpname = al_corp.get_conffile()
+        if al_corpname in corps_with_colls:
+            conc.switch_aligned (al_corp.get_conffile())
+            al_lines.append (kwiclines (conc, fromline, toline, leftctx,
+                                        rightctx, attrs, ctxattrs, refs,
+                                        structs, labelmap, righttoleft))
+        else:
+            conc.switch_aligned(conc.orig_corp.get_conffile())
+            conc.add_aligned(al_corp.get_conffile())
+            conc.switch_aligned (al_corp.get_conffile())
+            al_lines.append (kwiclines (conc, fromline, toline, al_lctx,
+                                        al_rctx, 'word', '', refs, structs,
+                                        labelmap, righttoleft))
+    aligns = zip(*al_lines)
+    for i, line in enumerate(result['Lines']):
+        line['Align'] = aligns[i]
     
 def kwiclines (conc, fromline, toline, leftctx='40#', rightctx='40#',
                attrs='word', ctxattrs='word', refs='#', structs='p',
-               labelmap={}, righttoleft=False, alignlist=[],
-               align_attrname='align', aattrs='word', astructs=''):
+               labelmap={}, righttoleft=False):
     def non1hitlen (hitlen):
         if hitlen == 1: return ''
         else: return ';hitlen=%i' % hitlen
@@ -108,36 +143,18 @@ def kwiclines (conc, fromline, toline, leftctx='40#', rightctx='40#',
     else:
         leftlabel, rightlabel = 'Left', 'Right'
 
-    if alignlist:
-        alignlist = [(c, c.get_struct(align_attrname),
-                  manatee.CorpRegion (c, aattrs, astructs)) for c in alignlist]
-        align_struct = conc.corp.get_struct(align_attrname)
-
-    kl = manatee.KWICLines (conc, leftctx, rightctx, attrs, ctxattrs,
-                            structs, refs)
+    kl = manatee.KWICLines (conc.corp(), conc.RS (True, fromline, toline),
+                            leftctx, rightctx, attrs, ctxattrs, structs, refs)
     labelmap = labelmap.copy()
-    labelmap['_'] = '_'
+    labelmap[0] = '_'
     maxleftsize = 0
-    for line in range (fromline, toline):
-        if not kl.nextline (line):
-            break
-        linegroup = str (kl.get_linegroup() or '_')
-        linegroup = labelmap.get (linegroup, '#' + linegroup)
+    maxrightsize = 0
+    while kl.nextline():
+        linegroup = kl.get_linegroup() or 0
+        linegroup = labelmap.get(linegroup, '_')
         leftwords = tokens2strclass (kl.get_left())
         rightwords = tokens2strclass (kl.get_right())
         kwicwords = tokens2strclass (kl.get_kwic())
-        if alignlist:
-            n = align_struct.num_at_pos (kl.get_pos())
-            if n < 0:
-                aligned_texts = []
-            else:
-                aligned_texts = [
-                    {'name': c.get_conf('NAME'),
-                     'Words': tokens2strclass (cr.region (a.beg(n), a.end(n)))}
-                    for (c, a, cr) in alignlist]
-        else:
-            aligned_texts = []
-
         if righttoleft:
             # change order for "English" context of "English" keywords
             if isengword(kwicwords[0]):
@@ -170,6 +187,13 @@ def kwiclines (conc, fromline, toline, leftctx='40#', rightctx='40#',
                 leftsize += len(w['str']) + 1
         if leftsize > maxleftsize:
             maxleftsize = leftsize
+
+        rightsize = 0
+        for w in rightwords:
+            if not w['class'] == 'strc':
+                rightsize += len(w['str']) + 1
+        if rightsize > maxrightsize:
+            maxrightsize = rightsize
                 
         lines.append ({'toknum': kl.get_pos(),
                        'hitlen': non1hitlen (kl.get_kwiclen()),
@@ -179,21 +203,25 @@ def kwiclines (conc, fromline, toline, leftctx='40#', rightctx='40#',
                        'Kwic': kwicwords,
                        rightlabel: rightwords,
                        'linegroup': linegroup,
-                       'leftspace': ' ' * (maxleftsize - leftsize),
-                       'Align': aligned_texts,
+                       'leftsize': leftsize,
+                       'rightsize': rightsize,
                        })
+    for l in lines:
+        l['leftspace'] = ' ' * (maxleftsize - l['leftsize'])
+        l['rightspace'] = ' ' * (maxrightsize - l['rightsize'])
     return lines
 
 
 def strkwiclines (conc, fromline, toline=None, leftctx='40#', rightctx='40#'):
     def tokens2str (tokens):
-        return ''.join ([tokens[i] for i in range(0, len(tokens), 2)])
+        return ''.join ([tokens[i] for i in xrange(0, len(tokens), 2)])
     toline = toline or fromline +1
-    kl = manatee.KWICLines (conc, leftctx, rightctx, 'word', 'word','','')
+    kl = manatee.KWICLines (conc.corp(), conc.RS (True, fromline, toline),
+                            leftctx, rightctx, 'word', 'word','','')
     return [{'left': tokens2str (kl.get_left()),
              'kwic': tokens2str (kl.get_kwic()),
              'right': tokens2str (kl.get_right())}
-            for line in range (fromline, toline) if kl.nextline (line)]
+            for line in xrange (fromline, toline) if kl.nextline ()]
 
 
 def get_sort_idx (conc, q=[], pagesize=20, enc='latin1'):
@@ -204,7 +232,6 @@ def get_sort_idx (conc, q=[], pagesize=20, enc='latin1'):
     vals = manatee.StrVector(); idx = manatee.IntVector()
     if '.' in crit.split('/')[0]: just_letters = False
     else: just_letters = True
-    conc.sort(crit) # XXX temporary workaround because prob. bug in caching
     conc.sort_idx(crit, vals, idx, just_letters)
     out = [(v, pos/pagesize + 1) for v, pos in zip(vals, idx)]
     if just_letters:
@@ -215,451 +242,232 @@ def get_sort_idx (conc, q=[], pagesize=20, enc='latin1'):
         out = result
     return [{'page': p, 'label': v} for v, p in out]
 
+def get_conc_sizes (corp, q=[], _cache_dir="cache", server_port=None):
+    return get_existing_conc_sizes (corp, q, _cache_dir, server_port)
 
-class PyConc (manatee.Concordance):
-    selected_grps = []
-
-    def __init__ (self, corp, action, params):
-        self.corp = corp
-        self.corpname = corp.get_conffile()
-        if action == 'q':
-            # query
-            manatee.Concordance.__init__ (self, corp, params, 0)
-        elif action == 'a':
-            # query with a default attribute
-            default_attr, query = params.split (',', 1)
-            corp.set_default_attr (default_attr)
-            manatee.Concordance.__init__ (self, corp, query, 0)
-        elif action == 'l':
-            # load from a file
-            manatee.Concordance.__init__ (self, corp, params)
-        elif action == 's':
-            # stored in _conc_dir
-            manatee.Concordance.__init__ (self, corp,
-                                          os.path.join (self.corp._conc_dir,
-                                                        corp.corpname, 
-                                                        params + '.conc'))
-        elif action == 'w':
-            # word sketch
-            import wmap
-            incoll = 1
-            if params[0] in [',', ':']:
-                # seek list
-                slist = wmap.IntVector (map (int, params[1:].split(',')))
-                incoll += len([x for x in slist if x < 0])
-                ws = wmap.WMap (corp.get_conf('WSBASE'),
-                                params[0] == ":" and 1 or 2,
-                                0, 0, self.corpname)
-                fs = ws.selected_poss (slist)
-            elif params[0] == '-':
-                # gramrel level
-                ws = wmap.WMap (corp.get_conf('WSBASE'), 1, int (params[1:]),
-                                0, self.corpname)
-                fs = ws.poss()
-            else:
-                # only one seek
-                ws = wmap.WMap (corp.get_conf('WSBASE'), 2, int (params),
-                                0, self.corpname)
-                fs = ws.poss()
-            manatee.Concordance.__init__ (self, corp, fs, incoll)
-        elif action == 't':
-            # text type wordsketch -- will be replaced with filtered sketches
-            import wmap
-            suff, seek = params.split()
-            ws = wmap.WMap (corp.get_conf('WSBASE') + suff, 2, int (seek),
-                            0, self.corpname)
-            manatee.Concordance.__init__ (self, corp, ws.poss())
-        else:
-            raise RuntimeError(_('Unknown action'))
-
-    def command_g (self, options):
-        # sort according to linegroups
-        annot = get_stored_conc (self.corp, options, self.corp._conc_dir)
-        self.set_linegroup_from_conc (annot)
-        lmap = annot.labelmap
-        lmap[0] = None
-        ids = manatee.IntVector(map (int, lmap.keys()))
-        strs = manatee.StrVector(map (lngrp_sortstr, lmap.values()))
-        self.linegroup_sort (ids, strs)
-
-    def command_e (self, options):
-        # sort first k lines using GDEX
-        try: import gdex
-        except ImportError: import gdex_old as gdex
-        args = options.split(' ',1)
-        if len(args) == 2:
-            conf = args[1]
-        else:
-            conf = ''
-        conf = self.corp.cm.gdexdict.get(conf, '')
-        cnt = int(args[0]) or 100
-        best = gdex.GDEX(self.corp, conf)
-        best.entryConc (self)
-        best_lines = manatee.IntVector([i for s,i
-                                        in best.best_k(cnt, cnt)])
-        self.set_sorted_view (best_lines)
-
-    def command_s (self, options):
-        if options[0] == '*':
-            # old GDEX, used command_e, should be deleted in mid 2011
-            self.command_e(options[1:])
-        else:
-            self.sort (options)
-
-    def command_a (self, options):
-        annotname, options = options.split(' ', 1)
-        annot = get_stored_conc (self.corp, annotname, self.corp._conc_dir)
-        self.set_linegroup_from_conc (annot)
-        if options[0] == '-':
-            self.delete_linegroups (options[1:], True)
-        else:
-            self.delete_linegroups (options, False)
-
-    def command_d (self, options):
-        self.delete_lines (options)
-
-    def command_f (self, options):
-        self.shuffle()
-        
-    def command_r (self, options):
-        self.reduce_lines (options)
-        
-    def command_x (self, options):
-        self.swap_kwic_coll (int(options))
-        
-    def command_n (self, options):
-        self.pn_filter (options, 0)
-
-    def command_p (self, options):
-        self.pn_filter (options, 1)
-
-    def command_N (self, options):
-        self.pn_filter (options, 0, True)
-
-    def command_P (self, options):
-        self.pn_filter (options, 1, True)
-
-    def pn_filter (self, options, ispositive, excludekwic = False):
-        lctx, rctx, rank, query = options.split (None, 3)
-        collnum = self.numofcolls() +1
-        self.set_collocation (collnum, query +';', lctx, rctx, int(rank),
-                              excludekwic)
-        self.delete_pnfilter (collnum, ispositive)
-
-    def xfreq_dist (self, crit, limit=1, sortkey='f', normwidth=300, ml='',
-                                                        ftt_include_empty=''):
-        # ml = determines how the bar appears (multilevel x text type)
-        # import math
-        normheight=15
-        def compute_corrections (freqs, norms):
-            from operator import add
-            sumn = float (reduce (add, norms))
-            if sumn == 0:
-                return float (normwidth) / max (freqs), 0
-            else:
-                sumf = float (reduce (add, freqs))
-                corr = min (sumf / max (freqs), sumn / max (norms))
-                return normwidth / sumf * corr, normwidth / sumn * corr
-            
-        words = manatee.StrVector()
-        freqs = manatee.IntVector()
-        norms = manatee.IntVector()
-        self.freq_dist (crit, limit, words, freqs, norms)
-        if not len (freqs):
-            return {}
-
-        attrs = crit.split()
-        def label (attr):
-            if '/' in attr:
-                attr = attr [:attr.index('/')]
-            return self.corp.get_conf (attr + '.LABEL') or attr
-        head = [{'n': label (attrs[x]), 's': x/2}
-                for x in range(0, len(attrs), 2)]
-        head.append ({'n': 'Freq', 's': 'freq'})
-        
-        tofbar, tonbar = compute_corrections (freqs, norms)
-        if (tonbar and not(ml)):
-            maxf = max(freqs) # because of bar height
-            minf = min(freqs)
-            maxrel = 0; # because of bar width
-            for index, (f, nf) in enumerate(zip(freqs, norms)):
-                if nf == 0:
-                    nf = 100000
-                    norms[index] = 100000
-                newrel = (f*tofbar / (nf*tonbar))
-                if maxrel < newrel:
-                    maxrel = newrel
-            head.append ({'n': 'Rel [%]', 's': 'rel'})
-            lines = [{'Word':[{'n': '  '.join(n.split('\v'))} for n in w.split('\t')],
-                      'freq': f, 'fbar': int(f*tofbar)+1,
-                      'norm': nf, 'nbar': int(nf*tonbar),
-                      'relbar': 1 + int(f*tofbar*normwidth / (nf*tonbar*maxrel)),
-                      'norel': ml,
-                      'freqbar': int(normheight*(f-minf+1)/(maxf-minf+1)+1),
-                      'rel': round (f*tofbar / (nf*tonbar) * 100, 1)}
-                     for w,f,nf in zip (words, freqs, norms)]
-        else:
-            lines = [{'Word':[{'n': '  '.join(n.split('\v'))} for n in w.split('\t')],
-                      'freq': f, 'fbar': int(f*tofbar)+1,
-                      'norel': 1}
-                     for w,f,nf in zip (words, freqs, norms)]
-
-        if ftt_include_empty and limit == 0 and '.' in attrs[0]:
-            attr = self.corp.get_attr(attrs[0])
-            all_vals = [attr.id2str(i) for i in range (attr.id_range())]
-            used_vals = [line['Word'][0]['n'] for line in lines]
-            for v in all_vals:
-                if v in used_vals: continue
-                lines.append({ 'Word': [{'n': v}],
-                               'freq': 0, 'rel': 0, 'norm': 0, 'nbar': 0,
-                               'relbar':0, 'norel': ml, 'freq': 0,
-                               'freqbar': 0, 'fbar': 0,
-                             })
-
-        if (sortkey in ('0','1','2')) and (int(sortkey)<len(lines[0]['Word'])):
-            sortkey = int (sortkey)
-            lines = [(x['Word'][sortkey]['n'], x) for x in lines]
-            lines.sort()
-        else:
-            if sortkey not in ('freq', 'rel'):
-                sortkey = 'freq'
-            lines = [(x[sortkey], x) for x in lines]
-            lines.sort()
-            lines.reverse()
-
-        return {'Head': head,
-                'Items': add_block_items ([x[1] for x in lines], block_size=2)}
-
-
-    def xdistribution (self, xrange, yrange):
-        begs = manatee.IntVector (xrange)
-        vals = manatee.IntVector (xrange)
-        self.distribution (vals, begs, yrange)
-        return zip (vals, begs)
-
-    def collocs (self, cattr='-', csortfn='m', cbgrfns='mt',
-                 cfromw=1, ctow=1, cminfreq=5, cminbgr=3, cmaxitems=30):
-        statdesc = {'t': 'T-score',
-                    'm': 'MI',
-                    '3': 'MI3',
-                    'l': 'log likelihood',
-                    's': 'min. sensitivity',
-                    'p': 'MI.log_f',
-                    'r': 'relative freq.',
-                    'f': 'absolute freq.',
-                    'd': 'logDice',
-                    }
-
-        items=[]
-        colls = manatee.CollocItems (self, cattr, csortfn, cminfreq, cminbgr,
-                                     cfromw, ctow, cmaxitems)
-        qfilter = '%%s%i %i 1 [%s="%%s"]' % (cfromw, ctow, cattr)
-        while not colls.eos():
-            items.append ({'str': colls.get_item(), 'freq': colls.get_cnt(),
-                           'Stats': [{'s': '%.3f' % colls.get_bgr(s)}
-                                     for s in  cbgrfns],
-                           'pfilter': qfilter % ('P',escape(colls.get_item())),
-                           'nfilter': qfilter % ('N',escape(colls.get_item()))
-                           })
-            colls.next()
-        head = [{'n': ''}, {'n': 'Freq', 's': 'f'}] \
-               + [{'n': statdesc.get(s,s), 's': s} for s in cbgrfns]
-        return {'Head': head, 'Items': add_block_items (items)}
-
-    def linegroup_info_select (self, selected_count=5):
-        ids = manatee.IntVector()
-        freqs = manatee.IntVector()
-        self.get_linegroup_stat (ids, freqs)
-        grps = [(f, i) for f,i in zip(freqs, ids) if i]
-        grps.sort()
-        grps = [i for f,i in grps[-5:]]
-        grps.sort()
-        self.selected_grps = [0] + grps
-        return self.selected_grps
-        
-    def linegroup_info_subset (self, conc):
-        #conc = manatee.Concordance (fstream)
-        conc.set_linegroup_from_conc (self)
-        if not conc.size():
-            return 0, 0, [0]*(len(self.selected_grps)+1)
-        ids = manatee.IntVector()
-        freqs = manatee.IntVector()
-        conc.get_linegroup_stat (ids, freqs)
-        info = dict(zip(ids, freqs))
-        if not info:
-            # no annotation
-            return 0, 0, [0]*(len(self.selected_grps)+1)
-        hist = [info.get(i,0) for i in self.selected_grps]
-        hist.append (conc.size() - sum(hist))
-        cnt, maxid = max(zip(freqs, ids))
-        return maxid, (cnt/float(conc.size())), hist
-        
-
-def load_map (cache_dir):
-    import cPickle
-    try:
-        f = open (cache_dir + '00CONCS.map', 'rb')
-    except IOError:
-        return {}
-    try:
-        flck_sh_lock (f)
-        ret = cPickle.load (f)
-        flck_unlock (f)
-    except cPickle.UnpicklingError:
-        os.rename (cache_dir + '00CONCS.map', 
-                   cache_dir + '00CONCS-broken-%d.map' % os.getpid())
-        return {}
-    return ret
-
-def uniqname (key, used):
-    name = '#'.join ([''.join ([c for c in w if c.isalnum()]) for w in key])
-    name = name[1:15]
-    if not name:
-        name = 'noalnums'
-    if name in used:
-        used = [w[len(name):] for w in used if w.startswith(name)]
-        i = 0
-        while str(i) in used:
-            i += 1
-        name += str(i)
-    return name
-
-def add_to_map (cache_dir, subchash, key, size):
-    import cPickle
-    kmap = None
-    try:
-        f = open (cache_dir + '00CONCS.map', 'r+b')
-    except IOError:
-        f = open (cache_dir + '00CONCS.map', 'wb')
-        kmap = {}
-    flck_ex_lock (f)
-    if kmap is None:
-        kmap = cPickle.load (f)
-    if kmap.has_key ((subchash,key)):
-        ret = kmap [subchash,key][0]
+def compute_conc (corp, q, _cache_dir, subchash, samplesize, fullsize, pid_dir,
+                  save):
+    q = tuple (q)
+    if q[0][0] == "R": # online sample
+        if fullsize == -1: # need to compute original conc first
+            q_copy = list(q)
+            q_copy[0] = q[0][1:]
+            q_copy = tuple(q_copy)
+            conc = get_sync_conc (corp, q_copy, save, _cache_dir, pid_dir,
+                                  subchash, samplesize, fullsize)
+            fullsize = conc.fullsize()
+        return PyConc (corp, q[0][1], q[0][2:], samplesize, fullsize)
     else:
-        ret = uniqname (key, [r for (r,s) in kmap.values()])
-        kmap [subchash,key] = (ret, size)
-        f.seek(0)
-        cPickle.dump (kmap, f)
-    f.close() # also automatically flck_unlock (f)
-    return cache_dir + ret
+        return PyConc (corp, q[0][0], q[0][1:], samplesize)
 
+def get_sync_conc (corp, q, save, _cache_dir, pid_dir, subchash, samplesize,
+                   fullsize):
+    conc = None
+    if save:
+        cachefile, pidfile, server = add_to_map (_cache_dir, pid_dir,
+                                                 subchash, q[:1], 0)
+        if type(server) == int: # computation got started meanwhile
+            conc = get_existing_conc (corp, subchash, q[:1], _cache_dir,
+                                      pid_dir, -1, server)
+    if not conc:
+        conc = compute_conc (corp, q, _cache_dir, subchash, samplesize,
+                             fullsize, pid_dir, save)
+        conc.sync() # wait for the computation to finish
+    if save:
+        conc.save (cachefile)
+        # update size in map file
+        add_to_map (_cache_dir, pid_dir, subchash, q[:1], conc.size())
+        os.remove (pidfile)
+    return conc
 
-def get_conc (corp, q=[], save=0, cache_dir='cache'):
+def get_async_conc (corp, q, save, _cache_dir, pid_dir, subchash, samplesize,
+                    fullsize, minsize):
+    r, w = os.pipe()
+    r, w = os.fdopen(r,'r'), os.fdopen(w,'w')
+    if os.fork() == 0: # child
+        r.close() # child writes
+        title = "conc;%s;%s;%s;" % (corp.get_conffile(), q[0][0], q[0][1:])
+        set_proctitle(title.encode("utf-8"))
+        # close stdin/stdout/stderr so that the webserver closes
+        # connection to client when parent ends, comment for debugging
+        os.close(0); os.close(1); os.close(2)
+        try:
+            cachefile, pidfile, server = add_to_map(_cache_dir, pid_dir,
+                                                    subchash, q, -1)
+            if type(server) == int:
+                # conc got started meanwhile by another process
+                w.write (server)
+                w.close()
+                os._exit(0)
+            sys.stderr = server.logfile
+            conc = compute_conc (corp, q, _cache_dir, subchash,
+                                 samplesize, fullsize, pid_dir, save)
+            w.write (str(server.server_port))
+            w.close()
+            server.timeout = 5
+            server.conc = conc
+            while not conc.finished():
+                server.handle_request()
+            conc.save (cachefile)
+            # update size in map file
+            add_to_map (_cache_dir, pid_dir, subchash, q, conc.size())
+            os.remove (pidfile)
+            os._exit(0)
+        except Exception, e:
+            import traceback, cPickle
+            if not w.closed:
+                stack = traceback.format_exception(*sys.exc_info())
+                e = (e, stack)
+                w.write (cPickle.dumps(e))
+                w.close()
+            traceback.print_exc (None, open(pidfile, "a"))
+            os._exit(0)
+    else: # parent
+        w.close() # parent reads
+        server_port = r.read()
+        try:
+            server_port = int (server_port)
+        except:
+            import cPickle
+            e = cPickle.loads (server_port)
+            args = list(e[0].args)
+            args.append("".join(e[1]))
+            e[0].args = tuple(args)
+            raise e[0]
+        r.close()
+        conc = get_existing_conc (corp, subchash, q, _cache_dir, pid_dir,
+                                  minsize, server_port)
+        conc.port = server_port
+        return conc
+
+def get_conc (corp, minsize=None, q=[], fromp=0, pagesize=0, async=0, save=0, \
+              _cache_dir='cache', samplesize=0, debug=False):
     if not q:
         return None
     q = tuple (q)
-    cache_dir = cache_dir + '/' + corp.corpname + '/'
-    found = False
+    if not minsize:
+        if len(q) > 1 or not async: # subsequent concordance processing
+                                    # by its methods needs whole concordance
+            minsize = -1
+        else:
+            minsize = fromp * pagesize
+    _cache_dir = _cache_dir + '/' + corp.corpname + '/'
+    pid_dir = _cache_dir + "/run/"
+    subchash = getattr(corp, 'subchash', None)
+    conc = None
+    fullsize = -1
+
+    # try to locate concordance in cache
     if save:
-        try: 
-            if not os.path.isdir (cache_dir):
-                os.makedirs (cache_dir)
-            elif (os.stat(cache_dir + '00CONCS.map').st_mtime
-                  < os.stat(corp.get_conf('PATH') +'word.text').st_mtime):
-                os.remove (cache_dir + '00CONCS.map')
-                for f in os.listdir (cache_dir):
-                    os.remove (cache_dir + f)
-        except OSError:
-            pass
-    
-        saved = load_map (cache_dir)
-        subchash = getattr(corp, 'subchash', None)
-        for i in range (len(q), 0, -1):
-            cache_val = saved.get ((subchash, q[:i]))
-            if cache_val:
-                conc = PyConc (corp, 'l', os.path.join (cache_dir,
-                                                        cache_val[0] + '.conc'))
-                toprocess = i
-                if toprocess == len(q):
-                    save = 0
-                    found = True
-    if not found:
-        conc = PyConc (corp, q[0][0], q[0][1:])
+        toprocess, conc = get_cached_conc(corp, subchash, q, _cache_dir,
+                                          pid_dir, minsize)
+        if toprocess == len(q):
+            save = 0
+        if not conc and q[0][0] == "R": # online sample
+            q_copy = list(q)
+            q_copy[0] = q[0][1:]
+            t, c = get_cached_conc (corp, subchash, q_copy, _cache_dir,
+                                    pid_dir, -1)
+            if c:
+                fullsize = c.fullsize()
+    else:
+        async = 0
+
+    # cache miss or not used
+    if not conc:
         toprocess = 1
+        if async and len(q) == 1: # asynchronous processing
+            conc = get_async_conc (corp, q, save, _cache_dir, pid_dir,
+                                   subchash, samplesize, fullsize, minsize)
+        else: # synchronous processing
+            conc = get_sync_conc (corp, q, save, _cache_dir, pid_dir,
+                                  subchash, samplesize, fullsize)
+
+    # process subsequent concordance actions
     for act in range(toprocess, len(q)):
         command = q[act][0]
-        if save and command in 'gae':
-            # user specific/volatile actions, cannot save later
-            save = 0
-            conc.save (add_to_map (cache_dir, subchash, q[:act],
-                                   conc.size()) + '.conc')
         getattr (conc, 'command_' + command) (q[act][1:])
-
-    if save:
-        conc.save (add_to_map (cache_dir, subchash, q, conc.size()) + '.conc')
-
+        if command in 'gasL':# user specific/volatile actions, cannot save
+            save = 0
+        if save:
+            cachefile, pidfile, server = add_to_map (_cache_dir, pid_dir,
+                                                     subchash, q[:act + 1],
+                                                     conc.size())
+            if type(server) != int: # nobody started the computation yet
+                conc.save (cachefile)
+                os.remove (pidfile)
     return conc
 
 
-def get_conc_desc (q=[], cache_dir='cache', corpname='', subchash=None):
-    desctext = {'q': 'Query',
-                'a': 'Query',
-                'r': 'Random sample',
-                's': 'Sort',
-                'f': 'Shuffle',
-                'n': 'Negative filter',
-                'p': 'Positive filter',
-                'w': 'Word sketch item',
-                't': 'Word sketch texttype item',
-                'e': 'GDEX',
+def get_conc_desc (q=[], _cache_dir='cache', corpname='', subchash=None):
+    desctext = {'q': _('Query'),
+                'a': _('Query'),
+                'L': _('Label filter'),
+                'R': _('Query'),
+                'r': _('Random sample'),
+                's': _('Sort'),
+                'f': _('Shuffle'),
+                'D': _('Subparts filter'),
+                'F': _('Filter all but first hit in document'),
+                'n': _('Negative filter'),
+                'N': _('Negative filter (excluding KWIC)'),
+                'p': _('Positive filter'),
+                'P': _('Positive filter (excluding KWIC)'),
+                'w': _('Word sketch item'),
+                't': _('Term'),
+                'e': _('GDEX'),
+                'x': _('Switch KWIC'),
+                'g': _('Sort labels'),
                 }
     forms = {'q': ('first_form', 'cql'),
              'a': ('first_form', 'cql'),
              'r': ('reduce_form', 'rlines'),
-             's': ('sort', ''),
-             'n': ('first_form', ''),
-             'p': ('first_form', ''),
-             'f': ('', ''),
-             'w': ('', ''),
-             't': ('', ''),
              }
     desc = []
-    saved = load_map (cache_dir + '/' + corpname + '/')
+    saved = load_map (_cache_dir + '/' + corpname + '/')
     q = tuple (q)
-    
+
     for i in range (len(q)):
         size = saved.get ((subchash, q[:i+1]), ('',''))[1]
         opid = q[i][0]
-        args = q[i][1:]
+        if opid == 'L':
+            args = str(abs(int(q[i].split()[-1])))
+        else:
+            args = q[i][1:]
         url1p = [('q', qi) for qi in q[:i]]
-        url2 = [('q', qi) for qi in q[:i+1]]
+        url2p = [('q', qi) for qi in q[:i+1]]
         op = desctext.get (opid)
         formname = forms.get(opid, ('',''))
         if formname[1]:
-            url1p.append ((formname[1], args))
-
-        if opid == 's' and args[0] != '*' and i > 0:
-            sortopt = {'-1<0': 'left context',
-                       '0<0~': 'node',
-                       '1>0~': 'right context'}
-            sortattrs = args.split()
-            if len (sortattrs) > 2:
-                op = 'Multilevel Sort'
-            args = '%s in %s' % (sortattrs[0].split('/')[0],
-                                 sortopt.get(sortattrs[1][:4], sortattrs[1]))
-            url1p.append (('skey', {'-1':'lc', '0<': 'kw', '1>': 'rc'}
-                           .get (sortattrs[1][:2], '')))
-
-        if op:
-            if formname[0]:
-                url1 = '%s?%s' % (formname[0], url1p)
+            if formname[1] == 'cql':
+                if opid == 'a': default_attr, url1args = args.split(',', 1)
+                else: default_attr, url1args = 'word', args
+                url1p.append (('queryselector', 'cqlrow'))
+                url1p.append (('default_attr', default_attr))
             else:
-                url1 = ''
-            desc.append ((op, args, url1, url2, size))
+                url1args = args
+            url1p.append ((formname[1], url1args))
+
+        if opid == 's' and args[0] != '*' and i > 0 and len (args.split()) > 2:
+            op = 'Multilevel Sort'
+        if op:
+            if not formname[0]: url1p = ''
+            desc.append ((op, args, url1p, url2p, size, formname[0]))
     return desc
 
-def get_conc_labelmap (infopath):
+def get_conc_labelmap(infopath):
     labels = {}
     try:
-        from xml.etree.ElementTree import parse
-        annoti = parse (infopath)
-        for e in annoti.find('labels'):
-            labels[e.find('n').text] = e.find('lab').text
+        for line in open(infopath):
+            try:
+                n, lab = line.strip().split('\t')
+            except ValueError:
+                continue
+            labels[int(n)] = lab
+        if not labels:
+            raise Exception(_('Empty .info file'))
     except IOError, err:
-        print >>stderr, 'get_conc_labelmap: %s' % err 
-        pass
+        raise Exception(_('Error while reading .info file'))
     return labels
 
 number_re = re.compile ('[0-9]+$')
@@ -669,13 +477,17 @@ def lngrp_sortcrit (lab, separator='.'):
         if number_re.match (n):
             return ('n', int(n))
         else:
+            if n == 'u':
+                return ('y', n)
+            if n == 'x':
+                return ('z', n)
             return ('c', n)
     if not lab:
         return [('x','x')]
     return map (num2sort, lab.split (separator, 3))
 
 def lngrp_sortstr (lab, separator='.'):
-    f = {'n': 'n%03g', 'c': 'c%s', 'x': '%s'}
+    f = {'n': 'n%03g', 'c': 'c%s', 'x': '%s', 'y': 'y%s', 'z': 'z%s'}
     return '|'.join([f[c] % s for c,s in lngrp_sortcrit(lab, separator)])
 
 
@@ -691,7 +503,10 @@ def format_labelmap (labelmap, separator='.'):
     for s, pref in prefixes:
         line = matrix[pref]
         line.sort()
-        lines.append ({'Items': [{'n':n, 'lab':lab} for (s, lab,n) in line]})
+        lines.append({
+            'Items': [{'n': n, 'lab': lab} for (s, lab, n) in line],
+            'Pref': pref
+        })
     return lines
 
 
@@ -711,7 +526,7 @@ def get_full_ref (corp, pos):
     refs = [(n == '#' and ('#', str(pos)) or
              (n, corp.get_attr(n).pos2str (pos)))
             for n in corp.get_conf ('FULLREF').split(',')]
-    data['Refs'] = [{'name': n == '#' and 'Token number'
+    data['Refs'] = [{'name': n == '#' and _('Token number')
                              or corp.get_conf (n+'.LABEL') or n,
                      'val': v}
                     for n,v in refs]
@@ -766,12 +581,106 @@ def get_detail_context (corp, pos, hitlen=1,
     return data
 
 
-if __name__ == '__main__':
+def fcs_search(corp, fcs_query, max_rec, start):
+    "aux function for federated content search: operation=searchRetrieve"
+    if not fcs_query:
+        raise Exception(7, 'fcs_query', 'Mandatory parameter not supplied')
+    query = fcs_query.replace('+', ' ') # convert URL spaces
+    exact_match = False # attr=".*value.*"
+    if 'exact' in query.lower() and not '=' in query: # lemma EXACT "dog"
+        pos = query.lower().index('exact') # first occurence of EXACT
+        query = query[:pos] + '=' + query[pos+5:] # 1st exact > =
+        exact_match = True
+    rq = '' # query for manatee
+    try: # parse query
+        if '=' in query: # lemma=word | lemma="word" | lemma="w1 w2" | word=""
+            attr, term = query.split('=')
+            attr = attr.strip()
+            term = term.strip()
+        else: # "w1 w2" | "word" | word
+            if 'lemma' in corp.get_conf('ATTRLIST').split(','):
+                attr = 'lemma'
+            else:
+                attr = 'word'
+            term = query.strip()
+        if '"' in attr:
+            raise Exception
+        if '"' in term: # "word" | "word1 word2" | "" | "it is \"good\""
+            if term[0] != '"' or term[-1] != '"': # check q. marks
+                raise Exception
+            term = term[1:-1].strip() # remove quotation marks
+            if ' ' in term: # multi-word term
+                if exact_match:
+                    rq = ' '.join(['[%s="%s"]' % (attr, t)
+                            for t in term.split()])
+                else:
+                    rq = ' '.join(['[%s=".*%s.*"]' % (attr, t)
+                            for t in term.split()])
+            elif term.strip() == '': # ""
+                raise Exception # empty term
+            else: # one-word term
+                if exact_match:
+                    rq = '[%s="%s"]' % (attr, term)
+                else:
+                    rq = '[%s=".*%s.*"]' % (attr, term)
+        else: # must be single-word term
+            if ' ' in term:
+                raise Exception
+            if exact_match: # build query
+                rq = '[%s="%s"]' % (attr, term)
+            else:
+                rq = '[%s=".*%s.*"]' % (attr, term)
+    except: # there was a problem when parsing
+        raise Exception(10, query, 'Query syntax error')
+    if not attr in corp.get_conf('ATTRLIST'):
+        raise Exception(16, attr, 'Unsupported index')
+    try: # try to get concordance
+        conc = get_conc(corp, q=['q' + rq])
+    except Exception, e:
+        raise Exception(10, repr(e), 'Query syntax error')
+    page = kwicpage(conc) # convert concordance
+    if len(page['Lines']) < start:
+        raise Exception(61, 'startRecord', 'First record position out of range')
+    return [(kwicline['Left'][0]['str'], kwicline['Kwic'][0]['str'],
+            kwicline['Right'][0]['str'], kwicline['ref']) 
+            for kwicline in page['Lines']][start:][:max_rec]
+
+
+def fcs_scan(corpname, scan_query, max_ter, start):
+    "aux function for federated content search: operation=scan"
+    if not scan_query:
+        raise Exception(7, 'scan_query', 'Mandatory parameter not supplied')
+    query = scan_query.replace('+', ' ') # convert URL spaces
+    exact_match = False
+    if 'exact' in query.lower() and not '=' in query: # lemma ExacT "dog"
+        pos = query.lower().index('exact') # first occurence of EXACT
+        query = query[:pos] + '=' + query[pos+5:] # 1st exact > =
+        exact_match = True
+    corp = manatee.Corpus(corpname)
+    attrs = corp.get_conf('ATTRLIST').split(',') # list of available attrs
+    try:
+        if '=' in query:
+            attr, value = query.split('=')
+            attr = attr.strip()
+            value = value.strip()
+        else: # must be in format attr = value
+            raise Exception
+        if '"' in attr:
+            raise Exception
+        if '"' in value:
+            if value[0] == '"' and value[-1] == '"':
+                value = value[1:-1].strip()
+            else:
+                raise Exception
+    except Exception, e:
+        raise Exception(10, scan_query, 'Query syntax error')
+    if not attr in attrs:
+         raise Exception(16, attr, 'Unsupported index')
     import corplib
-    cm = corplib.CorpusManager()
-    #cc = PyConc('bnc:text', 'l', 'pokus')
-    #cc = PyConc('susanne', 'q', '"dream"')
-    cc = PyConc(cm.get_Corpus('bnc'), 'l', 'help')
-    #printkwic (cc)
-    #print cc.collocs()
-    pass
+    if exact_match:
+        wlpattern = '^' + value + '$'
+    else:
+        wlpattern = '.*' + value + '.*'
+    wl = corplib.wordlist(corp, wlattr=attr, wlpat=wlpattern, wlsort='f')
+    return [(d['str'], d['freq']) for d in wl][start:][:max_ter]
+

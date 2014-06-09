@@ -1,13 +1,17 @@
+## Copyright (c) 2003-2014  Pavel Rychly, Vojtech Kovar, Milos Jakubicek, Vit Baisa
+
 #from cmpltmpl.document import document
 #extends document
 
 #def left_submenu_help
 #filter WebSafe
  #if $methodname!='struct_wordlist'
-  #if $varExists('helpsite')
+  #if $getVar('helpsite', '')
+  <li>
   <a href="${helpsite}Concordance" rel="help" title='$_("? Help on Concordance")' target="_blank">
     <img src="$files_path/img/help.png" alt='$_("? Help on Concordance")' />
   </a>
+  </li>
   #end if
  #end if
 #end filter
@@ -18,20 +22,55 @@
 ## view menu
 #if $methodname!='struct_wordlist'
 #block viewblock
-  <li><a title="$_("View current concordance")" href="view?$q;$globals">$_("View concordance")</a></li>
+  <li><a title="$_("View current concordance")" href="view?$q;$globals">#slurp
+  #filter None
+  $_("&lt; Concordance")</a></li>
+  #end filter
 #end block
 #block sampleblock
-  <li><a title="$_("Make a random sample from the concordance.")" href="reduce_form?$q;$globals">$_("Sample")</a></li>
+  <li><a title="$_("Make a random sample from the concordance.")"
+      href="reduce_form?$q;$globals">$_("Sample")</a>
+    <ul class="submenu hidden" id="lastsample">
+      <li><a href="reduce?$q;$globals;">$_("Last")</a></li>
+    </ul>
+    <script type="text/javascript">
+      jQuery(document).ready(function () {
+        if (jQuery.cookies.get('last_sample_size')) {
+          var rlines = jQuery.cookies.get('last_sample_size');
+          var _href = jQuery('#lastsample a').attr('href');
+          jQuery('#lastsample').removeClass('hidden');
+          jQuery('#lastsample a').attr("href", _href + 'rlines=' + rlines);
+          jQuery('#lastsample a').append(' (' + rlines + ')');
+        }
+      });
+    </script>
+  </li>
 #end block
 #block filterblock
-  <li><a title="$_("Make a query on the current concordance.")" href="filter_form?$q;$globals">$_("Filter")</a></li>
+  <li><a title="$_("Make a query on the current concordance.")"
+      href="filter_form?$q;$globals">$_("Filter")</a>
+    <ul class="submenu">
+      <li><a title="$_('Filter lines with subpart matches')"
+          href="view?$globals;$q;q=D">$_("Overlaps")</a></li>
+    #if $doc_struct
+      <li><a title="$_('Filter all but first hit in document')"
+	      href="view?$globals;$q;q=F$doc_struct">$_('1st hit in doc')</a></li>
+    #end if
+    #if $select_lines
+      <li><a title="$_('Filter selected lines')" href="view?$globals;$q;"
+          id="filter_select_lines">$_('Selected lines')</a></li>
+    #end if
+    </ul>
+  </li>
 #end block
 #block freqblock
   <li><a title="$_("Entry form for computing frequencies")" href="freq?$q;$globals">$_("Frequency")</a>
     <ul class="submenu">
-      <li><a title="$_("Show frequencies of Node tags")" href="freqs?$q;$globals;fcrit=tag+0~0>0;ml=1">$_("Node tags")</a></li>
-      <li><a title="$_("Show frequencies of Node forms")" href="freqs?$q;$globals;fcrit=word+0~0>0;ml=1">$_("Node forms")</a></li>
-      #if $fcrit_shortref[0] != '#'
+    #if 'tag' in [x['n'] for x in $AttrList]
+      <li><a title="$_("Show frequencies of Node tags")" href="freqs?$q;$globals;fcrit=tag/e+0~0>0;ml=1">$_("Node tags")</a></li>
+    #end if
+      <li><a title="$_("Show frequencies of Node forms")" href="freqs?$q;$globals;fcrit=word/e+0~0>0;ml=1">$_("Node forms")</a></li>
+      #if '.' in $fcrit_shortref.split('/')[0]
         <li><a title="$_("Show frequencies of Doc IDs")" href="freqs?$q;$globals;fcrit=$fcrit_shortref;ml=1">$_("Doc IDs")</a></li>
       #end if
       #if $ttcrit
@@ -43,7 +82,11 @@
 #block collblock
   <li><a title="$_("Collocation candidates")" href="coll?$q;$globals">$_("Collocations")</a></li>
 #end block
-  <li><a title="$_("Concordance description")" target="_blank" href="concdesc?$corpname_url;usesubcorp=$usesubcorp;$q">$_("ConcDesc")</a></li>
+  <li><a title="$_('Concordance description')" onclick='show_detail("concdesc", "$corpname_url;usesubcorp=$usesubcorp;$q", "$_('Loading...')", true)' id="concdesclink">$_("ConcDesc")</a></li>
+#block freq_distrib
+  <li><a title="$_('Concordance distribution overview')"
+         href="freq_distrib?$q;$globals">$_("Visualize")</a>
+#end block
 #if $varExists('tourl')
   #set $href = 'view?' + $tourl + ';' + $globals
   <li><a title="$_("Take me to the original concordance")" href="$href">$_("Original Conc.")</a></li>
@@ -51,5 +94,3 @@
 #end if
 #end filter
 #end def
-
-

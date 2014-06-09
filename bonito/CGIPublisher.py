@@ -1,4 +1,4 @@
-# Copyright (c) 2003-2011  Pavel Rychly
+# Copyright (c) 2003-2011  Pavel Rychly, Vojtech Kovar, Milos Jakubicek, Vit Baisa
 
 import os, sys, cgi, re
 from types import MethodType, TypeType, StringType, DictType, ListType, TupleType, UnicodeType
@@ -43,14 +43,15 @@ def function_defaults (fun):
         defs [a] = v
     return defs
 
-def correct_types (args, defaults, del_nondef=0, selector=0):
+def correct_types (args, defaults, del_nondef=0, selector=0, safe=1):
     corr_func = {type(0): int, type(0.0): float, ListType: lambda x: [x]}
     for full_k, v in args.items():
         if selector:
             k = full_k.split(':')[-1] # filter out selector
         else:
             k = full_k
-        if k.startswith('_') or type (defaults.get (k,None)) is MethodType:
+        if (safe and k.startswith('_')) \
+                                or type (defaults.get (k,None)) is MethodType:
             del args[full_k]
         elif defaults.has_key(k):
             default_type = type (defaults[k])
@@ -94,7 +95,9 @@ class CGIPublisher:
     _locale_dir = u'locale/'
     _tmp_dir = u'/tmp'
     _corpus_architect = 0
+    _url_parameters = []
     exceptmethod = None
+    _request_method = 'GET'
     debug = None
     precompile_template = 1
     format = u''
@@ -107,8 +110,8 @@ class CGIPublisher:
 
 
     def __init__ (self):
+        self._request_method = os.environ['REQUEST_METHOD']
 
-        
         # correct _locale_dir
         if not os.path.isdir (self._locale_dir):
             p = os.path.join (os.path.dirname (__file__), self._locale_dir)
@@ -160,23 +163,24 @@ class CGIPublisher:
 
     def call_method (self, method, args, named_args):
         na = named_args.copy()
-        correct_types (na, function_defaults (method), 1)
+        correct_types (na, function_defaults (method), 1, safe=0)
         #print >> sys.stderr, 'CGIPublisher: call_method %s %s %s' % \
         #      (method, args[1:], na)
         return apply (method, args[1:], na)
         
     def call_function (self, func, args, **named_args):
-        na = self.clone_self()
+        na = self.clone_self(safe=0)
         na.update (named_args)
-        correct_types (na, function_defaults (func), 1)
+        correct_types (na, function_defaults (func), 1, safe=0)
         #print >> sys.stderr, 'CGIPublisher: call_function %s %s %s %i' % \
         #      (func, args, na, isclass(func))
         return apply (func, args, na)
 
-    def clone_self (self):
+    def clone_self (self, safe=1):
         na = {}
         for a in dir(self) + dir(self.__class__):
-            if not a.startswith('_') and not callable (getattr (self, a)):
+            if (not a.startswith('_') or not safe) \
+                    and not callable (getattr (self, a)):
                 na[a] = getattr (self, a)
         return na
 
@@ -195,9 +199,10 @@ class CGIPublisher:
         self.preprocess_values(form) # values needed before recoding
         self._setup_user(self.corpname)
         if form.has_key ('json'):
-            json_data = simplejson.loads(form.getvalue('json'))
+            json_data = simplejson.loads(form.getvalue('json').decode('utf8'))
             named_args.update(json_data)
         for k in form.keys():
+            self._url_parameters.append(k)
             # must remove empty values, this should be achieved by
             # keep_blank_values=0, but it does not work for POST requests
             if len(form.getvalue(k)) > 0 and not self._keep_blank_values:
@@ -287,8 +292,12 @@ class CGIPublisher:
                 self.exceptmethod = methodname + '_form'
             if self.debug or not self.exceptmethod:
                 raise
-            self.error = self.rec_recode(e.message, enc='utf-8') or str(e)
-                # may be localized
+            try:
+                if type(e.message) is StringType:
+                    e.message = e.message.decode('utf-8')
+                self.error = self.rec_recode(e.message, enc='utf-8')
+            except:
+                self.error = str(e).decode('utf-8')
             em, self.exceptmethod = self.exceptmethod, None
             return self.process_method (em, pos_args, named_args)
 
@@ -360,7 +369,7 @@ class CGIPublisher:
 
         # Headers
         if self.format == 'json':
-            self._headers['Content-Type'] = 'text/x-json'
+            self._headers['Content-Type'] = 'application/json'
         if outf:
             for k,v in self._headers.items():
                 outf.write('%s: %s\n' % (k, v))
@@ -403,7 +412,7 @@ class CGIPublisher:
             img_type = self._headers['Content-Type'].split('/')[1]
             result.save(outf, img_type)
 
-        # Other (string)
+        # Other (string) - e.g. AJAX
         else:
             if isinstance(result, unicode):
                 outf = codecs.getwriter("utf-8")(outf)

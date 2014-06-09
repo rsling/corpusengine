@@ -1,3 +1,5 @@
+## Copyright (c) 2003-2013  Pavel Rychly, Vojtech Kovar, Vit Baisa
+
 #from cmpltmpl.conc import conc
 #extends conc
 
@@ -5,18 +7,12 @@
 $_("View options")#slurp
 #end def
 
-#attr $focus = "'help_icon'"
-
-#def bodyonload
-#filter WebSafe
-#if $saved_attrs
-alert('$_("Selected options successfully saved")')#slurp
-#end if
-#end filter
-#end def
-
-
 #def main
+<script type="text/javascript">
+  jQuery(document).ready(function () {
+    jQuery('#help_icon').focus();
+  });
+</script>
 #filter WebSafe
 <h3>$_("View options")
     #if $varExists('helpsite')
@@ -27,7 +23,6 @@ alert('$_("Selected options successfully saved")')#slurp
 </h3>
 
 <form id="mainform" action='viewattrsx'>
-<fieldset>
 #filter None
 $input_hidden
 #end filter
@@ -43,9 +38,9 @@ $input_hidden
   <tr>
     <td valign="top">
       #set $navid = 'id="firstattr"'
-      #for $a in $Availattrs
-        #set $checked = ($a.checked) and 'checked="checked"' or ''
-        <label><input type='checkbox' name='setattrs' value='$a.n' $checked $navid/> $a.n</label><br/>
+      #for $a in $AttrList
+        #set $checked = $a.n in $attrs.split(',') and 'checked' or ''
+        <label><input type='checkbox' name='setattrs' value='$a.n' $checked $navid/> $a.label</label><br/>
         #set $navid = ''
       #end for
       <hr/>
@@ -66,7 +61,7 @@ $input_hidden
         <select name='setstructs' size="13" multiple="multiple">
       #for $a in $Availstructs
         #set $selected = ($a.sel) and 'selected="selected"' or ''
-        <option value='$a.n' $selected>&lt;$a.n&gt; $a.label</option>
+        <option value='$a.n' $selected>&lt;${$a.label or $a.n}&gt;</option>
       #end for
         </select>
     </td>
@@ -77,6 +72,10 @@ $input_hidden
         <option value='$a.n' $selected>$a.label</option>
     #end for
     </select>
+    <br/>
+    <input type="hidden" name="refs_up" value="0" />
+    <input type="checkbox" name="refs_up" value="1" id="refs_up" #if $refs_up# checked #end if#/>
+    <label for="refs_up" title="$_('Show references above the concordance lines, instead of the left column')">$_('References up')<label>
     </td>
   </tr></table>
 <hr/>
@@ -85,17 +84,20 @@ $input_hidden
 #except
   #set $gdexcnt = ''
 #end try
-  $_("Page size (number of lines)"): <input type="text" name="pagesize" value='$pagesize' size="4" /><br />
-  $_("KWIC Context size (number of characters)"): <input type="text" name="newctxsize" value='$newctxsize' size="4" /><br /><br />
+  $_("Page size (number of lines)"):
+  <input type="text" name="pagesize" value='$pagesize' size="4"
+      class="check_input pos_integer" /><br />
+  $_("KWIC Context size (number of characters)"):
+  <input type="text" name="newctxsize" value='$newctxsize' size="4"
+      class="check_input pos_integer_zero" /><br /><br />
   <input type="hidden" name="gdex_enabled" value="0" />
-  <input type="checkbox" name="gdex_enabled" value="1"
-#if $gdex_enabled
-  checked="checked"
-#end if
-  /> $_("Sort good dictionary examples").
+  <input type="checkbox" name="gdex_enabled" value="1" id="gdex_enabled"
+      #if $gdex_enabled then checked="checked" else ''#
+  /> <label for="gdex_enabled">$_("Sort good dictionary examples")</label>
   <table>
       <tr><td>$_("Number of lines to be sorted"):</td>
-          <td><input type="text" name="gdexcnt" value="$gdexcnt" size="4" />
+          <td><input type="text" name="gdexcnt" value="$gdexcnt" size="4"
+              class="check_input pos_integer" />
           </td></tr>
       #if $getVar('Availgdexconfs', {})
       <tr><td>$_("GDEX configuration for current corpus"):</td>
@@ -109,27 +111,38 @@ $gdexconf_select('gdexconf', $gdexconf)
   </table>
 <hr/>
   <input type="hidden" name="copy_icon" value="0" />
-  <input type="checkbox" name="copy_icon" value="1"
-#if $copy_icon
-  checked="checked"
-#end if
-  /> $_("Icon for one-click sentence copying") <br />
+  <input type="checkbox" name="copy_icon" value="1" id="copy_icon"
+      #if $copy_icon then checked="checked" else ''#
+  /> <label for="copy_icon">$_("Icon for one-click sentence copying")</label><br />
   <input type="hidden" name="multiple_copy" value="0" />
-  <input type="checkbox" name="multiple_copy" value="1"
-#if $multiple_copy
-  checked="checked"
-#end if
-  /> $_("Allow multiple lines selection")
-  <br /><br />
+  <input type="checkbox" name="multiple_copy" value="1" id="multiple_copy"
+      #if $multiple_copy then checked="checked" else ''#
+  /> <label for="multiple_copy">$_("Allow multiple lines selection")</label><br />
+  <input type="hidden" name="use_noflash" value="0" />
+  <input type="checkbox" name="use_noflash" value="1" id="use_noflash"
+      #if $use_noflash then checked="checked" else ''#
+  /> <label for="use_noflash">$_("Do not use Flash for copying to clipboard")</label><br />
+  <input type="hidden" name="select_lines" value="0" />
+  <input type="checkbox" name="select_lines" value="1" id="sellinid"
+      #if $select_lines then checked="checked" else '' #
+  /> <label for="sellinid">$_("Checkbox for selecting lines")</label><br />
+  <input type="hidden" name="line_numbers" value="0" />
+  <input type="checkbox" name="line_numbers" value="1" id="line_numbers"
+      #if $line_numbers then checked="checked" else '' #
+  /> <label for="line_numbers">$_("Show line numbers")</label>
+  <br />
+  <input type="hidden" name="shorten_refs" value="0" />
+  <input type="checkbox" name="shorten_refs" value="1" id="shorten_refs"
+      #if $shorten_refs then checked="checked" else '' #
+  /> <label for="shorten_refs">$_("Shorten long references")</label>
+  <hr />
   $_("XML template for one-click copying"):
   <select name="tbl_template">
      #for $t in $_avail_tbl_templates.split(',')
        #set $parsed_name = $t.rsplit('_', 2)
        #if $_corpus_architect or $len($parsed_name) < 2 or $corpname.split('/')[-1].lower().startswith($parsed_name[0].lower())
          <option value="$t"
-         #if $t == $tbl_template
-           selected="selected"
-         #end if
+             #if $t == $tbl_template then selected="selected" else ''#
          >$tbl_labels.get($t, $t)</option>
        #end if
      #end for
@@ -139,10 +152,10 @@ $gdexconf_select('gdexconf', $gdexconf)
 <div class="buttons">
   <input type="submit" value='$_("Change View Options")' />
   #unless $_anonymous
-  <input class="button" type="button" value='$_("Save Options")' onclick="redirect_to_save(document.getElementById('mainform'), 'save_viewattrs')" />
+  <input class="button" type="button" value='$_("Save Options")'
+      onclick="redirect_to_func('mainform', 'save_viewattrs')" />
   #end unless
 </div>
-</fieldset>
 </form>
 
 #end filter

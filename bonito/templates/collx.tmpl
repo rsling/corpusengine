@@ -1,11 +1,11 @@
+## Copyright (c) 2003-2013  Pavel Rychly, Vojtech Kovar, Milos Jakubicek, Milos Husak, Vit Baisa
+
 #from cmpltmpl.conc import conc
 #extends conc
 
 #def title
 $_("Collocations")#slurp
 #end def
-
-#attr $focus = "'next'"
 
 #def collblock
 #end def
@@ -15,23 +15,20 @@ $_("Collocations")#slurp
   <li><a title='$_("Save Collocation candidates to a text file or XML")' href='savecoll_form?$q;$globals&amp;cattr=$cattr&amp;cfromw=$cfromw&amp;ctow=$ctow&amp;cminfreq=$cminfreq&amp;cminbgr=$cminbgr&amp;cmaxitems=$new_maxitems&amp;cbgrfns=$cbgrfns&amp;csortfn=$csortfn&amp;collpage=$collpage'>$_("Save")</a></li>
 #end def
 
-
 #def main
 #filter WebSafe
 #set global $allhref = 'collx?%s;%s;cattr=%s;cbgrfns=%s;cminfreq=%s;cminbgr=%s;cfromw=%s;ctow=%s;cmaxitems=%s;csortfn=%s' % ($q, $globals, $cattr, $cbgrfns, $cminfreq, $cminbgr, $cfromw, $ctow, $new_maxitems, $csortfn)
 
 <h3>$_("Collocation candidates")</h3>
 
-
 #block navigation($navid="next")
 #if $collpage > 1 or not $lastpage
 <div class="bonito-pagination">
 <form action="collx">
-<fieldset class="float">
 #if $collpage > 1
   <div class="bonito-pagination-left">
-  <a href="$allhref">$_("<< First")</a> |
-  <a href="$allhref;collpage=$(int($collpage) - 1)">$_("< Previous")</a>
+  <a href="$allhref">&lt;&lt; $_("First")</a> |
+  <a href="$allhref;collpage=$(int($collpage) - 1)">&lt; $_("Previous")</a>
   </div>
 #end if
 
@@ -49,18 +46,18 @@ $_("Collocations")#slurp
     <input type="hidden" name="csortfn" value='$csortfn' />
 
    $_("Page")
-   <input type="text" name="collpage" value="$collpage" size="4" />
+   <input type="text" name="collpage" value="$collpage" size="4"
+       class="check_input pos_integer" />
    <input type="submit" value="$_("Go")" />
 </div>
 
   #if not $lastpage
     <div class="bonito-pagination-right">
-    <a href="$allhref;collpage=$(int($collpage) + 1)" id="$navid">$_("Next >")</a>
+    <a href="$allhref;collpage=$(int($collpage) + 1)" id="$navid">$_("Next") &gt;</a>
     </div>
   #else
     <a id="$navid"></a>
   #end if
-</fieldset>
 </form>
 </div>
 #end if
@@ -70,28 +67,26 @@ $_("Collocations")#slurp
   <tr><th></th>
   #for $h in $Head
     <th
-    #if $h.has_key('style')
-      $h.style
-    #end if
-    #if $h.has_key('s')
-      #set $hs = $h.s
-    #else
-      #set $hs = ''
-    #end if
+    $h.get('style', '')
+    #set $hs = $h.get('s', '')
     ><a href='collx?$q;$globals;cattr=$cattr;cbgrfns=$cbgrfns;cminfreq=$cminfreq;cminbgr=$cminbgr;cfromw=$cfromw;ctow=$ctow;cmaxitems=$new_maxitems;csortfn=$hs'>$h.n</a>
     </th>
   #end for
   </tr>
   #for $i in $Items
-    <tr
-    #if $i.has_key('class')
-      class='$i.class'
-    #end if
-    >
-      <td><a href='view?$globals;$q;$i.pfilter'>p</a>/<a href='view?$globals;$q;$i.nfilter'>n</a></td>
-      <td class='left'>$i.str</td><td> $i.freq</td>
+    <tr>
+      <td>
+        <a href='view?$globals;$q;$i.pfilter'>$_("P")</a> |
+      #if $concsize != $i.freq
+        <a href='view?$globals;$q;$i.nfilter'>$_("N")</a>
+      #else
+        $_("N")
+      #end if
+      </td>
+      <td class='left'>$i.str</td>
+      <td class="add_commas">$c($i.freq)</td>
       #for $s in $i.Stats
-        <td> $s.s</td>
+        <td class="add_commas">$c($s.s)</td>
       #end for
     </tr>
   #end for

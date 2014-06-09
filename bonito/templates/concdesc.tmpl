@@ -1,20 +1,17 @@
-#from cmpltmpl.document import document
-#extends document
+## Copyright (c) 2003-2013  Pavel Rychly, Vojtech Kovar, Milos Jakubicek, Milos Husak, Vit Baisa
 
 #def title
-$_("Concordance description")#slurp
 #end def
 
-#def main
+#block main
 #filter WebSafe
-<p>
-<b>$_("Concordance description")</b><br/>
-$_("Corpus"): <b>$corp_full_name</b>
+<h3>$_("Concordance description")</h3>
+
+<p>$_("Corpus"): <b>$corp_full_name</b>
 #if $usesubcorp
 $_("Subcorpus"): <b>$usesubcorp</b>
 #end if
 </p>
-<hr/>
 
 <table class="data" id="concdesc">
 <thead>
@@ -30,19 +27,17 @@ $_("Subcorpus"): <b>$usesubcorp</b>
     <td>$d.op
     </td><td>
     #if $d.churl
-      #set $href = $d.churl + ';' + $globals
-      <a href="$href">
+      <a href="$d.formname?$d.churl;$globals">
     #end if
     $d.arg
     #if $d.churl
       </a>
     #end if
-    #set $href = 'view?' + $d.tourl + ';' + $globals
     </td><td align="right">
-      <a href="$href">$d.size</a>
+     <a href="view?$d.tourl;$globals">$d.size</a>
     </td>
   </tr>
 #end for
 </tbody></table>
 #end filter
-#end def
+#end block

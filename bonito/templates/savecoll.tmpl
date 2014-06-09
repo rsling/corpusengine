@@ -1,3 +1,5 @@
+## Copyright (c) 2003-2013  Pavel Rychly, Vojtech Kovar, Milos Jakubicek, Milos Husak, Vit Baisa
+#slurp
 ## XML format
 #if $saveformat == 'xml'
 <?xml version="1.0" encoding="$corpencoding"?>
@@ -37,9 +39,9 @@ $d.arg#slurp
 #else
 ## Text format
   #if $heading
-\# Collocations
+\# $_('Collocations')
 
-\# Corpus:corpname
+\# $_('Corpus'): $corp_full_name
     #for $d in $Desc
 \# $d.op:  $d.arg $d.size
     #end for

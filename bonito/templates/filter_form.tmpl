@@ -1,3 +1,5 @@
+## Copyright (c) 2003-2013  Pavel Rychly, Vojtech Kovar, Milos Jakubicek, Milos Husak, Vit Baisa
+
 #from cmpltmpl.conc import conc
 #extends conc
 
@@ -5,29 +7,17 @@
 $_("Concordance: Filter form")#slurp
 #end def
 
-#attr $focus = "cmdGetFocusedId()"
-
 #def bodyonload
-cmdSwitchQuery();loadHideElementStoreSimple();loadHideElementStore('${files_path}');#slurp
-#end def
-
-#def headers
-#filter WebSafe
-<script src="$files_path/js/util.js" type="text/javascript"></script>
-<script src="$files_path/js/effects.js" type="text/javascript"></script>
-<script src="$files_path/js/controls.js" type="text/javascript"></script>
-#end filter
-#end def
-
-#def left_submenu_expert
-  <li>$_("Expert options:")
-    <ul class="submenu">
-      <li><a onclick="cmdHideElementStoreSimple('texttypeel', 1);" >$_("Text Types")</a></li>
-    </ul>
-  </li>
+loadHideElementStore('${files_path}');#slurp
 #end def
 
 #def main
+<script type="text/javascript">
+  jQuery(document).ready(function () {
+    jQuery('#iquery').focus();
+    show_hide();
+  });
+</script>
 #filter WebSafe
 <h3>$_("Concordance Filter")
     #if $varExists('helpsite')
@@ -38,15 +28,17 @@ cmdSwitchQuery();loadHideElementStoreSimple();loadHideElementStore('${files_path
 </h3>
 
 <form action="filter">
-<fieldset>
+<input type="hidden" name="within" value="$within" />
 #filter None
 $input_hidden
 #end filter
 
 <table class="form">
-<tbody>
-<tr class="required">
-  <th>$_("Filter"):</th>
+#if $within
+  <input type="hidden" name="pnfilter" value="p"/>
+#else ## ordinary filter
+  <tbody>
+  <tr class="required"><th>$_("Filter"):</th>
     <td><label><input type="radio" name="pnfilter" value="p"
     #if $pnfilter == 'p'
       checked="checked"
@@ -57,9 +49,7 @@ $input_hidden
       checked="checked"
     #end if
     /> $_("negative")</label></td></tr>
-    
-<tr>
-  <th>$_("Selected token"):</th>
+  <tr><th>$_("Selected token"):</th>
     <td><label><input type="radio" name="filfl" value="f" 
     #if $filfl == 'f'
       checked="checked"
@@ -70,38 +60,40 @@ $input_hidden
       checked="checked"
     #end if
     />  $_("last")</label></td></tr>
-<tr><th>$_("Search Span"):</th>
+  <tr><th>$_("Search Span"):</th>
     <td>
-    $_("from") <input type="text" name="filfpos" size="4" value="$filfpos" />
-    $_("to") <input type="text" name="filtpos" size="4" value="$filtpos" />
-    <input type="checkbox" name="inclkwic" value="True" checked="checked" /> $_("include KWIC")
+    $_("from")
+    <input type="text" name="filfpos" size="4" value="$filfpos"
+        class="check_input integer" />
+    $_("to")
+    <input type="text" name="filtpos" size="4" value="$filtpos"
+        class="check_input integer" />
+    <input type="checkbox" name="inclkwic" id="inclkwic" value="True"
+        checked="checked" />
+    <label for="inclkwic">$_("include KWIC")</label>
     </td>
-</tr>
-</tbody>
+  </tr>
+  </tbody>
+#end if
 #filter None
-$query_node
+$query_node('', True)
 #end filter
 </table>
 
 #if $TextTypeSel
-  #set $showhiddenlistsimple = $getVar("showhidsim", '').split(".")
-  #set $hidden = ('texttypeel' in $showhiddenlistsimple) and ' visible' or ' hidden'
-  <div class="advanced_options$hidden" id="texttypeel">
-  <h3>$_("Text Types")</h3>
+  <fieldset class="advanced_options" id="texttypeel">
+  <legend>$_("Text Types")</legend>
 
-<div class="indent">
-#filter None
-$tt_sel
-#end filter
-</div>
-
-  </div>
+  #filter None
+  $tt_sel
+  #end filter
+  </fieldset>
 #end if
 
 <div class="buttons">
   <input class="submit" type="submit" value="$_("Filter Concordance")" />
 </div>
-</fieldset>
+
 </form>
 #end filter
 #end def

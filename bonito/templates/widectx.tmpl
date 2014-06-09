@@ -1,8 +1,10 @@
+## Copyright (c) 2003-2013  Pavel Rychly, Vojtech Kovar, Milos Husak, Vit Baisa
+
 #filter WebSafe
 
-
 #unless $getVar('no_display_links', '')
-  <a href="\#end" onclick="display_in_detail_frame('widectx','$leftlink')">$_("expand")</a><br/>
+  <a href="#" onclick="show_detail('widectx', '$leftlink&corpname=$corpname',
+      '$_("Loading...")', false); return false;">&lt; $_("expand left")</a>
 #end unless
 #if $righttoleft
   <span dir="rtl">
@@ -42,11 +44,14 @@
   </span>
 #end if
 #unless $getVar('no_display_links', '')
-  <br/>
-  <a name="end" href="\#end" onclick="display_in_detail_frame('widectx', '$rightlink')">$_("expand")</a>
+  <a name="end" href="#" onclick="show_detail('widectx', '$rightlink' +
+        '&corpname=$corpname', '$_("Loading...")', false); return false;">
+   $_("expand right") &gt;</a>
   #if $getVar('struct_ctx', '')
     <br/>
-    <a href="\#end" onclick="display_in_detail_frame('structctx', 'corpname=$corpname;pos=$pos;struct=$struct_ctx')">$_("display whole document")</a>
+    <a href="#" onclick="show_detail('structctx', 'corpname=$corpname' +
+        ';pos=$pos;struct=$struct_ctx', '$_("Loading...")'); return false;">
+        $_("display whole document")</a>
   #end if
 #end unless
 #end filter

@@ -1,38 +1,144 @@
+## Copyright (c) 2003-2013  Pavel Rychly, Vojtech Kovar, Milos Jakubicek, Milos Husak, Vit Baisa
+
 #from cmpltmpl.conc import conc
 #extends conc
 
 #def title
+#if $getVar('annotconc', '')
+#filter None
+$_("Annotation"): $getVar('annotverb', '?')#slurp
+#end filter
+#else
 $_("Concordance")#slurp
+#end if
 #end def
 
-#attr $focus = "'next'"
-
 #def headers
-<link rel="stylesheet" type="text/css" href="$files_path/css/${css_prefix}view.css" />
-<script src="$files_path/js/detail.js" type="text/javascript"></script>
+<link rel="stylesheet" type="text/css" href="$files_path/css/view.css" />
+#if $css_prefix
+    <link rel="stylesheet" type="text/css" href="$files_path/css/${css_prefix}view.css" />
+#end if
+#if not $use_noflash
+<script type="text/javascript" src="$files_path/js/jquery.zclip.js"></script>
+#end if
 <script src="$files_path/js/tblex.js" type="text/javascript"></script>
+<script type="text/javascript">
+jQuery(document).ready(function () {
+#if $copy_icon
+  #if not $use_noflash
+  jQuery('.copy_button').zclip({
+    path: '$files_path/misc/ZeroClipboard.swf',
+    copy: function () {
+      if ('$multiple_copy' == '1') {
+        jQuery(this).toggleClass('selected');
+      } else {
+        jQuery('.copy_button.selected').removeClass('selected');
+        jQuery(this).addClass('selected');
+      }
+      var xml2copy = '';
+      jQuery('.copy_button.selected').each(function () {
+        xml2copy += gen_xml(this.id.substring(3), '$tbl_template');
+      });
+      return xml2copy;
+    },
+    afterCopy: function () {}
+  });
+  #else
+    jQuery('#detailframe').show().find('textarea').css('display', 'block');
+    jQuery('.copy_button').click(function (event) {
+      event.preventDefault();
+      jQuery('#detailframe').show();
+      if ('$multiple_copy' == '1') {
+        jQuery(this).toggleClass('selected');
+      } else {
+        jQuery('.copy_button.selected').removeClass('selected');
+        jQuery(this).addClass('selected');
+      }
+      var xml2copy = '';
+      jQuery('.copy_button.selected').each(function () {
+        xml2copy += gen_xml(this.id.substring(3), '$tbl_template');
+      });
+      jQuery('#detailframe textarea').text(xml2copy).select();
+    });
+  #end if
+#end if
+#if $select_lines
+  jQuery('.select_lines_checkbox').change(function () {
+    if (jQuery('.select_lines_checkbox:checked').length > 0) {
+      jQuery('#filter_select_lines').show();
+    }
+    else {
+      jQuery('#filter_select_lines').hide();
+    }
+    jQuery(this).closest('tr').toggleClass('selected');
+  });
+  jQuery('#filter_select_lines').click(function (event) {
+    var checked = [];
+    jQuery('.select_lines_checkbox:checked').each(function () {
+      var tn = jQuery(this).val().split(':')[0];
+      var hl = jQuery(this).val().split(':')[1];
+      var inner = "";
+      if (isNaN(tn) || isNaN(hl)) {
+        return true;
+      }
+      for (var i=0; i<parseInt(hl); i++) {
+        inner += '%5B%23' + (parseInt(tn) + i) + '%5D';
+      }
+      checked.push(inner);
+    });
+    jQuery(this).attr('href', jQuery(this).attr('href') + 'q=p+0+0+0+'
+            + checked.join('%7C'));
+  });
+#end if
+#if $annotconc
+  jQuery(window).unload(function () {
+    jQuery.ajax({
+      url: 'view?corpname=$corpname&annotconc=--NONE--$annotconc',
+      async: false,
+    });
+  });
+  cpa_sync_delpat = "$getVar('cpa_sync_delpat', '')";
+  cpa_sync_addpat = "$getVar('cpa_sync_addpat', '')";
+  cpa_sync_corpus = "$getVar('cpa_sync_corpus', '')";
+  cpa_sync_perm = "$getVar('cpa_sync_perm', '')";
+  label_added_within_ske = false;
+#end if
+#if $line_numbers
+  show_line_numbers();
+#end if
+#if not $refs_up and $shorten_refs
+  shorten_long_refs();
+#end if
+});
+</script>
+<script src="$files_path/js/jquery.periodic.js" type="text/javascript"></script>
 #if $can_annotate and $annotconc
 <script src="$files_path/js/annotconc.js" type="text/javascript"></script>
 #end if
 #if $righttoleft
 <style>
-.lc {direction: rtl}
-.kw {direction: rtl}
-.rc {direction: rtl}
+.lc, .kw, .rc, .rtl {
+    unicode-bidi: embed;
+    direction: rtl;
+}
 </style>
 #end if
 #end def
 
 #def left_submenu_save
 #filter WebSafe
-  <li><a title="$_("Save concordance to a text file or xml")" href="saveconc_form?$q;$globals&amp;fromp=$fromp&amp;pagesize=$pagesize&amp;leftctx=$leftctx.replace('#', '')&amp;rightctx=$rightctx.replace('#', '')">$_("Save")</a></li>
+  <li><a title="$_("Save concordance to a text file or xml")" href="saveconc_form?$q;$globals&amp;fromp=$fromp&amp;pagesize=$pagesize&amp;leftctx=$urlquote($leftctx)&amp;rightctx=$urlquote($rightctx)">$_("Save")</a></li>
 #end filter
 #end def
 
 #def left_submenu_options
   <li><a title="$_("Concordance view settings")" href="viewattrs?$q;$globals;fromp=$fromp">$_("View options")</a>
     <ul class="submenu">
-      <li><a title="$_("Swap concordance view mode")" href="view?$q;$globals;fromp=$fromp;changeviewmode=1">$_("KWIC/Sentence")</a></li>
+        <li><a title="$_("Key Words In Context")" href="view?$q;${url_sub($globals,'viewmode','kwic')};fromp=$fromp">$_("KWIC")</a></li>
+        <li><a title="$_("Show sentences")" href="view?$q;${url_sub($globals,'viewmode','sen')};fromp=$fromp">$_("Sentence")</a></li>
+      #if $align
+        <li><a title="$_("Show aligned segments")" href="view?$q;${url_sub($globals,'viewmode','align')};fromp=$fromp">$_("Alignment")</a></li>
+      #end if
     </ul>
   </li>
 #end def
@@ -40,104 +146,364 @@ $_("Concordance")#slurp
 #def viewblock
   <li><a title="$_("Complex sorting options")" href="sort?$q;$globals">$_("Sort")</a>
     <ul class="submenu">
-      <li><a title="$_("Sort to left")" href="sortx?$q;$globals;skey=lc;sicase=i">#*<img src="$files_path/img/sortleft.png" border="0" />*#$_("Left")</a>
-        | <a title="$_("Sort to right")" href="sortx?$q;$globals;skey=rc;sicase=i">#*<img src="$files_path/img/sortright.png" border="0" />*#$_("Right")</a></li>
-      <li><a title="$_("Sort by node word")" href="sortx?$q;$globals;skey=kw;sicase=i">#*<img src="$files_path/img/sortnode.png" border="0" />*#$_("Node")</a></li>
+      <li><a title="$_("Sort to left")" href="sortx?$q;$globals;skey=lc;sicase=i">$_("Left")</a></li>
+      <li><a title="$_("Sort to right")" href="sortx?$q;$globals;skey=rc;sicase=i">$_("Right")</a></li>
+      <li><a title="$_("Sort by node word")" href="sortx?$q;$globals;skey=kw;sicase=i">$_("Node")</a></li>
       #set $mlsortref = ''
       #set $i = 0
       #for $r in $refs.split(',')
+        #if not '.' in $r
+          #continue
+        #end if
         #set $i = $i + 1
         #set $mlsortref = $mlsortref + ('ml%dattr=' % $i) + $r.strip('=') + ';'
         #set $mlsortref = $mlsortref + ('ml%dpos=0;' % $i)
       #end for
-      #set $mlsortref = $mlsortref + 'sortlevel=%d' % $i
-      <li><a title="$_("Sort according to the 'References' field")" href="mlsortx?$q;$globals;$mlsortref">$_("References")</a></li>
+      #if $mlsortref
+        #set $mlsortref = $mlsortref + 'sortlevel=%d' % $i
+        <li><a title="$_("Sort according to the 'References' field")" href="mlsortx?$q;$globals;$mlsortref">$_("References")</a></li>
+      #end if
       <li><a title="$_("Randomize ordering of lines")" href="view?$q;q=f;$globals">$_("Shuffle")</a></li>
     </ul>
   </li>
 #end def
 
 #def bodyonload
-preload_image('$files_path/img/edit-copy-selected.png')#slurp
+#if not $finished and $async
+;reloadHits('$q;$globals', '$q[2]', $pagesize, $samplesize, $port)#slurp
+#end if
 #end def
 
 #def bodyargs
-id="bodytag" onscroll="fix_detail_frame_on_scrolling()"#slurp
+id="bodytag"#slurp
 #end def
 
+#def align_heading($viewmode, $KWICCorps)
+  #if $getVar('Par_conc_corpnames', [])
+    <tr>
+    #for $i, $c in enumerate($Par_conc_corpnames)
+      #if not $refs_up# <td></td> #end if#
+      <td #if $viewmode == 'kwic' and $c.n in $KWICCorps# colspan="3" align="center" #end if#>
+      #if $c.n in $KWICCorps
+        <a href="view?$q;$globals;q=x-$c.n;maincorp=$c.n"><b>$c.label</b></a>
+      #else
+        <a href="filter_form?$q;$globals;maincorp=$c.n;within=1"><b>$c.label</b></a>
+      #end if
+      </td>
+      #if $copy_icon and $i == 0 # <td></td> #end if#
+    #end for
+    </tr>
+  #end if
+#end def
+
+#def display_conc_line($l, $basecorpname, $viewmode, $KWICCorps, $longcorpname)
+  #if $viewmode == 'kwic' and $basecorpname in $KWICCorps
+    <td class="lc #if $basecorpname == $maincorp#maincorp#end if#" >
+  #else
+    <td class="par #if $basecorpname == $maincorp#maincorp#end if#">
+    #if $annotconc
+      <span class="groupbox"
+      #if $can_annotate# onclick="show_groupmenu(event, this, $l.toknum)" #end if#>
+      $l.linegroup</span>
+    #end if
+  #end if
+  #if $righttoleft
+    <span class="rtl">
+  #end if
+  #for $ll in $l.Left
+    #if $ll.has_key('class') and $ll.class
+      <i class='$ll.class'>
+    #end if
+    $ll.str
+    #if $ll.has_key('class') and $ll.class
+      </i>
+    #end if
+  #end for
+  #if $righttoleft
+    </span>
+  #end if
+  #if $viewmode == 'kwic' and $basecorpname in $KWICCorps
+    </td><td class="kw #if $basecorpname == $maincorp#maincorp#end if#"
+             onclick="show_detail('widectx', 'pos=$l.toknum&hitlen=$l.hitlen' +
+             '&corpname=$longcorpname', '$_("Loading...")', true, $l.toknum);">
+  #else
+    #if not $l.Kwic and $basecorpname != $corpname
+      <i class="note">$_('<--not translated-->')</i>
+    #end if
+    <span onclick="show_detail('widectx', 'pos=$l.toknum&hitlen=$l.hitlen&corpname=$longcorpname', '$_("Loading...")', true, $l.toknum);"
+        class="rtl">
+  #end if
+  #for $k in $l.Kwic
+    #if $k.get('class', '') and $basecorpname in $KWICCorps
+      <b class='$k.class'>
+    #end if
+    $k.str
+    #if $k.has_key('class') and $k.class
+      </b>
+    #end if
+  #end for
+  #if $viewmode == 'kwic' and $basecorpname in $KWICCorps
+    </td>
+    #if $annotconc
+      <td>
+      <span class="groupbox" 
+      #if $can_annotate# onclick="show_groupmenu(event, this, $l.toknum)" #end if
+       >$l.linegroup</span>
+      </td>
+    #end if
+    <td class="rc #if $basecorpname == $maincorp#maincorp#end if#">
+  #else
+    </span>
+  #end if
+  #if $righttoleft
+    <span class="rtl">
+  #end if
+  #for $rr in $l.Right
+    #if $rr.has_key('class') and $rr.class
+      <i class='$rr.class'>
+    #end if
+    $rr.str
+    #if $rr.has_key('class') and $rr.class
+      </i>
+    #end if
+  #end for
+  #if $righttoleft
+    </span>
+  #end if
+  </td>
+#end def
+
+#def oneclick_line($l, $i)
+  #if $copy_icon
+    <td><div class="copy_div"><a href="#" class="copy_button" id="cb_$i"></a></div>
+      #for $ref_i, $ref in $enumerate($l.get('Tbl_refs', []))
+<span id="ref$i-$ref_i" class="hidden">$ref</span>
+      #end for
+<span id="sent$i" class="hidden">#slurp
+      #for $word in $l.Sen_Left
+#slurp
+$word.str#slurp
+      #end for
+#slurp
+#if $l.Kwic and $l.Kwic[0]['str'].startswith(' ')
+  #set $l['Kwic'][0]['str'] = $l.Kwic[0]['str'].strip()
+ <b>#slurp
+#else
+<b>#slurp
+#end if
+      #for $word in $l.Kwic
+#slurp
+$word.str#slurp
+      #end for
+#slurp
+</b>#slurp
+      #for $word in $l.Sen_Right
+#slurp
+$word.str#slurp
+      #end for
+#slurp
+</span></td>
+  #end if
+#end def
+
+#def select_lines_checkbox($toknum, $hitlen)
+  #if $hitlen == ''
+    #set $hlen = '1'
+  #else
+    #set $hlen = $hitlen.split('=')[-1]
+  #end if
+  #if $select_lines
+    <td><input type="checkbox" class="select_lines_checkbox" value="$toknum:$hlen" /></td>
+  #end if
+#end def
 
 #def main
+<script type="text/javascript">
+  jQuery(document).ready(function () {
+    jQuery('#next').focus();
+    select_lines(); // highlight after history back
+  });
+</script>
+
 #filter WebSafe
-    $_("Corpus"): <strong>$corp_full_name</strong>
-    #if $usesubcorp
-        $_("Subcorpus"): <strong>$usesubcorp</strong>
-    #end if
-    <br/>
-    #if $concsize
-        $_("Hits"): <strong>$concsize</strong>
-        #if $concarf
-            ($concarf)
-        #end if
-    #end if
-    #if $relconcsize
-        (${'%.1f' % $relconcsize} $_("per million"))
-    #end if
-    #if $sampled_size
-        $_("sampled to") <strong>$sampled_size</strong>
-    #end if
-
-## Aligned corpora
-#for $a in $Aligned
-[<a href="view?$q;$globals;align=$a.n">$a.label</a>]
-#end for
-
 ## concordance annotation
 #if $annotconc
-<i>$_("Annotating"):</i> <b>$annotconc</b>&nbsp;&nbsp;
-<a href="lngroupinfo?$q;$globals">$_("Info")</a>
-<a href="view?$q;q=g$annotconc;$globals">$_("Sort")</a>
-<a href="view?$q;$globals;annotconc=--NONE--">$_("Finish")</a>
-#if $can_annotate
-&nbsp;&nbsp;
-<i>$_("New pattern"):</i> <input id="newlabel" type="text" size="10" />
-<input type="submit" value="Add" onclick="add_new_annotation_label()" />
-<span id="number_globally">$_("Number globally"):
-   <span class="groupbox" onclick="show_groupmenu(this, 'select')">X</span>
-</span>
-<span id="number_selected" style="display:none">$_("Number selected") 
-  (<span id="num_of_selected_lines">0</span>):
-   <span class="groupbox" onclick="show_groupmenu(this, 'select')">X</span> 
-   <a href="#" onclick="clear_selection()">$_("Clear selection")</a>
-</span>
-<span id="annot_undo" style="display:none" onclick="undo_last_action()">
-  <span id="annot_undo_count">0</span> lines assigned. Undo.</span>
-
-<div id="groupmenu" onmouseout="cancel_menu(event);">
-<table>
-   #for $g in $GroupNumbers
-      <tr>
-      #for $i in $g.Items
-         <td onclick="assing_group('${i['n']}', '${i['lab']}')">$i.lab</td>
-      #end for
-      </tr>
-   #end for
-      <tr><td colspan=3 onclick="add_new_annotation_label()">$_("Add next")</td></tr>
-      <tr><td colspan=3 onclick="assing_group('0', '_')">$_("None")</td></tr>
-</table>
-</div>
 <script type="text/javascript">
-\$('groupmenu').annotconc = "$annotconc";
-\$('groupmenu').corpname = "$corpname";
-\$('groupmenu').queryparams = "$q";
+  jQuery(document).ready(function () {
+    jQuery('select[name="lngr_jump"]').change(function () {
+      var jump_to = jQuery(this).val();
+      var url = 'view?$q;q=L' + '$annotconc' + '+-' + jump_to + ';$globals';
+      window.location.href = url;
+    });
+    update_labelmap('$corpname', '$annotconc', '$_("Wait for page reload")');
+  });
 </script>
+<div>
+  <div id="annot_menu">
+    $_("Annotating"): <b>$annotconc</b>&nbsp;&nbsp;
+    <a href="lngroupinfo?$q;$globals">$_("Info")</a>
+    <a href="view?$q;q=g$annotconc;$globals">$_("Sort")</a>
+    <a href="view?$q;$globals;annotconc=--NONE--$annotconc">$_("Finish")</a>
+  #if 'q=g' in $q and $len($PosLineGroups) > 1
+    Show only: <select name="lngr_jump">
+      <option value=""></option>
+    #for $g in $GroupNumbers
+      #for $i in $g.Items
+        #if $i.lab in $PosLineGroups
+          <option value="$i.n">$i.lab</option>
+        #end if
+      #end for
+    #end for
+      <option value="0">_</option>
+    </select>
+  #end if
+  #if $can_annotate
+&nbsp;&nbsp;
+    <i>$_("New pattern"):</i>
+    <input id="newlabel" type="text" size="10" class="check_input empty" />
+    <input type="submit" value="Add" onclick="add_new_annotation_label()" />
+    <span id="number_globally">$_("Number globally"):
+      <span class="groupbox" onclick="show_groupmenu(event, this, 'select')">X</span>
+    </span>
+    <span id="number_selected" style="display:none">$_("Number selected")
+      (<span id="num_of_selected_lines">0</span>):
+      <span class="groupbox" onclick="show_groupmenu(event, this, 'select')">X</span>
+      <a href="#" onclick="clear_selection()">$_("Clear selection")</a>
+    </span>
+    <span id="annot_undo">
+      <span id="annot_undo_count">0</span> <span id="annot_undo_text">$_("lines assigned").</span>
+      <input type="button" onclick="undo_last_action()" value="$_('Undo')" />
+    </span>
+    <span id="annot_error_msg"></span>
+  </div>
+</div>
+
+<div id="groupmenu">
+  <table>
+  #for $g in $GroupNumbers
+    <tr>
+    #for $i in $g.Items
+      <td onclick="assign_group('$i.n', '$i.lab')">$i.lab</td>
+    #end for
+    #if $g.Pref not in ['u', 'x']
+      <td onclick="delete_label('$g.Pref')">&#9003;</td>
+    #end if
+    </tr>
+  #end for
+    <tr>
+      <td colspan="4" onclick="add_new_annotation_label()">$_("Add next")</td>
+    </tr>
+    <tr>
+      <td colspan="4" onclick="assign_group('0', '_')">$_("None")</td>
+    </tr>
+  </table>
+</div>
+
+<script type="text/javascript">
+jQuery(document).ready(function () {
+    jQuery('#groupmenu').attr("annotconc", "$annotconc");
+    jQuery('#groupmenu').attr("corpname", "$corpname");
+    jQuery('#groupmenu').attr("queryparams", "$q");
+    jQuery('#groupmenu').mouseleave(close_menu);
+});
+</script>
+  #else
+  </div>
+</div>
+  #end if
 #end if
-#end if
+
+<ul id="breadcrumbs">
+#for $i, $d in $enumerate($Desc)
+  #set $last = $i == $len($Desc)-1
+  <li
+  #if $d.size
+    title="$d.size $_('hits') #if $d.rel# ($d.rel $_('per million')) #end if#"
+  #end if
+  >
+  #if not $last
+    <a href="view?$d.tourl;$globals">
+  #end if
+  $d.op
+  #if $d.nicearg
+    <em class="rtl">$d.nicearg</em>
+  #else
+    #if $d.op == $_('Sort')
+      #if '-1<0~' in $d.arg
+        <em>$_("Left")</em>
+      #elif '0<0~' in $d.arg
+        <em>$_("Node")</em>
+      #elif '1>0~' in $d.arg
+        <em>$_("Right")</em>
+      #else
+        <em>$d.arg</em>
+      #end if
+    #elif $d.op == $_('Label filter')
+      #set $proplab = ''
+      #for $g in $getVar('GroupNumbers', [])
+        #for $l in $g.Items
+          #if $d.arg == $l.n
+            #set $proplab = $l.lab
+          #end if
+        #end for
+      #end for
+      <em>$proplab</em>
+    #end if
+  #end if
+  #set $online_sample = ($d.tourl[2] == "R")
+  #if $i == 0
+    &nbsp;<strong id="fullsize" data-num="$fullsize">$c($fullsize)</strong>
+    #if not $finished and not $online_sample
+      <strong id="counting1">($_('counting') ...)</strong>
+    #end if
+    #if $samplesize < $fullsize or not $finished
+      #set $nodisplayrel = not $finished and not $online_sample
+      <span id="relconcsize" #if $nodisplayrel# style="display:none" #end if#>
+      ($c($relsize)
+      </span>
+      <span id="permillnote" #if $nodisplayrel# style="display:none" #end if#>
+      $_("per million"))
+      </span>
+      </a>
+      #if $online_sample
+        | $_('using random')
+        <span id="concsize" data-num="$concsize">$c($concsize)</span>
+        #if not $finished
+          <span id="counting2">($_('counting') ...)</span>
+        #end if
+        $_('lines only').
+      #else
+        <span id="hardcut_msg" #if not $finished# style="display:none" #end if#>
+        | $_('using first')
+        $c($samplesize) $_('lines only')
+        (<a href="view?q=R$q[2:];$globals" class="random">$_('use random')</a>).
+        </span>
+      #end if
+    #end if
+    </span>
+  #else
+    #if $last
+      <strong>&nbsp;$c($concsize)&nbsp;</strong>
+    #end if
+  #end if
+  #if not $last and not (i == 0 and $samplesize < $fullsize)
+    </a>
+  #end if
+  #if not $last
+    <b>&nbsp;&gt;&nbsp;</b>
+  #end if
+  #if $last and str($d.rel) and $samplesize > $fullsize and $finished
+    ($c($d.rel) $_("per million"))
+  #end if
+  </li>
+#end for
+</ul>
+
 #block navigation($navid="navigation_form", $nextid="next")
 ## navigation
 #if $numofpages
 <div class="bonito-pagination">
 <form action="view" id="$navid">
-<fieldset class="float">
 #if $prevlink
   <div class="bonito-pagination-left">
   <a href="view?$q;$firstlink;$globals">$_("First")</a> |
@@ -150,230 +516,102 @@ id="bodytag" onscroll="fix_detail_frame_on_scrolling()"#slurp
   $input_hidden
   #end filter
   $_("Page")
-  #if $Page
-    <select name="fromp">
-    #for $p in $Page
-      <option
-      #if $p.page == $fromp
-        selected="selected"
-      #end if
-      >$p.page</option>
-    #end for
-  </select>
-  #else
-<input type="text" name="fromp" value="$fromp" size="4" />
-  #end if
- $_("of") $numofpages
+  <input type="text" name="fromp" value="$fromp" size="4"
+      class="check_input pos_integer" />
+  <input type="hidden" name="fromc" value="$fromc" />
+  $_("of")
+  <span class="numofpages" data-num="$numofpages">$c($numofpages)</span>
   <input type="submit" value="$_("Go")" />
 </div>
 
 #if $nextlink
   <div class="bonito-pagination-right">
   <a href="view?$q;$nextlink;$globals" id="$nextid">$_("Next")</a> |
-  <a href="view?$q;$lastlink;$globals">$_("Last")</a>
+  <a id="lastpage" href="view?$q;$lastlink;$globals">$_("Last")</a>
   </div>
 #else
 <a id="$nextid"></a>
 #end if
 #if $Sort_idx
   &nbsp; &nbsp; $_("Concordance is sorted. Jump to"):
-  <select onchange="this.form.fromp.value = this.value; this.form.submit();">
+  <select onchange="this.form.fromp.value = this.value; this.form.fromc.value = this.options[this.selectedIndex].text; this.form.submit();">
   #for $idx in $Sort_idx
     <option value="$idx.page"
-      #if $idx.page == $fromp
+      #if $idx.label == $fromc
         selected="selected"
       #end if
     >$idx.label</option>
   #end for
   </select>
 #end if
-</fieldset>
 </form>
 </div>
 #end if
 #end block
 
-## kwic lines
+## concordance lines
+#set $basecorpname = $corpname.split('/')[-1]
+#set $cpath = ('/' in $corpname) and ($corpname.rsplit('/', 1)[-2] + '/') or ''
+#set $KWICCorps = $getVar('CollCorps', [$basecorpname])
 <table id="conclines">
-#if $viewmode == 'kwic'
-  #for $i, $l in $enumerate($Lines)
-    <tr toknum="$l.toknum" >
-    <td class="ref" onclick="full_ref($l.toknum)"><div class="ref">$l.ref</div></td>
-    <td class="lc">
-      #for $ll in $l.Left
-        #if $ll.has_key('class') and $ll.class
-          <i class='$ll.class'>
-	#end if
-        $ll.str
-        #if $ll.has_key('class') and $ll.class
-	  </i>
-	#end if
-      #end for
-    </td><td class="kw" onclick="wide_context($l.toknum,'$l.hitlen');">
-      #for $k in $l.Kwic
-        #if $k.has_key('class') and $k.class
-	  <b class='$k.class'>
-	#end if
-        $k.str
-	#if $k.has_key('class') and $k.class
-          </b>
-	#end if
-      #end for
-    </td><td class="rc">
-      #if $annotconc
-        <span class="groupbox" 
-        #if $can_annotate# onclick="show_groupmenu(this, $l.toknum)" #end if
-         >$l.linegroup</span>
+#filter None
+$align_heading($viewmode, $KWICCorps)
+#end filter
+#for $i, $l in $enumerate($Lines)
+  <tr toknum="$l.toknum" class="#if $annotconc#concline#elif $i%2# even#end if#">
+  #filter None
+  #if $refs_up
+    <td class="ref" #if $viewmode == 'kwic'# colspan="3" #end if#
+        onclick="show_detail('fullref', 'pos=$l.toknum&corpname=$corpname',
+        '$_("Loading...")', true, $l.toknum);"><u class="note">$l.ref</u></td>
+    #if $copy_icon# <td></td> #end if#
+    #if $select_lines# <td></td> #end if#
+    #for $ii,$ll in $enumerate($l.get('Align', []))
+      #set $bcname = $Par_conc_corpnames[$ii+1].n
+      #if $ll.ref
+        <td class="ref" #if $viewmode == 'kwic' and $bcname in $KWICCorps#
+            colspan="3" #end if# onclick="show_detail('fullref',
+            'pos=$ll.toknum&corpname=$cpath$bcname', '$_("Loading...")',
+            true, $ll.toknum);"><u class="note">$ll.ref</u></td>
+      #else
+        <td></td>
       #end if
-      #for $rr in $l.Right
-        #if $rr.has_key('class') and $rr.class
-          <i class='$rr.class'>
-        #end if
-        $rr.str
-        #if $rr.has_key('class') and $rr.class
-	  </i>
-	#end if
-      #end for
-    </td>
-    #if $copy_icon
-    <td><img align="right" src="$files_path/img/edit-copy.png" title="$_("Copy the relevant sentence into the clipboard")" onclick="one_click_copy(this, '$tbl_template', $multiple_copy, '$files_path')" id="$i" />
-      #for $ref_i, $ref in $enumerate($l.get('Tbl_refs', []))
-<span id="ref$i-$ref_i" class="hidden">$ref</span>
-      #end for
-<span id="sent$i" class="hidden">#slurp
-      #for $word in $l.Sen_Left
-#slurp
-$word.str#slurp
-      #end for
-#slurp
-#if $l.Kwic and $l.Kwic[0]['str'].startswith(' ')
-  #set $l['Kwic'][0]['str'] = $l.Kwic[0]['str'].strip()
- <b>#slurp
-#else
-<b>#slurp
-#end if
-      #for $word in $l.Kwic
-#slurp
-$word.str#slurp
-      #end for
-#slurp
-</b>#slurp
-      #for $word in $l.Sen_Right
-#slurp
-$word.str#slurp
-      #end for
-#slurp
-</span></td>
-    #end if
-    </tr>
-    #for $a in $l.Align
-      <tr><td></td><td colspan="3" style="text-align:center;padding:5px;background-color:#eee"><b>$a.name: </b>
-      #for $w in $a.Words
-        #if $w.has_key('class')
-          <i class='$w.class'>
-        #end if
-        $w.str
-        #if $w.has_key('class')
-	  </i>
-	     #end if
-      #end for
-      </td>
-    </tr>
     #end for
-  #end for
-#else
-## sentence mode
-  #for $i,$l in $enumerate($Lines)
-    <tr toknum="$l.toknum" #if $i%2# class="even"#end if#>
-    <td class="ref" onclick="full_ref($l.toknum)">$l.ref</td>
-    <td class="par">
-      #if $annotconc
-        <span class="groupbox" 
-        #if $can_annotate# onclick="show_groupmenu(this, $l.toknum)" #end if
-         >$l.linegroup</span>
+    </tr><tr toknum="$l.toknum" class="#if $annotconc#concline#elif $i%2# even#end if#">
+    $display_conc_line($l, $basecorpname, $viewmode, $KWICCorps, $corpname)
+    $oneclick_line($l, $i)
+    $select_lines_checkbox($l.toknum, $l.hitlen)
+    #for $ii,$ll in $enumerate($l.get('Align', []))
+      #set $bcname = $Par_conc_corpnames[$ii+1].n
+      $display_conc_line($ll, $bcname, $viewmode, $KWICCorps, $cpath+$bcname)
+    #end for
+  #else ## standard display of refs
+    <td class="ref" onclick="show_detail('fullref', 'pos=$l.toknum' +
+        '&corpname=$corpname', '$_("Loading...")', true, $l.toknum);">$l.ref</td>
+    $display_conc_line($l, $basecorpname, $viewmode, $KWICCorps, $corpname)
+    $oneclick_line($l, $i)
+    $select_lines_checkbox($l.toknum, $l.hitlen)
+    #for $ii,$ll in $enumerate($l.get('Align', [])) ## aligned lines
+      #set $bcname = $Par_conc_corpnames[$ii+1].n
+      #if $ll.ref
+        <td class="ref" onclick="show_detail('fullref', 'pos=$ll.toknum' +
+            '&corpname=$cpath$bcname', '$_("Loading...")', true,
+            $ll.toknum);">$ll.ref</td>
+      #else
+        <td></td>
       #end if
-      #for $ll in $l.Left
-        #if $ll.has_key('class') and $ll.class
-          <i class='$ll.class'>
-        #end if
-        $ll.str
-        #if $ll.has_key('class') and $ll.class
-          </i>
-        #end if
-      #end for
-      <span  onclick="wide_context($l.toknum,'$l.hitlen');">
-      #for $k in $l.Kwic
-        #if $k.has_key('class') and $k.class
-          <b class='$k.class'>
-        #end if
-        $k.str
-        #if $k.has_key('class') and $k.class
-          </b>
-        #end if
-      #end for
-      </span>
-      #for $rr in $l.Right
-        #if $rr.has_key('class') and $rr.class
-          <i class='$rr.class'>
-        #end if
-        $rr.str
-        #if $rr.has_key('class') and $rr.class
-          </i>
-        #end if
-      #end for
-    </td>
-    #if $copy_icon
-    <td><img align="right" src="$files_path/img/edit-copy.png" title="$_("Copy the relevant sentence into the clipboard")" onclick="one_click_copy(this, '$tbl_template', $multiple_copy, '$files_path')" id="$i" />
-      #for $ref_i, $ref in $enumerate($l.get('Tbl_refs', []))
-<span id="ref$i-$ref_i" class="hidden">$ref</span>
-      #end for
-<span id="sent$i" class="hidden">#slurp
-      #for $word in $l.Sen_Left
-#slurp
-$word.str#slurp
-      #end for
-#slurp
-#if $l.Kwic and $l.Kwic[0]['str'].startswith(' ')
-  #set $l['Kwic'][0]['str'] = $l.Kwic[0]['str'].strip()
- <b>#slurp
-#else
-<b>#slurp
-#end if
-      #for $word in $l.Kwic
-#slurp
-$word.str#slurp
-      #end for
-#slurp
-</b>#slurp
-      #for $word in $l.Sen_Right
-#slurp
-$word.str#slurp
-      #end for
-#slurp
-</span></td>
-    #end if
-    #for $a in $l.Align
-      <td><b>$a.name:</b>
-      #for $w in $a.Words
-        #if $w.has_key('class')
-          <i class='$w.class'>
-	#end if
-        $w.str
-        #if $w.has_key('class')
-	  </i>
-	#end if
-      #end for
-      </td>
+      $display_conc_line($ll, $bcname, $viewmode, $KWICCorps, $cpath+$bcname)
     #end for
-    </tr>
-  #end for
-#end if
-  
+  #end if
+  #end filter
+  </tr>
+#end for
 </table>
 
 #if $can_annotate and $annotconc
 <script type="text/javascript">
-   Event.observe('conclines', 'mousedown', handle_selection);
+   jQuery('.concline .rc').mousedown(handle_selection);
+   jQuery('.concline .lc').mousedown(handle_selection);
 </script>
 #end if
 
@@ -381,12 +619,10 @@ $word.str#slurp
 $navigation("navigation_form2", "next2")
 #end filter
 
-<div id="detailframe">
-<div id="minus_sign"><img src="$files_path/img/minus.png" alt="$_("hide detail")" onclick="hide_detail_frame()" /></div>
-<div id="detailframecontent"></div>
-</div>
 <script type="text/javascript">
-\$('detailframe').corpname = "$corpname";
+jQuery(document).ready(function () {
+    jQuery('#detailframe').attr("corpname",  "$corpname");
+});
 </script>
 #end filter
 #end def

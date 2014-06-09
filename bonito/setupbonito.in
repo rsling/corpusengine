@@ -1,12 +1,12 @@
 #!/bin/bash
-# Copyright (c) 2003-2011  Pavel Rychly
+# Copyright (c) 2003-2011  Pavel Rychly, Vojtech Kovar, Milos Jakubicek
 
 cgipath=$1
 datapath=$2
 
 if test -z "$cgipath" || test -z "$datapath"
 then
-    echo "Usage: setupbonito2 CGIPATH DATAPATH"
+    echo "Usage: setupbonito CGIPATH DATAPATH"
     exit
 fi
 
@@ -53,7 +53,7 @@ then
 else
     cat >$DESTDIR$cgipath/.htaccess <<EOF
 AuthType Basic
-AuthName Bonito2
+AuthName Bonito
 AuthUserFile $datapath/htpasswd
 require valid-user
 EOF

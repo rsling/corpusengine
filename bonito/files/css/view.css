@@ -1,134 +1,180 @@
-#conclines{
-    width : 100%;
-    font-size: 100%;
+#conclines {
+    margin-top: 5px;
     background-color: white;
+    border-spacing: 0px;
 }
-
-/* concordance formating */
+#conclines tr td {
+    padding: 2px;
+}
+td.maincorp {
+    background-color: rgba(0, 100, 255, 0.1);
+}
 .ref {
-	white-space:nowrap;
-	cursor: pointer;
-	color: blue;
-	font-weight: bold;
+    display: block;
+    position: relative;
+    white-space: nowrap;
+    cursor: pointer;
+    color: blue;
+    font-weight: bold;
+}
+.refdiv {
+    padding: 2px;
+    display: none;
+    background-color: #FF9;
+    top: 0px;
+    left: 0px;
+    position: absolute;
+    z-index: 100;
+    background-color: white;
+    white-space: nowrap;
 }
 .lc {
-	text-align: right; 
-	white-space:nowrap;
-	padding-right: 0.1em;
-        border-right: 0px !important;
+    text-align: right;
+    white-space: nowrap;
+    padding-right: 0.1em;
+    border-right: 0px !important;
 }
 .rc {
-	text-align: left; 
-	white-space:nowrap;
-	padding-left: 0.3em;
-        border-right: 0px !important;
+    text-align: left;
+    white-space: nowrap;
+    padding-left: 0.3em;
+    border-right: 0px !important;
 }
 .kw {
-	text-align: center; 
-	white-space:nowrap;
-        width: 1px;
-        border-right: 0px !important;
+    text-align: center;
+    white-space: nowrap;
+    width: 1px;
+    border-right: 0px !important;
 }
 .coll {
-	color: red;  
-	font-weight: bold; 
-        /*text-decoration: underline;*/ 
-	cursor: pointer;
+    color: red;
+    font-weight: bold;
+    cursor: pointer;
 }
 .strc {
-	color: green;
+    color: green;
 }
 .attr {
-	font-size: small;
-	position: relative;
-	bottom: -0.3em;
-	z-index: 0
+    font-size: x-small;
+    position: relative;
+    bottom: -0.3em;
+    color: #999;
 }
-
-
-/* detail frame */
-#detailframe  {
-  position: absolute;
-  overflow: auto;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  height: auto;
-  width: 99%;
-  display: none;
-  border: 2px solid #000;
-  background-color: #fff;
+.lnum {
+    color: #777;
+    text-align: right;
 }
-
-#detailframe img {
-  float: left;
+i.concred {
+    color: red;
 }
-
-#detailframe a {
-  font-size: small;
+i.concgreen {
+    color: green;
 }
-
-#detailframecontent {
-   margin-left: 15px;
-}
-
 tr.even {
-   background-color: #ddd;
+    background-color: #EEE;
 }
-
 .par {
-	padding: 2px;
+    padding: 2px;
 }
-
 .with_tickbox {
-	padding: 4px;
+    padding: 4px;
 }
-
-/* concordance annotation */
 tr.selected {
-	background-color: #bdb;
+    background-color: #bdb;
 }
 tr.highlight {
-	background-color: #bfb;
-}
-tr.highlight td {
-	border-top: 1px dashed #484;
-	border-bottom: 1px dashed #484;
-}
-
-#groupmenu td:hover {
-	background-color: #6c6;
+    background-color: #bfb;
 }
 #groupmenu {
-	padding: 5em;
-	margin: -5em;
-        position:absolute;
-        visibility: hidden;
-        cursor: default;
+    padding: 2px;
+    margin: 0px;
+    position: absolute;
+    display: none;
+    cursor: pointer;
+    background-color: #bfb;
+    border: solid 1px black;
 }
 #groupmenu table {
-	background-color: #bfb;
-        border: solid 1px green;
-	padding: 3px;
+    margin: 6px;
 }
-#groupmenu td {
-	padding: 0 5px 0 5px;
+#groupmenu table tr td {
+    padding: 0 5px 0 5px;
 }
-.grp {
-	background-color: #6c6; 
-	cursor: pointer; 
-	padding: .1em;
-	margin-left: 2px
-} 
+#groupmenu table tr td:hover {
+    background-color: #6c6;
+}
 .groupbox {
-	color: black; 
-	background-color: lightgreen; 
-	font-weight: normal;
-      	border:solid 1px green;
-	cursor: pointer;
+    color: black;
+    background-color: lightgreen;
+    font-weight: bold;
+    border: solid 1px green;
+    cursor: pointer;
+    padding: 0px 1px;
 }
 #annot_undo {
-	background-color: #f88; 
-	padding: 1px 0.6em 1px 0.6em
+    display: none;
 }
-
+#annot_undo_count {
+    display: inline-block;
+    color: red;
+    margin-left: 0.5em;
+    font-weight: bold;
+}
+#annot_menu {
+    display: inline-block;
+    margin-bottom: 6px;
+    border: solid 1px #DDD;
+    border-radius: 2px;
+    background-color: #EAB7B7;
+    padding: 0 4px 0 4px;
+    border: solid 1px #A32424;
+}
+#annot_error_msg {
+    display: none;
+    color: red;
+    font-weight: bold;
+}
+#breadcrumbs {
+    margin: 0px;
+    padding: 0 0 0 4px;
+    list-style-type: none;
+    overflow: hidden;
+    border: solid 1px #ccc;
+    border-radius: 2px;
+    background-color: #ddd;
+    display: inline-block;
+    width: auto;
+}
+#breadcrumbs.horizontal {
+    clear: both;
+}
+#breadcrumbs li {
+    float: left;
+    padding: 4px 6px 4px 0px;
+    margin: 0px;
+}
+#breadcrumbs li a {
+    color: black;
+    text-decoration: none;
+    display: inline-block;
+    font-weight: normal;
+}
+#breadcrumbs li a:hover {
+    text-decoration: underline;
+}
+#breadcrumbs li em {
+    color: red;
+    font-style: normal;
+    font-weight: bold;
+}
+.random {
+    color: #02A !important;
+    font-weight: bold !important;
+    margin-right: 0px !important;
+}
+.select_lines_checkbox {
+    margin: 0px;
+}
+.hl_kwic_detail {
+    background-color: #FF9 !important;
+}

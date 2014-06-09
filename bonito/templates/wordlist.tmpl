@@ -1,3 +1,5 @@
+## Copyright (c) 2003-2013  Pavel Rychly, Vojtech Kovar, Milos Jakubicek, Milos Husak, Vit Baisa
+
 #from cmpltmpl.document import document
 #extends document
 
@@ -10,12 +12,12 @@ $_("Word list")#slurp
 #set global $new_maxitems = $wlmaxitems / $wlpage
 #set global $url_wlpat = $urlquote($wlpat)
 #set global $url_usesubcorp = $urlquote($usesubcorp)
-#set global $curr_settings = '%s;usesubcorp=%s;wlattr=%s;wlminfreq=%s;wlpat=%s;wlicase=%s;wlmaxitems=%s;wlsort=%s;ref_corpname=%s;ref_usesubcorp=%s;wlcache=%s;simple_n=%s;wltype=%s;wlnums=%s;include_nonwords=%s;blcache=%s;wlpage=%s' % ($corpname_url, $url_usesubcorp, $wlattr, $wlminfreq, $url_wlpat, $wlicase, $new_maxitems, $wlsort, $ref_corpname, $ref_usesubcorp, $wlcache, $simple_n, $wltype, $wlnums, $include_nonwords, $blcache, $wlpage)
-
- #if $processing
-   <meta http-equiv="refresh" content="3;wordlist?$curr_settings">
- #end if
+#set global $url_ref_usesubcorp = $urlquote($ref_usesubcorp)
+#set global $curr_settings = '%s;usesubcorp=%s;wlattr=%s;wlminfreq=%s;wlmaxfreq=%s;wlpat=%s;wlicase=%s;wlmaxitems=%s;wlsort=%s;ref_corpname=%s;ref_usesubcorp=%s;wlcache=%s;simple_n=%s;wltype=%s;wlnums=%s;include_nonwords=%s;blcache=%s;wlpage=%s;usengrams=%s;ngrams_n=%s' % ($corpname_url, $url_usesubcorp, $wlattr, $wlminfreq, $wlmaxfreq, $url_wlpat, $wlicase, $new_maxitems, $wlsort, $ref_corpname, $url_ref_usesubcorp, $wlcache, $simple_n, $wltype, $wlnums, $include_nonwords, $blcache, $wlpage, $usengrams, $ngrams_n)
 #end filter
+#if $processing
+<script src="$files_path/js/jquery.periodic.js" type="text/javascript"></script>
+#end if
 #end def
 
 #def left_submenu_options
@@ -28,6 +30,20 @@ $_("Word list")#slurp
 #filter WebSafe
   <li><a title="$_("Save Word List/Keywords to a text file or XML")" href="savewl_form?$curr_settings">$_("Save")</a></li>
 #end filter
+#end def
+
+#def bodyonload
+#if $processing
+#filter WebSafe
+check_processing_wordlist('$curr_settings');
+#end filter
+#end if
+#end def
+
+#def permalink_url
+#if not $show_permalink
+?$curr_settings#slurp
+#end if
 #end def
 
 #def main
@@ -43,45 +59,30 @@ $_("Word list")#slurp
   #if $ref_usesubcorp
     <br/>$_("Reference subcorpus"): <b>$ref_usesubcorp</b>
   #end if
+  #set $switch_sett = $url_sub($curr_settings, 'corpname', $ref_corpname)
+  #set $switch_sett = $url_sub($switch_sett, 'ref_corpname', $corpname)
+  #set $switch_sett = $url_sub($switch_sett, 'usesubcorp', $url_ref_usesubcorp)
+  #set $switch_sett = $url_sub($switch_sett, 'ref_usesubcorp', $url_usesubcorp)
+  <br/><a href="wordlist?$switch_sett">
+  $_("Switch focus and reference (sub)corpus")</a>
 #end if
 
 #if $processing
-    <div id="progress_message">
-       $_("Subcorpora operations need more preprocessing. It will take a while, please wait.")
-       <p>$_("Once the list has been computed, it will be stored, so will be immediately available next time.")</p>
-       <p>$_("You can close this window. Repeating wordlist or keywords queries on the same subcorpus will show you progress of the computation.")</p>
-       <div id="progress_scale" style="padding:0">
-       <div id="processbar" style="width:$processing%;"></div>
-       </div> 
-    </div>
-
-<script type="text/javascript"> 
-
-function update_processbar_width(request) {
-    $('processbar').style.width = request.responseText;
-    if (request.responseText == '100%') {
-        window.location.reload(true);
-    }
-}
-
-function update_processbar() {
-    var params = '$corpname_url&amp;subcname=$usesubcorp' 
-                 + '&amp;attrname=$wlattr'
-    new Ajax.Request('wordlist_process', {parameters: params, method:'get',
-				         onComplete: update_processbar_width});
-    
-}
-
-</script>
+<div id="progress_message">
+  <p>$_("Subcorpora operations need more preprocessing. It will take a while, please wait.")</p>
+  <p>$_("Once the list has been computed, it will be stored, so will be immediately available next time.")</p>
+  <p>$_("You can close this window. Repeating wordlist or keywords queries on the same subcorpus will show you progress of the computation.")</p>
+  <div id="progress_scale" style="padding:0">
+    <div id="processbar" style="width:$processing%;"></div>
+  </div>
+  <span id="processper">$processing%</span>
+</div>
 #end if
-<br/><br/>
-
 
 #block navigation($navid="next")
 #if ($getVar('Items', '') or $getVar('Keywords', '')) and not ($wlpage == 1 and $lastpage)
 <div class="bonito-pagination">
 <form action="wordlist">
-<fieldset class="float">
   #if $wlpage > 1
     <div class="bonito-pagination-left">
     #set $firstlink_sett = $url_sub($curr_settings, 'wlpage', 1)
@@ -93,7 +94,7 @@ function update_processbar() {
 
 <div class="bonito-pagination-core">
     <input type="hidden" name="corpname" value='$corpname' />
-    <input type="hidden" name="usesubcorp" value='$usesubcorp' />
+    <input type="hidden" name="usesubcorp" value='$escape($usesubcorp)' />
     <input type="hidden" name="wlattr" value='$wlattr' />
     <input type="hidden" name="wlminfreq" value='$wlminfreq' />
     <input type="hidden" name="wlpat" value='$wlpat' />
@@ -101,16 +102,20 @@ function update_processbar() {
     <input type="hidden" name="wlmaxitems" value='$new_maxitems' />
     <input type="hidden" name="wlsort" value='$wlsort' />
     <input type="hidden" name="ref_corpname" value='$ref_corpname' />
-    <input type="hidden" name="ref_usesubcorp" value='$ref_usesubcorp' />
+    <input type="hidden" name="ref_usesubcorp" value='$escape($ref_usesubcorp)' />
     <input type="hidden" name="wlcache" value='$wlcache' />
     <input type="hidden" name="simple_n" value='$simple_n' />
     <input type="hidden" name="wltype" value='$wltype' />
     <input type="hidden" name="wlnums" value='$wlnums' />
     <input type="hidden" name="include_nonwords" value='$include_nonwords' />
     <input type="hidden" name="blcache" value='$blcache' />
+    <input type="hidden" name="wlmaxfreq" value='$wlmaxfreq' />
+    <input type="hidden" name="usengrams" value='$usengrams' />
+    <input type="hidden" name="ngrams_n" value='$ngrams_n' />
 
   $_("Page")
-  <input type="text" name="wlpage" value="$wlpage" size="4" />
+  <input type="text" name="wlpage" value="$wlpage" size="4"
+      class="check_input pos_integer" />
   <input type="submit" value="$_("Go")" />
 </div>
 
@@ -122,42 +127,53 @@ function update_processbar() {
   #else
   <a id="$navid"></a>
   #end if
-</fieldset>
 </form>
 </div> 
 #end if
 #end block
 
+#if $wlnums == 'docf'
+    #set $qF = ';q=F' + $doc_struct
+#else
+    #set $qF = ''
+#end if
+
 <table class="result numtab">
 
 #if $Items
-    #if $wlattr != 'ws_collocations'
-      #set $attrsort_sett = $url_sub($curr_settings, 'wlsort', '')
-      #set $freqsort_sett = $url_sub($curr_settings, 'wlsort', 'f')
-      <thead><tr>
-      <th><a href="wordlist?$attrsort_sett">$wlattr</a></th>
-      <th><a href="wordlist?$freqsort_sett">$_("Freq")</a></th>
-      </tr></thead>
-    #else
-      <thead><tr><th>$wlattr</th><th>$_("Freq")</th></tr></thead>
-    #end if
+  #if $wlattr == 'ws_collocations'
+    <thead><tr><th>$_("Word sketch collocations")</th><th>$frtp</th></tr></thead>
+  #elif $wlattr == 'ws_terms'
+    <thead><tr><th>$_("Terms")</th><th>$frtp</th></tr></thead>
+  #else
+    #set $attrsort_sett = $url_sub($curr_settings, 'wlsort', '')
+    #set $freqsort_sett = $url_sub($curr_settings, 'wlsort', 'f')
+    <thead><tr>
+    <th><a href="wordlist?$attrsort_sett">$wlattr_label #if $usengrams# ($ngrams_n$_("-grams")) #end if #</a></th>
+    <th><a href="wordlist?$freqsort_sett">$frtp</a></th>
+    </tr></thead>
+  #end if
+  <tbody>
   #for $i in $Items
     <tr class="$i.get('class')" >
     #if $wlattr == 'ws_collocations'
       <td class="left">$i.w1 <sub><span class="note">$i.gramrel</span></sub> $i.w2</td>
-      <td><a href="view?q=w$i.seek;$corpname_url;usesubcorp=$url_usesubcorp">$i.freq</a></td>
+      <td><a href="view?q=w$i.seek$qF;$corpname_url;usesubcorp=$url_usesubcorp">$c($i.freq)</a></td>
+    #elif $wlattr == 'ws_terms'
+      <td class="left">$i.w2.replace('_', ' ')</td>
+      <td><a href="view?q=t$i.seek$qF;$corpname_url;usesubcorp=$url_usesubcorp">$c($i.freq)</a></td>
     #else
-      #set $url_str = $urlquote($i.str.replace('\\', '\\\\').replace('"', '\\"'))
       <td class="left">$i.str</td><td>
       #if '.' in $wlattr
-        $i.freq
+        $c($i.freq)
       #else
-        <a href="first?$corpname_url;usesubcorp=$url_usesubcorp;cql=%5B$wlattr%3D%3D%22$url_str%22%5D;default_attr=$wlattr;qmcase=1;queryselector=cqlrow">$i.freq</a>
+        <a href="view?$corpname_url;usesubcorp=$url_usesubcorp;q=q$i.q$qF">$c($i.freq)</a>
       #end if
       </td>
     #end if
     </tr>
   #end for
+  </tbody>
 
 ## keywords
 #elif $Keywords
@@ -165,24 +181,29 @@ function update_processbar() {
     <tr>
       <th></th>
       <th></th>
-      <th colspan="3" border="1"><i>$corp_full_name#if $usesubcorp# : $usesubcorp#end if</i></th>
+      <th colspan="2" border="1"><i>$corp_full_name#if $usesubcorp# : $usesubcorp#end if</i></th>
       <th></th>
-      <th colspan="3" border="1"><i>$ref_corp_full_name#if $ref_usesubcorp# : $ref_usesubcorp#end if</i></th>
+      <th colspan="2" border="1"><i>$ref_corp_full_name#if $ref_usesubcorp# : $ref_usesubcorp#end if</i></th>
       <th></th>
       <th></th>
     </tr>
     <tr>
-      <th>$wlattr</th>
+      #if $wlattr == 'ws_terms'
+        <th>$_("Terms")</th>
+      #else
+        <th>$wlattr #if $usengrams# ($ngrams_n$_("-grams")) #end if #</th>
+      #end if
       <th width="10"></th>
-      <th>$_("Freq")</th>
-      <th>$_("Freq/mill")</th>
+      <th>$frtp</th>
+      <th>$frtp$_("/mill")</th>
       <th width="10"></th>
-      <th>$_("Freq")</th>
-      <th>$_("Freq/mill")</th>
+      <th>$frtp</th>
+      <th>$frtp$_("/mill")</th>
       <th width="10"></th>
       <th>$_("Score")</th>
     </tr>
   </thead>
+  <tbody>
   #for $k in $Keywords
     <tr
     #if $k.has_key('class')
@@ -190,24 +211,30 @@ function update_processbar() {
     #end if
     >
     #if $wlattr == 'ws_collocations'
-      #set $w1, $gramrel, $w2, $seek = $k.str.split('\t')
+      #set $w1, $gramrel, $w2, $seek, $seek2 = $k.str.split('\t')
       <td class="left">$w1 <sub><span class="note">$gramrel</span></sub> $w2</td>
       <td></td>
-      <td><a href="view?q=w$seek;$corpname_url;usesubcorp=$url_usesubcorp">$k.freq</a></td>
+      <td><a href="view?q=w$seek$qF;$corpname_url;usesubcorp=$url_usesubcorp">$c($k.freq)</a></td>
+    #elif $wlattr == 'ws_terms'
+      #set $w1, $gramrel, $w2, $seek, $seek2 = $k.str.split('\t')
+      <td class="left">$w2.replace('_', ' ')</td>
+      <td></td>
+      <td><a href="view?q=t$seek$qF;$corpname_url;usesubcorp=$url_usesubcorp">$c($k.freq)</a></td>
     #else
       <td class="left">$k.str</td>
       <td></td>
-      #set $url_str = $urlquote($k.str.replace('"', '\\"'))
-      <td><a href="first?$corpname_url;usesubcorp=$url_usesubcorp;phrase=$url_str;default_attr=$wlattr;qmcase=1;queryselector=phraserow">$k.freq</a></td>
+      <td><a href="view?$corpname_url;usesubcorp=$url_usesubcorp;q=q$k.q$qF">$c($k.freq)</a></td>
     #end if
       <td>$k.rel</td>
       <td></td>
       <td>
       #if $k.freq_ref
         #if $wlattr == 'ws_collocations'
-          <a href="view?q=w$seek;corpname=$ref_corpname;usesubcorp=$ref_usesubcorp">$k.freq_ref</a>
+          <a href="view?q=w$seek2$qF;corpname=$ref_corpname;usesubcorp=$url_ref_usesubcorp">$c($k.freq_ref)</a>
+        #elif $wlattr == 'ws_terms'
+          <a href="view?q=t$seek2$qF;corpname=$ref_corpname;usesubcorp=$url_ref_usesubcorp">$c($k.freq_ref)</a>
         #else
-          <a href="first?corpname=$ref_corpname;usesubcorp=$ref_usesubcorp;phrase=$url_str;default_attr=$wlattr;qmcase=1;queryselector=phraserow">$k.freq_ref</a>
+          <a href="view?corpname=$ref_corpname;usesubcorp=$url_ref_usesubcorp;q=q$k.q$qF">$c($k.freq_ref)</a>
         #end if
       #else
         0
@@ -218,11 +245,15 @@ function update_processbar() {
       <td> $k.score</td>
     </tr>
   #end for
+  </tbody>
 #else
 ## no keywords && no items
-  <i>$_("Nothing found.")</i>
+  #if not $processing
+    <i>$_("Nothing found.")</i>
+  #end if
 #end if
 </table>
+#if $getVar('note', '')#  <br/><i>$note</i> #end if#
 #end filter
 
 #filter none

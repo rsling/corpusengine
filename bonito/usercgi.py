@@ -1,4 +1,4 @@
-# Copyright (c) 2004-2009  Pavel Rychly
+# Copyright (c) 2004-2013  Pavel Rychly, Vojtech Kovar, Milos Jakubicek, Vit Baisa
 
 import CGIPublisher
 import os
@@ -15,6 +15,7 @@ def load_opt_file (options, filepath):
 
 class UserCGI (CGIPublisher.CGIPublisher):
     _ca_user_info = u''
+    _ca_languages = []
     _options_dir = u''
     _email = u''
     _default_user = u'defaults'
@@ -26,6 +27,24 @@ class UserCGI (CGIPublisher.CGIPublisher):
 
     def _user_defaults (self, user):
         pass
+
+    def _get_ca_corpnames(self, language='', with_ws=0):
+        import Cookie, urllib, urllib2, simplejson
+        ck = Cookie.SimpleCookie(self.environ.get('HTTP_COOKIE',''))
+        self.session_id = getattr(ck.get('sessionid'), 'value', '')
+        self.user_ip = os.getenv ('REMOTE_ADDR', '-')
+        request = urllib2.Request(self._ca_corp_info
+                % (self.session_id, self.user_ip, language, with_ws))
+        file = urllib2.urlopen(request)
+        data = file.read()
+        return simplejson.loads(data)
+
+    def _get_ca_languages(self):
+        import urllib2, simplejson
+        request = urllib2.Request(self._ca_lang_info)
+        file = urllib2.urlopen(request)
+        data = file.read()
+        self._ca_languages = simplejson.loads(data)
 
     def _get_ca_user_info(self, corpname=''):
         import Cookie, urllib, urllib2, simplejson
@@ -53,6 +72,8 @@ class UserCGI (CGIPublisher.CGIPublisher):
         if self._ca_user_info:
             self._has_access = 0
             self._get_ca_user_info(corpname)
+        if hasattr(self, '_ca_lang_info'):
+            self._get_ca_languages()
         if not self._user:
             self._user = os.getenv ('REMOTE_USER','-')
             if self._user == '-':
@@ -91,6 +112,7 @@ class UserCGI (CGIPublisher.CGIPublisher):
     def save_global_attrs(self):
         options = [a for a in self.attrs2save if not a.startswith('_')]
         self._save_options(options, '')
+        return _('Selected options successfully saved')
 
     def send_mail(self, subject, msg):
         import smtplib

@@ -1,2 +1,2 @@
-
 version = '@PACKAGE_VERSION@'
+manatee_minversion = '@MANATEE_MINVERSION@'
