@@ -1,5 +1,4 @@
-//  $Id: lscbgr.cc,v 2.2 2005-06-16 11:22:09 pary Exp $
-// Copyright (c) 2000-2005  Pavel Rychly
+// Copyright (c) 2000-2013  Pavel Rychly
 
 #include <finlib/bigram.hh>
 #include <finlib/fingetopt.hh>
@@ -19,7 +18,7 @@ void usage (const char *progname)
 	 << "     -p ATTR_NAME   corpus positional attribute [default word]\n" 
 	 << "     -n BGR_FILE_PATH     path to data files\n"
 	 << "                          [default CORPPATH/ATTR_NAME.bgr]\n"
-	 << "     -f                   lists frequeces\n"
+	 << "     -f                   lists frequencies of both tokens\n"
 	 << "     -s t|mi|mi3|ll|ms|s  compute statistics:\n"
 	 << "             t     T score\n"
 	 << "             mi    MI score\n"

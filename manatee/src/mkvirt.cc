@@ -1,6 +1,7 @@
-// Copyright (c) 2011  Pavel Rychly
+// Copyright (c) 2011-2013  Pavel Rychly
 
 #include <finlib/writelex.hh>
+#include <finlib/log.hh>
 #include "virtcorp.hh"
 #include "corpus.hh"
 #include <sstream>
@@ -42,7 +43,7 @@ void compute_orgid (const string& target, int lexsize)
 void make_full_lex (VirtualCorpus *vcorp, const string& attrname,
                     const string& target)
 {
-    cerr << "make_full_lex:" << attrname << ", " << target << '\n';
+    CERR << "make_full_lex:" << attrname << ", " << target << '\n';
     PosAttr *a = vcorp->segs[0].corp->get_attr(attrname);
     copy_file (a->attr_path + ".lex", target + ".lex");
     copy_file (a->attr_path + ".lex.idx", target + ".lex.idx");
@@ -54,17 +55,15 @@ void make_full_lex (VirtualCorpus *vcorp, const string& attrname,
             newid(id);
         // closing newid -- .seg0.nid
     }
-    if (vcorp->segs.size() == 1)
-        return;
 
     write_lexicon wl (target, 500000);
     for (size_t i = 1; i < vcorp->segs.size(); i++) {
-        cerr << "make_full_lex: seg:" << i << '\n';
+        CERR << "make_full_lex: seg:" << i << '\n';
         a = vcorp->segs[i].corp->get_attr(attrname);
 
         ToFile<int32_t> newid (target + n2str(i, ".nid"));
         int id, nid, id_range = a->id_range();
-        cerr << "make_full_lex: adding ids:" << id_range << '\n';
+        CERR << "make_full_lex: adding ids:" << id_range << '\n';
         for (id = 0; id < id_range; id++) {
             nid = wl.str2id (a->id2str (id));
             newid (nid);
@@ -84,7 +83,7 @@ void make_full_lex (VirtualCorpus *vcorp, const string& attrname,
 void compute_freqs (VirtualCorpus *vcorp, const string& attrname,
                 const string& target)
 {
-    cerr << "make_full_lex: computing freqs\n";
+    CERR << "make_full_lex: computing freqs\n";
     PosAttr* a = setup_virtposattr (vcorp, target, attrname);
     ToFile<int64_t> freqs (target + ".frq");
     int id, id_range = a->id_range();
@@ -105,14 +104,65 @@ void prune_lex (VirtualCorpus *vcorp, const string& attrname,
     //XXX delete zero-freq from lexicon
 }
 
+void usage()
+{
+    cerr << "Usage: mkvirt [-d] [-a ATTRLIST] CORPUS\n"
+         << "Options:\n"
+         << "-d           skip creating dynamic attributes\n"
+         << "-a ATTRLIST  compile only attributes in comma delimited\n"
+         << "             ATTRLIST, may contain <struct>.<attr> attributes\n";
+}
+
 int main (int argc, char **argv) 
 {
-    if (argc < 2) {
-        fputs ("usage: mkvirt CORPUS\n", stderr);
-        return 1;
+    string attrlist, structattrlist;
+    bool skip_dynamic = false;
+    int c;
+    while ((c = getopt (argc, argv, "?hda:")) != -1)
+        switch (c) {
+        case 'd':
+            skip_dynamic = true;
+            break;
+        case 'a':
+            {
+            istringstream as (optarg);
+            string attrname;
+            while (getline (as, attrname, ',')) {
+                if (strchr (attrname.c_str(), '.'))
+                    structattrlist += attrname + ",";
+                else
+                    attrlist += attrname + ",";
+            }
+            if (!attrlist.empty())
+                attrlist.erase(attrlist.length() - 1);
+            if (!structattrlist.empty())
+                structattrlist.erase(structattrlist.length() - 1);
+            }
+            break;
+        case 'h':
+        case '?':
+            usage();
+            return 2;
+        default:
+            cerr << "mkvirt: unknown option (" << c << ")\n";
+            usage();
+            return 2;
+        }
+
+    const char *corpname;
+    if (optind < argc) {
+        corpname = argv [optind];
+    } else {
+        usage();
+        return 2;
     }
+
     try {
-        Corpus corp(argv[1]);
+        Corpus corp(corpname);
+        if (attrlist.empty() && structattrlist.empty()) {
+            attrlist = corp.get_conf("ATTRLIST");
+            structattrlist = corp.get_conf("STRUCTATTRLIST");
+        }
         VirtualCorpus *vcorp = setup_virtcorp (corp.get_conf("VIRTUAL"));
         if (vcorp->segs.empty())
             return 2;
@@ -128,13 +178,13 @@ int main (int argc, char **argv)
             #define mkdir_args , S_IRWXU | S_IRWXG | S_IXOTH | S_IROTH
         #endif
             if (mkdir (corp_path.c_str() mkdir_args)) {
-                cerr << "mkvirt: cannot make directory `" << corp_path << "'\n";
+                CERR << "mkvirt: cannot make directory `" << corp_path << "'\n";
                 return 1;
             }
         }
         corp_path += '/';
 
-        istringstream as (corp.get_conf("ATTRLIST"));
+        istringstream as (attrlist);
         string attrname;
         while (getline (as, attrname, ',')) {
             if (corp.get_conf(attrname+".DYNAMIC") != "")
@@ -143,8 +193,38 @@ int main (int argc, char **argv)
             compute_freqs (vcorp, attrname, corp_path + attrname);
             // XXX prune_lex (vcorp, attrname, corp_path + attrname);
         }
+ 
+        istringstream ss (structattrlist);
+        while (getline (ss, attrname, ',')) {
+            if (corp.get_conf(attrname+".DYNAMIC") != "")
+                continue;
+
+            string strucname (attrname, 0, attrname.find ('.'));
+            string atname (attrname, attrname.find ('.') +1);
+            VirtualCorpus *vscorp = virtcorp2virtstruc (vcorp, strucname);
+
+            make_full_lex (vscorp, atname, corp_path + attrname);
+            compute_freqs (vscorp, atname, corp_path + attrname);
+            // XXX prune_lex (vscorp, attrname, corp_path + attrname);
+            delete vscorp;
+        }
+        // create dynamic attributes
+        if (!skip_dynamic) {
+            stringstream ds;
+            ds << attrlist << "," << structattrlist;
+            while (getline (ds, attrname, ',')) {
+                if (attrname.empty() || corp.get_conf(attrname+".DYNAMIC") == "")
+                    continue;
+                CERR << "Creating dynamic attribute " << attrname << endl;
+                stringstream cmd;
+                cmd << "mkdynattr " << corpname << " " << attrname;
+                if (system (cmd.str().c_str()) != 0)
+                    CERR << "ERROR: failed to create dynamic attribute "
+                         << attrname << "\n";
+            }
+        }
     } catch (exception &e) {
-        cerr << "mkvirt error: " << e.what() << '\n';
+        CERR << "mkvirt error: " << e.what() << '\n';
         return 1;
     }
     return 0;

@@ -1,4 +1,4 @@
-// Copyright (c) 2001-2008  Pavel Rychly
+// Copyright (c) 2001-2008  Pavel Rychly, Milos Jakubicek
 
 #include <finlib/writelex.hh>
 #include <finlib/consumer.hh>
@@ -59,19 +59,23 @@ int main (int argc, char **argv)
     try {
         CorpInfo *ci = loadCorpInfo (argv[1]);
         string attr = argv[2];
+        string path = ci->opts["PATH"];
         int dotidx = attr.find ('.');
+        string struct_name = "";
+        string attr_name = attr;
         if (dotidx >= 0) {
             // struct_name.attr_name
-            string struct_name (attr, 0, dotidx);
-            attr = string (attr, dotidx +1);
-            ci = ci->find_struct (struct_name);
+            struct_name = string (attr, 0, dotidx);
+            path = ci->find_struct (struct_name)->opts["PATH"];
+            struct_name += ".";
+            attr_name = string (attr, dotidx +1);
         }
         CorpInfo::MSS ao = ci->find_attr (attr);
         DynFun *fun = createDynFun (ao["FUNTYPE"].c_str(), 
                     ao["DYNLIB"].c_str(), ao["DYNAMIC"].c_str(),
                     ao["ARG1"].c_str(), ao["ARG2"].c_str());
-        string path = ci->opts["PATH"] + attr;
-        PosAttr *at = findPosAttr (ci, ao["FROMATTR"]);
+        path += attr_name;
+        PosAttr *at = findPosAttr (ci, struct_name + ao["FROMATTR"]);
         bool multival = ci->str2bool (ao["MULTIVALUE"]);
         char *multisep = NULL;
         if (multival)
@@ -83,7 +87,10 @@ int main (int argc, char **argv)
         ToFile<int> lexidx (path + ".lex.idx");
         ToFile<int> lexsrt (path + ".lex.srt");
         }
-        write_lexicon wl (path, 500000);
+        long lexicon_size = 500000;
+        if (!ao["LEXICONSIZE"].empty())
+            lexicon_size = atol (ao["LEXICONSIZE"].c_str());
+        write_lexicon wl (path, lexicon_size);
         RevFileConsumer *rev = RevFileConsumer::create (path);
         
         int id, id_range = at->id_range();

@@ -1,6 +1,7 @@
-//  Copyright (c) 1999-2011  Pavel Rychly
+//  Copyright (c) 1999-2013  Pavel Rychly, Milos Jakubicek
 
 #include "concget.hh"
+#include "conccrit.hh"
 #include "utf8.hh"
 #include <algorithm>
 #include <list>
@@ -309,9 +310,9 @@ void split_attributes (Corpus *corp, const char *astr, PAvec &attrs,
 }
 
 
-void get_corp_text (PAvec &attrs, string currtags, 
-                    Position fpos, Position tpos, 
-                    vector<string> &strs, vector<string> &tags)
+void get_corp_text (PAvec &attrs, string currtags, Position fpos, Position tpos,
+                    vector<string> &strs, vector<string> &tags,
+                    char posdelim = ' ', char attrdelim = '/')
 {
     if (fpos >= tpos || attrs.empty()) return;
     TextIterator *wordi = attrs[0]->textat (fpos);
@@ -336,12 +337,12 @@ void get_corp_text (PAvec &attrs, string currtags,
             tags.push_back (currtags);
             as = "";
             for (VTI::iterator i = tis.begin(); i < tis.end(); i++) {
-                as += '/';
+                as += attrdelim;
                 as += (*i)->next();
             }
             strs.push_back (as);
             tags.push_back ("attr");
-            strs.push_back (" ");
+            strs.push_back (string (1, posdelim));
             tags.push_back (currtags);
         }
         for (VTI::iterator i = tis.begin(); i < tis.end(); i++)
@@ -414,26 +415,26 @@ typedef vector<string>::iterator VSit;
 
 
 //-------------------- KWICLines --------------------
-KWICLines::KWICLines (Concordance *conc, const char *left, const char *right, 
-                      const char *kwica, const char *ctxa, 
+KWICLines::KWICLines (Corpus *c, RangeStream *r, const char *left,
+                      const char *right,  const char *kwica, const char *ctxa,
                       const char *struca, const char *refa, int maxctx,
-                      bool useview, bool ignore_nondef)
-    : conc (conc), leftctx (conc->prepare_context (left, true, maxctx)),
-      rightctx (conc->prepare_context (right, false, maxctx)), 
-      useview (useview), inutf8 (conc->corp->get_conf ("ENCODING") == "UTF-8")
+                      bool ignore_nondef)
+    : corp (c), rstream (r), leftctx (prepare_context (c, left, true, maxctx)),
+      rightctx (prepare_context (c, right, false, maxctx)),
+      inutf8 (corp->get_conf ("ENCODING") == "UTF-8"),
+      maxkwic (atoll (c->get_conf("MAXKWIC").c_str()))
 {
-    split_attributes (conc->corp, kwica, kwicattrs, ignore_nondef);
+    split_attributes (corp, kwica, kwicattrs, ignore_nondef);
     if (!ctxa || *ctxa == '\0')
         ctxattrs = kwicattrs;
     else
-        split_attributes (conc->corp, ctxa, ctxattrs, ignore_nondef);
+        split_attributes (corp, ctxa, ctxattrs, ignore_nondef);
     if (struca && *struca != '\0')
-        split_structures (conc->corp, struca, structs, ignore_nondef);
+        split_structures (corp, struca, structs, ignore_nondef);
     if (refa && *refa != '\0') {
-        split_references (conc->corp, refa, refs, ignore_nondef);
+        split_references (corp, refa, refs, ignore_nondef);
         if (refs.empty())
-            split_references (conc->corp, 
-                              conc->corp->get_conf ("SHORTREF").c_str(), 
+            split_references (corp, corp->get_conf ("SHORTREF").c_str(),
                               refs, ignore_nondef);
     }
 }
@@ -442,6 +443,7 @@ KWICLines::~KWICLines()
 {
     delete leftctx;
     delete rightctx;
+    delete rstream;
     for (ORvec::iterator i=refs.begin(); i != refs.end(); i++)
         delete *i;
     for (OSvec::iterator i=structs.begin(); i != structs.end(); i++)
@@ -451,7 +453,6 @@ KWICLines::~KWICLines()
 
 static void fill_segment (Tokens &partstr, Tokens &parttag, Tokens &output)
 {
-    output.clear();
     if (!parttag.empty()) {
         Tokens::iterator si = partstr.begin();
         Tokens::iterator ti = parttag.begin();
@@ -476,29 +477,38 @@ bool less_pos_event (const pos_event &x, const pos_event &y) {
     return x.pos < y.pos || (x.pos == y.pos && x.sub < y.sub);
 }
 
-bool KWICLines::nextcontext (ConcIndex linenum)
+bool KWICLines::nextcontext ()
 {
-    if (useview && conc->view) {
-        if (linenum >= Position (conc->view->size()))
-            return false;
-        lineidx = (*conc->view)[linenum];
-    } else {
-        lineidx = linenum;
-    }
-    if (lineidx >= conc->size())
+    if (rstream->end())
         return false;
-    kwbeg = conc->beg_at (lineidx);
-    kwend = conc->end_at (lineidx);
-    ctxbeg = min (max (Position(0), leftctx->get (conc, lineidx)),
-                  conc->corp_size);
-    ctxend = min (max (Position(0), rightctx->get (conc, lineidx) +1),
-                  conc->corp_size);
+    kwbeg = rstream->peek_beg();
+    kwend = rstream->peek_end();
+    if (maxkwic)
+        kwend = min (kwend, kwbeg + maxkwic);
+    ctxbeg = min (max (Position(0), leftctx->get (rstream)), corp->size());
+    ctxend = min (max (Position(0), rightctx->get (rstream) +1), corp->size());
+    rstream->add_labels (lab);
+    rstream->next();
     return true;
 }
 
-bool KWICLines::nextline (ConcIndex linenum) {
-    if (! nextcontext (linenum))
+bool KWICLines::skip (ConcIndex count)
+{
+    while (count-- && rstream->next());
+    return nextcontext();
+}
+
+bool KWICLines::nextline () {
+    outleft.clear();
+    outkwic.clear();
+    outright.clear();
+    outrefs.clear();
+    lab.clear();
+    if (! nextcontext ())
         return false;
+    if (ctxbeg >= ctxend)
+        return true;
+
     vector<pos_event> events;
     events.push_back (pos_event (ev_BEG, ctxbeg, 0));
     events.push_back (pos_event (ev_END, ctxend, 0));
@@ -509,10 +519,11 @@ bool KWICLines::nextline (ConcIndex linenum) {
     for (OSvec::iterator i = structs.begin(); i < structs.end(); i++, prior++)
         (*i)->add_struct_events (prior * 15, ctxbeg, ctxend, events);
 
-    for (unsigned int i = 0; ++i <= conc->colls.size();) {
-        Position p = conc->coll_beg_at (i, lineidx);
+    Labels::iterator end = lab.find (Concordance::lngroup_labidx);
+    for (Labels::iterator i = lab.upper_bound(0); i != end; ++i) {
+        Position p = i->second;
         if (p == -1) continue;
-        Position pe = conc->coll_end_at (i, lineidx);
+        Position pe = lab[-(i->first)];
         events.push_back (pos_event (ev_TEXT, p, 0, " "));
         events.push_back (pos_event (ev_BTAG, p, 1000, "coll"));
         events.push_back (pos_event (ev_ETAG, pe, p==pe ? 2000 : -1000, "coll"));
@@ -522,7 +533,6 @@ bool KWICLines::nextline (ConcIndex linenum) {
 
     {
         // references
-        outrefs.clear();
         for (ORvec::iterator i=refs.begin(); i != refs.end(); i++) {
             ostringstream out;
             (*i)->output (out, kwbeg);
@@ -631,8 +641,8 @@ bool KWICLines::nextline (ConcIndex linenum) {
 
 const int KWICLines::get_linegroup()
 {
-    if (conc->linegroup)
-        return (*conc->linegroup)[lineidx];
+    if (lab.find(Concordance::lngroup_labidx) != lab.end())
+        return lab[Concordance::lngroup_labidx];
     else
         return 0;
 }
@@ -676,12 +686,12 @@ void Concordance::tcl_get (ostream &out, ConcIndex beg, ConcIndex end,
         maxctx = atol (corp->conf->opts["MAXDETAIL"].c_str());
     }
 
-    KWICLines klines (this, left, right, kwica, ctxa, struca, refa, maxctx);
+    KWICLines klines (this->corp, this->RS (true, beg, end), left, right,
+                      kwica, ctxa, struca, refa, maxctx);
     if (beg < end) {
         if (beg < 0) beg = 0;
         if (end > viewsize()) end = viewsize();
         for (; beg < end; beg++) {
-            klines.nextline (beg);
             if (!klines.get_ref_list().empty())
                 out << str2tcl (klines.get_refs()) << " strc";
             tcl_output_tokens (out, klines.get_left());
@@ -690,12 +700,12 @@ void Concordance::tcl_get (ostream &out, ConcIndex beg, ConcIndex end,
                 out << " (" << klines.get_linegroup() << ") grp";
             tcl_output_tokens (out, klines.get_right());
             out << '\n';
+            klines.nextline ();
         }
     } else {
         if (end < 0) end = 0;
         if (beg > viewsize()) beg = viewsize();
         for (beg--; end <= beg; beg--) {
-            klines.nextline (beg);
             if (!klines.get_ref_list().empty())
                 out << str2tcl (klines.get_refs()) << " strc";
             tcl_output_tokens (out, klines.get_left());
@@ -704,6 +714,7 @@ void Concordance::tcl_get (ostream &out, ConcIndex beg, ConcIndex end,
                 out << '(' << klines.get_linegroup() << ") grp";
             tcl_output_tokens (out, klines.get_right());
             out << '\n';
+            klines.nextline ();
         }
     }
 }
@@ -748,8 +759,10 @@ CorpRegion::CorpRegion (Corpus *corp, const char *attra, const char *struca,
         split_structures (corp, struca, structs, ignore_nondef);
 }
 
-const Tokens &CorpRegion::region (Position frompos, Position topos)
+const Tokens &CorpRegion::region (Position frompos, Position topos,
+                                  char posdelim, char attrdelim)
 {
+    output.clear();
     vector<pos_event> events;
     Position ctxbeg = max (Position(0), frompos);
     Position ctxend = min (topos, corp->size());
@@ -779,7 +792,8 @@ const Tokens &CorpRegion::region (Position frompos, Position topos)
                 parttag.push_back (tags.join());
             }
             addspace = true;
-            get_corp_text (attrs, tags.join(), a1, a2, partstr, parttag);
+            get_corp_text (attrs, tags.join(), a1, a2, partstr, parttag,
+                           posdelim, attrdelim);
         }
         a1 = a2;
         switch (event) {

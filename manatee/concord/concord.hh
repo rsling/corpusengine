@@ -1,42 +1,19 @@
-//  Copyright (c) 1999-2011  Pavel Rychly
+//  Copyright (c) 1999-2014  Pavel Rychly, Milos Jakubicek
 
 #ifndef CONCORD_HH
 #define CONCORD_HH
 
 #include "corpus.hh"
-#include "config.hh"
-#ifdef HAVE_ZTHREAD
-# include "zthread/Thread.h"
-# include "zthread/Mutex.h"
-#else
-namespace ZThread {
-    class Mutex {
-    public:
-        Mutex() {}
-        void acquire() {}
-        void release() {}
-    };
-    class Thread;
-}
-#endif
+
 #include <iostream>
 #include <stdint.h>
-
-#if defined HAVE_EXT_HASH_MAP
-#include <ext/hash_map>
-#    if defined HAVE_GNU_CXX_NS
-         namespace std {using namespace __gnu_cxx;}
-#    endif
-#else
-#include <hash_map>
-#endif
 
 class ConcNotFound: public std::exception {
     const std::string _what;
 public:
     const std::string name;
     ConcNotFound (const std::string &name)
-        :_what ("Concordance `" + name + "' not definded"), name (name) {}
+        :_what ("Concordance `" + name + "' not defined"), name (name) {}
     virtual const char* what () const throw () {return _what.c_str();}
     virtual ~ConcNotFound() throw () {}
 };
@@ -50,7 +27,16 @@ struct ConcItem {
     ConcItem (Position b, Position e): beg(b), end(e) {}
 };
 
+struct collocitem {
+    int8_t beg, end;
+};
+
+class ConcStream; // forward declare
+
 class Concordance {
+    void load_file (Corpus *corp, FILE *f, const string fname="");
+    void save (FILE *f, const char *filename=NULL, bool save_linegroup=false,
+               bool partial=false, bool append=false);
 public:
     //-------------------- Context --------------------
     class context {
@@ -58,14 +44,11 @@ public:
         int chars;
         context (int ch=0): chars (ch) {}
         virtual ~context () {};
-        virtual Position get (Concordance *conc, ConcIndex idx) = 0;
+        virtual Position get (RangeStream *r) = 0;
     };
     class criteria;
 protected:
     //-------------------- Collocations --------------------
-    struct collocitem {
-        int8_t beg, end;
-    };
     std::vector<collocitem*> colls;
     std::vector<ConcIndex> coll_count;
     static const int cnotdef = -128;
@@ -77,45 +60,68 @@ protected:
     std::vector<ConcIndex> *view;
     typedef std::vector<short int> linegroup_t;
     linegroup_t *linegroup;
-    ZThread::Thread *qeval;
-    ZThread::Mutex *rng_mutex;
+    void *rng_mutex;
+    void *thread_id;
     RangeStream *query;
+    bool is_finished;
+    ConcIndex sample_size;
+    NumOfPos full_size;
+    int label;
+    bool added_align; // true for parallel corpus added by add_aligned()
+    //------------------- CorpData ------------------------
+    struct CorpData {
+        std::vector<collocitem*> colls;
+        std::vector<ConcIndex> coll_count;
+        ConcItem *rng;
+        Corpus *corp;
+        int label;
+        bool added_align; // true for parallel corpus added by add_aligned()
+    };
+    std::vector<CorpData*> aligned;
     
     struct set_collocation_data;
     friend void *evaluate_query (Concordance *conc);
     friend void *evaluate_colloc (set_collocation_data *data);
-    friend class EvalQueryThread;
-    void free_rngmutex();
-    void lock() {
-        using namespace std;
-        if (rng_mutex) {
-            rng_mutex->acquire();
-            //if (err) cerr << "Concordance::lock error: " << err << '\n';
-        }
-    }
-    void unlock() {
-        using namespace std;
-        if (rng_mutex) {
-            rng_mutex->release();
-            //if (err) cerr << "Concordance::unlock error: " << err << '\n';
-        }
-    }
+    friend void *eval_query_thread (void *conc);
+    friend void free_rngmutex (void *conc);
+    friend class ConcStream;
+    void lock();
+    void unlock();
     void ensure_view();
+    template <class ConcData>
+    void delete_lines (ConcData *data, ConcIndex newsize, int collnum,
+                       bool positive, std::vector<ConcIndex> *view,
+                       std::vector<ConcIndex> *revview);
+    template <class ConcData>
+    void delete_subpart_lines (ConcData *data, std::vector<ConcIndex> *view,
+                               std::vector<ConcIndex> *revview);
+    template <class ConcData>
+    void delete_struct_repeats_lines (ConcData *data,
+         std::vector<ConcIndex> *view, std::vector<ConcIndex> *revview,
+         const char *struc);
     //-------------------- public members --------------------
 public:
-    Corpus * const corp;
-    const NumOfPos corp_size;
+    static const int lngroup_labidx;
+    Corpus * corp;
+    NumOfPos corp_size;
 
-    Concordance (Corpus *corp, RangeStream *query, int inccolln=0);
+    Concordance (Corpus *corp, RangeStream *query, int inccolln=0,
+                 ConcIndex sample_size=0, NumOfPos full_size=0);
     Concordance (Concordance &x);
+    Concordance (Corpus *corp, int fileno);
     Concordance (Corpus *corp, const char *filename);
     ~Concordance ();
-    void save (const char *filename, bool save_linegroup=false);
+    void save (int fileno, bool save_linegroup=false,
+               bool partial=false, bool append=false);
+    void save (const char *filename, bool save_linegroup=false,
+               bool partial=false, bool append=false);
     void sync ();
     ConcIndex size() const {return used;}
+    int nesting() const {return nestval;}
     int numofcolls() const {return colls.size();}
     ConcIndex viewsize() const {return view ? view->size() : size();}
-    bool finished() const {return !rng_mutex;}
+    NumOfPos fullsize() const {return full_size > 0 ? full_size : size();}
+    bool finished() const {return is_finished;}
 
     void set_collocation (int collnum, const std::string &cquery, 
                           const char *lctx, const char *rctx, int rank,
@@ -152,6 +158,8 @@ public:
         return d == cnotdef ? -1 : beg_at (idx) + d;
     }
     FastStream *begs_FS();
+    RangeStream *RS (bool useview = false, ConcIndex beg = 0, ConcIndex end=0);
+    void get_aligned (std::vector<std::string> &corpnames);
 
     //-------------------- linegroups --------------------
     void set_linegroup (ConcIndex linenum, int group);
@@ -169,7 +177,6 @@ public:
 
     //-------------------- KWICLines --------------------
     friend class KWICLines;
-    context* prepare_context (const char *ctxstr, bool toleft, int maxctx=0);
     void tcl_get (std::ostream &out, ConcIndex beg, ConcIndex end, 
                   const char *left, const char *right,
                   const char *ctxa, const char *kwica,
@@ -196,11 +203,6 @@ public:
                     const std::string &cmpr, NumOfPos minfreq, NumOfPos minbgr,
                     int fromw, int tow, int maxlines, 
                     const char *stats="mtrf");
-    void freq_dist (std::ostream &out, const char *crit, NumOfPos limit=0);
-    void freq_dist (const char *crit, NumOfPos limit,
-                    std::vector<std::string> &words, 
-                    std::vector<int> &freqs, 
-                    std::vector<int> &norms);
     void sort_idx (const char *crit, std::vector<std::string> &chars,
                    std::vector<int> &idxs, bool firstCharOnly = true);
     void poss_of_selected_lines (std::ostream &out, const char *rngs);
@@ -213,6 +215,10 @@ public:
     void extend_kwic_coll (int collnum);
     void shuffle();
     void make_grouping();
+    void switch_aligned (const char *corpname);
+    void add_aligned (const char *corpname);
+    void delete_subparts ();
+    void delete_struct_repeats (const char *struc);
 };
 
 #endif

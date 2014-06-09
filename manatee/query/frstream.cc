@@ -1,4 +1,4 @@
-// Copyright (c) 1999-2010  Pavel Rychly
+// Copyright (c) 1999-2013  Pavel Rychly, Milos Jakubicek
 
 #include <finlib/frstream.hh>
 #include "frsop.hh"
@@ -21,17 +21,19 @@ T inline_min (T a, T b)
 //-------------------- Pos2Range --------------------
 bool Pos2Range::next ()
 {
-    in->next(); return in->peek() < finval;
+    in->next(); return in->peek() < finin;
 }
 
 Position Pos2Range::peek_beg () const 
 {
-    return in->peek() + delta_beg;
+    Position p = in->peek();
+    return p < finin ? p + delta_beg : finout;
 }
 
 Position Pos2Range::peek_end () const 
 {
-    return in->peek() + delta_end;
+    Position p = in->peek();
+    return p < finin ? p + delta_end : finout;
 }
 
 void Pos2Range::add_labels (Labels &lab) const
@@ -41,12 +43,14 @@ void Pos2Range::add_labels (Labels &lab) const
 
 Position Pos2Range::find_beg (Position pos) 
 {
-    return in->find (pos - delta_beg) + delta_beg;
+    Position p = in->find (pos - delta_beg);
+    return p < finin ? p + delta_beg : finout;
 }
 
 Position Pos2Range::find_end (Position pos) 
 {
-    return in->find (pos - delta_end) + delta_beg;
+    Position p = in->find (pos - delta_end);
+    return p < finin ? p + delta_beg : finout;
 }
 
 NumOfPos Pos2Range::rest_min () const 
@@ -61,7 +65,7 @@ NumOfPos Pos2Range::rest_max () const
 
 Position Pos2Range::final () const 
 {
-    return finval + delta_beg;
+    return finout;
 }
 
 int Pos2Range::nesting() const 
@@ -126,6 +130,7 @@ Position RQinNode::peek_end () const
 
 void RQinNode::add_labels (Labels &lab) const
 {
+    outside->add_labels (lab);
     inside->add_labels (lab);
 }
 
@@ -305,6 +310,7 @@ Position RQcontainNode::peek_end () const
 
 void RQcontainNode::add_labels (Labels &lab) const
 {
+    inside->add_labels (lab);
     outside->add_labels (lab);
 }
 
@@ -693,5 +699,24 @@ Position EndsOfRStream::find (Position pos)
         in->next();
     return in->peek_end();
 }
+
+//--------------------- AddRSLabel --------------------
+bool AddRSLabel::next () {return src->next();}
+Position AddRSLabel::peek_beg () const {return src->peek_beg();}
+Position AddRSLabel::peek_end () const {return src->peek_end();}
+void AddRSLabel::add_labels (Labels &lab) const {
+    if (label) {
+        lab [label] = src->peek_beg();
+        lab [-label] = src->peek_end();
+    }
+}
+Position AddRSLabel::find_beg (Position pos) {return src->find_beg (pos);}
+Position AddRSLabel::find_end (Position pos) {return src->find_end (pos);}
+NumOfPos AddRSLabel::rest_min () const {return src->rest_min();}
+NumOfPos AddRSLabel::rest_max () const {return src->rest_max();}
+Position AddRSLabel::final () const {return src->final();}
+int AddRSLabel::nesting() const {return src->nesting();}
+bool AddRSLabel::epsilon() const {return src->epsilon();}
+
 
 // vim: ts=4 sw=4 sta et sts=4 si cindent tw=80:

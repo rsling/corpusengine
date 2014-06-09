@@ -1,4 +1,4 @@
-//  Copyright (c) 1999-2012  Pavel Rychly
+//  Copyright (c) 1999-2012  Pavel Rychly, Milos Jakubicek
 
 #include "posattr.hh"
 #include <finlib/fsop.hh>
@@ -39,6 +39,9 @@ public:
     virtual const char* pos2str (Position pos) {return lex.id2str (pos);}
     virtual IDIterator *posat (Position pos)
         {return new IDIter (pos, lex.size());}
+    virtual IDPosIterator *idposat (Position pos)
+        {return new IDPosIterator (new IDIter (pos, lex.size()),
+                                   new SequenceStream (0, size()-1, size()));}
     virtual TextIterator *textat (Position pos) {return new TextIter (pos, lex);}
     virtual FastStream *id2poss (int id) 
         {return new SequenceStream (id, id, lex.size());}
@@ -56,6 +59,9 @@ public:
                                           ignorecase, filter_pat);
     }
     virtual NumOfPos freq (int id) {return 1;}
+    virtual NumOfPos docf (int id) {return 1;}
+    virtual float arf (int id) {return 1;}
+    virtual float aldf (int id) {return 1;}
     virtual NumOfPos norm (int id) {return 1;}
     virtual NumOfPos size () {return lex.size();}
 };

@@ -1,4 +1,7 @@
-#!/bin/bash
+#!/bin/bash -e
+# Copyright 2007-2014  Jan Pomikalek, Milos Jakubicek
+
+set -o pipefail
 
 checkprogram()
 {
@@ -14,6 +17,7 @@ checkprogram()
 
 main() 
 {
+    CPUS=`nproc`
     USAGE="Usage: $THIS [OPTIONS] CORPNAME [FILENAME]
 Creates a new corpus from a vertical text in file FILENAME or stdin.
 If possible, also creates word sketches, thesaurus, histograms and
@@ -26,28 +30,45 @@ explicitly requested.
     --recompile-sketches    recompile word sketches, thesaurus and histograms 
                             (implies --recompile-thesaurus
                             --recompile-histograms)
-    --recompile-thesaurus 
-    --recompile-histograms
-    --recompile-subcorpora
-    --recompile-sizes
+    --recompile-terms       recompile word sketch terms
 
+    --recompile-hashws      recompile word sketch hashes
+    --recompile-thesaurus   recompile thesaurus
+    --recompile-histograms  recompile histograms
+    --recompile-subcorpora  recompile subcorpora
+    --recompile-sizes       recompile sizes statistics
+    --recompile-align       recompile alignments to parallel corpora
+
+    --do-hashws             do compile word sketch hashes
+
+    --no-check              do not run corpcheck at the end
     --no-sketches           do not compile word sketches
                             (implies --no-thesaurus --no-histograms)
+    --no-terms              do not compile word sketch terms
     --no-thesaurus          do not compile thesaurus
     --no-histograms         do not compile histograms
     --no-subcorpora         do not compile subcorpora
     --no-sizes              do not compile sizes
+    --no-align              do not compile alignment to parallel corpora
     --no-parallel           do not parallelize processing
                             (currently only sketches are parallelized)
+    --parallel=N            use maximum N jobs for parallelization
+                            (defaults to the number of CPU cores -- $CPUS on
+                            this machine)
 
     -h, --help              print this info"
 
     RECOMPILE_CORPUS=0
     RECOMPILE_SKETCHES=0
+    RECOMPILE_TERMS=0
+    RECOMPILE_HASHWS=0
     RECOMPILE_THESAURUS=0
     RECOMPILE_HISTOGRAMS=0
     RECOMPILE_SUBCORPORA=0
     RECOMPILE_SIZES=0
+    RECOMPILE_ALIGN=0
+
+    DO_HASHWS=0
 
     NO_SKETCHES=0
     NO_THESAURUS=0
@@ -55,10 +76,15 @@ explicitly requested.
     NO_SUBCORPORA=0
     NO_SIZES=0
     NO_PARALLEL=0
+    NO_ALIGN=0
+    NO_TERMS=0
+    NO_CHECK=0
 
-    OPTS=`getopt -n $THIS -o h -l recompile-corpus,recompile-sketches,\
+    OPTS=`getopt -n $THIS -o h -l help,recompile-corpus,recompile-sketches,\
 recompile-thesaurus,recompile-histograms,recompile-subcorpora,recompile-sizes,\
-no-sketches,no-thesaurus,no-histograms,no-subcorpora,no-sizes,no-parallel \
+recompile-align,recompile-hashws,recompile-terms,do-hashws,\
+no-sketches,no-thesaurus,no-histograms,no-subcorpora,no-sizes,no-parallel,\
+no-align,no-terms,no-check,parallel: \
 -- "$@"`
     if [ $? != 0 ]; then
         echo "$USAGE"
@@ -76,19 +102,27 @@ no-sketches,no-thesaurus,no-histograms,no-subcorpora,no-sizes,no-parallel \
                                      RECOMPILE_THESAURUS=1; 
                                      RECOMPILE_HISTOGRAMS=1; 
                                      shift;;
+             --recompile-terms)      RECOMPILE_TERMS=1; shift;;
+             --recompile-hashws)     RECOMPILE_HASHWS=1; DO_HASHWS=1; shift;;
              --recompile-thesaurus)  RECOMPILE_THESAURUS=1; shift;;
              --recompile-histograms) RECOMPILE_HISTOGRAMS=1; shift;;
              --recompile-subcorpora) RECOMPILE_SUBCORPORA=1; shift;;
              --recompile-sizes)      RECOMPILE_SIZES=1; shift;;
+             --recompile-align)      RECOMPILE_ALIGN=1; shift;;
+             --do-hashws)            DO_HASHWS=1; shift;;
              --no-sketches)   NO_SKETCHES=1;
                               NO_THESAURUS=1;
                               NO_HISTOGRAMS=1;
                               shift;;
+             --no-terms)      NO_TERMS=1; shift;;
              --no-thesaurus)  NO_THESAURUS=1; shift;;
              --no-histograms) NO_HISTOGRAMS=1; shift;;
              --no-subcorpora) NO_SUBCORPORA=1; shift;;
              --no-sizes)      NO_SIZES=1; shift;;
              --no-parallel)   NO_PARALLEL=1; shift;;
+             --parallel)      CPUS=$2; shift 2;;
+             --no-align)      NO_ALIGN=1; shift;;
+             --no-check)      NO_CHECK=1; shift;;
              -h|--help) echo "$USAGE"; return 0;;
              --) shift; break;;
              *) echo "Internal error!"; return 1;;
@@ -97,39 +131,59 @@ no-sketches,no-thesaurus,no-histograms,no-subcorpora,no-sizes,no-parallel \
 
     if [ $# = 0 -o $# -gt 2 ]; then
         echo "$USAGE"
-        return 1
+        [ $# = 0 ] && return 0 || return 1
+    fi
+
+    if ! [ "$CPUS" -gt 0 ] 2>/dev/null; then
+        echo "Invalid number of parallel jobs to be run: '$CPUS'"
+        echo "Assuming '--parallel=1' instead"
+        CPUS=1
     fi
 
     # check if required programs are available
-    checkprogram encodevert || return 1
-    checkprogram corpinfo || return 1
-    checkprogram mksubc  || return 1
+    checkprogram encodevert
+    checkprogram corpinfo
+    checkprogram mksubc
+    if [ $DO_HASHWS = 1 ]; then
+        HINT="or remove --do-hashws"
+        checkprogram hashws "$HINT"
+    fi
     if [ $NO_SKETCHES = 0 ]; then
         HINT="or use --no-sketches"
-        checkprogram genws "$HINT" || return 1
-        checkprogram mkwmap "$HINT" || return 1
-        checkprogram mkwmrank "$HINT" || return 1
-        checkprogram m4 "$HINT" || return 1
+        checkprogram genws "$HINT"
+        checkprogram mkwmap "$HINT"
+        checkprogram mkwmrank "$HINT"
+        checkprogram sconll2sketch "$HINT"
+        checkprogram sconll2wmap "$HINT"
+        checkprogram m4 "$HINT"
     fi
     if [ $NO_THESAURUS = 0 ]; then
         HINT="or use --no-thesaurus"
-        checkprogram wm2thes "$HINT" || return 1
-        checkprogram mkthes "$HINT" || return 1
+        checkprogram wm2thes "$HINT"
+        checkprogram mkthes "$HINT"
     fi
     if [ $NO_HISTOGRAMS = 0 ]; then
         HINT="or use --no-histograms"
-        checkprogram genhist "$HINT" || return 1
+        checkprogram genhist "$HINT"
     fi
     if [ $NO_SIZES = 0 ]; then
         HINT="or use --no-sizes"
-        checkprogram addwcattr "$HINT" || return 1
+        checkprogram addwcattr "$HINT"
+    fi
+    if [ $NO_ALIGN = 0 ]; then
+        HINT="or use --no-align"
+        checkprogram mkalign "$HINT"
+    fi
+    if [ $NO_CHECK = 0 ]; then
+        HINT="or use --no-check"
+        checkprogram corpcheck "$HINT"
     fi
 
     CORPUS="$1"
     INPUT_FILE="$2"
 
     # check whether the corpus exists
-    corpinfo "$CORPUS" >/dev/null || return 1
+    corpinfo "$CORPUS" >/dev/null
 
     echo "Reading corpus configuration..."
     PATH_="`corpinfo -p "$CORPUS"`"
@@ -140,10 +194,12 @@ no-sketches,no-thesaurus,no-histograms,no-subcorpora,no-sizes,no-parallel \
     WSBASE="`corpinfo -g WSBASE "$CORPUS"`"
     WSATTR="`corpinfo -g WSATTR "$CORPUS"`"
     WSTHES="`corpinfo -g WSTHES "$CORPUS"`"
-    DOCNORMS="`corpinfo -g DOCNORMS "$CORPUS" | tr "," "\n" | grep wordcount`"
-    DOCSTRUCTURE="`corpinfo -g DOCSTRUCTURE "$CORPUS"`"
-    NONWORDRE="`corpinfo -g NONWORDRE "$CORPUS"`"
-    WORDCOUNTATTR="`corpinfo -g $DOCSTRUCTURE.wordcount.TYPE "$CORPUS"`"
+    ALIGNDEF="`corpinfo -g ALIGNDEF "$CORPUS"`"
+    ALIGNED="`corpinfo -g ALIGNED "$CORPUS"`"
+    VIRTUAL="`corpinfo -g VIRTUAL "$CORPUS"`"
+    TERMDEF="`corpinfo -g TERMDEF "$CORPUS"`"
+    TERMBASE="`corpinfo -g TERMBASE "$CORPUS"`"
+    ATTRLIST="`corpinfo -g ATTRLIST "$CORPUS"`"
 
     # print settings
     echo "PATH=$PATH_"
@@ -154,10 +210,11 @@ no-sketches,no-thesaurus,no-histograms,no-subcorpora,no-sizes,no-parallel \
     echo "WSBASE=$WSBASE"
     echo "WSATTR=$WSATTR"
     echo "WSTHES=$WSTHES"
-    echo "DOCNORMS=$DOCNORMS"
-    echo "DOCSTRUCTURE=$DOCSTRUCTURE"
-    echo "NONWORDRE=$NONWORDRE"
-    echo "WORDCOUNTATTR=$WORDCOUNTATTR"
+    echo "ALIGNDEF=$ALIGNDEF"
+    echo "ALIGNED=$ALIGNED"
+    echo "TERMDEF=$TERMDEF"
+    echo "TERMBASE=$TERMBASE"
+    echo "ATTRLIST=$ATTRLIST"
 
     # create and store log filepath
     PATH_="`corpinfo -p "$CORPUS"`"
@@ -187,18 +244,22 @@ no-sketches,no-thesaurus,no-histograms,no-subcorpora,no-sizes,no-parallel \
     CORPUS_LOGDIR="$PATH_""log"
     LOGDIR_BACKUP="/tmp/$THIS-log-backup-$$"
     if [ $CORPUS_COMPILED = 0 -o $RECOMPILE_CORPUS = 1 ]; then
-        echo -n "Vertical text will be read from "
-        if [ -n "$INPUT_FILE" ]; then
-            if [ "$INPUT_FILE" = "-" ]; then
-                echo "standard input"
-            else
-                echo $INPUT_FILE
-            fi
+        if [ "$VIRTUAL" ]; then
+            echo "This is a virtual corpus with configuration from: $VIRTUAL"
         else
-            if [ -n "$VERTICAL" ]; then
-                echo $VERTICAL
+            echo -n "Vertical text will be read from "
+            if [ -n "$INPUT_FILE" ]; then
+                if [ "$INPUT_FILE" = "-" ]; then
+                    echo "standard input"
+                else
+                    echo $INPUT_FILE
+                fi
             else
-                echo "standard input"
+                if [ -n "$VERTICAL" ]; then
+                    echo $VERTICAL
+                else
+                    echo "standard input"
+                fi
             fi
         fi
 
@@ -207,7 +268,7 @@ no-sketches,no-thesaurus,no-histograms,no-subcorpora,no-sizes,no-parallel \
             # back-up log
             if [ -d "$CORPUS_LOGDIR" ]; then
                 echo "Backing-up log directory to $LOGDIR_BACKUP"
-                mv "$CORPUS_LOGDIR" "$LOGDIR_BACKUP" || return 1
+                mv "$CORPUS_LOGDIR" "$LOGDIR_BACKUP"
             fi
             # delete corpus
             echo "Deleting corpus PATH directory..."
@@ -220,12 +281,38 @@ no-sketches,no-thesaurus,no-histograms,no-subcorpora,no-sizes,no-parallel \
             fi
             test $RMPATH_ERROR = 1 && return 1
         fi
-
         echo "Compiling corpus..."
-        encodevert -c "$@" || return 1
+        if [ "$VIRTUAL" ]; then
+            mkvirt "$@"
+        else
+            encodevert -c "$@"
+        fi
         echo "Compiling frequencies..."
-        mksubc "$CORPUS"
+        for ATTR in `echo $ATTRLIST | tr "," " "`; do
+            for STAT in arf docf aldf; do
+                mkstats "$CORPUS" $ATTR $STAT
+            done
+        done
         CORPUS_COMPILED=1
+    fi
+
+    # SUBCORPORA ################################################################
+
+    SUBCDIR="$PATH_"/subcorp/
+
+    if [ $NO_SUBCORPORA = 1 ]; then
+        echo "Compiling subcorpora disabled; skipping..."
+    elif [ $CORPUS_COMPILED = 0 ]; then
+        echo "Corpus is not compiled; skipping subcorpora..."
+    elif [ -z "$SUBCDEF" ]; then
+        echo "SUBCDEF path not specified in the configuration file; skipping subcorpora..."
+    else
+        if [ $RECOMPILE_SUBCORPORA = 1 ]; then
+            echo "Deleting existing subcorpora..."
+            rm -rf "$SUBCDIR"
+        fi
+        echo "Compiling subcorpora..."
+        mksubc -s frq,arf,docf,aldf "$CORPUS" "$SUBCDIR" "$SUBCDEF"
     fi
 
     # WORD SKETCHES ############################################################
@@ -248,7 +335,7 @@ no-sketches,no-thesaurus,no-histograms,no-subcorpora,no-sizes,no-parallel \
             echo "Word sketches are compiled"
             if [ $RECOMPILE_SKETCHES = 1 ]; then
                 echo "Deleting existing sketches..."
-                rm -f "$WSBASE".* || return 1
+                rm -f "$WSBASE".*
                 COMPILE_SKETCHES=1
             else
                 if [ "$WSDEF" -nt "$COMPILED_WS_FILE" ]; then
@@ -262,33 +349,122 @@ no-sketches,no-thesaurus,no-histograms,no-subcorpora,no-sizes,no-parallel \
         if [ $COMPILE_SKETCHES = 1 ]; then
             echo "Compiling sketches..."
 
-            # expand m4 macros
-            if [ ${WSDEF##*.} = m4 ]; then
-                echo "Expanding m4 macros in $WSDEF"
-                TMPWSDEF=/tmp/$THIS-wsdef.$$
-                m4 "$WSDEF" > "$TMPWSDEF"
-                if [ $? != 0 ]; then
-                    rm -f "$TMPWSDEF"
-                    return 1
-                fi
-                WSDEF="$TMPWSDEF"
-            fi
-
-            echo "Using word sketch definitions from $WSDEF"
-            if [ $NO_PARALLEL = 1 ]; then
-                genws "$CORPUS" "$WSATTR" "$WSBASE" "$WSDEF" | mkwmap "$WSBASE"
+            if [ ${WSDEF##*.} = conll ]; then
+                sconll2sketch "$CORPUS"
             else
-                parws "$CORPUS" "$WSDEF"
-            fi
-            mkwmrank "$WSBASE"
+                # expand m4 macros
+                if [ ${WSDEF##*.} = m4 ]; then
+                    echo "Expanding m4 macros in $WSDEF"
+                    TMPWSDEF=/tmp/$THIS-wsdef.$$
+                    m4 "$WSDEF" > "$TMPWSDEF" || { rm -f "$TMPWSDEF"; return 1; }
+                    WSDEF="$TMPWSDEF"
+                fi
 
-            # remove TMPWSDEF
-            rm -f "$TMPWSDEF"
+                echo "Using word sketch definitions from $WSDEF"
+                if [ $NO_PARALLEL = 1 ]; then
+                    genws -p "$CORPUS" "$WSATTR" "$WSBASE" "$WSDEF" | mkwmap "$WSBASE"
+                else
+                    parws "$CORPUS" "$WSDEF" "$WSBASE" "$CPUS"
+                fi
+
+                # remove TMPWSDEF
+                rm -f "$TMPWSDEF"
+            fi
+
+            mkwmrank "$WSBASE"
 
             # cache will get cleared
             touch "$PATH_/"word.text
 
             SKETCHES_COMPILED=1
+        fi
+    fi
+
+    # TERMS ####################################################################
+
+    TERMS_COMPILED=0
+    COMPILED_TERMS_FILE="$TERMBASE.lex"
+    if [ "$TERMBASE" != "none" -a -e "$COMPILED_TERMS_FILE" ]; then
+        TERMS_COMPILED=1
+    fi
+
+    if [ $NO_TERMS = 1 ]; then
+        echo "Compiling terms disabled; skipping..."
+    elif [ -z "$TERMDEF" ]; then
+        echo "TERMDEF attribute is not set; skipping terms..."
+    elif [ "$TERMBASE" = "none" ]; then
+        echo "TERMBASE is set to none; skipping terms..."
+    else
+        COMPILE_TERMS=0
+        if [ $TERMS_COMPILED = 1 ]; then
+            echo "Terms are compiled"
+            if [ $RECOMPILE_TERMS = 1 ]; then
+                echo "Deleting existing terms..."
+                rm -f "$TERMBASE".*
+                COMPILE_TERMS=1
+            else
+                if [ "$TERMDEF" -nt "$COMPILED_TERMS_FILE" ]; then
+                    echo "$THIS: warning: TERMDEF file is newer than compiled terms; use --recompile-terms to recompile" >&2
+                fi
+            fi
+        else
+            COMPILE_TERMS=1
+        fi
+
+        if [ $COMPILE_TERMS = 1 ]; then
+            echo "Compiling terms..."
+
+            # expand m4 macros
+            if [ ${TERMDEF##*.} = m4 ]; then
+                echo "Expanding m4 macros in $TERMDEF"
+                TMPTERMDEF=/tmp/$THIS-termdef.$$
+                m4 "$TERMDEF" > "$TMPTERMDEF" || { rm -f "$TMPTERMDEF"; return 1; }
+                TERMDEF="$TMPTERMDEF"
+            fi
+
+            echo "Using term definitions from $TERMDEF"
+            if [ $NO_PARALLEL = 1 ]; then
+                genws -p "$CORPUS" "$WSATTR" "$TERMBASE" "$TERMDEF" | mkwmap "$TERMBASE"
+            else
+                parws "$CORPUS" "$TERMDEF" "$TERMBASE" "$CPUS"
+            fi
+            mkwmrank "$TERMBASE"
+
+            # remove TMPTERMDEF
+            rm -f "$TMPTERMDEF"
+
+            # cache will get cleared
+            touch "$PATH_/"word.text
+        fi
+    fi
+
+    # HASHWS ###################################################################
+
+    HASHWS_COMPILED=0
+    HFRQ_FILE="$WSBASE".hfrq
+    HLEX_FILE="$WSBASE".hlex
+    if [ $SKETCHES_COMPILED = 1 -a -e "$HFRQ_FILE" -a -e "$HLEX_FILE" ]; then
+        HASHWS_COMPILED=1
+    fi
+
+    if [ $DO_HASHWS = 1 ]; then
+        COMPILE_HASHWS=0
+        if [ $SKETCHES_COMPILED = 0 ]; then
+            echo "Word sketches are not compiled; skipping word sketch hashes..."
+        elif [ $HASHWS_COMPILED = 1 ]; then
+            echo "Word sketch hashes are compiled"
+            if [ $RECOMPILE_HASHWS = 1 ]; then
+                echo "Deleting existing word sketch hashes..."
+                rm -f "$HFRQ_FILE" "$HLEX_FILE"
+                COMPILE_HASHWS=1
+            fi
+        else
+            COMPILE_HASHWS=1
+        fi
+        if [ $COMPILE_HASHWS = 1 ]; then
+            echo "Compiling word sketch hashes..."
+            hashws "$CORPUS" "$HFRQ_FILE" "$HLEX_FILE" "$WSBASE"
+            echo "Word sketch hashes compiled."
         fi
     fi
 
@@ -310,7 +486,7 @@ no-sketches,no-thesaurus,no-histograms,no-subcorpora,no-sizes,no-parallel \
             echo "Thesaurus is compiled"
             if [ $RECOMPILE_THESAURUS = 1 ]; then
                 echo "Deleting existing thesaurus..."
-                rm -f "$WSTHES".* || return 1
+                rm -f "$WSTHES".*
                 COMPILE_THESAURUS=1
             fi
         else
@@ -321,16 +497,7 @@ no-sketches,no-thesaurus,no-histograms,no-subcorpora,no-sizes,no-parallel \
             echo "Compiling thesaurus..."
 
             wm2thes "$WSBASE" "$WSBASE-preth"
-            if [ $? != 0 ]; then
-                rm -f "$WSBASE-preth"*
-                return 1
-            fi
-
             mkthes -m 300 "$WSBASE-preth" "$WSTHES"
-            if [ $? != 0 ]; then
-                rm -f "$WSBASE-preth"*
-                return 1
-            fi
 
             rm -f "$WSBASE-preth"*
         fi
@@ -341,8 +508,8 @@ no-sketches,no-thesaurus,no-histograms,no-subcorpora,no-sizes,no-parallel \
     HISTOGRAMS_COMPILED=0
     COMPILED_HIST_FILE=""
     if [ $SKETCHES_COMPILED = 1 ]; then
-        COMPILED_HIST_FILE="`ls "$WSBASE"* | grep \\.hist$ | head -n1`"
-        test -n "$COMPILED_HIST_FILE" && HISTOGRAMS_COMPILED=1
+        COMPILED_HIST_FILE="`ls "$WSBASE"* | grep \\.hist$ | head -n1 || :`"
+        [ "$COMPILED_HIST_FILE" ] && HISTOGRAMS_COMPILED=1
     fi
 
     if [ $NO_HISTOGRAMS = 1 ]; then
@@ -374,7 +541,7 @@ no-sketches,no-thesaurus,no-histograms,no-subcorpora,no-sizes,no-parallel \
         fi
 
         if [ $COMPILE_HISTOGRAMS = 1 ]; then
-            genhist "$CORPUS" "$WSHIST" || return 1
+            genhist "$CORPUS" "$WSHIST"
         fi
     fi
 
@@ -404,69 +571,101 @@ no-sketches,no-thesaurus,no-histograms,no-subcorpora,no-sizes,no-parallel \
         fi
 
         if [ $COMPILE_SIZES = 1 ]; then
-            if [ `corpinfo -g $DOCSTRUCTURE.PATH "$CORPUS" 2>/dev/null` ]; then
-                TMPDIR=`mktemp -d /tmp/addwcattr.XXXXXXXXXX`
-                ( addwcattr "$CORPUS" "$DOCSTRUCTURE" "$NONWORDRE" |
-                  encodevert -p "$TMPDIR" -a x -s "$DOCSTRUCTURE" -x;
-                  tr '\0' '\n' < $TMPDIR/$DOCSTRUCTURE.wordcount.lex > $TMPDIR/tmp_lex
-                  od -td4 -w4 -Anone -v $TMPDIR/$DOCSTRUCTURE.wordcount.rev.cnt > $TMPDIR/tmp_revcnt
-                  mv $TMPDIR/$DOCSTRUCTURE.wordcount.* "$PATH_"
-                ) || return 1
-                [ -z "$WORDCOUNTATTR" ] && (
-                    echo "$THIS: warning: $DOCSTRUCTURE does not have attribute 'wordcount'; add the following line to the '$DOCSTRUCTURE' structure in your corpus configuration file."
-                    echo 'ATTRIBUTE "wordcount"'
-                )
-                WORDCOUNT=`paste $TMPDIR/tmp_lex $TMPDIR/tmp_revcnt |awk '{s+=$1*$2};END{print s}'`
-                echo "Removing $TMPDIR..."
-                rm -rf $TMPDIR
-                mknorms "$CORPUS" $DOCSTRUCTURE wordcount
-            else
-                echo "No document structure ($DOCSTRUCTURE) found"
-                WORDCOUNT=`lsclex -f "$CORPUS" word | cut -f2,3 | grep -v "^$NONWORDRE	" | awk -F"\t" '{SUM+=$2} END {print SUM}'`
-            fi
-            TOKENCOUNT=`corpinfo -s "$CORPUS"`
-            echo -e "tokencount $TOKENCOUNT\nwordcount $WORDCOUNT" > $COMPILED_SIZES_FILE
-            DOCCOUNT=`python -c "from manatee import Corpus; c=Corpus('$CORPUS'); print c.get_struct('$DOCSTRUCTURE').size()" 2>/dev/null`
-            [ -z $DOCCOUNT ] && DOCCOUNT=0
-            PARCOUNT=`python -c "from manatee import Corpus; c=Corpus('$CORPUS'); print c.get_struct('p').size()" 2>/dev/null`
-            [ -z $PARCOUNT ] && PARCOUNT=0
-            SENTCOUNT=`python -c "from manatee import Corpus; c=Corpus('$CORPUS'); print c.get_struct('s').size()" 2>/dev/null`
-            [ -z $SENTCOUNT ] && SENTCOUNT=0
-            echo -e "doccount $DOCCOUNT\nparcount $PARCOUNT\nsentcount $SENTCOUNT" >> $COMPILED_SIZES_FILE
-            echo "Sizes computed."
+            mksizes "$CORPUS"
         fi
     fi
 
-    # SUBCORPORA ################################################################
+    # ALIGNMENT OF PARALLEL CORPORA #############################################
 
-    SUBCDIR="$PATH_"/subcorp/
-
-    if [ $NO_SUBCORPORA = 1 ]; then
-        echo "Compiling subcorpora disabled; skipping..."
+    if [ $NO_ALIGN = 1 ]; then
+        echo "Compiling alignment disabled; skipping..."
     elif [ $CORPUS_COMPILED = 0 ]; then
-        echo "Corpus is not compiled; skipping subcorpora..."
-    elif [ -z "$SUBCDEF" ]; then
-        echo "SUBCDEF path not specified in the configuration file; skipping subcorpora..."
+        echo "Corpus is not compiled; skipping alignment..."
+    elif [ -z "$ALIGNED" ]; then
+        echo "No parallel corpora specified in ALIGNED; skipping alignment..."
+    elif [ -z "$ALIGNDEF" ]; then
+        echo "No alignment specified in ALIGNDEF; skipping alignment..."
     else
-        if [ $RECOMPILE_SUBCORPORA = 1 ]; then
-            echo "Deleting existing subcorpora..."
-            rm -rf "$SUBCDIR"
+        ALIGNDEFS=(`echo $ALIGNDEF | sed 's/,/ /g'`)
+        ALIGNS=(`echo $ALIGNED | sed 's/,/ /g'`)
+        if [ ${#ALIGNDEFS[*]} != ${#ALIGNS[*]} ]; then
+            echo "Number of alignment definitions in ALIGNDEF does not match number of aligned corpora in ALIGNED; skipping alignment..."
+        else
+            if [ $RECOMPILE_ALIGN = 1 ]; then
+                echo "Deleting existing alignments..."
+                rm -rf "$PATH_"/align.*
+            fi
+            for I in `seq 0 ${#ALIGNDEFS[*]} | head -n -1`; do
+                echo -n "Compiling alignment for corpus ${ALIGNS[$I]}..."
+                if [ -f $PATH_/align.${ALIGNS[$I]} ]; then
+                    echo " already compiled; skipping..."
+                else
+                    mkalign ${ALIGNDEFS[$I]} $PATH_/align.${ALIGNS[$I]}
+                    echo " done."
+                fi
+            done
         fi
-        echo "Compiling subcorpora..."
-        mksubc "$CORPUS" "$SUBCDIR" "$SUBCDEF"
+    fi
+
+    # BILINGUAL DICTIONARIES OF PARALLEL CORPORA #############################################
+
+    if [ $NO_BIDICTS = 1 ]; then
+        echo "Compiling bilingual dictionaries disabled; skipping..."
+    elif [ $CORPUS_COMPILED = 0 ]; then
+        echo "Corpus is not compiled; skipping bilingual dictionaries..."
+    elif [ -z "$ALIGNED" ]; then
+        echo "No parallel corpora specified in ALIGNED; skipping bilingual dictionaries..."
+    elif [ $SKETCHES_COMPILED = 0 ]; then
+       echo "Word sketches are not compiled; skipping bilingual dictionaries..."
+    else
+        [ $WSATTR = "lempos" ] && BIDICT_ATTR1=lemma || BIDICT_ATTR1=$WSATTR
+        ALIGNS=(`echo $ALIGNED | sed 's/,/ /g'`)
+        if [ $RECOMPILE_BIDICTS = 1 ]; then
+            echo "Deleting existing bilingual dictionaries..."
+            rm -rf "$PATH_"/bidict.*
+        fi
+        for I in `seq 0 ${#ALIGNS[*]} | head -n -1`; do
+            AL_WSBASE=`corpinfo -g WSBASE ${ALIGNS[$I]}`
+            echo -n "Compiling bilingual dictionary for corpus ${ALIGNS[$I]}..."
+            if [ -f $PATH_/bidict.${ALIGNS[$I]} ]; then
+                echo " already compiled; skipping..."
+            elif [ $AL_WSBASE != "none" -a -e "$AL_WSBASE.lex" ]; then
+                TMPPREFIX="$PATH_/bidict.${ALIGNS[$I]}.tmp"
+                AL_WSATTR=`corpinfo -g WSATTR ${ALIGNS[$I]}`
+                [ $AL_WSATTR = "lempos" ] && BIDICT_ATTR2=lemma || BIDICT_ATTR2=$AL_WSATTR
+                par2tokens $CORPUS ${ALIGNS[$I]} $BIDICT_ATTR1 $BIDICT_ATTR2 $TMPPREFIX
+                tokens2dict $TMPPREFIX.align $TMPPREFIX.srcfrq $TMPPREFIX.dstfrq $PATH_/bidict.${ALIGNS[$I]}
+                rm -f $TMPPREFIX.*
+                echo " done."
+            else
+                echo "word sketches are not compiled, skipping this corpus..."
+            fi
+        done
     fi
 
     # CHECK IF ALL OK ###########################################################
     if [ ! -d "$PATH_" ]; then
         echo "$THIS: warning: PATH dir ($PATH_) not created" >&2
     else
-        TMPFILES=`ls -1 "$PATH_" | grep '#' | grep -v '^wsdef#' | grep -v '\.log$'`
+        TMPFILES=`ls -1 "$PATH_" | grep '#' | grep -v '^wsdef#' | grep -v '\.log$' || :`
         if [ "$TMPFILES" ]; then
             echo "$THIS: warning: temporary files left in the PATH dir ($PATH_):" >&2
             echo $TMPFILES >&2
         fi
     fi
+    if [ $NO_CHECK = 1 ]; then
+        echo "Checking corpus sanity disabled; skipping..."
+    else
+        corpcheck $CORPUS
+    fi
 }
+
+handle_error() {
+    echo "FAILED: line $1, exit code $2"
+    exit 1
+}
+
+trap 'handle_error $LINENO $?' ERR
 
 THIS=`basename $0`
 # the file in which the filepath to the logfile is stored
@@ -475,6 +674,7 @@ TMPLOGFILE="/tmp/$THIS-log.$$"
 
 echo "$@" > "$TMPLOGFILE"
 main "$@" 2>&1 | tee "$TMPLOGFILE"
+RET=$?
 
 if [ -f "$LOGFILEPATH" ]; then
     LOGFILE="`cat "$LOGFILEPATH"`"
@@ -485,5 +685,6 @@ if [ -f "$LOGFILEPATH" ]; then
 fi
 
 rm -f "$TMPLOGFILE" "$LOGFILEPATH"
+exit $RET
 
 # vim: ts=4 sw=4 sta et sts=4 si tw=80:

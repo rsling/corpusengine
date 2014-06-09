@@ -1,4 +1,4 @@
-//  Copyright (c) 1999-2007  Pavel Rychly
+//  Copyright (c) 1999-2013  Pavel Rychly, Milos Jakubicek
 
 #ifndef CONCGET_HH
 #define CONCGET_HH
@@ -17,25 +17,28 @@ typedef std::vector<std::string> Tokens;
 //-------------------- KWICLines --------------------
 class KWICLines {
 protected:
-    Concordance *conc;
+    Corpus *corp;
+    RangeStream *rstream;
     Concordance::context *leftctx, *rightctx;
     PAvec kwicattrs, ctxattrs;
     OSvec structs;
     ORvec refs;
-    bool useview;
     bool inutf8;
+    NumOfPos maxkwic;
 
     Position kwbeg, kwend, ctxbeg, ctxend;
     Tokens outrefs, outleft, outkwic, outright;
     ConcIndex lineidx;
+    Labels lab;
 public:
-    KWICLines (Concordance *conc, const char *left, const char *right, 
-	       const char *kwica, const char *ctxa, 
-	       const char *struca, const char *refa, int maxctx=0, 
-	       bool useview=true, bool ignore_nondef=true);
+    KWICLines (Corpus *corp, RangeStream *r, const char *left,
+               const char *right,  const char *kwica, const char *ctxa,
+               const char *struca, const char *refa, int maxctx=0,
+               bool ignore_nondef=true);
     ~KWICLines();
-    bool nextcontext (ConcIndex linenum); // setting {kw,ctx}{beg,end} only
-    bool nextline (ConcIndex linenum);  // nexcontext + setting out*
+    bool nextcontext (); // setting {kw,ctx}{beg,end} only
+    bool nextline ();  // nexcontext + setting out*
+    bool skip (ConcIndex count); // skip count lines
     const Position get_pos() {return kwbeg;}
     const int get_kwiclen() {return kwend - kwbeg;}
     const Position get_ctxbeg() {return ctxbeg;}
@@ -58,9 +61,12 @@ protected:
     Tokens output;
 public:
     CorpRegion (Corpus *corp, const char *attra, const char *struca,
-		bool ignore_nondef=true);
+                bool ignore_nondef=true);
     ~CorpRegion();
-    const Tokens &region (Position frompos, Position topos);
+    const Tokens &region (Position frompos, Position topos,
+                          char posdelim = ' ', char attrdelim = '/');
 };
 
 #endif
+
+// vim: ts=4 sw=4 sta et sts=4 si cindent tw=80:

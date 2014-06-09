@@ -1,4 +1,4 @@
-//  Copyright (c) 1999-2012  Pavel Rychly
+//  Copyright (c) 1999-2013  Pavel Rychly
 
 #include "dynfun.hh"
 #include "utf8.hh"
@@ -25,6 +25,10 @@ const unsigned char * utf8lowercase (const unsigned char *src)
     return utf8_tolower (src);
 }
 
+const unsigned char * utf8uppercase (const unsigned char *src)
+{
+    return utf8_toupper (src);
+}
 
 #define DEFFN(x) {#x, (void *)x}
 static fun_item internal_funs [] = {
@@ -32,10 +36,16 @@ static fun_item internal_funs [] = {
     DEFFN(getnextchar),
     DEFFN(getnextchars),
     DEFFN(getfirstn),
+    DEFFN(getfirstbysep),
+    DEFFN(getnbysep),
     DEFFN(getlastn),
+    DEFFN(utf8getlastn),
     DEFFN(striplastn),
     DEFFN(lowercase),
     DEFFN(utf8lowercase),
+    DEFFN(utf8uppercase),
+    DEFFN(utf8capital),
+    DEFFN(url2domain),
     {NULL, NULL}
 };
 #undef DEFFN
@@ -75,40 +85,25 @@ DynFun_base::DynFun_base (const char *libpath, const char *funname)
         throw CorpInfoNotFound(std::string("Cannot find internal function ")
                                + funname);
     } else {
-        //char *errormsg = NULL;
         int errors = 0;
         /* Initialise libltdl. */
         if (!initialized_libltdl) {
             errors = lt_dlinit ();
             initialized_libltdl = true;
         }
-#if 0
-        /* Set the module search path. */
-        if (!errors) {
-            const char *path = getenv (MODULE_PATH_ENV);
-            if (path != NULL)
-                errors = lt_dlsetsearchpath (path);
-        }
-#endif
         /* Load the module. */
         if (!errors)
             module = lt_dlopenext (libpath);
         if (module) {
             fn = lt_dlsym (module, funname);
             if (fn == NULL) {
+                fprintf(stderr, "Cannot load dynamic function %s: %s\n",
+                                funname, lt_dlerror());
                 errors = lt_dlclose (module);
                 module = NULL;
             }
         }
-        if (!module || errors) {
-            fputs ((char *) lt_dlerror(), stderr);
-            fputc ('\n', stderr);
-            errors = 0;
-        }
-#if 0
-        fputs ("Dynamic libraries are not supported!"
-               " Use only internal functions.\n", stderr);
-#endif
+        if (errors) fprintf (stderr, "%s\n", lt_dlerror());
     }
 }
 

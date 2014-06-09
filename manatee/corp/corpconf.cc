@@ -39,15 +39,15 @@ string CorpInfo::dump (int indent) {
     string space;
     space.resize (indent, ' ');
     for (MSS::iterator i = opts.begin(); i != opts.end(); i++)
-        res += space + (*i).first + " = " + (*i).second + "\n";
+        res += space + (*i).first + " \"" + (*i).second + "\"\n";
     for (VSC::iterator i = attrs.begin(); i != attrs.end(); i++)
-        res += space + "ATTRIBUTE " + (*i).first + " = {\n" 
+        res += space + "ATTRIBUTE " + (*i).first + " {\n"
             + (*i).second->dump (indent +4) + space + "}\n";
     for (VSC::iterator i = structs.begin(); i != structs.end(); i++)
-        res += space + "STRUCTURE " +(*i).first + " = {\n" 
+        res += space + "STRUCTURE " +(*i).first + " {\n"
             + (*i).second->dump (indent +4) + space + "}\n";
     for (VSC::iterator i = procs.begin(); i != procs.end(); i++)
-        res += space + "PROCESS " +(*i).first + " = {\n" 
+        res += space + "PROCESS " +(*i).first + " {\n"
             + (*i).second->dump (indent +4) + space + "}\n";
     return res;
 }
@@ -75,9 +75,13 @@ void CorpInfo::set_defaults (CorpInfo *global, type_t d_type) {
     switch (type) {
     case Corpus_type:
         if (opts["DEFAULTATTR"].empty()) {
-            if (attrs.size() > 0)
-                opts["DEFAULTATTR"] = attrs[0].first;
-            else
+            for (unsigned i = 0; i < attrs.size(); i++) {
+                if (attrs[i].second->opts["DYNAMIC"].empty()) {
+                    opts["DEFAULTATTR"] = attrs[i].first;
+                    break;
+                }
+            }
+            if (opts["DEFAULTATTR"].empty())
                 opts["DEFAULTATTR"] = "word";
         }
         if (!opts["PATH"].empty()) {
@@ -97,11 +101,17 @@ void CorpInfo::set_defaults (CorpInfo *global, type_t d_type) {
         if (opts["NONWORDRE"] == "") {
             opts["NONWORDRE"] = "[^[:alpha:]].*";
         }
+        if (opts["MAXKWIC"] == "") {
+            opts["MAXKWIC"] = "100";
+        }
         if (opts["MAXCONTEXT"] == "") {
             opts["MAXCONTEXT"] = "100";
         }
         if (opts["MAXDETAIL"] == "") {
             opts["MAXDETAIL"] = opts["MAXCONTEXT"];
+        }
+        if (opts["ALIGNSTRUCT"] == "") {
+            opts["ALIGNSTRUCT"] = "align";
         }
         for (VSC::iterator i = attrs.begin(); i != attrs.end(); i++)
             (*i).second->set_defaults (this, Attr_type);
@@ -230,7 +240,7 @@ string &CorpInfo::find_opt (const string &path)
                 for (VSC::iterator j=procs.begin(); j != procs.end(); j++)
                     val += (*j).first + ',';
             } 
-#ifdef SKETCH_ENGINE
+#ifdef MANATEE_SKETCH_ENGINE
             else if (path == "WSBASE") {
                 return opts[path] = opts["PATH"] + find_opt("WSATTR") + "-ws";
             } else if (path == "WSTHES") {

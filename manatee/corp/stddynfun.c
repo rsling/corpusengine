@@ -1,4 +1,4 @@
-/* Copyright (c) 1999-2012  Pavel Rychly        */
+// Copyright (c) 1999-2013  Pavel Rychly, Milos Jakubicek
 
 #include <string.h>
 #include <ctype.h>
@@ -48,7 +48,7 @@ const char * getnextchars (const char* x, const char attr, int len)
 
 const char * getfirstn (const char* x, int len)
 {
-    static size_t ressize = 32;
+    static int ressize = 32;
     static char *result = (char *) malloc(ressize);
     if (len < 0)
         len = 0;
@@ -61,9 +61,32 @@ const char * getfirstn (const char* x, int len)
     return result;
 }
 
+const char * getnbysep (const char* x, const char sep, int n)
+{
+    const char *p;
+    while ((p = strchr (x, sep))) {
+        if (--n)
+            x = p + 1;
+        else
+            break;
+    }
+    if (!p) return (n == 1) ? x : "";
+    return getfirstn (x, p - x);
+}
+
+const char * getfirstbysep (const char* x, const char sep)
+{
+    const char *p = strchr (x, sep);
+    if (!p) return x;
+    return getfirstn (x, p - x);
+}
+
 const char * getlastn (const char* x, int len)
 {
-    static size_t ressize = 32;
+    int x_len = strlen(x);
+    if (x_len <= len)
+        return x;
+    static int ressize = 32;
     static char *result = (char *) malloc(ressize);
     if (len < 0)
         len = 0;
@@ -71,9 +94,14 @@ const char * getlastn (const char* x, int len)
         ressize = len + 1;
         result = (char *) realloc (result, ressize);
     }
-    strcpy (result, x + strlen(x) - len);
+    strcpy (result, x + x_len - len);
     result[len] = '\0';
     return result;
+}
+
+const char * utf8getlastn (const char* x, int len)
+{
+    return utf8suffix (x, len);
 }
 
 const char * striplastn (const char* x, int cnt)
@@ -96,6 +124,40 @@ const char * lowercase (const char* x, const char *locale)
         *r = tolower (*x);
     setlocale (LC_CTYPE, prev_locale);
     *r = '\0';
+    return result;
+}
+
+const char * url2domain (const char* url, int level)
+{
+    static char *result = NULL;
+    static size_t ressize = 0;
+    const char *firstslash = strchr (url, '/');
+    if (firstslash && firstslash != url &&
+        *(firstslash - 1) == ':' && *(firstslash + 1) == '/')
+        url = firstslash + 2; // skip protocol name
+    if (!strncmp(url, "www.", 4))
+        url += 4;
+    const char *end = url;
+    while (*end && *end != '/')
+        end++;
+    while (end != url && (isdigit (*(end - 1)) || *(end - 1) == ':'))
+        end--; // skip port number
+    const char *beg = (level ? end : url);
+    while (level--) {
+        if (beg != url)
+            beg--;
+        while (beg != url && *beg != '.')
+            beg--;
+    }
+    if (beg != url)
+        beg++;
+    size_t len = end - beg;
+    if (ressize <= len) {
+        ressize = len + 1;
+        result = (char *) realloc (result, ressize);
+    }
+    strncpy (result, beg, len);
+    result[len] = '\0';
     return result;
 }
 

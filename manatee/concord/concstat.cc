@@ -1,5 +1,6 @@
-//  Copyright (c) 1999-2011  Pavel Rychly
+//  Copyright (c) 1999-2011  Pavel Rychly, Milos Jakubicek
 
+#include "config.hh"
 #include "concord.hh"
 #include "conccrit.hh"
 #include "concstat.hh"
@@ -8,7 +9,16 @@
 #include <finlib/srtruns.hh>
 #include "frsop.hh"
 #include <algorithm>
+#include <math.h>
 
+#if defined MANATEE_HAVE_EXT_HASH_MAP
+#include <ext/hash_map>
+#    if defined MANATEE_HAVE_GNU_CXX_NS
+         namespace std {using namespace __gnu_cxx;}
+#    endif
+#else
+#include <hash_map>
+#endif
 
 using namespace std;
 
@@ -33,7 +43,7 @@ int Concordance::distribution (vector<int> &vals, vector<int> &beginnings,
     int maxy = *max_element (vals.begin(), vals.end());
     double mult = (yrange - 1.0) / maxy;
     for (i = vals.begin(); i < vals.end(); i++)
-        *i = int (*i * mult);
+        *i = int (round (*i * mult));
     return maxy;
 }
 
@@ -66,6 +76,10 @@ public:
     virtual NumOfPos rest_min() {return conc->size() - curridx;}
     virtual NumOfPos rest_max() {return conc->size() - curridx;}
     virtual Position final() {return conc->corp->size();}
+    virtual void add_labels (Labels &lab) {
+        for (int i = 1; i <= conc->numofcolls(); i++)
+            lab[i] = conc->coll_beg_at (i, curridx);
+    }
 };
 
 FastStream *Concordance::begs_FS()
@@ -240,8 +254,9 @@ CollocItems (Concordance *conc, const string &attr_name, char sort_fun_code,
     for (Position i = 0; i < conc->size(); i++) {
         if (conc->beg_at(i) == -1) continue;
         if (fromw < 0) {
-            IDIterator *pi = attr->posat (conc->beg_at(i) + fromw);
-            for (int d = fromw; d < 0 && d <= tow; d++) {
+            Position beg = conc->beg_at(i) + fromw;
+            IDIterator *pi = attr->posat (beg);
+            for (int d = (beg < 0 ? fromw - beg : fromw); d < 0 && d <= tow; d++) {
                 int id = pi->next();
                 if (attr->freq (id) >= minfreq)
                     collocs.insert(id);
@@ -253,6 +268,8 @@ CollocItems (Concordance *conc, const string &attr_name, char sort_fun_code,
             IDIterator *pi = attr->posat (conc->end_at(i) -1 + d);
             for (; d <= tow; d++) {
                 int id = pi->next();
+                if (id < 0)
+                    break;
                 if (attr->freq (id) >= minfreq)
                     collocs.insert(id);
             }

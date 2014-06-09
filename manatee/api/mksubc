@@ -1,172 +1,69 @@
-#! /usr/bin/env python
-#  Copyright (c) 2008-2012  Pavel Rychly
-
-"""Creates subcorpora (*.subc) files and respective statistics
-according to subcorpus definition file (see doc/subcdef.txt)
-"""
+#! /usr/bin/python
+#  Copyright (c) 2008-2013  Pavel Rychly, Milos Jakubicek
 
 import sys
 import os
 import manatee
 
-def update_progress(increment):
-    global progress
-    progress += increment
-    sys.stdout.write('\r%s%%' % round(progress))
-    sys.stdout.flush()
-
-def create_docf_db (subcpath, subc, attr, maxprogress):
-    outfilename = subcpath + attr.name
-    if os.path.isfile (outfilename + '.docf'):
-        return
-    import array
-    outfrq = array.array('i')
-
-    try:
-        docstructure = subc.get_conf("DOCSTRUCTURE")
-        doc = subc.get_struct(docstructure)
-    except manatee.AttrNotFound:
-        print >> sys.stderr, "mksubc: No \"%s\" structure (DOCSTRUCTURE) " \
-            "available. Can't compile document freqs for %s." % (
-                docstructure, attrname)
-        return
-    toprocessids = float (attr.id_range())
-    nextidslog = logstep = 0.1 * toprocessids
-    global progress
-    for i in xrange(attr.id_range()):
-        fs = attr.id2poss(i)
-        rs = doc.whole()
-        outfrq.append(subc.compute_docf(fs, rs))
-        if i >= nextidslog:
-            sys.stdout.write('\r%s%%' % round(progress + (i / toprocessids) * maxprogress))
-            sys.stdout.flush()
-            nextidslog += logstep
-    outfrq.tofile (open (outfilename + '.docf.tmp', 'wb'))
-    os.rename (outfilename + '.docf.tmp', outfilename + '.docf')
-
-def create_arf_db (subcpath, subc, attr, maxprogress):
-    outfilename = subcpath + attr.name
-    if os.path.isfile (outfilename + '.arf'):
-        return
-    import array
-    outarf = array.array('f')
-    outfrq = array.array('i')
-    frqsize = {'i': "", 'l': "64"}
-
-    toprocessids = float (attr.id_range())
-    nextidslog = logstep = 0.1 * toprocessids
-    global progress
-    for i in xrange(attr.id_range()):
-        fs = attr.id2poss(i)
-        fs.thisown = False
-        freq = subc.count_rest (fs)
-        fs = attr.id2poss(i)
-        fs.thisown = False
-        arf = subc.count_ARF (fs, freq)
-        try:
-            outfrq.append (freq)
-        except OverflowError:
-            outfrq = array.array('l', outfrq)
-            outfrq.append (freq)
-        outarf.append (arf)
-        if i >= nextidslog:
-            sys.stdout.write('\r%s%%' % round(progress + (i / toprocessids) * maxprogress))
-            sys.stdout.flush()
-            nextidslog += logstep
-    frqids = zip (outfrq, xrange(len(outfrq)))
-    frqids.sort(reverse=True)
-    outfid = array.array('i', [i for (f,i) in frqids])
-    outarf.tofile (open (outfilename + '.arf.tmp', 'wb'))
-    outfrq.tofile (open (outfilename + '.frq.tmp', 'wb'))
-    outfid.tofile (open (outfilename + '.fid.tmp', 'wb'))
-    os.rename (outfilename + '.arf.tmp', outfilename + '.arf')
-    os.rename (outfilename + '.frq.tmp', outfilename + '.frq' +
-            frqsize[outfrq.typecode])
-    os.rename (outfilename + '.fid.tmp', outfilename + '.fid')
-
-
-def create_subcorpus (corp, subcdir, subcname, strucname, query, frqattrs,
-        docfattrs, arfmaxprog, docfmaxprog):
-    path = subcdir + '/' + subcname + '.'
-    if not manatee.create_subcorpus (path + 'subc', corp, strucname, query):
-        sys.stderr.write("warning: empty subcorpus for query '%s %s'\n"
+def create_subcorpus (corp, subcdir, subcname, strucname, query):
+    path = subcdir + '/' + subcname + '.subc'
+    sys.stdout.write("Subcorpus %s..." % subcname)
+    if not manatee.create_subcorpus (path , corp, strucname, query):
+        sys.stdout.write("warning: empty subcorpus for query '%s %s'\n"
                          % (strucname, query))
-        return
-    for attr in frqattrs:
-        # reopen each time so that previous attr gets freed
-        subc = manatee.SubCorpus (corp, path + 'subc')
-        try:
-            posattr = subc.get_attr(attr)
-        except manatee.AttrNotFound:
-            sys.stderr.write("warning: '%s' attribute does not exist, skipping\n"
-                             % attr)
-            return
-        create_arf_db (path, subc, posattr, arfmaxprog)
-        update_progress(arfmaxprog)
-        if attr in docfattrs:
-            create_docf_db (path, subc, posattr, docfmaxprog)
-            update_progress(docfmaxprog)
+        return None
+    sys.stdout.write("done\n")
+    return path
 
-
-def process_def_file (corpname, subcdir = None, infile = None):
+def process_def_file (corpname, subcdir, infile):
+    sys.stdout.write("Compiling subcorpora...\n")
+    infile = open(infile)
     corp = manatee.Corpus(corpname)
-    frqattrs = corp.get_conf('ATTRLIST').split(',')
-    docfattrs = ["word", "lemma", "lempos"]
-    global progress
-    progress = 0
-    numofsubcorp = 1 # = whole corpus
-    if subcdir and infile:
-        if not os.path.isdir(subcdir):
-            os.mkdir(subcdir)
-        numofsubcorp += infile.read().count("\n=")
-        infile.seek(0)
-        while 1:
-            line = infile.readline()
-            if not line:
+    if not os.path.isdir(subcdir):
+        os.mkdir(subcdir)
+    frqattrs = None
+    while 1:
+        line = infile.readline()
+        if not line:
+            break
+        if line.startswith('#') or not line.strip():
+            # ignore comments and empty lines
+            continue
+        if line.startswith('*FREQLISTATTRS'):
+            frqattrs = line.split()[1:]
+        elif line.startswith('='):
+            if not frqattrs:
+                print 'No FREQLISTATTRS given -- exiting.'
                 break
-            if line.startswith('#') or not line.strip():
-                # ignore comments and empty lines
-                continue
-            if line.startswith('*FREQLISTATTRS'):
-                frqattrs = line.split()[1:]
-            elif line.startswith('='):
-                subcname = line[1:].strip()
-                structname = infile.readline().strip()
-                query = infile.readline().strip()
-                arfmaxprog = 50.0 / numofsubcorp / len(frqattrs)
-                docfmaxprog = 50.0 / numofsubcorp / len([a for a in frqattrs if a in docfattrs])
-                create_subcorpus (corp, subcdir, subcname, structname, query, 
-                                  frqattrs, docfattrs, arfmaxprog, docfmaxprog)
-            else:
-                print 'Format error: "%s"' % line.strip()
-    
-    # global statistics
-    frqattrs = corp.get_conf('ATTRLIST').split(',')
-    arfmaxprog = 50.0 / numofsubcorp / len(frqattrs)
-    docfmaxprog = 50.0 / numofsubcorp / len([a for a in frqattrs if a in docfattrs])
-    for attr in frqattrs:
-        # reopen each time so that previous attr gets freed
-        corp = manatee.Corpus(corpname)
-        try:
-            posattr = corp.get_attr(attr)
-        except manatee.AttrNotFound:
-            sys.stderr.write("warning: '%s' attribute does not exist, skipping\n"
-                             % attr)
-            return
-        create_arf_db (corp.get_conf('PATH'), corp, posattr, arfmaxprog)
-        update_progress(arfmaxprog)
-        if attr in docfattrs:
-            create_docf_db (corp.get_conf('PATH'), corp, posattr, docfmaxprog)
-            update_progress(docfmaxprog)
-    sys.stdout.write("\n")
-
+            subcname = line[1:].strip()
+            structname = infile.readline().strip()
+            query = infile.readline().strip()
+            path = create_subcorpus (corp, subcdir, subcname, structname, query)
+            if path and compile_stats:
+                for attr in frqattrs:
+                    for stat in compile_stats:
+                        os.system ("mkstats %s %s %s %s"
+                                    % (corpname, attr, stat, path))
+        else:
+            print 'Subcorpus definition file format error: "%s"' % line.strip()
 
 if __name__ == "__main__":
-    if sys.argv[3:]:
-        process_def_file (sys.argv[1], sys.argv[2], open(sys.argv[3]))
-    elif len(sys.argv) == 2:
-        process_def_file (sys.argv[1])
+    compile_stats = []
+    if len(sys.argv) > 2 and sys.argv[1] == "-s":
+        compile_stats = sys.argv[2].split(",")
+        sys.argv = sys.argv[2:]
+    if sys.argv[3:]: # process subcorpus
+        process_def_file (*sys.argv[1:])
     else:
-        print 'Usage: mksubc.py CORPNAME [ SUBCORP_DIR SUBCORP_DEF_FILE ]'
+        stat_names = ["frq", "arf", "docf", "fid", "aldf"]
+        print 'Usage: mksubc [-s] CORPUS SUBCORP_DIR SUBCORP_DEF_FILE'
+        print 'Creates subcorpora (*.subc) files according to subcorpus'
+        print 'definition file (see doc/subcdef.txt)\n'
+        print '-s STATS          compute statistics for all FREQLISTATTRS,'
+        print '                  STATS is a comma separated list of statistics,'
+        print '                  which might be one of ' + ", ".join(stat_names)
+        print 'CORPUS            corpus configuration file'
+        print 'SUBCORP_DIR       directory for the .subc to be stored'
+        print 'SUBCORP_DEF_FILE  subcorpus definition file'
 
 # vim: ts=4 sw=4 sta et sts=4 si cindent tw=80:

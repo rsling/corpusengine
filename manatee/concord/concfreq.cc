@@ -1,5 +1,6 @@
-//  Copyright (c) 1999-2012  Pavel Rychly
+//  Copyright (c) 1999-2013  Pavel Rychly, Milos Jakubicek
 
+#include "config.hh"
 #include "concord.hh"
 #include "conccrit.hh"
 #include "bgrstat.hh"
@@ -8,6 +9,15 @@
 #include <finlib/srtruns.hh>
 #include "frsop.hh"
 #include <algorithm>
+
+#if defined MANATEE_HAVE_EXT_HASH_MAP
+#include <ext/hash_map>
+#    if defined MANATEE_HAVE_GNU_CXX_NS
+         namespace std {using namespace __gnu_cxx;}
+#    endif
+#else
+#include <hash_map>
+#endif
 
 using namespace std;
 
@@ -25,7 +35,7 @@ void combine_multivalue_attrs(const string *tocomp, vector<Concordance::criteria
        data_t* data, int cr_idx, vector<string> *multival);
 
 void process_attr(const string *tocomp, vector<Concordance::criteria*> *cr,
-        data_t* data, int cr_idx, vector<string> *multival, const string *attr) {
+        data_t* data, size_t cr_idx, vector<string> *multival, const string *attr) {
 
     string attr_list;
     if (cr_idx != 0) {
@@ -71,26 +81,29 @@ void combine_multivalue_attrs(const string *tocomp, vector<Concordance::criteria
     process_attr(tocomp, cr, data, cr_idx, multival, &attr);
 }
 
-// ==================== Concordance::freq_dist ====================
+// ==================== RangeStream::freq_dist ====================
 
-void Concordance::freq_dist (ostream &out, const char *crit, NumOfPos limit)
+void Corpus::freq_dist (RangeStream *r, ostream &out, const char *crit, NumOfPos limit)
 {
-    vector<criteria*>cr;
-    prepare_criteria (this, crit, cr);
-    if (cr.empty())
+    sync();
+    vector<Concordance::criteria*>cr;
+    prepare_criteria (this, r, crit, cr);
+    if (cr.empty()) {
+        delete r;
         return;
+    }
 
     data_t data;
-    vector<criteria*>::iterator ci;
-    for (Position idx=0; idx < size(); idx++) {
-        if (rng[idx].beg == -1) continue;
+    vector<Concordance::criteria*>::iterator ci;
+    do {
+        if (r->peek_beg() == -1) continue;
         vector<string> multival;
         for (ci = cr.begin(); ci != cr.end(); ci++) {
-            multival.push_back((*ci)->get (this, idx, true));
+            multival.push_back((*ci)->get (r, true));
         }
         const string tocomp = "";
         combine_multivalue_attrs(&tocomp, &cr, &data, 0, &multival);
-    }
+    } while (r->next());
 
     // free criteria
     for (ci = cr.begin(); ci != cr.end(); ci++)
@@ -99,32 +112,36 @@ void Concordance::freq_dist (ostream &out, const char *crit, NumOfPos limit)
     for (data_t::iterator mi=data.begin(); mi != data.end(); mi++)
         if ((*mi).second > limit)
             out << (*mi).second << '\t' << (*mi).first << '\n';
+    delete r;
 }
 
-void Concordance::freq_dist (const char *crit, NumOfPos limit,
-                             vector<string> &words,
-                        //vector<NumOfPos> &freqs, vector<NumOfPos> &norms)
-                             vector<int> &freqs, vector<int> &norms)
+void Corpus::freq_dist (RangeStream *r, const char *crit, NumOfPos limit,
+                vector<string> &words, vector<NumOfPos> &freqs,
+                vector<NumOfPos> &norms)
 {
-    vector<criteria*>cr;
-    prepare_criteria (this, crit, cr);
-    if (cr.empty())
+    vector<Concordance::criteria*>cr;
+    prepare_criteria (this, r, crit, cr);
+    if (cr.empty()) {
+        delete r;
         return;
+    }
 
     data_t data;
-    vector<criteria*>::iterator ci;
+    vector<Concordance::criteria*>::iterator ci;
     for (ci = cr.begin(); ci != cr.end(); ci++)
             (*ci)->separator = '\v';
-    for (Position idx=0; idx < size(); idx++) {
-        if (rng[idx].beg == -1) continue;
+    do {
+        if (r->peek_beg() == -1) continue;
         vector<string> multival;
         for (ci = cr.begin(); ci != cr.end(); ci++) {
-            multival.push_back((*ci)->get (this, idx, true));
+            multival.push_back((*ci)->get (r, true));
         }
         const string tocomp = "";
         combine_multivalue_attrs(&tocomp, &cr, &data, 0, &multival);
-    }
-    PosAttr *firstattr = cr[0]->get_attr();
+    } while (r->next());
+    PosAttr* first_struct_attr = NULL;
+    if (cr[0]->get_attr() && strchr(cr[0]->get_attr()->name.c_str(), '.'))
+        first_struct_attr = cr[0]->get_attr();
     // free criteria
     for (ci = cr.begin(); ci != cr.end(); ci++)
         delete *ci;
@@ -134,14 +151,14 @@ void Concordance::freq_dist (const char *crit, NumOfPos limit,
             words.push_back ((*mi).first);
             freqs.push_back ((*mi).second);
             NumOfPos normval = 0;
-            if (firstattr) {
-                int id = firstattr->str2id ((*mi).first.c_str());
+            if (first_struct_attr) {
+                int id = first_struct_attr->str2id ((*mi).first.c_str());
                 if (id >= 0)
-                    normval = firstattr->norm (id);
+                    normval = first_struct_attr->norm (id);
             }
             norms.push_back (normval);
         }
-    return;
+    delete r;
 }
 
 void Concordance::sort_idx (const char *crit, vector<string> &chars,
@@ -151,9 +168,12 @@ void Concordance::sort_idx (const char *crit, vector<string> &chars,
         return;
     }
     vector<criteria*>cr;
-    prepare_criteria (this, crit, cr);
-    if (cr.empty())
+    RangeStream *concrs = this->RS (true);
+    prepare_criteria (this->corp, concrs, crit, cr);
+    if (cr.empty()) {
+        delete concrs;
         return;
+    }
 
     criteria *prepcrit = cr[0];
     data_t data;
@@ -161,12 +181,13 @@ void Concordance::sort_idx (const char *crit, vector<string> &chars,
 
     // XXX could be speeded up by binary search
     for (Position idx=0; idx < size(); idx++) {
-        string curr(prepcrit->get (this, (*view)[idx], true));
+        string curr(prepcrit->get (concrs, true));
         if (((firstCharOnly && utf8char(curr.c_str(),0) != utf8char(last.c_str(),0)) ||
              (!firstCharOnly && curr != last)) && data.find(curr) == data.end()) {
             data[curr] = idx;
             last = curr;
         }
+        concrs->next();
     }
     // free criteria
     vector<criteria*>::iterator ci;
@@ -184,6 +205,7 @@ void Concordance::sort_idx (const char *crit, vector<string> &chars,
         idxs.push_back ((*mi).first);
         chars.push_back ((*mi).second);
     }
+    delete concrs;
     return;
 }
 

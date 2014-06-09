@@ -1,9 +1,10 @@
-//  Copyright (c) 2004-2011  Pavel Rychly
+//  Copyright (c) 2004-2013  Pavel Rychly, Milos Jakubicek
 
 #ifndef VIRTCORP_HH
 #define VIRTCORP_HH
 
 #include <finlib/fstream.hh>
+#include <finlib/range.hh>
 #include <vector>
 #include <string>
 
@@ -30,12 +31,15 @@ public:
     //string path;
 
     virtual Position size() {return segs.back().postrans.back().newpos;}
+    virtual ~VirtualCorpus() {}
     //VirtualCorpus(const string &path) : path(path){}
 };
 
 VirtualCorpus* setup_virtcorp (const std::string &filename);
 PosAttr* setup_virtposattr (VirtualCorpus *vc, const std::string &path,
                             const std::string &name, bool ownedByCorpus=true);
+ranges* setup_virtstructrng (VirtualCorpus *vc, const std::string &name);
+VirtualCorpus* virtcorp2virtstruc (VirtualCorpus *vc, const std::string &name);
 
 #endif
 

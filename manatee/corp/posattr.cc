@@ -1,4 +1,4 @@
-//  Copyright (c) 1999-2011  Pavel Rychly
+//  Copyright (c) 1999-2013  Pavel Rychly, Milos Jakubicek
 
 #include <finlib/lexicon.hh>
 #include <finlib/revidx.hh>
@@ -40,7 +40,9 @@ const char *encoding2c_str (const string &encoding)
 //-------------------- GenPosAttr<RevClass,TextClass> --------------------
 
 template <class RevClass, class TextClass, class LexClass, 
-          class NormClass=MapBinFile<int64_t> >
+          class NormClass=MapBinFile<int64_t>,
+          class FreqClass=MapBinFile<uint32_t>,
+          class FloatFreqClass=MapBinFile<float> >
 class GenPosAttr : public PosAttr
 {
 public:
@@ -62,20 +64,30 @@ public:
     TextClass txt;
     RevClass rev;
     NormClass *normf;
+    FreqClass *docff;
+    FloatFreqClass *arff, *aldff;
     
     GenPosAttr (const string &path, const string &n, const string &locale, 
                 const string &encoding, NumOfPos text_size=0)
         :PosAttr (path, n, locale, encoding), lex (path), 
-         txt (path, text_size), rev (path, txt.size()), normf(0)
+         txt (path, text_size), rev (path, txt.size()), normf (NULL),
+         docff (NULL), arff (NULL), aldff (NULL)
     {
         try {
             normf = new NormClass (path + ".norm");
-        } catch (FileAccessError) {
-        }
+        } catch (FileAccessError) {}
+        try {
+            docff = new FreqClass (path + ".docf");
+        } catch (FileAccessError) {}
+        try {
+            arff = new FloatFreqClass (path + ".arf");
+        } catch (FileAccessError) {}
+        try {
+            aldff = new FloatFreqClass (path + ".aldf");
+        } catch (FileAccessError) {}
     }
-    virtual ~GenPosAttr () {
-        if (normf) delete normf;
-    }
+    virtual ~GenPosAttr ()
+        {delete normf; delete docff; delete arff; delete aldff;}
 
     virtual int id_range () {return lex.size();}
     virtual const char* id2str (int id) {return lex.id2str (id);}
@@ -84,6 +96,9 @@ public:
     virtual const char* pos2str (Position pos) 
         {return lex.id2str (txt.pos2id (pos));}
     virtual IDIterator *posat (Position pos) {return new IDIter (txt.at (pos));}
+    virtual IDPosIterator *idposat (Position pos)
+        {return new IDPosIterator (new IDIter (txt.at (pos)),
+                                   new SequenceStream (pos, size()-1, size()));}
     virtual TextIterator *textat (Position pos) 
         {return new TextIter (txt.at (pos), lex);}
     virtual FastStream *id2poss (int id) {return rev.id2poss (id);}
@@ -94,6 +109,9 @@ public:
     virtual Generator<int> *regexp2ids (const char *pat, bool ignorecase, const char *filter_pat)
         {return ::regexp2ids (lex, pat, locale, encoding, ignorecase, filter_pat);}
     virtual NumOfPos freq (int id) {return rev.count (id);}
+    virtual NumOfPos docf (int id) {return docff ? (*docff)[id] : -1LL;}
+    virtual float arf (int id) {return arff ? (*arff)[id] : -1LL;}
+    virtual float aldf (int id) {return aldff ? (*aldff)[id] : -1LL;}
     virtual NumOfPos norm (int id) {return normf ? (*normf)[id] : freq (id);}
     virtual NumOfPos size() {return txt.size();}
 };
@@ -119,18 +137,8 @@ typedef GenPosAttr<file_delta_revidx, file_giga_delta_text, map_lexicon>
         FD_FGD_PosAttr;
 typedef GenPosAttr<file_file_delta_revidx, file_file_giga_delta_text, 
                    map_lexicon, BinFile<int> > NoMem_PosAttr;
-//gen_map_lexicon<BinFile<int> >
 typedef GenPosAttr<map_delta_revidx, int_text, map_lexicon> MD_MI_PosAttr;
-typedef GenPosAttr<map_int_revidx, map_delta_text, map_lexicon> MI_MD_PosAttr;
-typedef GenPosAttr<cqp_revidx, map_delta_text, map_lexicon> C_MD_PosAttr;
-typedef GenPosAttr<cqp_revidx, cqp_text, map_lexicon> C_SC_PosAttr;
-typedef GenPosAttr<orig_cqp_revidx, cqp_text, map_lexicon> CQP_PosAttr;
-
-//map_huff_text
-//file_huff_text
-//file_delta_text
-//map_delta_text
-//cqp_text
+typedef GenPosAttr<file_delta_revidx, int_text, map_lexicon> FD_MI_PosAttr;
 
 PosAttr *createPosAttr (string &typecode, const string &path, const string &n,
                         const string &locale, const string &encoding, 
@@ -151,11 +159,8 @@ PosAttr *createPosAttr (string &typecode, const string &path, const string &n,
     else TEST_CODE (FD_FBD);
     else TEST_CODE (FD_FGD);
     else TEST_CODE (NoMem);
-    else TEST_CODE (MI_MD);
     else TEST_CODE (MD_MI);
-    else TEST_CODE (C_MD);
-    else TEST_CODE (C_SC);
-    else TEST_CODE (CQP);
+    else TEST_CODE (FD_MI);
     else throw AttrNotFound ("Uknown type: " + typecode + ", " + path);
 
 #undef TEST_CODE

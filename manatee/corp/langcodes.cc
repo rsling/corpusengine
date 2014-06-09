@@ -1,4 +1,4 @@
-/*  Copyright (c) 2011  Milos Jakubicek
+/*  Copyright (c) 2011-2014  Milos Jakubicek
 
 Obtained from http://unicode.org/repos/cldr/trunk/common/supplemental/likelySubtags.xml
 
@@ -7,11 +7,12 @@ by the following:
 grep '<likelySubtag ' likelySubtags.xml | grep -v und |
 sed 's#.* to="\([^"_]\+\)_\([^"_]\+_\)\?\([^"_]\+\)"/> <!--{ \([^;]\+\).*#lc ["\4"] = "\1_\3";#'
 
-and modified manually for Chinese:
+and modified manually for Chinese and Setswana:
 
 (*lc) ["Chinese"] = "zh_CN";
 (*lc) ["Chinese Simplified"] = "zh_CN";
 (*lc) ["Chinese Traditional"] = "zh_TW";
+(*lc) ["Setswana"] = "tn_BW";
 
 */
 
@@ -19,9 +20,9 @@ and modified manually for Chinese:
 #include <cstdio>
 #include <cstring>
 
-#if defined HAVE_EXT_HASH_MAP
+#if defined MANATEE_HAVE_EXT_HASH_MAP
 #include <ext/hash_map>
-#    if defined HAVE_GNU_CXX_NS
+#    if defined MANATEE_HAVE_GNU_CXX_NS
          namespace std {using namespace __gnu_cxx;}
 #    endif
 #else
@@ -264,6 +265,7 @@ ss_map* init_langcodes() {
     (*lc) ["Serbian"] = "sr_RS";
     (*lc) ["Serbian"] = "sr_RS";
     (*lc) ["Serbian"] = "sr_ME";
+    (*lc) ["Setswana"] = "tn_BW";
     (*lc) ["Swati"] = "ss_ZA";
     (*lc) ["Saho"] = "ssy_ER";
     (*lc) ["Southern Sotho"] = "st_ZA";
@@ -323,5 +325,10 @@ ss_map* init_langcodes() {
 }
 
 static ss_map *langcodes = init_langcodes();
+
+void languages (vector<string> &out) {
+    for (ss_map::iterator i = langcodes->begin(); i != langcodes->end(); i++)
+        out.push_back (i->first);
+}
 
 // vim: ts=4 sw=4 sta et sts=4 si cindent tw=80:

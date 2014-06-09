@@ -1,4 +1,4 @@
-//  Copyright (c) 2003-2010  Pavel Rychly
+//  Copyright (c) 2003-2010  Pavel Rychly, Milos Jakubicek
 
 #include "parsop.hh"
 

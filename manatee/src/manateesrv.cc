@@ -1,4 +1,4 @@
-//  Copyright (c) 1999-2008  Pavel Rychly
+//  Copyright (c) 1999-2013  Pavel Rychly, Milos Jakubicek
 
 #include <finlib/regpref.hh>
 #include "config.hh"
@@ -6,7 +6,7 @@
 #include "concord.hh"
 #include "cqpeval.hh"
 
-#ifdef SKETCH_ENGINE
+#ifdef MANATEE_SKETCH_ENGINE
 #include "wmap.hh"
 #include "frsop.hh"
 #include <finlib/fsop.hh>
@@ -19,7 +19,7 @@
 
 using namespace std;
 
-#ifdef SKETCH_ENGINE
+#ifdef MANATEE_SKETCH_ENGINE
 void output_ws (ostream &out, PosAttr *attr, WMap *ws, const char *word, 
 		int minfreq=3, int maxitems=20);
 void output_ws_diff (ostream &out, PosAttr *attr, WMap *ws, const char *word1,
@@ -460,25 +460,17 @@ void CorpusManager::run (istream &in, ostream &out)
 		int limit;
 		args >> limit;
 		getline (args, crit);
-		c->freq_dist (out, crit.c_str(), limit);
+		c->corp->freq_dist (c->RS(), out, crit.c_str(), limit);
 	    } else if (cmd == "delpnf") {
 		Concordance *c = get_conc (args);
 		int collnum, positive;
 		args >> collnum >> positive;
 		c->delete_pnfilter (collnum, positive);
-	    } else if (cmd == "del") {
-		Concordance *c = get_conc (args);
-		string rngs;
-		getline (args, rngs);
-		c->delete_lines (rngs.c_str());
 	    } else if (cmd == "reduce") {
 		string concname, crit;
 		args >> concname >> crit;
 		Concordance *c = get_conc (concname);
-		if (concname == "view")
-		    c->reduce_view_lines (crit.c_str());
-		else
-		    c->reduce_lines (crit.c_str());
+		c->reduce_lines (crit.c_str());
 	    } else if (cmd == "swapkwic") {
 		Concordance *c = get_conc (args);
 		int collnum;
@@ -617,7 +609,7 @@ void CorpusManager::run (istream &in, ostream &out)
 			output_aligned_part (out, ac, n, 0, 0, acname);
 		    }
 		}
-#ifdef SKETCH_ENGINE
+#ifdef MANATEE_SKETCH_ENGINE
 	    } else if (cmd == "showws") {
 		Corpus *c = get_corp (args);
 		string word;
@@ -702,7 +694,8 @@ void CorpusManager::run (istream &in, ostream &out)
 					  "' -o '" + oldp + "' ") 
 				  + username + " 2>&1");
 		    //cerr << "volam chuser: >>" << cmd << "<<\n";
-		    system (cmd.c_str());
+		    if (system (cmd.c_str()) != 0)
+				cerr << "error: failed to execute: " << cmd.c_str() << "\n";
 		}
 	    } else if (cmd == "canrebuild") {
 		string cname;
@@ -739,7 +732,8 @@ void CorpusManager::run (istream &in, ostream &out)
 		    //string cpath = get_corp (cname)->get_conf ("PATH");
 		    //remove ((cname + ".org").c_str());
 		    //rename (cname.c_str(), (cname + ".org").c_str());
-		    system (("encodevert -c " + cname + " 2>&1").c_str());
+		    if (system (("encodevert -c " + cname + " 2>&1").c_str()) != 0)
+				cerr << "error: encodevert failed!\n";
 
 		}
 	    } else if (cmd == "version") {

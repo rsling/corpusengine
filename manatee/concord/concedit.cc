@@ -1,6 +1,7 @@
-//  Copyright (c) 1999-2011  Pavel Rychly
+//  Copyright (c) 1999-2014  Pavel Rychly, Milos Jakubicek
 
 #include "concord.hh"
+#include "levels.hh"
 #include <algorithm>
 #include <sstream>
 #include <cstdlib>
@@ -8,96 +9,13 @@
 
 using namespace std;
 
-typedef vector<pair<ConcIndex,ConcIndex> > VPCC;
-
-void Concordance::delete_view_lines (const char *rngs)
-{
-    // vsechny data nechava, pouze meni view; (nepouziva se)
-    // predpoklada vstup v indexech rng
-    sync();
-    ensure_view();
-    Position f, t;
-    istringstream in (rngs);
-    VPCC rs;
-    while (in >> f >> t)
-        rs.push_back (pair<ConcIndex,ConcIndex>(f,t));
-    stable_sort (rs.begin(), rs.end());
-    vector<ConcIndex>::iterator beg = view->begin();
-    for (VPCC::reverse_iterator i = rs.rbegin(); i != rs.rend(); i++)
-        view->erase (beg + (*i).first, beg + (*i).second);
-}
-
-void Concordance::reduce_view_lines (const char *crit)
-{
-    // vsechny data nechava, pouze meni view; (nepouziva se)
-    sync();
-    ensure_view();
-    double lines;
-    char ch;
-    istringstream in (crit);
-    in >> lines;
-    double scale = 1.0;
-    while ((in >> ch) && ch == '%')
-        scale /= 100;
-    if (scale != 1.0)
-        lines *= viewsize() * scale;
-
-    vector<ConcIndex>::iterator beg = view->begin();
-    float process = viewsize();
-    for (Position i = viewsize()-1; i >= 0 && process > lines; process--, i--){
-        if (process * rand() / (RAND_MAX + 1.0) > lines)
-            view->erase (beg + i);
-        else
-            lines--;
-    }
-}
-
-void Concordance::delete_lines (const char *rngs)
-{
-    sync();
-    Position f, t;
-    istringstream in (rngs);
-    VPCC rs;
-    while (in >> f >> t)
-        if (f < t)
-            rs.push_back (pair<Position,Position>(f,t));
-    stable_sort (rs.begin(), rs.end());
-    if (view) {
-        vector<ConcIndex>::iterator beg = view->begin();
-        for (VPCC::reverse_iterator i = rs.rbegin(); i != rs.rend(); i++) {
-            for (Position v = (*i).first; v < (*i).second; v++) {
-                ConcIndex idx = (*view)[v];
-                rng[idx].beg = rng[idx].end = -1;
-                for (unsigned int j=0; j < colls.size(); j++) {
-                    if (colls[j][v].beg != cnotdef)
-                        coll_count[j] --;
-                }
-            }
-            view->erase (beg + (*i).first, beg + (*i).second);
-        }
-    } else {
-        for (VPCC::reverse_iterator i = rs.rbegin(); i != rs.rend(); i++) {
-            memmove (rng + (*i).first, rng + (*i).second,
-                     (used - (*i).second) * sizeof (ConcItem));
-            if (linegroup)
-                linegroup->erase (linegroup->begin() + (*i).first,
-                                  linegroup->begin() + (*i).second);
-            if (!colls.empty()) {
-                for (Position v = (*i).first; v < (*i).second; v++) {
-                    for (unsigned int j=0; j < colls.size(); j++) {
-                        if (colls[j][v].beg != cnotdef)
-                            coll_count[j] --;
-                    }
-                }
-                for (unsigned int j=0; j < colls.size(); j++) {
-                    memmove (colls[j] + (*i).first, colls[j] + (*i).second,
-                             (used - (*i).second) * sizeof (collocitem));
-                }
-            }
-            used -=  (*i).second - (*i).first;
-        }
-    }
-}
+struct ConcData {
+    ConcData (vector<collocitem*> * c, vector<ConcIndex> * cc, ConcItem **r):
+        colls(c), coll_count(cc), rng(r) {}
+    vector<collocitem*> * colls;
+    vector<ConcIndex> * coll_count;
+    ConcItem ** rng;
+};
 
 void Concordance::reduce_lines (const char *crit)
 {
@@ -118,44 +36,92 @@ void Concordance::reduce_lines (const char *crit)
         delete view;
         view = NULL;
     }
-    double lines = newsize;
-    
-    ConcItem *newrng = (ConcItem *) malloc (newsize * sizeof (ConcItem));
-    //ConcItem *ri, *nri;
-    vector<collocitem*> newcolls (colls.size());
-    vector<ConcIndex> newcoll_count (colls.size());
-    for (unsigned int i = 0; i < colls.size(); i++)
-        if (colls[i])
-            newcolls[i] = (collocitem*) malloc (newsize * sizeof (collocitem));
 
-    float process = size();
+    vector<ConcData> concdata;
+    for (unsigned i = 0; i < aligned.size(); i++)
+        concdata.push_back(ConcData(&aligned[i]->colls, &aligned[i]->coll_count,
+                                    &aligned[i]->rng));
+    concdata.push_back(ConcData(&colls, &coll_count, &rng));
+
+    for (vector<ConcData>::iterator data = concdata.begin();
+         data != concdata.end(); ++data) {
+        srand (1);
+        double lines = newsize;
+        ConcItem *newrng = (ConcItem *) malloc (newsize * sizeof (ConcItem));
+        vector<collocitem*> newcolls (data->colls->size());
+        vector<ConcIndex> newcoll_count (data->colls->size());
+        for (unsigned int i = 0; i < data->colls->size(); i++)
+            if (data->colls->at(i))
+                newcolls[i] = (collocitem*) malloc(newsize*sizeof(collocitem));
+
+        float process = size();
+        Position oldl, newl;
+        for (oldl=newl=0; oldl < size() && newl < newsize; oldl++, process--) {
+            if (process * rand() / (RAND_MAX + 1.0) <= lines) {
+                newrng [newl] = (*data->rng) [oldl];
+                for (unsigned int i = 0; i < data->colls->size(); i++) {
+                    if (data->colls->at(i)) {
+                        newcolls[i][newl] = data->colls->at(i)[oldl];
+                        if (newcolls[i][newl].beg != cnotdef)
+                            newcoll_count[i] ++;
+                    }
+                }
+                lines--;
+                newl++;
+            }
+        }
+        delete *data->rng;
+        *data->rng = newrng;
+        for (unsigned int i = 0; i < data->colls->size(); i++)
+            free (data->colls->at(i));
+        *data->colls = newcolls;
+        *data->coll_count = newcoll_count;
+    }
+
+    used = newsize;
+    allocated = newsize;
+}
+
+template <class ConcData>
+void Concordance::delete_lines (ConcData *data, ConcIndex newsize, int collnum,
+                                bool positive, vector<ConcIndex> *view,
+                                vector<ConcIndex> *revview)
+{
+    ConcItem *newrng = (ConcItem *) malloc (newsize * sizeof (ConcItem));
+    vector<collocitem*> newcolls (data->colls.size());
+    vector<ConcIndex> newcoll_count (data->colls.size());
+    for (unsigned int i = 0; i < data->colls.size(); i++)
+        if (data->colls[i])
+            newcolls[i] = (collocitem*) malloc (newsize * sizeof (collocitem));
     Position oldl, newl;
-    for (oldl = newl = 0; oldl < size() && newl < newsize; oldl++, process--) {
-        if (process * rand() / (RAND_MAX + 1.0) <= lines) {
-            newrng [newl] = rng [oldl];
-            for (unsigned int i = 0; i < colls.size(); i++) {
-                if (colls[i]) {
-                    newcolls[i][newl] = colls[i][oldl];
+    for (oldl = newl = 0; oldl < size() && newl < newsize; oldl++) {
+        if (data->rng[oldl].beg != -1 &&
+            ((coll_beg_at (collnum, oldl) == -1) ^ positive)) {
+            newrng [newl] = data->rng [oldl];
+            for (unsigned int i = 0; i < data->colls.size(); i++) {
+                if (data->colls[i]) {
+                    newcolls[i][newl] = data->colls[i][oldl];
                     if (newcolls[i][newl].beg != cnotdef)
                         newcoll_count[i] ++;
                 }
             }
-            lines--;
+            if (revview)
+                (*view)[(*revview)[oldl]] = newl;
             newl++;
         }
     }
-    used = newsize;
-    allocated = newsize;
-    delete rng;
-    rng = newrng;
-    for (unsigned int i = 0; i < colls.size(); i++)
-        free (colls[i]);
-    colls = newcolls;
-    coll_count = newcoll_count;
+
+    free (data->rng);
+    data->rng = newrng;
+    for (unsigned int i = 0; i < data->colls.size(); i++)
+        free (data->colls[i]);
+    data->colls = newcolls;
+    data->coll_count = newcoll_count;
 }
 
 void Concordance::delete_pnfilter (int collnum, bool positive)
 {
+    sync();
     ConcIndex newsize = coll_count [collnum -1];
     if (! positive)
         newsize = viewsize() - newsize;
@@ -171,39 +137,13 @@ void Concordance::delete_pnfilter (int collnum, bool positive)
         delete view;
         view = new vector<ConcIndex>(vs, -1);
     }
-    ConcItem *newrng = (ConcItem *) malloc (newsize * sizeof (ConcItem));
-    vector<collocitem*> newcolls (colls.size());
-    vector<ConcIndex> newcoll_count (colls.size());
-    for (unsigned int i = 0; i < colls.size(); i++)
-        if (colls[i])
-            newcolls[i] = (collocitem*) malloc (newsize * sizeof (collocitem));
-    Position oldl, newl;
-    for (oldl = newl = 0; oldl < size() && newl < newsize; oldl++) {
-        if (rng[oldl].beg != -1 &&
-            ((coll_beg_at (collnum, oldl) == -1) ^ positive)) {
-            newrng [newl] = rng [oldl];
-            for (unsigned int i = 0; i < colls.size(); i++) {
-                if (colls[i]) {
-                    newcolls[i][newl] = colls[i][oldl];
-                    if (newcolls[i][newl].beg != cnotdef)
-                        newcoll_count[i] ++;
-                }
-            }
-            if (revview)
-                (*view)[(*revview)[oldl]] = newl;
-            newl++;
-        }
-    }
+
+    for (unsigned c = 0; c < aligned.size(); c++)
+        delete_lines (aligned[c], newsize, collnum, positive, NULL, NULL);
+    delete_lines (this, newsize, collnum, positive, view, revview);
 
     used = newsize;
     allocated = newsize;
-    delete rng;
-    rng = newrng;
-    for (unsigned int i = 0; i < colls.size(); i++)
-        free (colls[i]);
-    colls = newcolls;
-    coll_count = newcoll_count;
-
     if (revview) {
         delete revview;
         vector<ConcIndex>::iterator vi = find (view->begin(), view->end(), -1);
@@ -217,6 +157,7 @@ void Concordance::delete_pnfilter (int collnum, bool positive)
 
 void Concordance::swap_kwic_coll (int collnum)
 {
+    sync();
     if (collnum < 1 || unsigned (collnum) > colls.size() 
         || coll_count [collnum -1] == 0)
         return;
@@ -237,6 +178,7 @@ void Concordance::swap_kwic_coll (int collnum)
  */
 void Concordance::extend_kwic_coll (int collnum)
 {
+    sync();
     if (collnum < 1 || unsigned (collnum) > colls.size()
         || coll_count [collnum -1] == 0)
         return;
@@ -259,11 +201,268 @@ void Concordance::extend_kwic_coll (int collnum)
 void Concordance::shuffle()
 {
     sync();
-    if (!view)
+    if (!view) {
         view = new vector<ConcIndex>(size());
-    for (ConcIndex i=0; i < size(); i++)
-        (*view)[i] = i;
+        for (ConcIndex i=0; i < size(); i++)
+            (*view)[i] = i;
+    }
     random_shuffle(view->begin(), view->end());
+}
+
+void Concordance::switch_aligned (const char *corpname)
+{
+    sync();
+    if (!corpname)
+        return;
+    CorpData *data = NULL;
+    for (unsigned i = 0; i < aligned.size(); i++) {
+        if (!strcmp(aligned[i]->corp->get_conffile(), corpname)) {
+            data = aligned[i];
+            break;
+        }
+    }
+    if (!data)
+        return;
+    CorpData curr_data;
+    curr_data.colls = colls;
+    curr_data.coll_count = coll_count;
+    curr_data.rng = rng;
+    curr_data.corp = corp;
+    curr_data.label = label;
+    curr_data.added_align = added_align;
+
+    colls = data->colls;
+    coll_count = data->coll_count;
+    rng = data->rng;
+    corp = data->corp;
+    corp_size = data->corp->size();
+    label = data->label;
+    added_align = data->added_align;
+
+    data->colls = curr_data.colls;
+    data->coll_count = curr_data.coll_count;
+    data->rng = curr_data.rng;
+    data->corp = curr_data.corp;
+    data->label = curr_data.label;
+    data->added_align = curr_data.added_align;
+}
+
+void Concordance::add_aligned (const char *corpname)
+{
+    sync();
+    if (!corpname || !strcmp(corpname, corp->get_conffile()))
+        return;
+    for (unsigned i = 0; i < aligned.size(); i++)
+        if (!strcmp(aligned[i]->corp->get_conffile(), corpname))
+            return; // do not add if present
+    CorpData *cdata = new Concordance::CorpData();
+    cdata->added_align = true;
+    cdata->corp = corp->get_aligned (corpname);
+    if (!(cdata->rng = (ConcItem*) malloc (used * sizeof (ConcItem))))
+        throw bad_alloc();
+    aligned.push_back (cdata);
+
+    Structure *align = corp->get_struct(corp->get_conf("ALIGNSTRUCT"));
+    Structure *add_align = cdata->corp->get_struct
+        (cdata->corp->get_conf("ALIGNSTRUCT"));
+    MLTStream *map = NULL;
+    if (! corp->get_conf("ALIGNDEF").empty())
+        map = full_level(corp->get_aligned_level(cdata->corp->get_conffile()));
+    NumOfPos align_num, align_end;
+    bool empty; 
+    for (int i = 0; i < used; i++) {
+        // XXX finding first token of the kwic only
+        align_num = align->rng->num_next_pos (rng[i].beg);
+        empty = align->rng->beg_at(align_num) > rng[i].beg;
+        if (map) {
+            map->find_org(align_num);
+            if (map->end()) {
+                cdata->rng[i].beg = cdata->rng[i].end = cdata->corp->size();
+                continue;
+            }
+            switch (map->change_type()) {
+            case MLTStream::KEEP:
+                align_num = align_num - map->orgpos() + map->newpos();
+                align_end = align_num;
+                break;
+            case MLTStream::DELETE:
+                empty = true;
+                /* realy no break */
+            default:
+                align_num = map->newpos();
+                align_end = align_num + map->change_newsize() -1;
+            }
+        } else {
+            align_end = align_num;
+        }
+
+        cdata->rng[i].beg = add_align->rng->beg_at (align_num);
+        if (empty)
+            cdata->rng[i].end = cdata->rng[i].beg;
+        else
+            cdata->rng[i].end = add_align->rng->end_at (align_end);
+    }
+    delete map;
+}
+
+template <class ConcData>
+void Concordance::delete_subpart_lines (ConcData *data, vector<ConcIndex> *view,
+                                        vector<ConcIndex> *revview)
+{
+    ConcItem *newrng = (ConcItem *) malloc (size() * sizeof (ConcItem));
+    vector<collocitem*> newcolls (data->colls.size());
+    vector<ConcIndex> newcoll_count (data->colls.size());
+    for (unsigned int i = 0; i < data->colls.size(); i++)
+        if (data->colls[i])
+            newcolls[i] = (collocitem*) malloc (size() * sizeof (collocitem));
+    Position oldl, newl;
+    for (oldl = newl = 0; oldl < size() && newl < size(); oldl++) {
+        if (data->rng[oldl].beg != -1) {
+            if (!newl || (data->rng[oldl].beg != newrng [newl - 1].beg &&
+                          data->rng[oldl].end != newrng [newl - 1].end)) {// not subpart
+                newrng [newl] = data->rng [oldl];
+                for (unsigned int i = 0; i < data->colls.size(); i++) {
+                    if (data->colls[i]) {
+                        newcolls[i][newl] = data->colls[i][oldl];
+                        if (newcolls[i][newl].beg != cnotdef)
+                            newcoll_count[i] ++;
+                    }
+                }
+                if (revview)
+                    (*view)[(*revview)[oldl]] = newl;
+                newl++;
+            } else if ((data->rng[oldl].beg == newrng [newl - 1].beg &&
+                        data->rng[oldl].end < newrng [newl - 1].end)
+                    || (data->rng[oldl].end == newrng [newl - 1].end &&
+                        data->rng[oldl].beg < newrng [newl - 1].beg)) {
+                newrng [newl - 1] = data->rng [oldl];
+                for (unsigned int i = 0; i < data->colls.size(); i++) {
+                    if (data->colls[i]) {
+                        newcolls[i][newl - 1] = data->colls[i][oldl];
+                        if (newcolls[i][newl].beg == cnotdef)
+                            newcoll_count[i] --;
+                    }
+                }
+            }
+        }
+    }
+    used = allocated = newl;
+    newrng = (ConcItem *) realloc (newrng, used * sizeof (ConcItem));
+    for (unsigned int i = 0; i < data->colls.size(); i++)
+        if (data->colls[i])
+            newcolls[i] = (collocitem*) realloc (newcolls[i],
+                                                 used * sizeof (collocitem));
+
+    free (data->rng);
+    data->rng = newrng;
+    for (unsigned int i = 0; i < data->colls.size(); i++)
+        free (data->colls[i]);
+    data->colls = newcolls;
+    data->coll_count = newcoll_count;
+}
+
+void Concordance::delete_subparts ()
+{
+    sync();
+    vector<ConcIndex> *revview = NULL;
+    if (view) {
+        ConcIndex vs = view->size();
+        revview = new vector<ConcIndex>(allocated, -1);
+        for (ConcIndex i=0; i < vs; i++)
+            (*revview)[(*view)[i]] = i;
+        delete view;
+        view = new vector<ConcIndex>(vs, -1);
+    }
+
+    for (unsigned c = 0; c < aligned.size(); c++)
+        delete_subpart_lines (aligned[c], NULL, NULL);
+    delete_subpart_lines (this, view, revview);
+
+    if (revview) {
+        delete revview;
+        vector<ConcIndex>::iterator vi = find (view->begin(), view->end(), -1);
+        for (vector<ConcIndex>::iterator si = vi; si != view->end(); si++)
+            if (*si != -1)
+                *(vi++) = *si;
+        if (vi != view->end())
+            view->erase (vi, view->end());
+    }
+
+}
+
+template <class ConcData>
+void Concordance::delete_struct_repeats_lines (ConcData *data,
+     vector<ConcIndex> *view, vector<ConcIndex> *revview, const char *struc)
+{
+    RangeStream *rs = data->corp->get_struct (struc)->rng->whole();
+    ConcItem *newrng = (ConcItem *) malloc (size() * sizeof (ConcItem));
+    vector<collocitem*> newcolls (data->colls.size());
+    vector<ConcIndex> newcoll_count (data->colls.size());
+    for (unsigned int i = 0; i < data->colls.size(); i++)
+        if (data->colls[i])
+            newcolls[i] = (collocitem*) malloc (size() * sizeof (collocitem));
+    Position oldl, newl;
+    for (oldl = newl = 0; oldl < size() && newl < size(); oldl++) {
+        if (data->rng[oldl].beg != -1) {
+            if (!rs->end() && data->rng[oldl].beg >= rs->peek_beg()) {
+                newrng [newl] = data->rng [oldl];
+                for (unsigned int i = 0; i < data->colls.size(); i++) {
+                    if (data->colls[i]) {
+                        newcolls[i][newl] = data->colls[i][oldl];
+                        if (newcolls[i][newl].beg != cnotdef)
+                            newcoll_count[i] ++;
+                    }
+                }
+                if (revview)
+                    (*view)[(*revview)[oldl]] = newl;
+                newl++;
+                rs->find_beg(data->rng[oldl].beg + 1);
+            }
+        }
+    }
+    delete rs;
+    used = allocated = newl;
+    newrng = (ConcItem *) realloc (newrng, used * sizeof (ConcItem));
+    for (unsigned int i = 0; i < data->colls.size(); i++)
+        if (data->colls[i])
+            newcolls[i] = (collocitem*) realloc (newcolls[i],
+                                                 used * sizeof (collocitem));
+
+    free (data->rng);
+    data->rng = newrng;
+    for (unsigned int i = 0; i < data->colls.size(); i++)
+        free (data->colls[i]);
+    data->colls = newcolls;
+    data->coll_count = newcoll_count;
+}
+
+void Concordance::delete_struct_repeats (const char *struc)
+{
+    sync();
+    vector<ConcIndex> *revview = NULL;
+    if (view) {
+        ConcIndex vs = view->size();
+        revview = new vector<ConcIndex>(allocated, -1);
+        for (ConcIndex i=0; i < vs; i++)
+            (*revview)[(*view)[i]] = i;
+        delete view;
+        view = new vector<ConcIndex>(vs, -1);
+    }
+
+    for (unsigned c = 0; c < aligned.size(); c++)
+        delete_struct_repeats_lines (aligned[c], NULL, NULL, struc);
+    delete_struct_repeats_lines (this, view, revview, struc);
+
+    if (revview) {
+        delete revview;
+        vector<ConcIndex>::iterator vi = find (view->begin(), view->end(), -1);
+        for (vector<ConcIndex>::iterator si = vi; si != view->end(); si++)
+            if (*si != -1)
+                *(vi++) = *si;
+        if (vi != view->end())
+            view->erase (vi, view->end());
+    }
+
 }
 
 // vim: ts=4 sw=4 sta et sts=4 si cindent tw=80:

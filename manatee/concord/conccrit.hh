@@ -1,4 +1,4 @@
-//  Copyright (c) 1999-2010  Pavel Rychly
+//  Copyright (c) 1999-2013  Pavel Rychly, Milos Jakubicek
 
 #ifndef CONCCRIT_HH
 #define CONCCRIT_HH
@@ -14,17 +14,17 @@ public:
     const char *multisep;
     criteria(): separator('\t'), multisep (NULL) {}
     virtual ~criteria();
-    virtual void push (Concordance *conc, ConcIndex idx, 
-                      std::vector<std::string> &v) =0;
-    virtual const char *get (Concordance *conc, ConcIndex idx,
-                            bool case_retro=false) =0;
+    virtual void push (RangeStream *r, std::vector<std::string> &v) =0;
+    virtual const char *get (RangeStream *r, bool case_retro=false) =0;
     virtual PosAttr *get_attr();
 };
 
 void 
-prepare_criteria (Concordance *conc, const char *critstr, 
-                 std::vector<Concordance::criteria*> &vec);
+prepare_criteria (Corpus *c, RangeStream *r, const char *critstr,
+                  std::vector<Concordance::criteria*> &vec);
 
+Concordance::context*
+prepare_context (Corpus *c, const char *ctxstr, bool toleft, int maxctx=0);
 
 #endif
 

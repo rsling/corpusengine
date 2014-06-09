@@ -1,4 +1,5 @@
 #!/usr/bin/env python
+# Copyright 2007-2014  Pavel Rychly, Milos Jakubicek
 
 import manatee
 
@@ -6,27 +7,47 @@ def print_region(region):
     for i in range(0, len(region), 2):
         print "%s" % region[i],
 
-def print_result(posBegin, posEnd, refattr, corp, attrs, structs, lrCtxSize):
+def print_result(kw_beg, kw_end, refattr, corp, attrs, structs, lrCtxSize,
+                 attrdelim, posdelim, kwicdelim, colls):
+    kwicbeg, kwicend = kwicdelim.split(",")
     if refattr:
-        ref = corp.get_attr (refattr)
-        print '#%i,%s' % (posBegin, ref.pos2str (posBegin)),
+        try:
+            ref = corp.get_attr (refattr)
+            print '#%i,%s' % (kw_beg, ref.pos2str (kw_beg)),
+        except manatee.AttrNotFound:
+            ref = corp.get_struct (refattr)
+            print '#%i,%s' % (kw_beg, ref.num_at_pos (kw_beg)),
     else:
-        print '#%i' % posBegin,
+        print '#%i' % kw_beg,
 
     corpRegion = manatee.CorpRegion(corp, attrs, structs)
-    leftCtx = corpRegion.region(posBegin - lrCtxSize[0], posBegin)
-    kwic = corpRegion.region(posBegin, posEnd)
-    rightCtx = corpRegion.region(posEnd, posEnd + lrCtxSize[1])
-
-    print_region(leftCtx)
-    print "<",
-    print_region(kwic)
-    print ">",
-    print_region(rightCtx)
+    collposs = {}
+    c = 0
+    while c < len(colls):
+        collposs [colls[c+1]] = colls[c]
+        c += 2
+    reg_beg = kw_beg - lrCtxSize[0]
+    # XXX collocations should be handled in CorpRegion so as not to interfere
+    # with structures
+    for c in sorted(collposs.keys()):
+        reg = corpRegion.region(reg_beg, kw_beg + c, posdelim, attrdelim)
+        print_region (reg)
+        print "%s%d:" % (kwicbeg, collposs[c]),
+        reg = corpRegion.region(kw_beg + c, kw_beg + c + 1, posdelim, attrdelim)
+        print_region (reg)
+        print kwicend,
+        reg_beg = kw_beg + c + 1
+    last = corpRegion.region(reg_beg, kw_end+lrCtxSize[1], posdelim, attrdelim)
+    print_region(last)
     print
 
-def corp_query (corpname, query, refattr, ctxSize, hardcut, attrs, structs, defattr, gdex_conf):
+def corp_query (corpname, query, refattr, ctxSize, hardcut, attrs, structs,
+                defattr, gdex_conf, attrdelim, posdelim, kwicdelim):
 
+    if attrdelim[0] == "\\":
+        attrdelim = attrdelim.decode("string_escape")
+    if posdelim[0] == "\\":
+        posdelim = posdelim.decode("string_escape")
     try:
         ctxSize = int(ctxSize)
         lrCtxSize = (ctxSize, ctxSize)
@@ -36,13 +57,17 @@ def corp_query (corpname, query, refattr, ctxSize, hardcut, attrs, structs, defa
     corp = manatee.Corpus (corpname)
     corp.set_default_attr(defattr)
     result = corp.eval_query (query)
+    colls = manatee.IntVector()
+    result.collocs (colls)
+    numofcolls = len (colls) / 2
     if gdex_conf:
         try:
             import gdex
         except:
             import gdex_old as gdex
         result.thisown = False
-        conc = manatee.Concordance (corp, result)
+        conc = manatee.Concordance (corp, result, numofcolls)
+        conc.sync()
         if gdex_conf == "-":
             gdex_conf = None
         try:
@@ -54,10 +79,22 @@ def corp_query (corpname, query, refattr, ctxSize, hardcut, attrs, structs, defa
             hardcut = 100
         G_sort = G.best_k (hardcut, hardcut) # compute and return sorted list
         for _, concnum in G_sort:
-            print_result(conc.beg_at(concnum), conc.end_at(concnum), refattr, corp, attrs, structs, lrCtxSize)
+            colls = []
+            for i in xrange(1, conc.numofcolls() + 1):
+                collpos = conc.coll_beg_at (i, concnum)
+                if collpos != -1:
+                    colls.append (i)
+                    colls.append (collpos - conc.beg_at (concnum))
+            print_result(conc.beg_at(concnum), conc.end_at(concnum), refattr,
+                         corp, attrs, structs, lrCtxSize, attrdelim, posdelim,
+                         kwicdelim, colls)
     else:
         while (hardcut > 0 or hardcut == -1) and not result.end():
-            print_result(result.peek_beg(), result.peek_end(), refattr, corp, attrs, structs, lrCtxSize)
+            colls = manatee.IntVector()
+            result.collocs (colls)
+            print_result(result.peek_beg(), result.peek_end(), refattr, corp,
+                         attrs, structs, lrCtxSize, attrdelim, posdelim,
+                         kwicdelim, colls)
             result.next()
             if hardcut != -1:
                 hardcut -= 1
@@ -68,13 +105,18 @@ if __name__ == '__main__':
     from distutils.sysconfig import get_python_lib;
     args = {"-r" : None, "-c" : 15, "-h" : -1, "-a" : "word,lemma,tag",
             "-s" : "s,p,doc", "-d": "word", "-g" : None, 
-            "-m" : get_python_lib() + "/bonito2/"}
+            "-m" : get_python_lib() + "/bonito2/", "-e": "/", "-l": " ",
+            "-k" : "<,>"}
     if argv[2:]:
         import getopt
-        opts, _ = getopt.getopt(argv[3:], "r:c:h:a:s:d:g:m:")
+        opts, _ = getopt.getopt(argv[3:], "r:c:h:a:s:d:g:m:e:l:k:")
         args.update(dict(opts))
+        if args["-k"].count(",") > 1:
+            raise Exception("KWIC delimiter must not contain a comma")
         path.insert(0, args["-m"])
-        corp_query(argv[1], argv[2], args["-r"], args["-c"], int(args["-h"]), args["-a"], args["-s"], args["-d"], args["-g"])
+        corp_query(argv[1], argv[2], args["-r"], args["-c"], int(args["-h"]),
+                   args["-a"], args["-s"], args["-d"], args["-g"], args["-e"],
+                   args["-l"], args["-k"])
     else:
         print '''Usage: corpquery.py CORPUSNAME QUERY [ OPTIONS ]\n
 Options:\n
@@ -96,7 +138,10 @@ Options:\n
                         use -h to set the result size (default: 100)
   -m GDEX_MODULE_DIR    GDEX module path (directory with gdex.py or gdex_old.py)
                         (default: %s)
+  -e DELIMITER          positional attribute delimiter (default: %s)
+  -l DELIMITER          positions delimiter (default: %s)
+  -k BEGIN,END          mark beginning/end of KWIC by BEGIN/END (default: %s)
 ''' % (args["-r"], args["-c"], args["-h"], args["-a"], args["-s"], args["-d"], args["-g"],
-        args["-m"])
+        args["-m"], args["-e"], args["-l"], args["-k"])
 
 # vim: ts=4 sw=4 sta et sts=4 si tw=80:

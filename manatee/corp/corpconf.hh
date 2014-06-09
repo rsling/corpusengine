@@ -1,4 +1,4 @@
-//  Copyright (c) 1999-2012  Pavel Rychly
+//  Copyright (c) 1999-2014  Pavel Rychly
 
 #ifndef CORPCONF_HH
 #define CORPCONF_HH
@@ -40,6 +40,7 @@ public:
 
 
 CorpInfo *loadCorpInfo (const std::string &corp_name_or_path);
+void languages (std::vector<std::string> &out);
 
 #endif
 

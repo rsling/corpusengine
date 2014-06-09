@@ -1,15 +1,20 @@
-//  Copyright (c) 2011-2012  Pavel Rychly
+//  Copyright (c) 2011-2013  Pavel Rychly, Milos Jakubicek
 
 #include <stdint.h>
 #include <string.h>
 #include <cstdlib>
 #include <new>
 
+inline bool is_utf8char_begin (const unsigned char c)
+{
+    return (c & 0xc0) != 0x80;
+}
+
 unsigned int utf8len (const char *bytes)
 {
     unsigned int len = 0;
     for (; *bytes; bytes++)
-        if ((*(unsigned char*)bytes & 0xc0) != 0x80)
+        if (is_utf8char_begin (*bytes))
             len++;
     return len;
 }
@@ -18,16 +23,32 @@ unsigned int utf8len (const char *bytes)
 int32_t utf8char (const char *bytes, int n)
 {
     const char *beg = bytes;
-    for (n++; *bytes && n; bytes++) {
-        if ((*(unsigned char*)bytes & 0xc0) != 0x80) { // valid end of char
-            n--;
+    for (n++; *bytes && n >= 0; bytes++) {
+        if (is_utf8char_begin(*bytes)) {
             if (n)
-                beg = bytes + 1;
+                beg = bytes;
+            n--;
         }
     }
+    int len = (*bytes) ? (bytes - beg - 1) : (bytes - beg);
     int32_t ret = 0;
-    memcpy(&ret, beg, bytes - beg + 1);
+    memcpy(&ret, beg, len);
     return ret;
+}
+
+/* returns pointer to the last n chars */
+const char * utf8suffix (const char *bytes, int n)
+{
+    size_t len = strlen(bytes);
+    if (!len)
+        return bytes;
+    const char *end = bytes + len - 1;
+    while (end != bytes && n) {
+        if (is_utf8char_begin(*end))
+            n--;
+        end--;
+    }
+    return end;
 }
 
 unsigned int utf82uni (const unsigned char *&bytes)
@@ -42,7 +63,7 @@ unsigned int utf82uni (const unsigned char *&bytes)
         bit >>= 1;
     }
     /* copy data bits */
-    for (bytes++; *bytes && (*bytes & 0xc0) == 0x80; bytes++)
+    for (bytes++; *bytes && !is_utf8char_begin(*bytes); bytes++)
         uni = (uni << 6) | (*bytes ^ 0x80);
     return uni;
 }
@@ -159,27 +180,74 @@ unsigned int uni_tolower (unsigned int ucharn) {
         return ucharn + delta;
 }
 
-void utf8_tolower_r (const unsigned char *src, unsigned char *dst)
-{
-    while (*src)
-        uni2utf8 (utf82uni (src), dst);
+unsigned int uni_toupper (unsigned int ucharn) {
+    uni_to_lower_t *b;
+    int i = ucharn / 256;
+    if (i >= utl_index_len)
+        b = uni_to_lower + utl_index[utl_index_len -1];
+    else
+        b = uni_to_lower + utl_index[i];
+    while (b < utl_end && b->tolower + b->blocklen <= ucharn)
+        b++;
+    if (b >= utl_end)
+        return ucharn;
+
+    if (ucharn < b->tolower || ucharn >= b->tolower + b->blocklen)
+        return ucharn;
+    int delta = b->tolower - b->first;
+    if (delta == 1) {
+        if ((ucharn - b->tolower) % 2 == 1)
+            return ucharn;
+        return ucharn -1;
+    } else
+        return ucharn - delta;
 }
 
-const unsigned char * utf8_tolower (const unsigned char *src)
+inline const unsigned char * utf8_case (const unsigned char *src, bool tolower)
 {
     static unsigned char *result = NULL;
     static size_t ressize = 0;
     size_t len = strlen ((const char *) src);
     if (ressize <= 2 * len) {
-        ressize = 2 * len;
+        ressize = 2 * len + 1;
         result = (unsigned char *) realloc (result, ressize);
         if (!result)
             throw std::bad_alloc();
     }
     unsigned char *r = result;
-    while (*src)
-        uni2utf8 (uni_tolower(utf82uni (src)), r);
+    while (*src) {
+        if (tolower)
+            uni2utf8 (uni_tolower(utf82uni (src)), r);
+        else
+            uni2utf8 (uni_toupper(utf82uni (src)), r);
+    }
     *r = '\0';
+    return result;
+}
+
+const unsigned char * utf8_tolower (const unsigned char *src) {
+    return utf8_case (src, true);
+}
+
+const unsigned char * utf8_toupper (const unsigned char *src) {
+    return utf8_case (src, false);
+}
+
+/* returns bytes with first char capitalized */
+const unsigned char * utf8capital (const unsigned char *bytes)
+{
+    static unsigned char *result = NULL;
+    static size_t ressize = 0;
+    size_t len = strlen ((const char *) bytes);
+    if (ressize <= 2 * len) {
+        ressize = 2 * len + 1;
+        result = (unsigned char *) realloc (result, ressize);
+        if (!result)
+            throw std::bad_alloc();
+    }
+    unsigned char *r = result;
+    uni2utf8 (uni_toupper(utf82uni (bytes)), r);
+    strcpy ((char *) r, (const char *) bytes);
     return result;
 }
 

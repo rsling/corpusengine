@@ -1,4 +1,4 @@
-//  Copyright (c) 2000-2011 Pavel Rychly
+//  Copyright (c) 2000-2014  Pavel Rychly, Milos Jakubicek
 
 #include <finlib/fsop.hh>
 #include <finlib/lexicon.hh>
@@ -49,6 +49,8 @@ public:
         {return (*fun) (rattr->pos2str (pos));}
     virtual IDIterator * posat(Position pos) 
         {return new DummyIDIter ();}
+    virtual IDPosIterator * idposat(Position pos)
+        {return new IDPosIterator (new DummyIDIter (), 0);}
     virtual TextIterator * textat(Position pos) 
         {return new TextIter (rattr->textat (pos), fun);}
     virtual FastStream *id2poss (int id)
@@ -60,6 +62,9 @@ public:
     virtual Generator<int> *regexp2ids (const char *pat, bool ignorecase, const char *filter_pat)
         {return new EmptyGenerator<int>();}
     virtual NumOfPos freq (int id) {return 0;}
+    virtual NumOfPos docf (int id) {return 0;}
+    virtual float arf (int id) {return 0;}
+    virtual float aldf (int id) {return 0;}
     virtual NumOfPos norm (int id) {return 0;}
     virtual NumOfPos size () {return rattr->size();}
 };
@@ -71,9 +76,14 @@ public:
     class IDIter: public IDIterator {
         TextIterator *it;
         DynAttr_withLex &at;
+        Position pos, final;
     public:
-        IDIter (TextIterator *i, DynAttr_withLex &a): it(i), at(a) {}
-        virtual int next() {return at.lex.str2id ((*at.fun) (it->next()));}
+        IDIter (DynAttr_withLex &a, Position p):
+            it(a.rattr->textat (p)), at(a), pos(p), final(a.rattr->size()) {}
+        virtual int next() {
+            return (pos >= 0 && pos++ < final) ?
+                    at.lex.str2id ((*at.fun) (it->next())) : -1;
+        }
         virtual ~IDIter() {delete it;}
     };
     map_lexicon lex;
@@ -91,7 +101,10 @@ public:
     virtual const char* pos2str (Position pos) 
         {return (*fun) (rattr->pos2str (pos));}
     virtual IDIterator * posat (Position pos) 
-        {return new IDIter (rattr->textat (pos), *this);}
+        {return new IDIter (*this, pos);}
+    virtual IDPosIterator * idposat (Position pos)
+        {return new IDPosIterator (new IDIter (*this, pos),
+                                   new SequenceStream (pos, size()-1, size()));}
     virtual Generator<int> *regexp2ids (const char *pat, bool ignorecase, const char *filter_pat)
         {return ::regexp2ids (lex, pat, locale, encoding, ignorecase, filter_pat);}
  
@@ -106,9 +119,10 @@ public:
                        const string &n, const string &loc="", 
                        bool transq=false, bool ownedByCorpus = true)
         : DynAttr_withLex (fn, attr, attrpath, n, loc, transq, ownedByCorpus),
-          rev (attrpath) {}
+          rev (attrpath, rattr->id_range()) {}
     virtual FastStream *id2poss (int id)
         {return ID_list2poss (rev.id2poss (id));}
+    virtual FastStream *dynid2srcids (int id) {return rev.id2poss (id);}
     virtual FastStream *regexp2poss (const char *pat, bool ignorecase)
         {return ID_list2poss (::regexp2poss (rev, lex, 
                                              transquery ? (*fun)(pat) : pat,
@@ -116,17 +130,20 @@ public:
                                              encoding,
                                              ignorecase));}
     virtual NumOfPos freq (int id);
+    virtual NumOfPos docf (int id);
+    virtual float arf (int id);
+    virtual float aldf (int id);
     virtual NumOfPos norm (int id);
 };
 
 FastStream *DynAttr_withIndex::ID_list2poss (FastStream *ids)
 {
-    pss_vector *fsv = new pss_vector;
+    std::vector<FastStream*> *fsv = new std::vector<FastStream*>;
     fsv->reserve(10);
     while (ids->peek() < ids->final()) {
         int id = ids->next();
         FastStream *s = rattr->id2poss (id);
-        fsv->push_back(pos_stream_pair (s->peek(), s));
+        fsv->push_back(s);
     }
     delete ids;
     if (fsv->size())
@@ -142,6 +159,33 @@ NumOfPos DynAttr_withIndex::freq (int id) {
     FastStream *fs = rev.id2poss (id);
     while (fs->peek() < fs->final())
         count += rattr->freq (fs->next());
+    delete fs;
+    return count;
+}
+
+NumOfPos DynAttr_withIndex::docf (int id) {
+    NumOfPos count = 0;
+    FastStream *fs = rev.id2poss (id);
+    while (fs->peek() < fs->final())
+        count += rattr->docf (fs->next());
+    delete fs;
+    return count;
+}
+
+float DynAttr_withIndex::arf (int id) {
+    NumOfPos count = 0;
+    FastStream *fs = rev.id2poss (id);
+    while (fs->peek() < fs->final())
+        count += rattr->arf (fs->next());
+    delete fs;
+    return count;
+}
+
+float DynAttr_withIndex::aldf (int id) {
+    NumOfPos count = 0;
+    FastStream *fs = rev.id2poss (id);
+    while (fs->peek() < fs->final())
+        count += rattr->aldf (fs->next());
     delete fs;
     return count;
 }

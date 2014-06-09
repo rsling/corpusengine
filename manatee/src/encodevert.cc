@@ -1,4 +1,4 @@
-// Copyright (c) 1999-2012  Pavel Rychly
+// Copyright (c) 1999-2012  Pavel Rychly, Milos Jakubicek
 
 #include <finlib/fstream.hh>
 #include <finlib/writelex.hh>
@@ -17,7 +17,7 @@
 #include <regex.h>
 #endif
 #include <unistd.h>
-#if defined DARWIN
+#if defined MANATEE_DARWIN
 #include <sys/sysctl.h>
 #endif
 #include <limits>
@@ -36,6 +36,7 @@ MWR *show_structs = NULL;
 bool append_opt = false;
 long int bucket_size = 10000;
 long int max_memory = 0;
+vector<string> dynattrs;
 
 const char *fileline();
 
@@ -116,8 +117,7 @@ long int tt_scaling (TextConsumer::TextType tt, long int *base_sizes,
         long int fsize = atol (force_size) * 2;
         if (fsize < 100)
             fsize = 100;
-        if (fsize < base * bucket_size)
-            return fsize;
+        return fsize;
     }
     return base * bucket_size;
 }
@@ -159,7 +159,7 @@ long long int available_memory ()
 {
     long long int mem;
     void *x;
-#if defined DARWIN
+#if defined MANATEE_DARWIN
     int mib[2];
     size_t len;
 
@@ -218,7 +218,7 @@ public:
         multivalue (multiv), multisep (multis) {
         currpos = append_opt ? corp->curr_size() : 0;
     }
-    ~write_full_attr () {delete rev; delete corp;}
+    ~write_full_attr () {delete corp; delete rev;}
     void write (char *str, const char *curr_fileline = 0) {
         if (!str)
             str = default_val;
@@ -538,6 +538,13 @@ public:
             // add missing attributes present in configuration
             for (CorpInfo::VSC::iterator i = structci->attrs.begin();
                  i != structci->attrs.end(); i++) {
+                CorpInfo::MSS &ao = (*i).second->opts;
+                if (ao["DYNAMIC"] != "") {
+                    // store dynamic attributes for postprocessing
+                    if (ao["DYNTYPE"] != "plain")
+                        dynattrs.push_back (base + ("." + (*i).first));
+                    continue;
+                }
                 if (!attrs[(*i).first]) {
                     attrs[(*i).first] = new_write_attr(path + '.' + (*i).first,
                                         structci->find_attr ((*i).first),
@@ -657,7 +664,7 @@ int encode (const string &corp_name, const string &corp_path,
             const char *attr_names, const char *struct_names, 
             const char *in_name, 
             TextConsumer::TextType text_type=TextConsumer::tdelta,
-            bool use_xml=false, bool verbose=false)
+            bool use_xml=false, bool verbose=false, bool skip_dynamic=false)
 {
     CorpInfo *ci = NULL;
     if (!corp_name.empty()) {
@@ -696,7 +703,6 @@ int encode (const string &corp_name, const string &corp_path,
     path += '/';
     typedef vector<write_attr*> VWA;
     VWA attrs;
-    vector<string> dynattrs;
     
     // input file
     FILE *in_file = open_source (in_name, ci);
@@ -871,10 +877,14 @@ int encode (const string &corp_name, const string &corp_path,
 
 
     // create dynamic attributes
-    for (vector<string>::iterator i=dynattrs.begin(); 
-         i != dynattrs.end(); i++) {
-        CERR << "Creating dynamic attribute " << *i << endl;
-        system (("mkdynattr " + corp_name + " " + *i).c_str());
+    if (!skip_dynamic) {
+        for (vector<string>::iterator i=dynattrs.begin();
+             i != dynattrs.end(); i++) {
+            CERR << "Creating dynamic attribute " << *i << endl;
+            if (system (("mkdynattr " + corp_name + " " + *i).c_str()) != 0)
+                CERR << "ERROR: failed to create dynamic attribute "
+                     << *i << endl;
+        }
     }
     return 0;
 }
@@ -893,6 +903,7 @@ void usage (const char *progname) {
          << "    -v            verbose messages\n"
          << "    -e            append data to the end of an existing corpus\n"
          << "    -m MEM        use at most MEM MB of memory\n"
+         << "    -d            do NOT compile dynamic attributes\n"
          << "\nExamples:\n"
          << "   encodevert -c susanne susanne.vert\n"
          << "   encodevert -a word,lemma -x -s doc,p -a tag -p /nlp/corp/desam desam.vert\n"
@@ -911,10 +922,11 @@ int main (int argc, char **argv)
     bool ob = false;
     bool ox = false;
     bool ov = false;
+    bool od = false;
     {
         // process options
         int c;
-        while ((c = getopt (argc, argv, "c:a:s:p:bxveh?m:")) != -1)
+        while ((c = getopt (argc, argv, "c:a:s:p:bxvedh?m:")) != -1)
             switch (c) {
             case 'c':
                 corpname = optarg;
@@ -944,6 +956,9 @@ int main (int argc, char **argv)
                 max_memory = atol(optarg);
                 if (max_memory < 10)
                     max_memory = 10;
+                break;
+            case 'd':
+                od = true;
                 break;
             case '?':
             case 'h':
@@ -978,7 +993,7 @@ int main (int argc, char **argv)
         return encode (corpname, corpdir, oattrs.c_str(), ostructs.c_str(), 
                        input_name, 
                        (ob ? TextConsumer::tdeltagiga : TextConsumer::tdelta), 
-                       ox, ov);
+                       ox, ov, od);
     } catch (exception &ex) {
         CERR << "encodevert error: " << ex.what() << '\n';
         return 1;

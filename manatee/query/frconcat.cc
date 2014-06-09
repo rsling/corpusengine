@@ -1,4 +1,4 @@
-// Copyright (c) 1999-2011 Pavel Rychly
+// Copyright (c) 1999-2011  Pavel Rychly, Milos Jakubicek
 
 #include <assert.h>
 #include "frsop.hh"
@@ -9,15 +9,15 @@
 using namespace std;
 
 template <class T>
-T inline_min (T a, T b)
+T inline_max (T a, T b)
 {
-    return a <= b ? a : b;
+    return a >= b ? a : b;
 }
 
 
 RQConcatLeftEndSorted::RQConcatLeftEndSorted (RangeStream *s1, RangeStream *s2)
     :src1 (s1), src2 (s2), opt1 (s1->epsilon()), opt2 (s2->epsilon()), 
-     finval (inline_min (src1->final(), src2->final()))
+     fin1(src1->final()), fin2(src2->final()), finval (inline_max (fin1, fin2))
 {
     assert(finval);
     locate();
@@ -40,8 +40,8 @@ Position RQConcatLeftEndSorted::locate()
     Position v1 = src1->peek_end(), v2 = src2->peek_beg();
     // locate connection (v1 == v2)
     while (true) {
-        if ((v1 >= finval && v2 >= finval) || (v1 >= finval && !opt1) ||
-            (v2 >= finval && !opt2)) {
+        if ((v1 >= fin1 && v2 >= fin2) || (v1 >= fin1 && !opt1) ||
+            (v2 >= fin2 && !opt2)) {
             begs.push_back (finval);
             ends.push_back (finval);
             labs1.push_back (Labels());

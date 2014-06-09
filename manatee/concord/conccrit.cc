@@ -1,4 +1,4 @@
-//  Copyright (c) 1999-2011  Pavel Rychly
+//  Copyright (c) 1999-2013  Pavel Rychly, Milos Jakubicek
 
 
 #include "conccrit.hh"
@@ -244,35 +244,37 @@ class criteria_base : public Concordance::criteria {
 protected:
     bool ignore_case;
     bool retrograde;
+    bool empty_endbeg;
     const char *locale;
     const char *encoding;
     PosAttr *pa;
     tolower_fn_t *tolower_fn;
 
-    criteria_base (Concordance *conc, string attr_opt)
-        : ignore_case (false), retrograde (false), locale (NULL), 
-        encoding (conc->corp->get_conf ("ENCODING").c_str()) {
+    criteria_base (Corpus *c, RangeStream *r, string attr_opt)
+        : ignore_case (false), retrograde (false), empty_endbeg (false),
+        locale (NULL), encoding (c->get_conf ("ENCODING").c_str()) {
         strip_options (attr_opt);
-        pa = conc->corp->get_attr (attr_opt);
+        pa = c->get_attr (attr_opt);
         locale = pa->locale; // set default attribute locale
-        if (CorpInfo::str2bool(conc->corp->get_conf(pa->name + ".MULTIVALUE")))
-            multisep = conc->corp->get_conf(pa->name + ".MULTISEP").c_str();
+        if (CorpInfo::str2bool(c->get_conf(pa->name + ".MULTIVALUE")))
+            multisep = c->get_conf(pa->name + ".MULTISEP").c_str();
     }
     criteria_base (): ignore_case (false), retrograde (false), locale (NULL),
                       encoding (NULL), pa (NULL) {}
 public:
     virtual ~criteria_base() {}
-    virtual const char *get_str (Concordance *conc, ConcIndex idx) =0;
-    virtual void push (Concordance *conc, ConcIndex idx, vector<string> &v) {
-        v.push_back (get (conc, idx));
+    virtual const char *get_str (RangeStream *r) =0;
+    virtual void push (RangeStream *r, vector<string> &v) {
+        v.push_back (get (r));
     }
     void strip_options (string &attr_opt) {
         int slash = attr_opt.find ('/');
         if (slash >= 0) {
-            ignore_case = false;
-            retrograde = false;
+            ignore_case = retrograde = empty_endbeg = false;
             for (unsigned i = slash +1; i < attr_opt.length(); i++) {
                 switch (attr_opt[i]) {
+                case 'e':
+                    empty_endbeg = true; break;
                 case 'i':
                     ignore_case = true; 
                     if (!strcmp(encoding,"UTF-8"))
@@ -297,11 +299,9 @@ public:
             attr_opt.replace (slash, attr_opt.length() - slash, "");
         }
     }
-    virtual const char *get (Concordance *conc, ConcIndex idx,
-                             bool case_retro=false)
+    virtual const char *get (RangeStream *r, bool case_retro=false)
     {
-        const char *s = get_str (conc, idx);
-        return apply_opts (s, case_retro);
+        return apply_opts (get_str(r), case_retro);
     }
     const char *apply_opts (const char *str, bool case_retro=false) {
         if (ignore_case)
@@ -323,12 +323,12 @@ public:
 class crit_struct_nr: public criteria_base {
     Structure *str;
 public:
-    crit_struct_nr (Concordance *conc, const string &str) :
-        str(conc->corp->get_struct (str)) {}
+    crit_struct_nr (Corpus *c, RangeStream *r, const string &str) :
+        str(c->get_struct (str)) {}
     virtual ~crit_struct_nr() {}
-    virtual const char *get_str (Concordance *conc, ConcIndex idx) {
+    virtual const char *get_str (RangeStream *r) {
         static string buff;
-        Position n = str->rng->num_at_pos (conc->beg_at (idx));
+        Position n = str->rng->num_at_pos (r->peek_beg());
         if (n == -1) {
             buff = "";
             return buff.c_str();
@@ -344,13 +344,14 @@ public:
 class crit_pos_attr : public criteria_base {
     Concordance::context *ctx;
 public:
-    virtual const char *get_str (Concordance *conc, ConcIndex idx) {
-        Position pos = ctx->get (conc, idx);
+    virtual const char *get_str (RangeStream *r) {
+        Position pos = ctx->get (r);
         return pa->pos2str (pos);
     }
-    crit_pos_attr (Concordance *conc, const string &attr, const char *ctxstr)
-        : criteria_base (conc, attr), 
-          ctx (conc->prepare_context (ctxstr, true)) {}
+    crit_pos_attr (Corpus *c, RangeStream *r, const string &attr,
+                   const char *ctxstr)
+        : criteria_base (c, r, attr),
+          ctx (prepare_context (c, ctxstr, true)) {}
     virtual ~crit_pos_attr() {
         delete ctx;
     }
@@ -361,20 +362,20 @@ class crit_range : public criteria_base {
     Concordance::context *beg;
     Concordance::context *end;
 public:
-    crit_range (Concordance *conc, const string &attr, const char *ctxbeg,
-                const char *ctxend)
-        : criteria_base (conc, attr), 
-          beg (conc->prepare_context (ctxbeg, true)),
-          end (conc->prepare_context (ctxend, false))
+    crit_range (Corpus *c, RangeStream *r, const string &attr,
+                const char *ctxbeg, const char *ctxend)
+        : criteria_base (c, r, attr),
+          beg (prepare_context (c, ctxbeg, true)),
+          end (prepare_context (c, ctxend, false))
     {}
     virtual ~crit_range() {
         delete beg;
         delete end;
     }
-    virtual const char *get_str (Concordance *conc, ConcIndex idx) {
+    virtual const char *get_str (RangeStream *r) {
         static string buff;
-        Position b = beg->get (conc, idx);
-        Position e = end->get (conc, idx);
+        Position b = beg->get (r);
+        Position e = end->get (r);
         TextIterator *ti;
         if (b <= e) {
             ti = pa->textat (b);
@@ -383,6 +384,7 @@ public:
                 buff += separator;
             }
         } else {
+            if (empty_endbeg) return "";
             ti = pa->textat (e);
             for (buff = ""; e <= b; e++) {
                 buff = ti->next() + (separator + buff);
@@ -393,9 +395,9 @@ public:
         delete ti;
         return buff.c_str();
     }
-    virtual void push (Concordance *conc, ConcIndex idx, vector<string> &v) {
-        Position b = beg->get (conc, idx);
-        Position e = end->get (conc, idx);
+    virtual void push (RangeStream *r, vector<string> &v) {
+        Position b = beg->get (r);
+        Position e = end->get (r);
         TextIterator *ti;
         if (b <= e) {
             ti = pa->textat (b);
@@ -415,9 +417,11 @@ public:
 // -------------------- crit_linegroup --------------------
 class crit_linegroup : public criteria_base {
 public:
-    virtual const char *get_str (Concordance *conc, ConcIndex idx) {
+    virtual const char *get_str (RangeStream *r) {
         static char grp[3] = "  ";
-        int g = conc->get_linegroup (idx);
+        Labels lab;
+        r->add_labels (lab);
+        int g = lab[Concordance::lngroup_labidx];
         if (g) {
             grp[0] = g < 10 ? ' ' : '0' + g / 10;
             grp[1] = '0' + g % 10;
@@ -427,14 +431,14 @@ public:
         }
         return grp;
     }
-    crit_linegroup (Concordance *conc)
-        : criteria_base (conc, "-"){}
+    crit_linegroup (Corpus *c, RangeStream *r)
+        : criteria_base (c, r, "-"){}
     virtual ~crit_linegroup() {}
 };
 
 // ==================== prepare_criteria ====================
 void 
-prepare_criteria (Concordance *conc, const char *critstr, 
+prepare_criteria (Corpus *c, RangeStream *r, const char *critstr,
                   vector<Concordance::criteria*> &vec)
 {
     istringstream in (critstr);
@@ -443,17 +447,17 @@ prepare_criteria (Concordance *conc, const char *critstr,
     while (in >> attrs >> ctxs) {
         int i;
         if (attrs == "^") {
-            vec.push_back (new crit_linegroup (conc));
+            vec.push_back (new crit_linegroup (c, r));
         } else if ((i = ctxs.find ('~')) >= 0) {
             string left (ctxs, 0, i);
             string right (ctxs, i+1);
-            vec.push_back (new crit_range (conc, attrs, left.c_str(), 
+            vec.push_back (new crit_range (c, r, attrs, left.c_str(),
                                           right.c_str()));
         } else {
             try {
-                vec.push_back (new crit_pos_attr (conc, attrs, ctxs.c_str()));
+                vec.push_back (new crit_pos_attr (c, r, attrs, ctxs.c_str()));
             } catch (AttrNotFound) {
-                vec.push_back (new crit_struct_nr (conc, attrs));
+                vec.push_back (new crit_struct_nr (c, r, attrs));
             }
         }
     }

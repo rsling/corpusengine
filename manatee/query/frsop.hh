@@ -1,4 +1,4 @@
-// Copyright (c) 1999-2011  Pavel Rychly
+// Copyright (c) 1999-2011  Pavel Rychly, Milos Jakubicek
 
 #ifndef FINLIB_FRSOP_HH
 #define FINLIB_FRSOP_HH
@@ -30,12 +30,12 @@
 
 class Pos2Range: public RangeStream {
     FastStream *in;
-    const Position finval;
+    const Position finin, finout;
     int delta_beg;
     int delta_end;
 public:
     Pos2Range (FastStream *input, int beg=0, int end=1)
-        : in (input), finval (in->final()), 
+        : in (input), finin (in->final()), finout (finin + end), 
           delta_beg (beg), delta_end (end) {}
     virtual ~Pos2Range() {delete in;}
     REQUIRED_RangeStream_METHODS;
@@ -141,7 +141,7 @@ public:
 class RQConcatLeftEndSorted: public RangeStream {
     RangeStream *src1, *src2;
     bool opt1, opt2;
-    Position finval;
+    Position fin1, fin2, finval;
     std::vector<Position> begs, ends;
     std::vector<Labels> labs1, labs2;
     unsigned int currbeg, currend;
@@ -296,6 +296,15 @@ public:
     virtual ~RSFindBack () {delete src;}
     REQUIRED_RangeStream_METHODS;
 };
-#endif
 
+class AddRSLabel: public RangeStream {
+    int label;
+    RangeStream *src;
+public:
+    AddRSLabel (RangeStream *source, int lab = 0) : label (lab), src (source) {}
+    virtual ~AddRSLabel () {delete src;}
+    REQUIRED_RangeStream_METHODS;
+};
+
+#endif
 // vim: ts=4 sw=4 sta et sts=4 si cindent tw=80:
