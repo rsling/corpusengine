@@ -15,7 +15,7 @@ def load_map (_cache_dir):
         flck_sh_lock (f)
         ret = cPickle.load (f)
         flck_unlock (f)
-    except cPickle.UnpicklingError:
+    except:
         os.rename (_cache_dir + '00CONCS.map',
                    _cache_dir + '00CONCS-broken-%d.map' % os.getpid())
         return {}
@@ -44,6 +44,7 @@ def add_to_map (_cache_dir, pid_dir, subchash, key, size):
     flck_ex_lock (f)
     if kmap is None:
         kmap = cPickle.load (f)
+    ret = uniqname (key, [r for (r,s) in kmap.values()])
     if kmap.has_key ((subchash,key)):
         ret, storedsize = kmap [subchash,key]
         if storedsize < size:
@@ -51,11 +52,10 @@ def add_to_map (_cache_dir, pid_dir, subchash, key, size):
             f.seek(0)
             cPickle.dump (kmap, f)
         try:
-            server = open(pid_dir + cache_id + ".pid").readline()[:-1]
+            server = open(pid_dir + ret + ".pid").readline()[:-1]
         except:
             server = 0
     else:
-        ret = uniqname (key, [r for (r,s) in kmap.values()])
         kmap [subchash,key] = (ret, size)
         f.seek(0)
         cPickle.dump (kmap, f)
@@ -85,12 +85,15 @@ def del_from_map (_cache_dir, subchash, key):
 def get_cached_conc (corp, subchash, q, _cache_dir, pid_dir, minsize):
     q = tuple (q)
     try:
+        attr = "word"
+        if not attr in corp.get_conf("ATTRLIST").split(","):
+            attr = corp.get_conf("DEFAULTATTR")
         if not os.path.isdir (pid_dir):
             os.makedirs (pid_dir)
         if not os.path.isdir (_cache_dir):
             os.makedirs (_cache_dir)
         elif (os.stat(_cache_dir + '00CONCS.map').st_mtime
-              < os.stat(corp.get_conf('PATH') +'word.text').st_mtime):
+              < os.stat(corp.get_conf('PATH') + attr + '.text').st_mtime):
             os.remove (_cache_dir + '00CONCS.map')
             for f in os.listdir (_cache_dir):
                 os.remove (_cache_dir + f)

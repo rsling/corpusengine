@@ -68,7 +68,7 @@ img {
     white-space: nowrap;
 }
 #help-search input {
-    font-size: 70%;
+    font-size: 90%;
 }
 #help-search, #topbar-navigation {
     padding-top: 1em;
@@ -96,6 +96,7 @@ img {
     margin: 0;
     padding: 0;
     width: 100%;
+    display: block;
 }
 #corpus-search {
     text-align: right;
@@ -418,23 +419,34 @@ input[type="text"] {
     background-color: white;
     resize: vertical;
 }
-.multiple_choice label {
+.multiple_choice > label {
     display: block;
     border: dashed 1px #AAA;
     border-width: 0px 0px 1px 0px;
     padding-right: 4px;
 }
-.multiple_choice label.over {
+.multiple_choice table {
+    border-collapse: collapse;
+}
+.multiple_choice td {
+    padding: 2px 4px;
+    border: solid 1px #AAA;
+    background-color: white;
+}
+.multiple_choice td.over,
+.multiple_choice > label.over {
     background-color: #DDD;
 }
 .multiple_choice label input[type="checkbox"] {
     margin: 0px 0px 0px 2px;
     vertical-align: bottom;
 }
-.multiple_choice label.sel {
+.multiple_choice td.sel,
+.multiple_choice > label.sel {
     background-color: #CCC;
 }
-.multiple_choice label.sel.over {
+.multiple_choice td.sel.over,
+.multiple_choice > label.sel.over {
     background-color: #BBB;
 }
 table.form th {
@@ -786,10 +798,9 @@ table.result td.left {
     text-align: center;
     height: 18px;
 }
-.err_aux {
-    display: none;
-}
-#filter_select_lines {
+.err_aux,
+#filter_select_lines,
+#filter_unselect_lines {
     display: none;
 }
 #subcorpinfo {
@@ -1016,4 +1027,64 @@ td.with_ibim {
 }
 #alt_lposes {
     display: inline-block !important;
+}
+#info_tables {
+    overflow: auto;
+}
+#struct_stats {
+    list-style-type: none;
+    margin: 0px;
+    padding: 0px;
+}
+#struct_stats > li {
+    margin: 2px;
+}
+#struct_stats > li > div {
+    display: inline-block;
+    border: solid 1px #CCC;
+    background-color: #DDD;
+    padding: 2px 4px;
+    clear: left;
+    cursor: pointer;
+    min-width: 150px;
+    font-size: 110%;
+}
+#struct_stats > li > div:hover {
+    background-color: #EEE;
+}
+#struct_stats > li > div > span {
+    float: right;
+}
+.sas {
+    display: none;
+    list-style-type: none;
+    margin: 0px;
+    padding-left: 2em;
+}
+.sas > li {
+    padding: 1px 2px;
+}
+.sas > li > div {
+    display: inline-block;
+    border: solid 1px #CCC;
+    background-color: #DEDEDE;
+    padding: 1px 2px;
+    clear: left;
+    white-space: nowrap;
+}
+.sas > li > div.has_examples {
+    cursor: pointer;
+}
+.sas > li > div.has_examples:hover {
+    background-color: #EEE;
+}
+.saex {
+    margin: 4px 0px 2px 2em;
+    display: none;
+    border-collapse: collapse;
+}
+.saex td,
+.saex th {
+    border: solid 1px #CCC;
+    padding: 1px 2px;
 }

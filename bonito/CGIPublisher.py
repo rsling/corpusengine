@@ -292,11 +292,11 @@ class CGIPublisher:
                 self.exceptmethod = methodname + '_form'
             if self.debug or not self.exceptmethod:
                 raise
-            try:
+            if getattr(e, 'message', ''):
                 if type(e.message) is StringType:
                     e.message = e.message.decode('utf-8')
                 self.error = self.rec_recode(e.message, enc='utf-8')
-            except:
+            else:
                 self.error = str(e).decode('utf-8')
             em, self.exceptmethod = self.exceptmethod, None
             return self.process_method (em, pos_args, named_args)

@@ -66,13 +66,15 @@ jQuery(document).ready(function () {
   jQuery('.select_lines_checkbox').change(function () {
     if (jQuery('.select_lines_checkbox:checked').length > 0) {
       jQuery('#filter_select_lines').show();
+      jQuery('#filter_unselect_lines').show();
     }
     else {
       jQuery('#filter_select_lines').hide();
+      jQuery('#filter_unselect_lines').hide();
     }
     jQuery(this).closest('tr').toggleClass('selected');
   });
-  jQuery('#filter_select_lines').click(function (event) {
+  jQuery('#filter_select_lines, #filter_unselect_lines').click(function (event) {
     var checked = [];
     jQuery('.select_lines_checkbox:checked').each(function () {
       var tn = jQuery(this).val().split(':')[0];
@@ -86,7 +88,11 @@ jQuery(document).ready(function () {
       }
       checked.push(inner);
     });
-    jQuery(this).attr('href', jQuery(this).attr('href') + 'q=p+0+0+0+'
+    var pn = 'p';
+    if (jQuery(this).attr('id') == 'filter_unselect_lines') {
+      var pn = 'n';
+    }
+    jQuery(this).attr('href', jQuery(this).attr('href') + 'q=' + pn + '+0+0+0+'
             + checked.join('%7C'));
   });
 #end if
@@ -451,7 +457,7 @@ jQuery(document).ready(function () {
     #end if
   #end if
   #set $online_sample = ($d.tourl[2] == "R")
-  #if $i == 0
+  #if $i == 0 and $last
     &nbsp;<strong id="fullsize" data-num="$fullsize">$c($fullsize)</strong>
     #if not $finished and not $online_sample
       <strong id="counting1">($_('counting') ...)</strong>
@@ -481,10 +487,10 @@ jQuery(document).ready(function () {
       #end if
     #end if
     </span>
-  #else
-    #if $last
-      <strong>&nbsp;$c($concsize)&nbsp;</strong>
-    #end if
+  #elif $last
+    <strong>&nbsp;$c($concsize)</strong>
+  #else ## display cached value
+    <strong>&nbsp;$c($d.size)</strong>
   #end if
   #if not $last and not (i == 0 and $samplesize < $fullsize)
     </a>

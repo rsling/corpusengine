@@ -8,7 +8,7 @@ $_("Corpus info"): $name
 #end def
 
 #def headers
-<style>
+<style type="text/css">
 #footer {
     clear: both;
 }
@@ -17,15 +17,16 @@ $_("Corpus info"): $name
 
 #block main
 #filter WebSafe
-<h3>$name &ndash; statistics and info</h3>
+<h3>$_("Corpus") <i>$name</i> &ndash; $_("statistics and info")</h3>
 
+<div id="info_tables">
 <table class="corpinfo"> <!-- token sizes -->
   <thead>
     <tr><th colspan="2">$_("Counts")</th></tr>
   </thead>
   <tbody>
     <tr><th>$_("Tokens")</th><td class="add_commas">$tokens</td></tr>
-    <tr><th>$_("Words")</th><td class="add_commas">$words</th></tr>
+    <tr><th>$_("Words")</th><td class="add_commas">$words</td></tr>
     <tr><th>$_("Sentences")</th><td class="add_commas">$sents</td></tr>
     <tr><th>$_("Paragraphs")</th><td class="add_commas">$pars</td></tr>
     <tr><th>$_("Documents")</th><td class="add_commas">$docs</td></tr>
@@ -76,21 +77,6 @@ $_("Corpus info"): $name
 </table>
 #end if
 
-#if $structs
-<table class="corpinfo"> <!-- structure sizes -->
-  <thead>
-    <tr>
-      <th colspan="2">$_("Structure sizes")</th>
-    </tr>
-  </thead>
-  <tbody>
-    #for $st in $structs
-    <tr><th>$st[0]</th><td class="add_commas">$st[1]</td></tr>
-    #end for
-  </tbody>
-</table>
-#end if
-
 #if $wposmap
 <table class="corpinfo"> <!-- WPOS mapping -->
   <thead>
@@ -123,5 +109,53 @@ $_("Corpus info"): $name
   </tbody>
 </table>
 #end if
+</div>
+
+<h3>$_('Structures and attributes')</h3>
+
+<ul id="struct_stats">
+#for $s, $ss, $se in $structs
+    <li><div onclick="jQuery(this).next('.sas').toggle(); return false;"
+        title="$_('Click to see attributes')">
+        <b>$s</b>
+        <span class="add_commas">$ss</span>
+      </div>
+  #if $se
+      <ul class="sas">
+    #for $a, $aa, $ae in $se
+        #if $ae
+          <li>
+            <div title="$_('Click to see examples')" class="has_examples"
+                onclick="jQuery(this).next().toggle(); return false;">
+              <span>$a</span>
+              <b class="add_commas">$aa</b>
+            </div>
+          <table class="saex">
+            <tbody>
+          #for $v, $vf in $ae
+            <tr>
+              <td title="$_('value')">$v</td>
+              <td title="$_('frequency')" class="add_commas"
+                style="text-align: right">$vf</td>
+            </tr>
+          #end for
+            </tbody>
+          </table>
+        </li>
+        #else
+          <li>
+            <div>
+              <span>$a</span>
+              <b class="add_commas">$aa</b>
+            </div>
+          </li>
+        #end if
+    #end for
+      </ul>
+  #end if
+    </li>
+#end for
+</ul>
+
 #end filter
 #end block

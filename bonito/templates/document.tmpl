@@ -50,23 +50,49 @@ $ca_headers.replace('$SKE_METHOD', $methodname)
 
 <body onload="#block bodyonload##end block#;" #block bodyargs##end block#>
 
-#if $varExists('_ca_topbar')
-$_ca_topbar.replace('$IQUERY', $iquery)
-#else
 #filter WebSafe
-<form id="help-search-form">
 <table id="topbar">
   <tr>
-    <td>
+    <td rowspan="2">
+    #if $getVar('_ca_url_prefix', '')
+      <a href="$_ca_url_prefix">
+    #else
       <a href="$_home_url">
+    #end if
         <img id="logo" alt="$_("Sketch Engine")" src="$files_path/img/${css_prefix}logo.png" />
       </a>
     </td>
     <td id="topbar-navigation">
-      <input type="submit" value="$_('Search')" onclick="get_help(); return false;" />
-      <input type="text" id="searchhelp" class="check_input empty" />
-      <span>$_("in")</span>
-      <a href='https://www.sketchengine.co.uk/documentation' target="_blank">$_("Help")</a>
+      <ul>
+        #if $getVar('_ca_topbar_extra_links', [])
+          #for $ltext, $lurl in $_ca_topbar_extra_links
+          <li><a href="$lurl" target="_blank">$ltext</a></li>
+          #end for
+        #end if
+        #if $getVar('_ca_url_prefix', '')
+          <li><a href="$_ca_url_prefix">Home</a></li>
+          #if not $_anonymous
+            <li><a href="$_ca_url_prefix/auth/edit_personal_details/">Settings</a></li>
+            <li><a href="$_ca_url_prefix/password_change/">Change password</a></li>
+          #else
+            <li><a href="$_ca_url_prefix/register/">Register</a></li>
+            <li><a href="$_ca_url_prefix/login/">Log in</a></li>
+          #end if
+          #if $_authenticated
+            <li><a href="$_ca_url_prefix/auth/logout/">Log out</a></li>
+          #end if
+        #end if
+      </ul>
+    </td>
+  </tr>
+  <tr>
+    <td id="help-search">
+      <form id="help-search-form">
+        <input type="submit" value="$_('Search')" onclick="get_help(); return false;" />
+        <input type="text" id="searchhelp" class="check_input empty" />
+        <span>$_("in")</span>
+        <a href='https://www.sketchengine.co.uk/documentation' target="_blank">$_("Help")</a>
+      </form>
     </td>
   #if $getVar('sitepics', '')
     <td id="sitepics">
@@ -77,39 +103,50 @@ $_ca_topbar.replace('$IQUERY', $iquery)
   #end if
   </tr>
 </table>
-</form>
 
-<form id="corpus-search-form" action="first">
 <table id="toolbar">
   <tr>
     <td id="toolbar-info">
     <ul>
-      <li><strong>$_("user"):</strong> $_user</li>
+      <li><strong>$_("user"):</strong> $getVar('_ca_full_name', $_user)</li>
       <li><strong>$_("corpus"):</strong>
         <a href="corp_info?corpname=$corpname" target="_blank">$corp_full_name</a>
       </li>
       #if $usesubcorp
-      <li><strong>$_("subcorpus"):</strong> $usesubcorp</li>
+      <li><strong>$_("subcorpus"):</strong> $usesubcorp
+        #if $complement_subc# $_('-- the rest of the corpus') #end if#</li>
       #end if
     </ul>
         
     </td>
     <td id="corpus-search">
-      <input type="submit" value="$_("Search")" />
-      <input type="text" name="iquery" value="$iquery" id="ssearch_query"
-          class="check_input empty" />
-      $_("in")
-      #filter None
-      $corp_sel(onchange=False)
-      #end filter
+      <form id="corpus-search-form" action="first">
+        <input type="submit" value="$_("Search")" />
+        <input type="text" name="iquery" value="$iquery" id="ssearch_query"
+            class="check_input empty" />
+        <span>$_("in")</span>
+        #set $selcorp = $getVar('recently_used_corpora', $getVar('compatible_corpora', []))
+        #if $selcorp
+          <select name="corpname">
+          #for $c in $selcorp
+            #if type([]) != type($c)
+              #set $c = ($c, $c)
+            #end if
+            #set $selected = ($c[0] == $corpname) and 'selected="selected"' or ''
+            <option value="$c[0]" $selected>$c[1]</option>
+          #end for
+          </select>
+        #else
+          #filter None
+            $corp_sel(onchange=False)
+          #end filter
+        #end if
+      </form>
     </td>
   </tr>
 </table>
 </form>
-#end filter
-#end if
 
-#filter WebSafe
 <div id="container">
 <div id="sidebar">
 <div id="in-sidebar">
@@ -200,7 +237,7 @@ $_ca_topbar.replace('$IQUERY', $iquery)
     <img src="$files_path/img/printer-icon.png" alt="$_('Printer icon')" />
   </a>
 #if $getVar('permalink_service', '')
-  <a href="#" onclick="permalink('$permalink_service', '#block permalink_url##end block#'); return false;"
+  <a href="#" onclick="permalink('$permalink_service', '#block permalink_url##end block#', '$_user'); return false;"
       title="$_('Get short permanent link')">
     <img src="$files_path/img/permalink-icon.png" alt="$_('Permalink')" />
   </a>
@@ -451,7 +488,7 @@ $corp_sel
 
       #if $l.has_key('textboxlength')
         <tr><td>
-          <input id="scaid_$l.name" name="sca_$l.name" type="text" size="$l.textboxlength" />
+          <input id="scaid_$l.name" name="fsca_$l.name" type="text" size="$l.textboxlength" />
    <script type="text/javascript">
      jQuery(document).ready(function() {
          var options;
@@ -593,14 +630,17 @@ $corp_sel
     </select>
     </span>
   #end if
-  <span class="no-wrap">
-  <input type="checkbox" name="qmcase$suff" value="1" id="qmcase$suff" #slurp
-  #if $getVar('qmcase' + $suff, '')
-    checked #slurp
+  #if $getVar('has_case' + $suff, True)
+    <span class="no-wrap">
+      <input type="checkbox" name="qmcase$suff" value="1" id="qmcase$suff" #slurp
+      #if $getVar('qmcase' + $suff, '')
+        checked #slurp
+      #end if
+      />
+      <label for="qmcase$suff">$_("match case")</label>
+    </span>
   #end if
-    />
-  <label for="qmcase$suff">$_("match case")</label>
-    </span></td>
+  </td>
   </tr>
   <tr class="required" id="charrow$suff" onclick="switch_active_row(this, '$suff', 'char');">
     <th>$_("Character"):</th>
@@ -652,13 +692,49 @@ $corp_sel
     <tr>
       <th>
         <select name="errcorr_switch">
-          <option value="e">$_("Error Code")</option>
-          <option value="c">$_("Correction Code")</option>
+          <option value="e" #if $getVar('errcorr_switch', '') == 'e' then 'selected' else ''#>$_("Error Code")</option>
+          <option value="c" #if $getVar('errcorr_switch', '') == 'c' then 'selected' else ''#>$_("Correction Code")</option>
         </select>:
       </th>
       <td>
+        #if $getVar('err_types_select', False)
+        <select id="cup_err_code" name="cup_err_code">
+          <option value=""></option>
+          #for $option in $getVar('err_types', [])
+          <option value="$option"
+            #if $getVar('errcorr_switch', '') == 'e' and $getVar('cup_err_code', '') == $option
+              selected
+            #end if
+              class="err_opt">$option</option>
+          #end for
+          #for $option in $getVar('corr_types', [])
+          <option value="$option"
+            #if $getVar('errcorr_switch', '') == 'c' and $getVar('cup_err_code', '') == $option
+              selected
+            #end if
+              class="corr_opt">$option</option>
+          #end for
+        </select>
+        <script type="text/javascript">
+        function update_err_select() {
+          if (jQuery('[name="errcorr_switch"]').val() == 'e') {
+            jQuery('#cup_err_code .corr_opt').hide();
+            jQuery('#cup_err_code .err_opt').show();
+            return;
+          }
+          if (jQuery('[name="errcorr_switch"]').val() == 'c') {
+            jQuery('#cup_err_code .err_opt').hide();
+            jQuery('#cup_err_code .corr_opt').show();
+            return
+          }
+        }
+        jQuery(document).ready(update_err_select);
+        jQuery('[name="errcorr_switch"]').click(update_err_select);
+        </script>
+        #else
         <input type="text" id="cup_err_code" name="cup_err_code" size="2"
             value="$getVar('cup_err_code', '')" />
+        #end if
       </td>
     </tr>
     <tr>
@@ -707,16 +783,17 @@ $corp_sel
 #def escape($word)
 ## html escaping strings
   #if $type('') == $type($word)
-    #return cgi.escape($word)
+    #set $result = cgi.escape($word)
   #else
-    #return cgi.escape($word.encode('utf8'))
+    #set $result = cgi.escape($word.encode('utf8'))
   #end if
+  #return $result.replace('"', '&quot;').replace("'", '&#39;')
 #end def
 
 #def c($num)
 ## adding commas to long numbers according to locale
   $locale.setlocale($locale.LC_NUMERIC, $getVar('monetary_locale', 'en_US.UTF-8'))
-  #if type(1) == type($num)
+  #if type(1) == type($num) or type(1L) == type($num)
     #return $locale.format("%d", $num, grouping=True)
   #elif type(1.0) == type($num)
     #return $locale.format("%.1f", $num, grouping=True)

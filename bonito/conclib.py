@@ -4,7 +4,7 @@
 import manatee
 import os, re, time, sys
 from butils import set_proctitle
-from conccache import add_to_map, load_map, get_cached_conc,\
+from conccache import add_to_map, del_from_map, load_map, get_cached_conc,\
                       get_existing_conc, get_existing_conc_sizes
 from pyconc import PyConc
 
@@ -270,9 +270,13 @@ def get_sync_conc (corp, q, save, _cache_dir, pid_dir, subchash, samplesize,
             conc = get_existing_conc (corp, subchash, q[:1], _cache_dir,
                                       pid_dir, -1, server)
     if not conc:
-        conc = compute_conc (corp, q, _cache_dir, subchash, samplesize,
-                             fullsize, pid_dir, save)
-        conc.sync() # wait for the computation to finish
+        try:
+            conc = compute_conc (corp, q, _cache_dir, subchash, samplesize,
+                                 fullsize, pid_dir, save)
+            conc.sync() # wait for the computation to finish
+        except:
+            del_from_map (_cache_dir, subchash, q)
+            raise
     if save:
         conc.save (cachefile)
         # update size in map file
@@ -576,7 +580,7 @@ def get_detail_context (corp, pos, hitlen=1,
     data['rightlink'] = refbase + ('detail_left_ctx=%i;detail_right_ctx=%i'
                                    % (detail_left_ctx,
                                       detail_right_ctx + detail_ctx_incr))
-    data['righttoleft'] = corp.get_conf ('RIGHTTOLEFT')
+    if corp.get_conf('RIGHTTOLEFT') == '1': data['righttoleft'] = True
     data['pos'] = pos
     return data
 

@@ -207,6 +207,9 @@ $input_hidden
   <select name="ref_usesubcorp" id="ref_usesubcorp">
     <option value="">($_("whole corpus"))</option>
   #if $RefSubcorp
+    #if $corpname == $ref_corpname
+      <option value="== the rest of the corpus ==">$_("the rest of the corpus")</option>
+    #end if
     #for $l in $RefSubcorp
        <option>$l.n</option>
     #end for

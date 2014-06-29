@@ -110,8 +110,9 @@ $input_hidden
 <thead>
   <tr>
   <th></th>
-  #for $h in $b.Head
-    <th><a href="$methodhref?$url_sub($arghref, 'freq_sort', $h.s)">$h.n</a></th>
+  #for $ii, $h in $enumerate($b.Head)
+    #set $label = $getVar('alt_head%d' % $ii, '') or $h.n
+    <th><a href="$methodhref?$url_sub($arghref, 'freq_sort', $h.s)">$label</a></th>
   #end for
     <th></th>
   </tr>

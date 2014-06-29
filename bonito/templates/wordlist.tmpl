@@ -13,7 +13,7 @@ $_("Word list")#slurp
 #set global $url_wlpat = $urlquote($wlpat)
 #set global $url_usesubcorp = $urlquote($usesubcorp)
 #set global $url_ref_usesubcorp = $urlquote($ref_usesubcorp)
-#set global $curr_settings = '%s;usesubcorp=%s;wlattr=%s;wlminfreq=%s;wlmaxfreq=%s;wlpat=%s;wlicase=%s;wlmaxitems=%s;wlsort=%s;ref_corpname=%s;ref_usesubcorp=%s;wlcache=%s;simple_n=%s;wltype=%s;wlnums=%s;include_nonwords=%s;blcache=%s;wlpage=%s;usengrams=%s;ngrams_n=%s' % ($corpname_url, $url_usesubcorp, $wlattr, $wlminfreq, $wlmaxfreq, $url_wlpat, $wlicase, $new_maxitems, $wlsort, $ref_corpname, $url_ref_usesubcorp, $wlcache, $simple_n, $wltype, $wlnums, $include_nonwords, $blcache, $wlpage, $usengrams, $ngrams_n)
+#set global $curr_settings = '%s;usesubcorp=%s;wlattr=%s;wlminfreq=%s;wlmaxfreq=%s;wlpat=%s;wlicase=%s;wlmaxitems=%s;wlsort=%s;ref_corpname=%s;ref_usesubcorp=%s;wlcache=%s;simple_n=%s;wltype=%s;wlnums=%s;include_nonwords=%s;blcache=%s;wlpage=%s;usengrams=%s;ngrams_n=%s;complement_subc=%s' % ($corpname_url, $url_usesubcorp, $wlattr, $wlminfreq, $wlmaxfreq, $url_wlpat, $wlicase, $new_maxitems, $wlsort, $ref_corpname, $url_ref_usesubcorp, $wlcache, $simple_n, $wltype, $wlnums, $include_nonwords, $blcache, $wlpage, $usengrams, $ngrams_n, $complement_subc)
 #end filter
 #if $processing
 <script src="$files_path/js/jquery.periodic.js" type="text/javascript"></script>
@@ -51,7 +51,8 @@ check_processing_wordlist('$curr_settings');
   <h3>$_("Word list")</h3>
   $_("Corpus"): <b>$corp_full_name</b>
 #if $usesubcorp
-  <br/>$_("Subcorpus"): <b>$usesubcorp</b>
+  <br/>$_("Subcorpus"): <b>$usesubcorp
+  #if $complement_subc# $_('-- the rest of the corpus') #end if# </b>
 #end if
 #if $Keywords
   <br/>
@@ -61,8 +62,16 @@ check_processing_wordlist('$curr_settings');
   #end if
   #set $switch_sett = $url_sub($curr_settings, 'corpname', $ref_corpname)
   #set $switch_sett = $url_sub($switch_sett, 'ref_corpname', $corpname)
-  #set $switch_sett = $url_sub($switch_sett, 'usesubcorp', $url_ref_usesubcorp)
   #set $switch_sett = $url_sub($switch_sett, 'ref_usesubcorp', $url_usesubcorp)
+  #if $usesubcorp and $complement_subc
+    #set $switch_sett = $url_sub($switch_sett, 'complement_subc', '')
+    #set $switch_sett = $url_sub($switch_sett, 'ref_usesubcorp', '== the rest of the corpus ==')
+  #end if
+  #if $ref_usesubcorp == '== the rest of the corpus =='
+    #set $switch_sett = $switch_sett + ';complement_subc=1'
+  #else
+    #set $switch_sett = $url_sub($switch_sett, 'usesubcorp', $url_ref_usesubcorp)
+  #end if
   <br/><a href="wordlist?$switch_sett">
   $_("Switch focus and reference (sub)corpus")</a>
 #end if
@@ -112,6 +121,7 @@ check_processing_wordlist('$curr_settings');
     <input type="hidden" name="wlmaxfreq" value='$wlmaxfreq' />
     <input type="hidden" name="usengrams" value='$usengrams' />
     <input type="hidden" name="ngrams_n" value='$ngrams_n' />
+    <input type="hidden" name="complement_subc" value='$complement_subc' />
 
   $_("Page")
   <input type="text" name="wlpage" value="$wlpage" size="4"
@@ -181,7 +191,10 @@ check_processing_wordlist('$curr_settings');
     <tr>
       <th></th>
       <th></th>
-      <th colspan="2" border="1"><i>$corp_full_name#if $usesubcorp# : $usesubcorp#end if</i></th>
+      <th colspan="2" border="1"><i>$corp_full_name
+        #if $usesubcorp# : $usesubcorp#end if#
+        #if $complement_subc# $_('-- the rest of the corpus') #end if#
+      </i></th>
       <th></th>
       <th colspan="2" border="1"><i>$ref_corp_full_name#if $ref_usesubcorp# : $ref_usesubcorp#end if</i></th>
       <th></th>
@@ -214,27 +227,32 @@ check_processing_wordlist('$curr_settings');
       #set $w1, $gramrel, $w2, $seek, $seek2 = $k.str.split('\t')
       <td class="left">$w1 <sub><span class="note">$gramrel</span></sub> $w2</td>
       <td></td>
-      <td><a href="view?q=w$seek$qF;$corpname_url;usesubcorp=$url_usesubcorp">$c($k.freq)</a></td>
+      <td><a href="view?q=w$seek$qF;$corpname_url;usesubcorp=$url_usesubcorp;complement_subc=$complement_subc">$c($k.freq)</a></td>
     #elif $wlattr == 'ws_terms'
       #set $w1, $gramrel, $w2, $seek, $seek2 = $k.str.split('\t')
       <td class="left">$w2.replace('_', ' ')</td>
       <td></td>
-      <td><a href="view?q=t$seek$qF;$corpname_url;usesubcorp=$url_usesubcorp">$c($k.freq)</a></td>
+      <td><a href="view?q=t$seek$qF;$corpname_url;usesubcorp=$url_usesubcorp;complement_subc=$complement_subc">$c($k.freq)</a></td>
     #else
       <td class="left">$k.str</td>
       <td></td>
-      <td><a href="view?$corpname_url;usesubcorp=$url_usesubcorp;q=q$k.q$qF">$c($k.freq)</a></td>
+      <td><a href="view?$corpname_url;usesubcorp=$url_usesubcorp;q=q$k.q$qF;complement_subc=$complement_subc">$c($k.freq)</a></td>
     #end if
       <td>$k.rel</td>
       <td></td>
       <td>
+      #set $csub = ''
+      #if $ref_usesubcorp == '== the rest of the corpus =='
+        #set $csub = 'complement_subc=1'
+        #set $url_ref_usesubcorp = $url_usesubcorp
+      #end if
       #if $k.freq_ref
         #if $wlattr == 'ws_collocations'
-          <a href="view?q=w$seek2$qF;corpname=$ref_corpname;usesubcorp=$url_ref_usesubcorp">$c($k.freq_ref)</a>
+          <a href="view?q=w$seek2$qF;corpname=$ref_corpname;usesubcorp=$url_ref_usesubcorp;$csub">$c($k.freq_ref)</a>
         #elif $wlattr == 'ws_terms'
-          <a href="view?q=t$seek2$qF;corpname=$ref_corpname;usesubcorp=$url_ref_usesubcorp">$c($k.freq_ref)</a>
+          <a href="view?q=t$seek2$qF;corpname=$ref_corpname;usesubcorp=$url_ref_usesubcorp;$csub">$c($k.freq_ref)</a>
         #else
-          <a href="view?corpname=$ref_corpname;usesubcorp=$url_ref_usesubcorp;q=q$k.q$qF">$c($k.freq_ref)</a>
+          <a href="view?corpname=$ref_corpname;usesubcorp=$url_ref_usesubcorp;q=q$k.q$qF;$csub">$c($k.freq_ref)</a>
         #end if
       #else
         0

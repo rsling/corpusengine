@@ -8,13 +8,24 @@ $_("Frequency form")#slurp
 #end def
 
 #def main
-<script type="text/javascript">
-  jQuery(document).ready(function () { jQuery('input[type="submit"]').focus(); });
-</script>
 #filter WebSafe
+
+#if $getVar('Err_fcrits', '')
+<h3>$_("Top error lists")</h3>
+  #for $label, $fcrit in $Err_fcrits
+    #set $alt_head = ''
+    #for $ii, $ll in $enumerate($label)
+      #set $alt_head = 'alt_head%d=%s;%s' % ($ii, $ll, $alt_head)
+    #end for
+    <a href="freqs?$globals;$new_q;fcrit=$urlquote($fcrit);$alt_head;freq_sort=freq;ml=1;">
+    ${' + '.join($label)}</a><br/>
+  #end for
+  <br/>
+#end if
+
 <h3>$_("Multilevel frequency distribution")
     #if $varExists('helpsite')
-    <a href="${helpsite}freqconc" rel="help" title='$_("? Help on Frequency form")' target="_blank" name="help_icon" id="help_icon">
+    <a href="${helpsite}FrequencyDistributions" rel="help" title='$_("? Help on Frequency form")' target="_blank" name="help_icon" id="help_icon">
       <img src="$files_path/img/help.png" alt='$_("? Help on Frequency form")' />
     </a>
     #end if

@@ -517,10 +517,15 @@ function reloadHits(conc_sett, act, pagesize, samplesize, port) {
 }
 
 function select_lines() {
+    var c = 0;
     jQuery('.select_lines_checkbox:checked').each(function () {
         jQuery(this).closest('tr').addClass('selected');
-        jQuery('#filter_select_lines').show();
+        c += 1;
     });
+    if (c) {
+        jQuery('#filter_select_lines').show();
+        jQuery('#filter_unselect_lines').show();
+    }
 }
 
 function select_diff_by(diff_by) {
@@ -614,11 +619,9 @@ function check_float(value) {
     return false;
 }
 
-function toggle_mchoice() {
-    var mchsa = jQuery('#mchoice_select_all');
-    mchsa.closest('div').find('input[type="checkbox"]')
-            .prop('checked', mchsa.is(':checked')).change();
-    mchsa.parent().toggleClass('sel');
+function toggle_mchoice(eid, chb) {
+    jQuery('#' + eid).find('input[type="checkbox"]')
+            .prop('checked', jQuery(chb).is(':checked')).change();
 }
 
 function show_line_numbers() {
@@ -652,8 +655,8 @@ function save_options_ajax(el, address) {
     });
 }
 
-function permalink(prefix, url) {
-    window.open(prefix + '?from_ske=1&url=' +
+function permalink(prefix, url, username) {
+    window.open(prefix + '?from_ske=1&username=' + username + '&url=' +
             encodeURIComponent(window.location.href + url), '_blank');
 }
 

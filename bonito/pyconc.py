@@ -152,12 +152,15 @@ class PyConc (manatee.Concordance):
         # import math
         normheight=15
         def compute_corrections (freqs, norms):
-            from operator import add
-            sumn = float (reduce (add, norms))
-            if sumn <= 0:
+            if sum(norms) <= 0:
                 return float (normwidth) / max (freqs), 0
             else:
-                sumf = float (reduce (add, freqs))
+                sizes = dict([x.split() 
+                              for x in self.pycorp.get_sizes().split('\n')
+                              if ' ' in x])
+                sumn = float (sizes.get('normsum') or sizes.get('wordcount') 
+                              or self.pycorp.size())
+                sumf = float (sum(freqs))
                 corr = min (sumf / max (freqs), sumn / max (norms))
                 return normwidth / sumf * corr, normwidth / sumn * corr
             

@@ -3,6 +3,7 @@
 
 import manatee
 import os.path, sys, glob
+import re
 from types import UnicodeType
 try:
     from hashlib import md5
@@ -22,7 +23,7 @@ class CorpusManager:
         cpath = corp.get_conf('PATH')
         return os.path.join(cpath, 'subcorp')
 
-    def get_Corpus (self, corpname, subcname=''):
+    def get_Corpus (self, corpname, subcname='', complement=False):
         if ':' in corpname:
             corpname, subcname = corpname.split(':',1)
         corp = manatee.Corpus (corpname)
@@ -39,7 +40,7 @@ class CorpusManager:
                 if type(spath) == unicode:
                     spath = spath.encode("utf-8")
                 if os.path.isfile (spath):
-                    subc = manatee.SubCorpus (corp, spath)
+                    subc = manatee.SubCorpus (corp, spath, complement)
                     subc.corp = corp
                     subc.spath = spath
                     try: open(spath[:-4] + 'used', 'w')
@@ -47,7 +48,8 @@ class CorpusManager:
                     subc.corpname = str(corpname) # never unicode (paths)
                     subc.subcname = subcname
                     subc.cm = self
-                    subc.subchash = md5(open(spath).read()).digest()
+                    compl = complement and '1' or ''
+                    subc.subchash = md5(open(spath).read()+compl).digest()
                     return subc
             raise RuntimeError (_('Subcorpus "%s" not found') % subcname)
         else:
@@ -129,6 +131,9 @@ class CorpusManager:
                 return f
         return None
 
+re_alnum = re.compile('^\w+$', re.UNICODE)
+re_alnum_terms = re.compile('^[\w_\- ]+$', re.UNICODE)
+re_onealpha = re.compile('^.*(?![\d])\w.*$', re.UNICODE)
 
 def ws_subc_freq (wmap3, corp):
     if hasattr(corp, 'spath'):
@@ -282,25 +287,27 @@ def wordlist (corp, words=[], wlattr='', wlpat='', wlminfreq=5, wlmaxitems=100,
                     del items [:-wlmaxitems]
             else:
                 if len (items) >= wlmaxitems:
-                    break
+                    items.sort(key=lambda x: x[1])
+                    del items [wlmaxitems:]
             id = gen.next()
             frq = attrfreq [id]
             if not frq: continue
             if frq >= wlminfreq and (not wlmaxfreq or frq <= wlmaxfreq) \
                     and (not words or attr.id2str(id) in words) \
                     and (not blacklist or attr.id2str(id) not in blacklist):
-                if wlnums == 'arf':
-                    items.append ((round(frq, 1), id))
-                else:
-                    items.append ((frq, id))
+                if wlsort == 'f': w = id
+                else: w = attr.id2str(id)
+                if wlnums == 'arf': items.append ((round(frq, 1), w))
+                else: items.append ((frq, w))
     if wlsort == 'f':
         items.sort()
         del items [:-wlmaxitems]
         items.reverse()
-    if not words or wlpat != '.*':
+    else:
+        items.sort(key=lambda x: x[1])
+        del items [wlmaxitems:]
+    if not (words and wlpat == '.*') and wlsort == 'f':
         items = [(f,attr.id2str(i)) for (f,i) in items]
-    if not wlsort:
-        items.sort(key=lambda x: x[1].lower())
     return [{'str': w, 'freq': f} for f,w in items]
 
 def doc_sizes(corp, struct, attrname, i, normvals):
@@ -321,7 +328,7 @@ def attr_vals (corpname, avattr, avpattern, avmaxitems=20):
     if not items:
         return {'query': avpattern, 'suggestions': [_('--nothing found--')]}
     return {'query': avpattern,
-            'suggestions': [','.join(["'" + item + "'" for item in items])]}
+            'suggestions': items}
 
 def texttype_values (corp, subcorpattrs, list_all=False, hidenone=True):
     if subcorpattrs == '#': return []
@@ -420,34 +427,6 @@ def subc_freqs (subcorp, attr, minfreq=50, maxfreq=10000, last_id=None):
             for i in xrange(last_id or attr.id_range())
             if maxfreq > attr.freq(i) > minfreq]
 
-def subc_keywords1 (subcorp, attr, minfreq=50, maxfreq=10000):
-    p = (subcorp.size() - subcorp.search_size()) / float(subcorp.search_size())
-    freqs = [(float(f) / (attr.freq(i) - f +1) * p, f, i)
-             for (i, f) in subc_freqs (subcorp, attr, minfreq, maxfreq,
-                                      attr.id_range()/1000)]
-    #freqs.sort()
-    #del freqs[:-maxitems]
-    return freqs
-    
-def subc_keywords (subcorp, attr, minfreq=50, maxfreq=10000, last_id=10000,
-                   maxitems=100):
-    p = (subcorp.size() - subcorp.search_size()) / float(subcorp.search_size())
-    candidates = []
-    for i in xrange(last_id or attr.id_range()):
-        if not (maxfreq > attr.freq(i) > minfreq):
-            continue
-        freq = subcorp.count_rest (attr.id2poss(i))
-        if freq < 3:
-            continue
-        arf = subcorp.count_ARF (attr.id2poss(i), freq)
-        score = arf / (attr.freq(i) - arf +1) * p
-        #if score < 2.0:
-        #    continue
-        candidates.append ((score, arf, freq, i))
-    candidates.sort()
-    del candidates[:-maxitems]
-    return candidates
-
 def subcorp_base_file (corp, attrname):
     if hasattr(corp, 'spath'):
         return corp.spath[:-4] + attrname
@@ -479,6 +458,8 @@ def frq_db (corp, attrname, nums='frq', id_range=0):
             frq.fromfile (open(filename), id_range)
         except exceptions.EOFError:
             os.remove(filename.rsplit('.', 1)[0]+'.docf')
+            os.remove(filename.rsplit('.', 1)[0]+'.arf')
+            os.remove(filename.rsplit('.', 1)[0]+'.frq')
             raise MissingSubCorpFreqFile (corp)
         except IOError:
             try:
@@ -493,30 +474,13 @@ def frq_db (corp, attrname, nums='frq', id_range=0):
     return frq
 
 
-def subc_keywords3 (sc, scref, attrname, minarf=10, maxitems=100):
-    f = frq_db (sc, attrname)
-    fref = frq_db (scref, attrname)
-    p = sum(fref) / sum(f)
-    attr = sc.get_attr(attrname)
-    items = [(p * (f[i]+1) / (fref[i]+1), i)
-             for i in xrange (attr.id_range())
-             if f[i] >= minarf and (fref[i] == 0 or p * f[i] / fref[i] > 2.0)
-             ]
-    items.sort(reverse=True)
-    del items[maxitems:]
-    fsf = frq_db (sc, attrname)
-    fcf = frq_db (scref, attrname)
-    return [(s, attr.id2str(i), f[i], fref[i], fsf[i], fcf[i], i)
-            for s,i in items]
-
 def subc_keywords_onstr (sc, scref, wlattr='word', wlminfreq=5, wlpat='.*',
                          wlmaxitems=100, simple_n=100, words=[], wlmaxfreq=0,
-                         blacklist=[], include_nonwords=0, wlnums='frq'):
+                         blacklist=[], include_nonwords=0, wlnums='frq',
+                         minlen=3, onealpha=True, alnum=False):
     simple_n = float(simple_n)
-    f = frq_db (sc, wlattr, wlnums)
-    fref = frq_db (scref, wlattr, wlnums)
-    size = sum(f)
-    size_ref = sum(fref)
+    size = sc.search_size()
+    size_ref = scref.search_size()
     p = 1.0 * size_ref / size
     attr = sc.get_attr(wlattr)
     attrref = scref.get_attr(wlattr)
@@ -531,17 +495,24 @@ def subc_keywords_onstr (sc, scref, wlattr='word', wlminfreq=5, wlpat='.*',
             del items[wlmaxitems:]
         i = gen.next()
         w = attr.id2str(i)
-        if f[i] < wlminfreq or (wlmaxfreq and f[i] > wlmaxfreq) \
-                            or (words and w not in words) \
-                            or (blacklist and w in blacklist):
+        if wlnums == 'frq': f = attr.freq(i)
+        elif wlnums == 'arf': f = attr.arf(i)
+        elif wlnums == 'docf': f = attr.docf(i)
+        if f == -1: raise MissingSubCorpFreqFile (sc)
+        if wlnums == 'frq': fref = attrref.freq(attrref.str2id(w))
+        elif wlnums == 'arf': fref = attrref.arf(attrref.str2id(w))
+        elif wlnums == 'docf': fref = attrref.docf(attrref.str2id(w))
+        if fref == -1: raise MissingSubCorpFreqFile (scref)
+        if f < wlminfreq or (wlmaxfreq and f > wlmaxfreq) \
+                or (words and w not in words) or (w in blacklist) \
+                or (minlen > len(w)) or (alnum and not re_alnum.match(w))\
+                or (onealpha and not re_onealpha.match(w)):
             continue
-        iref = attrref.str2id(w)
-        fref_iref = (iref != -1 and fref[iref]) or 0
-        if fref_iref == 0 or p * f[i] / fref[iref] > 1.0:
-            rel = (f[i] * 1000000.0) / size
-            relref = (fref_iref * 1000000.0) / size_ref
+        if fref == 0 or p * f / fref > 1.0:
+            rel = (f * 1000000.0) / size
+            relref = (fref * 1000000.0) / size_ref
             score = (rel + simple_n) / (relref + simple_n)
-            items.append ((score, rel, relref, f[i], fref_iref, w))
+            items.append ((score, rel, relref, f, fref, w))
     items.sort(reverse=True)
     return items[:wlmaxitems]
 
@@ -608,9 +579,11 @@ def ngr_keywords (sc, scref, wlattr='word', wlminfreq=5, wlpat='.*',
 
 
 def ws_keywords (sc, scref, wlminfreq=10, wlmaxitems=100, simple_n=100,
-                 ret_count=False, wlattr='ws_collocations'):
+                 ret_count=False, wlattr='ws_collocations', onealpha=True,
+                 alnum=False, blacklist=[]):
     import wmap
-    wsbasekw = 'TERMBASE' if wlattr == 'ws_terms' else 'WSBASE'
+    wsbasekw = 'WSBASE'
+    if wlattr == 'ws_terms': wsbasekw = 'TERMBASE'
     wmap.setEncoding('utf-8')
     basewsbase = os.path.basename(sc.get_conf(wsbasekw))
     ref_basewsbase = os.path.basename(scref.get_conf(wsbasekw))
@@ -622,20 +595,21 @@ def ws_keywords (sc, scref, wlminfreq=10, wlmaxitems=100, simple_n=100,
     logfile = wlattr + '.build'
 
     if not os.path.isfile(freqs_file): # not computed
-        raise MissingSubCorpFreqFile(sc)
+        raise MissingSubCorpFreqFile(freqs_file)
     if not os.path.isfile(ref_freqs_file):
-        raise MissingSubCorpFreqFile(scref)
+        raise MissingSubCorpFreqFile(ref_freqs_file)
     if os.path.isfile(subcorp_base_file(sc, logfile)):
         raise MissingSubCorpFreqFile(sc) # computation in progress
     if os.path.isfile(subcorp_base_file(scref, logfile)):
         raise MissingSubCorpFreqFile(scref)
 
     result_str = wmap.StrVector()
-    wmap.extrms(freqs_file, ref_freqs_file, lex_file, result_str, wlmaxitems,
-                simple_n)
+    # TODO: get all terms, not just 10**6
+    wmap.extrms(freqs_file, ref_freqs_file, lex_file, result_str, 10**6,
+            simple_n)
 
     # find out seek and cnt -- firstly for sc ...
-    ws1 = wmap.WMap (sc.get_conf(wsbasekw), 0, 0, 0, sc.get_conffile())
+    ws1 = wmap.WMap (sc.get_conf(wsbasekw), 0, 0, 0, sc.get_confpath())
     size = sc.search_size()
     result_parsed = []
     try: wsstrip = int(sc.get_conf('WSSTRIP'))
@@ -645,16 +619,26 @@ def ws_keywords (sc, scref, wlminfreq=10, wlmaxitems=100, simple_n=100,
         result_parsed.append ((ws1.coll2id(w1), ws1.str2id(gramrel),
                                ws1.coll2id(w2), w1, gramrel, w2, float(score)))
     result = {}
+
+    wlcnt = 0
     for id1, id2, id3, w1, gramrel, w2, score in sorted (result_parsed):
+        if wlcnt >= wlmaxitems: break
         ws3 = ws_find_triple (ws1, id1, id2, id3)
         totalcount = ws3.size()
         if not ws3: continue
         freq = ws_subc_freq (ws3, sc)
         w2s = wsstrip and w2[:-wsstrip] or w2
+        if (wlattr == 'ws_terms' and '_' not in w2s)\
+                or (freq < wlminfreq)\
+                or (blacklist and (set(w2s.split('_')) & set(blacklist)))\
+                or (onealpha and not re_onealpha.match(w2s))\
+                or (alnum and not re_alnum_terms.match(w2s)):
+            continue
         result[(-score, w1, gramrel, w2s)] = [freq, float(freq)*1000000/size,
                                               ws3.tell()]
+        wlcnt += 1
     # ... and then for scref
-    ws1 = wmap.WMap (scref.get_conf(wsbasekw), 0, 0, 0, scref.get_conffile())
+    ws1 = wmap.WMap (scref.get_conf(wsbasekw), 0, 0, 0, scref.get_confpath())
     size = scref.search_size()
     result_parsed = []
     for item in result_str:
@@ -719,17 +703,20 @@ def create_arf_db (corp, attrname, logfile=None, logstep=0.02):
                 return
 
     if logfile:
-        open(logfile, 'w').write('%d\n%s\n' % (os.getpid(), corp.search_size()))
-        log = " 2>> " + logfile
+        open(logfile, 'w').write('%d\n%s\n0 %%'
+                                 % (os.getpid(), corp.search_size()))
+        log = " 2>> '%s'" % logfile
     else:
         log = ""
-
-    cmd = "mkstats '%s' '%s' %%s '%s' '%s'" % (corp.get_confpath(), attrname, path, log)
+    if path:
+        cmd = "mkstats '%s' '%s' %%s '%s' %s" % (corp.get_confpath(), attrname,
+                                                 path, log)
+    else:
+        cmd = "mkstats '%s' '%s' %%s %s" % (corp.get_confpath(), attrname, log)
     import subprocess
     subprocess.call (cmd % "frq", shell=True)
     subprocess.call (cmd % "docf", shell=True)
     subprocess.call (cmd % "arf", shell=True)
-
     if logfile:
         os.rename (logfile, logfile + '.old')
 
@@ -777,14 +764,14 @@ def build_arf_db_status (corp, attrname):
         return 0, '100%'
 
 
-def get_corp_info(corpname):
+def get_corp_info(corpname, maxexamples=20):
     import os, time
     from string import strip
     result = {
             'wposmap': False,
             'lposmap': False,
             'attrs': [],
-            'structs': []
+            'structs': [],
             }
     corp = manatee.Corpus(corpname)
     wposlist = corp.get_conf('WPOSLIST').split(',')
@@ -794,9 +781,32 @@ def get_corp_info(corpname):
     for item in attrlist:
         attr = corp.get_attr(item)
         result['attrs'].append((item, attr.id_range()))
-    for item in structlist:
-        struct = corp.get_struct(item)
-        result['structs'].append((item, struct.size()))
+    structs = {}
+    for sa in corp.get_conf('STRUCTATTRLIST').split(','):
+        if len(sa.split('.')) != 2:
+            continue
+        s, a = sa.split('.')
+        struct = corp.get_struct(s)
+        if struct.size() < 1:
+            continue
+        l = corp.get_conf('%s.%s.LABEL' % (s, a)) or a
+        structs.setdefault(s, [0, []])
+        structs[s][0] = struct.size()
+        sattr = struct.get_attr(a)
+        saex = []
+        if sattr.id_range() < maxexamples:
+            i = 0
+            while i < sattr.id_range():
+                v = sattr.id2str(i)
+                if v != '===NONE===' and v:
+                    saex.append((v, sattr.freq(i)))
+                i += 1
+            saex.sort(key=lambda x: x[1], reverse=True)
+        structs[s][1].append((l, sattr.id_range(), saex))
+    for k in structs:
+        result['structs'].append((k, structs[k][0], sorted(structs[k][1],
+                key=lambda x: x[1])))
+        result['structs'].sort(key=lambda x: len(x[2]), reverse=True)
     modtime = time.gmtime(os.stat(corp.get_conf('PATH')).st_mtime)
     sizes = dict([tuple(map(strip, i.split(' ')))
             for i in corp.get_sizes().split('\n') if i != ''])

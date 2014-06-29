@@ -9,7 +9,8 @@
 
 <p>$_("Corpus"): <b>$corp_full_name</b>
 #if $usesubcorp
-$_("Subcorpus"): <b>$usesubcorp</b>
+$_("Subcorpus"): <b>$usesubcorp
+#if $complement_subc# $_('-- the rest of the corpus') #end if# </b>
 #end if
 </p>
 

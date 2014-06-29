@@ -25,8 +25,8 @@ FILES_JS = misc.js jquery.periodic.js jquery-1.7.2.js jquery.autocomplete.js \
 			jquery.nouislider.js d3.lib.js
 FILES_IMG =	minus.png plus.png red.png grey.png copy.png help.png \
 			sortleft.png sortnode.png sortright.png logo.png lc_logo_new.png\
-			error-icon.png close-icon.png roll_down.png roll_up.png\
-			ok.png loading.gif permalink-icon.png printer-icon.png
+			error-icon.png close-icon.png roll_down.png roll_up.png \
+			loading.gif ok.png
 FILES_MISC = ZeroClipboard.swf
 
 
@@ -34,11 +34,11 @@ pkgdatacssdir=$(pkgdatadir)/css
 pkgdatajsdir=$(pkgdatadir)/js
 pkgdataimgdir=$(pkgdatadir)/img
 pkgdatamiscdir=$(pkgdatadir)/misc
-dist_pkgdata_DATA = $(FILES:%=files/%)
-dist_pkgdatacss_DATA = $(FILES_CSS:%=files/css/%)
-dist_pkgdatajs_DATA = $(FILES_JS:%=files/js/%)
-dist_pkgdataimg_DATA = $(FILES_IMG:%=files/img/%)
-dist_pkgdatamisc_DATA = $(FILES_MISC:%=files/misc/%)
+dist_pkgdata_DATA = $(patsubst %,files/%,$(FILES))
+dist_pkgdatacss_DATA = $(patsubst %,files/css/%,$(FILES_CSS))
+dist_pkgdatajs_DATA = $(patsubst %,files/js/%,$(FILES_JS))
+dist_pkgdataimg_DATA = $(patsubst %,files/img/%,$(FILES_IMG))
+dist_pkgdatamisc_DATA = $(patsubst %,files/misc/%,$(FILES_MISC))
 
 SKETEMPLATES=
 

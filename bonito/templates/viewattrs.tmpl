@@ -135,6 +135,7 @@ $gdexconf_select('gdexconf', $gdexconf)
   <input type="checkbox" name="shorten_refs" value="1" id="shorten_refs"
       #if $shorten_refs then checked="checked" else '' #
   /> <label for="shorten_refs">$_("Shorten long references")</label>
+  #if $len($tbl_labels) > 0
   <hr />
   $_("XML template for one-click copying"):
   <select name="tbl_template">
@@ -147,14 +148,15 @@ $gdexconf_select('gdexconf', $gdexconf)
        #end if
      #end for
   </select>
+  #end if
 <br />
 
 <div class="buttons">
+#if $_anonymous
   <input type="submit" value='$_("Change View Options")' />
-  #unless $_anonymous
-  <input class="button" type="button" value='$_("Save Options")'
-      onclick="redirect_to_func('mainform', 'save_viewattrs')" />
-  #end unless
+#else
+  <input type="submit" value='$_("Save & Change Options")' />
+#end if
 </div>
 </form>
 

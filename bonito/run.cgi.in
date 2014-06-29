@@ -34,6 +34,7 @@ class BonitoCGI (WSEval, UserCGI):
     corplist = [u'susanne']
     # set default corpus
     corpname = u'susanne'
+    err_types_select = False
 
     helpsite = 'https://www.sketchengine.co.uk/documentation/wiki/SkE/Help/PageSpecificHelp/'
 
@@ -55,6 +56,7 @@ if __name__ == '__main__':
     if len(sys.argv) > 1:
         from urlparse import urlsplit
         us = urlsplit(sys.argv[1])
+        os.environ['REQUEST_METHOD'] = 'GET'
         os.environ['REQUEST_URI'] = us.path
         os.environ['PATH_INFO'] = "/" + us.path.split("/")[-1]
         os.environ['QUERY_STRING'] = us.query
