@@ -282,7 +282,7 @@ FILES_JS = misc.js jquery.periodic.js jquery-1.7.2.js jquery.autocomplete.js \
 FILES_IMG = minus.png plus.png red.png grey.png copy.png help.png \
 			sortleft.png sortnode.png sortright.png logo.png lc_logo_new.png\
 			error-icon.png close-icon.png roll_down.png roll_up.png \
-			loading.gif ok.png
+			loading.gif ok.png printer-icon.png
 
 FILES_MISC = ZeroClipboard.swf
 pkgdatacssdir = $(pkgdatadir)/css
