@@ -46,6 +46,9 @@ td.maincorp {
     width: 1px;
     border-right: 0px !important;
 }
+.transkwic {
+    background-color: #FCC;
+}
 .coll {
     color: red;
     font-weight: bold;

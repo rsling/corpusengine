@@ -171,7 +171,6 @@ class ConcCGI (UserCGI):
     show_permalink = 1
     wlsendmail = u''
     cup_hl = u'q'
-    skell_corpus = u''
 
     sortlevel=1
     flimit = 0
@@ -248,6 +247,10 @@ class ConcCGI (UserCGI):
             (self.usesubcorp and not hasattr(self._curr_corpus, 'subcname'))):
             self._curr_corpus = self.cm.get_Corpus (self.corpname,
                                          self.usesubcorp, self.complement_subc)
+            if self.cm.missing_subc_error:
+                self.usesubcorp = ''
+                self.exceptmethod = 'first_form'
+                raise RuntimeError(self.cm.missing_subc_error)
             # XXX opravit poradne!
             self._curr_corpus._conc_dir = self._conc_dir
         return self._curr_corpus
@@ -1427,8 +1430,13 @@ class ConcCGI (UserCGI):
         if not self.corpname in self.corplist and not self.compatible_corpora:
             self.compatible_corpora = [self.corpname] + self.corplist
         if self.compatible_corpora:
-            refcm = corplib.CorpusManager (
-                      [str(c[0]) for c in self.compatible_corpora], self.subcpath)
+            if type(self.compatible_corpora[0]) == type([]):
+                refcm = corplib.CorpusManager (
+                        map(lambda x:x[0], self.compatible_corpora),
+                        self.subcpath)
+            else:
+                refcm = corplib.CorpusManager (
+                        self.compatible_corpora, self.subcpath)
             out['CompatibleCorpora'] = refcm.corplist_with_names()
         else:
             refcm = corplib.CorpusManager ([ref_corpname], self.subcpath)
@@ -1914,7 +1922,9 @@ class ConcCGI (UserCGI):
     maxsavelines=1000
     def saveconc (self, maxsavelines=1000, saveformat='text', pages=0, fromp=1,
                   align_kwic=0, numbering=0, leftctx='40#', rightctx='40#'):
-        conc = self.call_function (conclib.get_conc, (self._corp(), self.samplesize))
+        if maxsavelines > 100000: maxsavelines = 100000
+        conc = self.call_function (conclib.get_conc,
+                                   (self._corp(), self.samplesize))
         conc.switch_aligned (os.path.basename(self.corpname))
         if saveformat == 'xml':
             self._headers['Content-Type'] = 'application/XML'
@@ -2521,9 +2531,6 @@ class ConcCGI (UserCGI):
                 out['msg'] = 'General system error'
             return out
 
-    def skell(self):
-        return {'corpname': self.skell_corpus or 'bnc2'}
-
     def extract_keywords(self, corpname='', ref_corpname='', simple_n=100,
             attr='lc', stopwords='0', alnum='0', onealpha='1', minlen=3,
             minfreq=5, max_keywords=100):
@@ -2563,9 +2570,9 @@ class ConcCGI (UserCGI):
         try:
             retlist = []
             result = corplib.ws_keywords(c, rc, wlminfreq=minfreq,
-                    wlmaxitems=max_terms, simple_n=simple_n, wlattr='ws_terms',
+                    simple_n=simple_n, wlattr='ws_terms',
                     alnum=alnum, onealpha=onealpha, blacklist=blacklist)
-            for item in result:
+            for item in result[:max_terms]:
                 sitem = item[5].split('\t')
                 link = 'view?corpname=%s;q=t%s' % (corpname, sitem[3])
                 ref_link = 'view?corpname=%s;q=t%s' % (ref_corpname, sitem[4])
@@ -2576,3 +2583,7 @@ class ConcCGI (UserCGI):
         except Exception, e:
             return {'error': repr(e)}
 
+    def translate_kwic(self, bim_corpname='', data=''):
+        self.format = 'json'
+        result = conclib.translate_kwic(self.corpname, bim_corpname, data)
+        return {'toknum2words': result[1], 'dict': result[0], 'corpus': bim_corpname}

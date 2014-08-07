@@ -317,6 +317,7 @@ h3 a:focus, h3 a:focus img {
     background-color: #CFC;
     display: inline-block;
     padding: 0px 5px 0px 5px;
+    margin-left: 9px;
 }
 .mwlemma {
     font-size: 200%;

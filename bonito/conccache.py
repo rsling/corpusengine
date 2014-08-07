@@ -93,7 +93,7 @@ def get_cached_conc (corp, subchash, q, _cache_dir, pid_dir, minsize):
         if not os.path.isdir (_cache_dir):
             os.makedirs (_cache_dir)
         elif (os.stat(_cache_dir + '00CONCS.map').st_mtime
-              < os.stat(corp.get_conf('PATH') + attr + '.text').st_mtime):
+              < os.stat(corp.get_conf('PATH') + attr + '.lex').st_mtime):
             os.remove (_cache_dir + '00CONCS.map')
             for f in os.listdir (_cache_dir):
                 os.remove (_cache_dir + f)

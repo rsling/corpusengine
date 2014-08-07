@@ -688,3 +688,54 @@ def fcs_scan(corpname, scan_query, max_ter, start):
     wl = corplib.wordlist(corp, wlattr=attr, wlpat=wlpattern, wlsort='f')
     return [(d['str'], d['freq']) for d in wl][start:][:max_ter]
 
+def translate_kwic(corpus1, corpus2, data):
+    "translates tokens (tokenums) into lemmata in corpus2 using dict"
+    from translate import Translator
+    c1 = manatee.Corpus(corpus1)
+    c2 = manatee.Corpus(corpus2)
+    try:
+        alignstruct = c1.get_conf('ALIGNSTRUCT')
+        align = c1.get_struct(alignstruct)
+    except Exception, e:
+        return ({}, {})
+    dictname = '%s-%s' % (c1.get_conf('LANGUAGE'), c2.get_conf('LANGUAGE'))
+    translator = Translator(dictname)
+    if not translator:
+        return ({}, {})
+    translations = {}
+    toknum2words = {}
+    try:
+        attr = c1.get_attr('lemma')
+    except:
+        attr = c1.get_attr('word')
+    for item in data.split('\t'):
+        toknum, hitlen = item.split(':')
+        for i in range(int(hitlen)):
+            p = int(toknum)+i
+            ltt = attr.id2str(attr.pos2id(p)).lower()
+            toknum2words[p] = ltt
+            if ltt not in translations.keys():
+                translations[ltt] = set([(s, w.lower())
+                        for s,w in translator.get_translations(ltt)])
+            if align:
+                align_n = align.num_at_pos(p)
+                conc = manatee.Concordance(c1, '<%s #%d>' %\
+                        (alignstruct, align_n), 0, -1)
+                conc.sync()
+                conc.add_aligned(c2.get_conffile())
+                conc.switch_aligned(c2.get_conffile())
+                for l, w in zip(
+                        kwiclines(conc, 0, 1, '-1:s', '1:s', attrs='lemma'),
+                        kwiclines(conc, 0, 1, '-1:s', '1:s', attrs='word')):
+                    for ctx in ['Left', 'Kwic', 'Right']:
+                        if l[ctx] and w[ctx] and l[ctx][0]['str'] \
+                                and w[ctx][0]['str']:
+                            for t1, t2 in zip(l[ctx][0]['str'].split(),
+                                    w[ctx][0]['str'].split()):
+                                if t1.lower() in translations[ltt]:
+                                    translations[ltt].add((
+                                            translations[ltt][t1.lower()][0],
+                                            t2.lower()))#x0.9?
+    for k in translations:
+        translations[k] = sorted(list(translations[k]), reverse=True)
+    return (translations, toknum2words)

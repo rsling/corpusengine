@@ -40,6 +40,26 @@ function draw_freq_distrib(data, url, concpos_msg, freq_msg) {
         .text(freq_msg);
 }
 
+//draw wordcloud for thesaurus words
+function draw(words) {
+    var cloud = d3.select("#wordcloud").append("svg")
+        .attr("width", 500)
+        .attr("height", 300)
+        .append("g")
+        .attr("transform", "translate(250,150)");
+    cloud.selectAll("text")
+        .data(words)
+        .enter().append("text")
+        .style("font-size", function(d) { return d.size + "px"; })
+        .style("fill", function(d, i) { return fill(i); })
+        .attr("text-anchor", "middle")
+        .attr('letter-spacing', '-1px')
+        .attr("transform", function(d) {
+            return "translate(" + [d.x, d.y] + ")";
+        })
+        .text(function(d) { return d.text; })
+}
+
 function dyn_sizes(res, what) {
     if (what == 'svg') return 700 + Math.round(((res-100)/900)*1200);
     if (what == 'bar') return Math.max(1, 5-Math.ceil(((res-100)/900)*5));

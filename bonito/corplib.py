@@ -16,6 +16,7 @@ class CorpusManager:
         self.corplist = corplist
         self.subcpath = subcpath
         self.gdexdict = dict(gdexpath)
+        self.missing_subc_error = u''
 
     def default_subcpath(self, corp):
         if type(corp) is UnicodeType: corp = self.get_Corpus (corp)
@@ -51,7 +52,8 @@ class CorpusManager:
                     compl = complement and '1' or ''
                     subc.subchash = md5(open(spath).read()+compl).digest()
                     return subc
-            raise RuntimeError (_('Subcorpus "%s" not found') % subcname)
+            self.missing_subc_error = _('Subcorpus "%s" not found') % subcname
+            return corp
         else:
             return corp
 
@@ -620,9 +622,7 @@ def ws_keywords (sc, scref, wlminfreq=10, wlmaxitems=100, simple_n=100,
                                ws1.coll2id(w2), w1, gramrel, w2, float(score)))
     result = {}
 
-    wlcnt = 0
     for id1, id2, id3, w1, gramrel, w2, score in sorted (result_parsed):
-        if wlcnt >= wlmaxitems: break
         ws3 = ws_find_triple (ws1, id1, id2, id3)
         totalcount = ws3.size()
         if not ws3: continue
@@ -636,7 +636,6 @@ def ws_keywords (sc, scref, wlminfreq=10, wlmaxitems=100, simple_n=100,
             continue
         result[(-score, w1, gramrel, w2s)] = [freq, float(freq)*1000000/size,
                                               ws3.tell()]
-        wlcnt += 1
     # ... and then for scref
     ws1 = wmap.WMap (scref.get_conf(wsbasekw), 0, 0, 0, scref.get_confpath())
     size = scref.search_size()
@@ -778,10 +777,10 @@ def get_corp_info(corpname, maxexamples=20):
     lposlist = corp.get_conf('LPOSLIST').split(',')
     attrlist = corp.get_conf('ATTRLIST').split(',')
     structlist = corp.get_conf('STRUCTLIST').split(',')
+    structs = dict([(x, [0, []]) for x in structlist])
     for item in attrlist:
         attr = corp.get_attr(item)
         result['attrs'].append((item, attr.id_range()))
-    structs = {}
     for sa in corp.get_conf('STRUCTATTRLIST').split(','):
         if len(sa.split('.')) != 2:
             continue
@@ -790,7 +789,8 @@ def get_corp_info(corpname, maxexamples=20):
         if struct.size() < 1:
             continue
         l = corp.get_conf('%s.%s.LABEL' % (s, a)) or a
-        structs.setdefault(s, [0, []])
+        if s not in structs:
+            continue
         structs[s][0] = struct.size()
         sattr = struct.get_attr(a)
         saex = []
@@ -803,10 +803,9 @@ def get_corp_info(corpname, maxexamples=20):
                 i += 1
             saex.sort(key=lambda x: x[1], reverse=True)
         structs[s][1].append((l, sattr.id_range(), saex))
-    for k in structs:
+    for k in structlist:
         result['structs'].append((k, structs[k][0], sorted(structs[k][1],
                 key=lambda x: x[1])))
-        result['structs'].sort(key=lambda x: len(x[2]), reverse=True)
     modtime = time.gmtime(os.stat(corp.get_conf('PATH')).st_mtime)
     sizes = dict([tuple(map(strip, i.split(' ')))
             for i in corp.get_sizes().split('\n') if i != ''])

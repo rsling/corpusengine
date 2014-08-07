@@ -147,6 +147,14 @@ $ca_headers.replace('$SKE_METHOD', $methodname)
 </table>
 </form>
 
+#if $getVar('_ca_new_corpus_url', '')
+<div id="obsolete_corpus">
+  $_("Please update your bookmarks. This corpus version is now obsolete. Go to the")
+  <a href="$_ca_new_corpus_url">$_("up-to-date version")</a>.
+  $_("See") <a href="$_ca_new_corpus_infohref">$_("what's new")</a>.
+</div>
+#end if
+
 <div id="container">
 <div id="sidebar">
 <div id="in-sidebar">
@@ -417,7 +425,7 @@ $corp_sel
   #for $t in $TextTypeSel.Blocks
     #for $l in $t.Line
     <td>
-      <table class="envelope">
+      <table class="envelope" width="100%">
         <thead>
           <tr>
           <th align="left">$l.label</th>

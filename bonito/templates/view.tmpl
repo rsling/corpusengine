@@ -206,7 +206,7 @@ id="bodytag"#slurp
   #if $viewmode == 'kwic' and $basecorpname in $KWICCorps
     <td class="lc #if $basecorpname == $maincorp#maincorp#end if#" >
   #else
-    <td class="par #if $basecorpname == $maincorp#maincorp#end if#">
+    <td class="par #if $basecorpname == $maincorp#maincorp#end if#" data-parcorp="$basecorpname">
     #if $annotconc
       <span class="groupbox"
       #if $can_annotate# onclick="show_groupmenu(event, this, $l.toknum)" #end if#>
@@ -564,7 +564,8 @@ jQuery(document).ready(function () {
 $align_heading($viewmode, $KWICCorps)
 #end filter
 #for $i, $l in $enumerate($Lines)
-  <tr toknum="$l.toknum" class="#if $annotconc#concline#elif $i%2# even#end if#">
+  #set $hitlennum = $l.hitlen and $l.hitlen.split('=')[1] or 1
+  <tr toknum="$l.toknum" hitlen="$hitlennum" class="#if $annotconc#concline#elif $i%2# even#end if#">
   #filter None
   #if $refs_up
     <td class="ref" #if $viewmode == 'kwic'# colspan="3" #end if#
@@ -628,6 +629,26 @@ $navigation("navigation_form2", "next2")
 <script type="text/javascript">
 jQuery(document).ready(function () {
     jQuery('#detailframe').attr("corpname",  "$corpname");
+
+#if len($getVar('Par_conc_corpnames', [])) > 1
+  var toknums = new Array();
+  jQuery('tr[toknum]').each(function () {
+    var toknum = jQuery(this).attr('toknum');
+    var hitlen = jQuery(this).attr('hitlen');
+    toknums.push(toknum + ':' + hitlen);
+  });
+  #for $pcorp in $Par_conc_corpnames[1:]
+  jQuery.ajax({
+    url: 'translate_kwic?corpname=$basecorpname;bim_corpname=$pcorp.n;data=' + encodeURIComponent(toknums.join('\t')),
+    success: function (data) {
+      if (data.hasOwnProperty('error') && data.error !== '') {
+          return;
+      }
+      highlight_aligned_kwics(data, "$pcorp.n");
+    }
+  });
+  #end for
+#end if
 });
 </script>
 #end filter

@@ -38,6 +38,9 @@ jQuery(document).ready(function () {
     }
     jQuery('form').submit(function (e) { // remove empty params from URL
         e.preventDefault();
+        jQuery(this).find('input[type="text"]').each(function () {
+            jQuery(this).val(jQuery.trim(jQuery(this).val()));
+        });
         jQuery('input[name="sel_aligned"]:not(:checked)').each(function () {
             var corpn = jQuery(this).val();
             jQuery('select[name=pcq_pos_neg_'+corpn+']').attr('disabled', true);
@@ -707,4 +710,47 @@ function add_commas(num) {
     var parts = num.toString().split(".");
     parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ",");
     return parts.join(".");
+}
+
+function highlight_aligned_kwics(data, corp) {
+    jQuery.each(data.toknum2words, function (toknum, lemma) {
+        var ptd = jQuery('tr[toknum="' + toknum + '"] td.par[data-parcorp="' + corp + '"] span');
+        var ptdt = jQuery.trim(ptd.text()).split(' ');
+        var pos = [-1, -1];
+        for (var i=0; i<data.dict[lemma].length; i++) {
+            var trans = data.dict[lemma][i][1];
+            var pos = subInArray(trans, ptdt);
+            if (pos[0] > -1) {
+                break;
+            }
+        }
+        var new_ptd = jQuery('<span></span>');
+        for (var i=0; i<ptdt.length; i++) {
+            var ptdti = jQuery.trim(ptdt[i]);
+            if (!ptdti) {
+                new_ptd.append(' ');
+                continue;
+            }
+            var wspan = jQuery('<span>' + ptdti + '</span>');
+            if (pos[0] === i) {
+                wspan.addClass('transkwic');
+            }
+            new_ptd.append(wspan);
+            new_ptd.append(' ');
+        }
+        ptd.empty();
+        ptd.append(new_ptd);
+    });
+}
+
+function subInArray(item, list) {
+    var litem = item.toLowerCase();
+    for (var i=0; i<list.length; i++) {
+        var llitem = list[i].toLowerCase();
+        var lpos = llitem.indexOf(litem);
+        if (lpos > -1) {
+            return [i, lpos];
+        }
+    }
+    return [-1, -1];
 }

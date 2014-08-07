@@ -2,13 +2,13 @@
 
 #filter WebSafe
 
-#unless $getVar('no_display_links', '')
-  <a href="#" onclick="show_detail('widectx', '$leftlink&corpname=$corpname',
-      '$_("Loading...")', false); return false;">&lt; $_("expand left")</a>
-#end unless
 #if $righttoleft
   <span dir="rtl">
 #end if
+#unless $getVar('no_display_links', '')
+  <a href="#" onclick="show_detail('widectx', '$leftlink&corpname=$corpname',
+      '$_("Loading...")', false); return false;">&lt; $_("previous")</a>
+#end unless
 
 #set $deletewrap = $getVar('deletewrap', False)
 #if $wrapdetail and $deletewrap
@@ -40,13 +40,10 @@
   #end if
 #end for
 
-#if $righttoleft
-  </span>
-#end if
 #unless $getVar('no_display_links', '')
   <a name="end" href="#" onclick="show_detail('widectx', '$rightlink' +
         '&corpname=$corpname', '$_("Loading...")', false); return false;">
-   $_("expand right") &gt;</a>
+   $_("next") &gt;</a>
   #if $getVar('struct_ctx', '')
     <br/>
     <a href="#" onclick="show_detail('structctx', 'corpname=$corpname' +
@@ -54,4 +51,7 @@
         $_("display whole document")</a>
   #end if
 #end unless
+#if $righttoleft
+  </span>
+#end if
 #end filter
