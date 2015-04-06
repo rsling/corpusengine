@@ -1,4 +1,4 @@
-// Copyright (c) 1999-2012  Pavel Rychly, Milos Jakubicek
+// Copyright (c) 1999-2014  Pavel Rychly, Milos Jakubicek
 
 #ifndef FINLIB_LEXICON_HH
 #define FINLIB_LEXICON_HH
@@ -6,7 +6,7 @@
 #include <finlib/generator.hh>
 #include <finlib/binfile.hh>
 
-typedef unsigned int lexpos;
+typedef uint32_t lexpos;
 
 class lexicon {
 protected:
@@ -17,7 +17,6 @@ public:
     virtual const char* id2str (int id) = 0;
     virtual int str2id (const char *str) = 0;
     virtual Generator<int> *pref2ids (const char *str);
-    virtual Generator<int> *regex2ids (const char *pattern);
 };
 
 
@@ -33,8 +32,8 @@ public:
     bool havetoswap;
 protected:
     FILE *lexf;
-    BinFile<int> *lidxf;
-    BinFile<int> *lsrtf;
+    BinFile<lexpos> *lidxf;
+    BinFile<lexpos> *lsrtf;
 };
 
 
@@ -70,7 +69,7 @@ protected:
     intStore lsrtf;
 };
 
-typedef gen_map_lexicon<MapBinFile<int> > map_lexicon;
+typedef gen_map_lexicon<MapBinFile<lexpos> > map_lexicon;
 typedef gen_map_lexicon<MapNetIntFile> net_map_lexicon;
 
 template <class intStore>

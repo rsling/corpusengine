@@ -190,7 +190,11 @@ public:
             return *this;
         }
         const_iterator& operator --() {(*this)+= -1; return *this;}
-        AtomType operator *() const {return *curr;}
+        AtomType operator *() const {
+            if (!rest)
+                throw FileAccessError (name, "BinCachedFile*");
+            return *curr;
+        }
         const_iterator& operator +=(off_t delta) {
             if ((delta >= 0 && delta < rest) 
                 || (delta < 0 && delta >= buff - curr)) {

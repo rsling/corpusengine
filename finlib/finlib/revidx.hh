@@ -54,7 +54,10 @@ public:
             FromFile<int64_t> cnt64(filename + ".rev.cnt64");
             while (!cnt64)
                 cnt_ovf[cnt64.get()] = cnt64.get();
-        } catch (FileAccessError) {}
+        } catch (FileAccessError &e) {
+            if (e.err != ENOENT)
+                throw;
+        }
     }
     //~delta_revidx ();
     FastStream *id2poss (int id) {

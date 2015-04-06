@@ -14,7 +14,7 @@
 
 @SET_MAKE@
 
-# Copyright (c) 2003-2014  Pavel Rychly, Milos Jakubicek
+# Copyright (c) 2003-2015  Pavel Rychly, Milos Jakubicek
 
 
 VPATH = @srcdir@
@@ -342,11 +342,11 @@ pkginclude_HEADERS = bitio.hh bititer.hh binfile.hh \
 
 
 # CURRENT = The most recent interface number that this library implements.
-CURRENT = 7
+CURRENT = 9
 # REVISION = The implementation number of the current interface.
-REVISION = 2
+REVISION = 0
 # AGE = The difference between the newest and oldest interfaces that this library implements. In other words, the library implements all the interface numbers in the range from number current - age to current.
-AGE = 0
+AGE = 2
 # See http://www.gnu.org/software/libtool/manual/html_node/Updating-version-info.html#Updating-version-info
 libfin_la_LIBADD = $(regexlibs)
 libfin_la_LDFLAGS = -version-info $(CURRENT):$(REVISION):$(AGE)

@@ -341,7 +341,6 @@ ranges* create_ranges(const std::string &path, const std::string &type)
     } else if (type == "map64") {
         return new int_ranges<MapBinFile<rangeitem<int64_t> > > (path);
     } else
-        // default file32
         return new int_ranges<BinFile<rangeitem<int32_t> > > (path);
 }
 

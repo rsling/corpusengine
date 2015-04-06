@@ -1,4 +1,4 @@
-// Copyright (c) 2001-2012  Pavel Rychly, Milos Jakubicek
+// Copyright (c) 2001-2015  Pavel Rychly, Milos Jakubicek
 
 #ifndef FINLIB_WRITELEX_HH
 #define FINLIB_WRITELEX_HH
@@ -39,14 +39,15 @@ class write_lexicon
     HASH_NAMESPACE hash_map<std::string,int,string_hash> added;
     FILE *lexf;
     ToFile<lexpos> *lidxf;
-    ToFile<int> *lsrtf;
+    ToFile<lexpos> *lsrtf;
     lexpos lexftell;
     int nextid;
     map_lexicon *lex;
+    bool append;
     int new_item (const char *str);
     void flush_hash ();
 public:
-    write_lexicon (const std::string &filename, int maxitems);
+    write_lexicon (const std::string &filename, int maxitems, bool app = true);
     ~write_lexicon ();
     int str2id(const char *str);
     int size() {return nextid;}

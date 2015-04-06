@@ -1,4 +1,4 @@
-// Copyright (c) 2001-2008  Pavel Rychly, Milos Jakubicek
+// Copyright (c) 2001-2015  Pavel Rychly, Milos Jakubicek
 
 #ifdef FINLIB_USE_CREATEFILE
 #undef FINLIB_USE_CREATEFILE
@@ -18,14 +18,14 @@ using namespace std;
 
 // -------------------- write_lexicon ------------------------
 
-write_lexicon::write_lexicon (const string &filename, int maxitems)
+write_lexicon::write_lexicon (const string &filename, int maxitems, bool app)
     : filename (filename), maxitems (maxitems), cache(maxitems), 
-      added(maxitems), lex (NULL) 
+      added(maxitems), lex (NULL), append (app)
 {
     // keep hash tables at most 80% full
     maxitems = (unsigned int)(maxitems * 0.8); 
-    lidxf = new ToFile<lexpos>(filename + ".lex.idx", true);
-    lsrtf = new ToFile<int>(filename + ".lex.srt", true);
+    lidxf = new ToFile<lexpos>(filename + ".lex.idx", append);
+    lsrtf = new ToFile<lexpos>(filename + ".lex.srt", append);
     nextid = lidxf->tell();
     if (nextid > 0) {
         // ensure correct data files
@@ -37,17 +37,17 @@ write_lexicon::write_lexicon (const string &filename, int maxitems)
             CERR << "lexicon (" << filename
                  << ") datafiles corrupted, repairing ..." << endl;
             {
-                ToFile<int> tf ((filename + ".lex.srt").c_str());
+                ToFile<lexpos> tf ((filename + ".lex.srt").c_str());
                 for (int i = 0; i < nextid; i++)
                     tf(i);
             } // free tf
             make_lex_srt_file (filename);
         }
         lidxf = new ToFile<lexpos>(filename + ".lex.idx", true);
-        lsrtf = new ToFile<int>(filename + ".lex.srt", true);
+        lsrtf = new ToFile<lexpos>(filename + ".lex.srt", true);
     }
 
-    lexf = fopen ((filename + ".lex").c_str(), "ab");
+    lexf = fopen ((filename + ".lex").c_str(), append ? "ab" : "wb");
     fseek (lexf, 0, SEEK_END);
     lexftell = ftell (lexf);
     if (nextid > 0)
@@ -95,7 +95,7 @@ int write_lexicon::new_item (const char *str)
         lex = new map_lexicon(filename);
         lexf = fopen ((filename + ".lex").c_str(), "ab");
         lidxf = new ToFile<lexpos>(filename + ".lex.idx", true);
-        lsrtf = new ToFile<int>(filename + ".lex.srt", true);
+        lsrtf = new ToFile<lexpos>(filename + ".lex.srt", true);
     }
     return id;
 }
@@ -200,7 +200,7 @@ write_unique_lexicon::~write_unique_lexicon ()
     delete lidxf;
     {
     // create .lex.srt from scratch
-    ToFile<int> tf ((filename + ".lex.srt").c_str());
+    ToFile<lexpos> tf ((filename + ".lex.srt").c_str());
     for (int i = 0; i < nextid; i++)
         tf(i);
     tf.flush();

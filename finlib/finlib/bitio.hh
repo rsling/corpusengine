@@ -1,12 +1,12 @@
-// Copyright (c) 1999-2013  Pavel Rychly, Milos Jakubicek
+// Copyright (c) 1999-2015  Pavel Rychly, Milos Jakubicek
 
 #ifndef FINLIB_BITIO_HH
 #define FINLIB_BITIO_HH
 
 #include <stdint.h>
 
-#define SHL(V,N) ((((long long) (sizeof(V) * 8)) <= (N)) ? 0 : ((V) << (N)))
-#define SHR(V,N) ((((long long) (sizeof(V) * 8)) <= (N)) ? 0 : ((V) >> (N)))
+#define SHL(V,N) ((((long long) (sizeof(V) * 8)) <= (N)) ? (((void)(V)), 0) : ((V) << (N)))
+#define SHR(V,N) ((((long long) (sizeof(V) * 8)) <= (N)) ? (((void)(V)), 0) : ((V) >> (N)))
 
 #if defined __GNUC__ && (__GNUC__ > 3 || (__GNUC__ == 3 && __GNUC_MINOR__ >= 4))
 #define GCC_HAS_BUILTINS  1

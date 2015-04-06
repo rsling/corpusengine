@@ -1,8 +1,9 @@
-// Copyright (c) 1999-2011 Pavel Rychly, Milos Jakubicek
+// Copyright (c) 1999-2015 Pavel Rychly, Milos Jakubicek
 
 #include <finlib/regpref.hh>
 #include <cstring>
 #include <cstdlib>
+#include <new>
 
 #if defined FINLIB_USE_REGEX
 #elif defined FINLIB_USE_PCRE
@@ -106,7 +107,7 @@ regexp_pattern::regexp_pattern (const char *pattern, const char *loc,
 {
     if (ignorecase)
         options |= REGPAT_ICASE;
-    if (!strcasecmp(enc, "utf-8"))
+    if (enc && !strcasecmp(enc, "utf-8"))
         options |= REGPAT_UTF8;
 
 #if defined FINLIB_USE_PCRE
@@ -138,7 +139,18 @@ regexp_pattern::regexp_pattern (const char *pattern, const char *loc,
     if (strchr (pattern, '|'))
         pref = strdup("");
     else {
-        p = strpbrk (pattern, METACHARS);
+        p = pattern;
+        while (1) {
+            p = strpbrk (p, METACHARS);
+#if defined FINLIB_USE_PCRE || defined FINLIB_USE_ICU
+            if (p && *p == '\\' && strchr (METACHARS, *(p+1)))
+                p += 2; // skip escaped metacharacters
+            else
+                break;
+#else
+                break;
+#endif
+        }
         if (p == NULL) {
             pref = strdup(pattern);
             no_meta = true;
@@ -147,14 +159,23 @@ regexp_pattern::regexp_pattern (const char *pattern, const char *loc,
                 p--;
             if (p <= pattern)
                 pref = strdup("");
-            else {
-                int len = p - pattern;
-                pref = (char*)malloc(len +1);
-                strncpy (pref, pattern, len);
-                pref[len] = '\0';
-            }
-         }
+            else
+                pref = strndup (pattern, p - pattern);
+        }
     }
+    if (!pref)
+        throw std::bad_alloc();
+    int pref_len = strlen (pref);
+#if defined FINLIB_USE_PCRE || defined FINLIB_USE_ICU
+    int i, j;
+    for (i = 0, j = 0; j < pref_len; i++, j++) {
+        if (pref[j] == '\\')
+            pref[i] = pref[++j];
+        else
+            pref[i] = pref[j];
+    }
+    pref[i] = '\0';
+#endif
 
 #if defined FINLIB_USE_ICU
     {

@@ -82,8 +82,8 @@ POST_UNINSTALL = :
 build_triplet = @build@
 host_triplet = @host@
 bin_PROGRAMS = mkdrev$(EXEEXT) mkdtext$(EXEEXT) mkbgr$(EXEEXT) \
-	lslex$(EXEEXT) lsbgr$(EXEEXT) dumpdtext$(EXEEXT) \
-	dumpdrev$(EXEEXT)
+	mklex$(EXEEXT) lslex$(EXEEXT) lsbgr$(EXEEXT) \
+	dumpdtext$(EXEEXT) dumpdrev$(EXEEXT)
 subdir = src
 DIST_COMMON = $(srcdir)/Makefile.in $(srcdir)/Makefile.am \
 	$(top_srcdir)/config/depcomp $(noinst_HEADERS)
@@ -135,6 +135,10 @@ am_mkdtext_OBJECTS = mkdtext.$(OBJEXT)
 mkdtext_OBJECTS = $(am_mkdtext_OBJECTS)
 mkdtext_LDADD = $(LDADD)
 mkdtext_DEPENDENCIES = $(top_builddir)/finlib/libfin.la
+am_mklex_OBJECTS = mklex.$(OBJEXT)
+mklex_OBJECTS = $(am_mklex_OBJECTS)
+mklex_LDADD = $(LDADD)
+mklex_DEPENDENCIES = $(top_builddir)/finlib/libfin.la
 AM_V_P = $(am__v_P_@AM_V@)
 am__v_P_ = $(am__v_P_@AM_DEFAULT_V@)
 am__v_P_0 = false
@@ -171,10 +175,10 @@ am__v_CXXLD_0 = @echo "  CXXLD   " $@;
 am__v_CXXLD_1 = 
 SOURCES = $(dumpdrev_SOURCES) $(dumpdtext_SOURCES) $(lsbgr_SOURCES) \
 	$(lslex_SOURCES) $(mkbgr_SOURCES) $(mkdrev_SOURCES) \
-	$(mkdtext_SOURCES)
+	$(mkdtext_SOURCES) $(mklex_SOURCES)
 DIST_SOURCES = $(dumpdrev_SOURCES) $(dumpdtext_SOURCES) \
 	$(lsbgr_SOURCES) $(lslex_SOURCES) $(mkbgr_SOURCES) \
-	$(mkdrev_SOURCES) $(mkdtext_SOURCES)
+	$(mkdrev_SOURCES) $(mkdtext_SOURCES) $(mklex_SOURCES)
 am__can_run_installinfo = \
   case $$AM_UPDATE_INFO_DIR in \
     n|no|NO) false;; \
@@ -328,6 +332,7 @@ top_srcdir = @top_srcdir@
 noinst_HEADERS = message.hh
 mkdrev_SOURCES = mkdrev.cc
 mkdtext_SOURCES = mkdtext.cc
+mklex_SOURCES = mklex.cc
 mkbgr_SOURCES = mkbgr.cc message.cc
 lslex_SOURCES = lslex.cc message.cc
 lsbgr_SOURCES = lsbgr.cc message.cc
@@ -446,6 +451,10 @@ mkdtext$(EXEEXT): $(mkdtext_OBJECTS) $(mkdtext_DEPENDENCIES) $(EXTRA_mkdtext_DEP
 	@rm -f mkdtext$(EXEEXT)
 	$(AM_V_CXXLD)$(CXXLINK) $(mkdtext_OBJECTS) $(mkdtext_LDADD) $(LIBS)
 
+mklex$(EXEEXT): $(mklex_OBJECTS) $(mklex_DEPENDENCIES) $(EXTRA_mklex_DEPENDENCIES) 
+	@rm -f mklex$(EXEEXT)
+	$(AM_V_CXXLD)$(CXXLINK) $(mklex_OBJECTS) $(mklex_LDADD) $(LIBS)
+
 mostlyclean-compile:
 	-rm -f *.$(OBJEXT)
 
@@ -460,6 +469,7 @@ distclean-compile:
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/mkbgr.Po@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/mkdrev.Po@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/mkdtext.Po@am__quote@
+@AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/mklex.Po@am__quote@
 
 .cc.o:
 @am__fastdepCXX_TRUE@	$(AM_V_CXX)$(CXXCOMPILE) -MT $@ -MD -MP -MF $(DEPDIR)/$*.Tpo -c -o $@ $<

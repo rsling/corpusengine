@@ -167,6 +167,23 @@ typedef delta_revidx<BinCachedFile<uint8_t,64>,
                      BinCachedFile<uint32_t,32> > cfile_cfile_delta_revidx;
 typedef vector<cfile_cfile_delta_revidx*> Revs;
 
+void revs_reservation (const string &outfilename, bool open) {
+    static FILE *revf = NULL, *cntf = NULL, *cntf64 = NULL, *idxf = NULL;
+    if (open) {
+        revf = fopen ((outfilename + ".rev").c_str(), "wb");
+        cntf = fopen ((outfilename + ".rev.cnt").c_str(), "wb");
+        cntf64 = fopen ((outfilename + ".rev.cnt64").c_str(), "wb");
+        idxf = fopen ((outfilename + ".rev.idx").c_str(), "wb");
+    } else {
+        fclose (revf);
+        fclose (cntf);
+        fclose (cntf64);
+        fclose (idxf);
+    }
+}
+#define RESERVE_REVS(x) revs_reservation(x, true)
+#define UNRESERVE_REVS(x) revs_reservation(x, false)
+
 /*
  * Assumes that positions are sorted only within a single run,
  * not across all runs
@@ -308,6 +325,7 @@ void finish_rev_files (const string &outname, int num_of_files, int align,
         Revs r;
         int from_num = 0;
         while (from_num < num_of_files) {
+            RESERVE_REVS (outname);
             r.clear();
             if (from_num > 0) {
                 r.push_back (new cfile_cfile_delta_revidx
@@ -323,10 +341,13 @@ void finish_rev_files (const string &outname, int num_of_files, int align,
                         && i > from_num + 1) {
                         delete r.back();
                         r.erase (r.end() -1);
-                        //cerr << "partial join " << from_num << '-' << i-1 << endl; 
+                        delete r.back();
+                        r.erase (r.end() -1);
+                        //cerr << "partial join " << from_num << '-' << i-2 << endl;
+                        UNRESERVE_REVS (outname);
                         joinrevfiles (r, outname, align, part_sorted);
                         rename_rev_files (outname, numbered_name (outname, 0));
-                        from_num = i -1;
+                        from_num = i -2;
                         finished = false;
                         break;
                     } else {
@@ -336,6 +357,7 @@ void finish_rev_files (const string &outname, int num_of_files, int align,
             }
             if (finished) break;
         }
+        UNRESERVE_REVS (outname);
         joinrevfiles (r, outname, align, part_sorted);
         for (int i = 0; i < num_of_files; i++) {
             string s = numbered_name (outname, i);

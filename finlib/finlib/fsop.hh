@@ -10,6 +10,7 @@
 #include <vector>
 #include <queue>
 #include <stdexcept>
+#include <limits>
 
 using namespace std;
 
@@ -73,14 +74,12 @@ public:
     virtual ~Gen2Fast() {delete gen;}
     virtual Position peek () {return next_item;}
     virtual Position next () {
-        if (!gen->end()) {
-            Position curr = next_item;
+        Position curr = next_item;
+        if (!gen->end())
             next_item = gen->next();
-            return curr;
-        } else {
+        else
             next_item = final();
-            return next_item;
-        }
+        return curr;
     }
     virtual Position find (Position pos) {
         while (next_item < pos && !gen->end())
@@ -93,6 +92,23 @@ public:
     virtual NumOfPos rest_max () {return gen->size();}
     virtual Position final () {return maxPosition;}
 };
+
+template <class Value>
+class Fast2Gen: public Generator<Value> {
+protected:
+    FastStream *f;
+    const Value last;
+public:
+    Fast2Gen (FastStream *fs): f(fs), last(fs->final()) {}
+    virtual Value next() {return f->next();}
+    virtual bool end() {return f->peek() >= last;}
+    virtual int size() {
+        return max(int(f->rest_max()), numeric_limits<int>::max());
+    }
+    virtual ~Fast2Gen() {delete f;}
+};
+
+
 
 #ifndef SWIG
 

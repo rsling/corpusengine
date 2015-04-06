@@ -391,6 +391,8 @@ Position QOrNode::final ()
 void QOrNode::add_labels (Labels &lab) 
 {
     src[first]->add_labels(lab);
+    if (peek_s[!first] < finval[!first] && peek_s[0] == peek_s[1])
+        src[!first]->add_labels(lab);
 }
 
 // -------------------- QOrVNode --------------------

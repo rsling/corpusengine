@@ -1,4 +1,4 @@
-// Copyright (c) 1999-2014  Pavel Rychly, Milos Jakubicek
+// Copyright (c) 1999-2015  Pavel Rychly, Milos Jakubicek
 
 #ifndef FINLIB_REGEXPLEX_HH
 #define FINLIB_REGEXPLEX_HH
@@ -16,7 +16,7 @@
 template <class Revidx, class Lexicon>
 FastStream *regexp2poss (Revidx &rev, Lexicon &lex, const char *pattern, 
                          const char *locale = NULL, const char *encoding = NULL, 
-                         bool ignorecase = false)
+                         bool ignorecase = false, FastStream* filter_fs = NULL)
 {
     regexp_pattern pat (pattern, locale, encoding, ignorecase);
 
@@ -24,30 +24,34 @@ FastStream *regexp2poss (Revidx &rev, Lexicon &lex, const char *pattern,
         return new SequenceStream (0, rev.maxpos() - 1, rev.maxpos());
 
     if (pat.no_meta_chars()) {
-        int id = lex.str2id (pattern);
+        // pat.prefix has been de-escaped
+        int id = lex.str2id (pat.prefix());
         if (id < 0)
             return new EmptyStream();
         else
             return rev.id2poss (id);
     }
 
-    Generator<int> *ids = lex.pref2ids (pat.prefix());
-    if (ids->end())
-        return new EmptyStream();
-
     if (pat.compile())
         return new EmptyStream();
 
+    if (!filter_fs) {
+        Generator<int> *ids = lex.pref2ids (pat.prefix());
+        if (ids->end()) {
+            delete ids;
+            return new EmptyStream();
+        }
+        filter_fs = new Gen2Fast<int> (ids);
+    }
+
     std::vector<FastStream*> *fsv = new std::vector<FastStream*>;
     fsv->reserve(32);
-    while (!ids->end()) {
-        int id = ids->next();
-        if (pat.match (lex.id2str (id))) {
-            FastStream *s = rev.id2poss (id);
-            fsv->push_back(s);
-        }
+    Position id, finval = filter_fs->final();
+    while ((id = filter_fs->next()) < finval) {
+        if (pat.match (lex.id2str (id)))
+            fsv->push_back(rev.id2poss (id));
     }
-    delete ids;
+    delete filter_fs;
 
     switch (fsv->size()) {
     case 0:
@@ -123,7 +127,7 @@ public:
         return ret;
     }
     virtual bool end() {return finished;}
-    virtual int size() {return finished ? 0 : lexit->size() +1;}
+    virtual int size() {return finished ? 0 : lexit->size() + 1;}
     virtual ~regexp2idsStream() {delete lexit; delete pat;}
 };
 
@@ -131,7 +135,8 @@ public:
 template <class Lexicon>
 Generator<int> *regexp2ids (Lexicon &lex, const char *pattern,
         const char *locale = NULL, const char *encoding = NULL,
-        bool ignorecase = false, const char *filter_pattern = NULL)
+        bool ignorecase = false, const char *filter_pattern = NULL,
+        FastStream *filter_fs = NULL)
 {
     regexp_pattern *pat = new regexp_pattern (pattern, locale, encoding, ignorecase);
     Generator<int> *ids;
@@ -139,23 +144,37 @@ Generator<int> *regexp2ids (Lexicon &lex, const char *pattern,
     if (pat->any()) {
         ids = new SequenceGenerator<int> (0, lex.size() -1);
     } else if (pat->no_meta_chars() && !ignorecase) {
-        // pattern is no regexp
-        int id = lex.str2id (pattern);
+        // pattern is no regexp, pat.prefix() has been de-escaped
+        int id = lex.str2id (pat->prefix());
         delete pat;
         if (id < 0)
             return new EmptyGenerator<int>();
         else
             ids = new SequenceGenerator<int> (id, id);
     } else {
-        if (ignorecase)
-            ids = new SequenceGenerator<int> (0, lex.size() -1);
-        else // try non-regexp prefix
-            ids = lex.pref2ids (pat->prefix());
-        if (ids->end())
-            return new EmptyGenerator<int>();
         if (pat->compile()) {
             delete pat;
             return new EmptyGenerator<int>();
+        }
+        if (ignorecase)
+            ids = new SequenceGenerator<int> (0, lex.size() -1);
+        else {// try non-regexp prefix
+            if (filter_fs) {
+                if (filter_fs->peek() < filter_fs->final())
+                    ids = new Fast2Gen<int> (filter_fs);
+                else {
+                    delete pat;
+                    return new EmptyGenerator<int>();
+                }
+            }
+            else {
+                ids = lex.pref2ids (pat->prefix());
+                if (ids->end()) {
+                    delete pat;
+                    delete ids;
+                    return new EmptyGenerator<int>();
+                }
+            }
         }
         ids = new regexp2idsStream<Lexicon> (lex, ids, pat);
     }
