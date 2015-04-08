@@ -29,12 +29,9 @@ class UserCGI (CGIPublisher.CGIPublisher):
         pass
 
     def _get_ca_corpnames(self, language='', with_ws=0):
-        import Cookie, urllib, urllib2, simplejson
-        ck = Cookie.SimpleCookie(self.environ.get('HTTP_COOKIE',''))
-        self.session_id = getattr(ck.get('sessionid'), 'value', '')
-        self.user_ip = os.getenv ('REMOTE_ADDR', '-')
+        import urllib2, simplejson
         request = urllib2.Request(self._ca_corp_info
-                % (self.session_id, self.user_ip, language, with_ws))
+                % (self._sessionid, self._user_ip, language, with_ws))
         file = urllib2.urlopen(request)
         data = file.read()
         return simplejson.loads(data)
@@ -47,16 +44,21 @@ class UserCGI (CGIPublisher.CGIPublisher):
         self._ca_languages = simplejson.loads(data)
 
     def _get_ca_user_info(self, corpname=''):
-        import Cookie, urllib, urllib2, simplejson
-        ck = Cookie.SimpleCookie(self.environ.get('HTTP_COOKIE',''))
-        self.session_id = getattr(ck.get('sessionid'), 'value', '')
-        self.user_ip = os.getenv ('REMOTE_ADDR', '-')
+        import urllib, urllib2, simplejson
         if self._login_address:
             self._login_address += '/?next=' + urllib.quote_plus(
                                                 os.getenv ('REQUEST_URI', '-'))
         request = urllib2.Request(self._ca_user_info
-                                  % (self.session_id, self.user_ip, corpname))
-        file = urllib2.urlopen(request)
+                                  % (self._sessionid, self._user_ip, corpname))
+        no_tries = 0
+        while True:
+            try:
+                file = urllib2.urlopen(request)
+                break
+            except urllib2.HTTPError:
+                import time
+                if no_tries <= 5: time.sleep(3); no_tries += 1
+                else: raise
         data = file.read()
         file.close()
         user_info = simplejson.loads(data)
@@ -114,17 +116,54 @@ class UserCGI (CGIPublisher.CGIPublisher):
         self._save_options(options, '')
         return _('Selected options successfully saved')
 
-    def send_mail(self, subject, msg):
+    def send_mail(self, subject, msg, sender='', recipient='', attachment=''):
         import smtplib
-        full_msg = "From: Sketch Engine <support@sketchengine.co.uk>" + \
-                   "\nTo: " + self._email + \
-                   "\nSubject: " + subject + \
-                   "\n\nDear SketchEngine user,\n\n" + msg + \
-                   "\n\nThis message was created automatically, do not " + \
-                   "respond to it.\n\n" + \
-                   "Sketch Engine <http://www.sketchengine.co.uk/>\n" + \
-                   "Bringing Corpora to the Masses\n"
+        import urllib
+        if not recipient:
+            recipient = self._email
+        if not sender:
+            sender = 'support@sketchengine.co.uk'
         server = smtplib.SMTP('localhost')
-        server.sendmail('support@sketchengine.co.uk',
-                        self._email, full_msg)
+        mhead = ("From: <%s>" + \
+                "\nTo: %s" + \
+                "\nSubject: %s\n\n") % (sender, recipient, subject)
+        msg = urllib.unquote(msg).encode('utf-8')
+        if attachment[0]:
+            from email.MIMEMultipart import MIMEMultipart
+            from email.MIMEBase import MIMEBase
+            from email.MIMEText import MIMEText
+            from email.Utils import formatdate
+            from email import Encoders
+            m = MIMEMultipart()
+            m['From'] = sender
+            m['To'] = recipient
+            m['Date'] = formatdate(localtime=True)
+            m['Subject'] = subject
+            m.attach(MIMEText(msg))
+            part = MIMEBase('application', "octet-stream")
+            part.set_payload(attachment[1].read())
+            Encoders.encode_base64(part)
+            part.add_header('Content-Disposition', 'attachment; filename="%s"' % attachment[0])
+            m.attach(part)
+            server.sendmail(sender, recipient, m.as_string())
+        else:
+            server.sendmail(sender, recipient, mhead.encode('utf-8') + msg)
         server.quit()
+
+    def feedback(self, feedback_url='', navigator='', feedback_corpname='',
+            feedback_text='', attachment=('', None)):
+        msg = """
+Feedback from SkE
+=================
+
+%s
+
+USER: %s
+CORPUS: %s
+URL: %s
+BROWSER: %s
+""" % (feedback_text, self._user, feedback_corpname, feedback_url, navigator)
+        self.send_mail('Feedback from SkE', msg, self._email or 'anonymous@anonym.com',
+                'support@sketchengine.co.uk', attachment)
+        return _('Your feedback has been sent to support@sketchengine.co.uk.' + \
+                ' Thank you for your time!')

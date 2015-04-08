@@ -1,4 +1,4 @@
-## Copyright (c) 2003-2013  Pavel Rychly, Vojtech Kovar, Milos Jakubicek, Milos Husak, Vit Baisa
+## Copyright (c) 2003-2014  Pavel Rychly, Vojtech Kovar, Milos Jakubicek, Milos Husak, Vit Baisa
 
 #from cmpltmpl.conc import conc
 #extends conc
@@ -15,15 +15,23 @@ $_("Concordance")#slurp
 
 #def headers
 <link rel="stylesheet" type="text/css" href="$files_path/css/view.css" />
+<link rel="stylesheet" type="text/css" href="$files_path/css/jquery-ui.min.css" />
 #if $css_prefix
     <link rel="stylesheet" type="text/css" href="$files_path/css/${css_prefix}view.css" />
 #end if
 #if not $use_noflash
 <script type="text/javascript" src="$files_path/js/jquery.zclip.js"></script>
 #end if
+<script src="$files_path/js/jquery-ui.min.js" type="text/javascript"></script>
 <script src="$files_path/js/tblex.js" type="text/javascript"></script>
 <script type="text/javascript">
 jQuery(document).ready(function () {
+#if $attr_tooltip == 'attr_tooltip'
+  jQuery('span.attr_tooltip,.coll.attr_tooltip').each(function () {
+    var th = jQuery(this);
+    th.attr('title', th.next('.attr.attr_tooltip').text());
+  });
+#end if
 #if $copy_icon
   #if not $use_noflash
   jQuery('.copy_button').zclip({
@@ -134,7 +142,51 @@ jQuery(document).ready(function () {
 #def left_submenu_save
 #filter WebSafe
   <li><a title="$_("Save concordance to a text file or xml")" href="saveconc_form?$q;$globals&amp;fromp=$fromp&amp;pagesize=$pagesize&amp;leftctx=$urlquote($leftctx)&amp;rightctx=$urlquote($rightctx)">$_("Save")</a></li>
+  <ul class="submenu"><li>
+  <div id="subcorpus_dialog" title="Save concordance as subcorpus">
+  Subcorpus name: <input type="text" id="subcname"/>
+  <div id="subcmsg"></div>
+  </div>
+  <a title="$_("Save concordance as a subcorpus")" onclick="save_subcorpus('$q', '$corpname')">$_("as subcorpus")</a></li>
+  </ul>
 #end filter
+<script type="text/javascript">
+function save_subcorpus (q, corp) {
+  jQuery("#subcorpus_dialog").dialog({
+    close: function() {jQuery("#subcmsg").text(""); jQuery("#subcname").prop('disabled', false).text("");},
+    buttons : {
+      "Save" : function() {
+        jQuery.ajax({
+          type: "GET",
+          url: "subcorp?" + q + ";corpname=" + corp + ";create=True;subcname=" + jQuery("#subcname").val(),
+          beforeSend: function(msg) {
+           jQuery('#subcname').prop('disabled', true);
+           jQuery('#subcmsg').html("<p><img src='../img/loading.gif'/> Saving.<p/> You can safely close this dialog. Once the subcorpus is ready it will be shown in the list of your subcorpora.");
+           var dia = jQuery("#subcorpus_dialog").dialog();
+           buttons = { "Close": function () { jQuery(this).dialog("close");}};
+           dia.dialog("option", "buttons", buttons);
+           }
+        })
+        .done(function(msg) {
+           jQuery("#subcmsg").text("Saved.");
+        })
+        .fail(function() {
+           jQuery("#subcmsg").text("Failed to save the subcorpus.");
+        });
+      },
+      "Cancel" : function() {
+        jQuery(this).dialog("close");
+      }
+    }
+  });
+  jQuery("#subcorpus_dialog").dialog("open");
+}
+jQuery("#subcorpus_dialog").dialog({
+  autoOpen: false,
+  modal: true,
+  closeOnEscape: true
+});
+</script>
 #end def
 
 #def left_submenu_options
@@ -218,11 +270,11 @@ id="bodytag"#slurp
   #end if
   #for $ll in $l.Left
     #if $ll.has_key('class') and $ll.class
-      <i class='$ll.class'>
-    #end if
-    $ll.str
-    #if $ll.has_key('class') and $ll.class
+      <i class='$ll.class $attr_tooltip'>
+        $ll.str
       </i>
+    #else
+    <span class="$attr_tooltip">$ll.str</span>
     #end if
   #end for
   #if $righttoleft
@@ -230,8 +282,7 @@ id="bodytag"#slurp
   #end if
   #if $viewmode == 'kwic' and $basecorpname in $KWICCorps
     </td><td class="kw #if $basecorpname == $maincorp#maincorp#end if#"
-             onclick="show_detail('widectx', 'pos=$l.toknum&hitlen=$l.hitlen' +
-             '&corpname=$longcorpname', '$_("Loading...")', true, $l.toknum);">
+             onclick="show_detail('widectx', 'pos=$l.toknum&hitlen=$l.hitlen&corpname=$longcorpname', '$_("Loading...")', true, $l.toknum);">
   #else
     #if not $l.Kwic and $basecorpname != $corpname
       <i class="note">$_('<--not translated-->')</i>
@@ -239,13 +290,16 @@ id="bodytag"#slurp
     <span onclick="show_detail('widectx', 'pos=$l.toknum&hitlen=$l.hitlen&corpname=$longcorpname', '$_("Loading...")', true, $l.toknum);"
         class="rtl">
   #end if
+  #set $kwicstr = ''.join([$x.str for x in $l.Kwic])
   #for $k in $l.Kwic
     #if $k.get('class', '') and $basecorpname in $KWICCorps
-      <b class='$k.class'>
-    #end if
-    $k.str
-    #if $k.has_key('class') and $k.class
-      </b>
+      #if not $kwicstr
+        <b class='$k.class $attr_tooltip'>_</b>
+        #set $kwicstr = '_'
+      #end if
+      <b class='$k.class $attr_tooltip'>$k.str</b>
+    #else
+      <span class="$attr_tooltip">$k.str</span>
     #end if
   #end for
   #if $viewmode == 'kwic' and $basecorpname in $KWICCorps
@@ -266,11 +320,11 @@ id="bodytag"#slurp
   #end if
   #for $rr in $l.Right
     #if $rr.has_key('class') and $rr.class
-      <i class='$rr.class'>
-    #end if
-    $rr.str
-    #if $rr.has_key('class') and $rr.class
+      <i class='$rr.class $attr_tooltip'>
+        $rr.str
       </i>
+    #else
+      <span class="$attr_tooltip">$rr.str</span>
     #end if
   #end for
   #if $righttoleft
@@ -327,7 +381,9 @@ $word.str#slurp
 <script type="text/javascript">
   jQuery(document).ready(function () {
     jQuery('#next').focus();
+#if $select_lines
     select_lines(); // highlight after history back
+#end if
   });
 </script>
 
@@ -432,7 +488,7 @@ jQuery(document).ready(function () {
   #end if
   $d.op
   #if $d.nicearg
-    <em class="rtl">$d.nicearg</em>
+    <em>$d.nicearg</em>
   #else
     #if $d.op == $_('Sort')
       #if '-1<0~' in $d.arg
@@ -577,9 +633,7 @@ $align_heading($viewmode, $KWICCorps)
       #set $bcname = $Par_conc_corpnames[$ii+1].n
       #if $ll.ref
         <td class="ref" #if $viewmode == 'kwic' and $bcname in $KWICCorps#
-            colspan="3" #end if# onclick="show_detail('fullref',
-            'pos=$ll.toknum&corpname=$cpath$bcname', '$_("Loading...")',
-            true, $ll.toknum);"><u class="note">$ll.ref</u></td>
+            colspan="3" #end if# onclick="show_detail('fullref', 'pos=$ll.toknum&corpname=$cpath$bcname', '$_("Loading...")', true, $ll.toknum);"><u class="note">$ll.ref</u></td>
       #else
         <td></td>
       #end if
@@ -593,17 +647,14 @@ $align_heading($viewmode, $KWICCorps)
       $display_conc_line($ll, $bcname, $viewmode, $KWICCorps, $cpath+$bcname)
     #end for
   #else ## standard display of refs
-    <td class="ref" onclick="show_detail('fullref', 'pos=$l.toknum' +
-        '&corpname=$corpname', '$_("Loading...")', true, $l.toknum);">$l.ref</td>
+    <td class="ref" onclick="show_detail('fullref', 'pos=$l.toknum&corpname=$corpname', '$_("Loading...")', true, $l.toknum);">$l.ref</td>
     $display_conc_line($l, $basecorpname, $viewmode, $KWICCorps, $corpname)
     $oneclick_line($l, $i)
     $select_lines_checkbox($l.toknum, $l.hitlen)
     #for $ii,$ll in $enumerate($l.get('Align', [])) ## aligned lines
       #set $bcname = $Par_conc_corpnames[$ii+1].n
       #if $ll.ref
-        <td class="ref" onclick="show_detail('fullref', 'pos=$ll.toknum' +
-            '&corpname=$cpath$bcname', '$_("Loading...")', true,
-            $ll.toknum);">$ll.ref</td>
+        <td class="ref" onclick="show_detail('fullref', 'pos=$ll.toknum&corpname=$cpath$bcname', '$_("Loading...")', true, $ll.toknum);">$ll.ref</td>
       #else
         <td></td>
       #end if
@@ -632,14 +683,14 @@ jQuery(document).ready(function () {
 
 #if len($getVar('Par_conc_corpnames', [])) > 1
   var toknums = new Array();
-  jQuery('tr[toknum]').each(function () {
+  jQuery('tr[toknum][hitlen]').each(function () {
     var toknum = jQuery(this).attr('toknum');
     var hitlen = jQuery(this).attr('hitlen');
     toknums.push(toknum + ':' + hitlen);
   });
   #for $pcorp in $Par_conc_corpnames[1:]
   jQuery.ajax({
-    url: 'translate_kwic?corpname=$basecorpname;bim_corpname=$pcorp.n;data=' + encodeURIComponent(toknums.join('\t')),
+    url: 'translate_kwic?corpname=$corpname;bim_corpname=$pcorp.n;data=' + encodeURIComponent(toknums.join('\t')),
     success: function (data) {
       if (data.hasOwnProperty('error') && data.error !== '') {
           return;

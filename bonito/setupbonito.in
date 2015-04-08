@@ -52,10 +52,10 @@ then
     echo "Preserving existing '$DESTDIR$cgipath/.htaccess' file."
 else
     cat >$DESTDIR$cgipath/.htaccess <<EOF
-AuthType Basic
-AuthName Bonito
-AuthUserFile $datapath/htpasswd
-require valid-user
+#AuthType Basic
+#AuthName Bonito
+#AuthUserFile $datapath/htpasswd
+#Require valid-user
 EOF
 fi
 

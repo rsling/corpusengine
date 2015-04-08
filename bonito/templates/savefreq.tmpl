@@ -24,12 +24,15 @@ $d.get('arg')#slurp
       #for $i in $b.Items
       <item>
         #for $w in $i.Word
-	  <str>$w.n</str>
-	#end for
-	  <freq>$i.freq</freq>
-	  #unless $ml
-	  <rel>$i.rel</rel>
-	  #end unless
+          <str>$w.n</str>
+        #end for
+          <freq>$i.freq</freq>
+        #unless $ml
+          <rel>$i.rel</rel>
+        #end unless
+        #if $examples
+          <example>$i.get('example', '')</example>
+        #end if
       </item>
       #end for
     </items>
@@ -64,10 +67,12 @@ $w.get('n')	#slurp
     #end for
 $i.get('freq')	#slurp
     #unless $ml
-$i.get('rel')
-    #else
-
+$i.get('rel')	#slurp
     #end unless
+	#if $examples
+$i.get('example', '')	#slurp
+	#end if
+
   #end for
 #end for
 

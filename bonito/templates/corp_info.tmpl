@@ -18,6 +18,9 @@ $_("Corpus info"): $name
 #block main
 #filter WebSafe
 <h3>$_("Corpus") <i>$name</i> &ndash; $_("statistics and info")</h3>
+#if $info
+<p>$info</p>
+#end if
 
 <div id="info_tables">
 <table class="corpinfo"> <!-- token sizes -->

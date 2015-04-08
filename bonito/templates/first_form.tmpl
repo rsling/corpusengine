@@ -39,6 +39,11 @@ jQuery(document).ready(function() {
   #end if
 });
 </script>
+<style>
+#util_menu {
+    display: none;
+}
+</style>
 #end def
 
 #def left_submenu_expert
@@ -145,7 +150,7 @@ jQuery(document).ready(function() {
     <tr><td valign="top" colspan="2">
     <label><input type="checkbox" name="sel_aligned" value="$a.n"
             #if $a.n in $sel_aln# checked #end if# />
-    <b>$a.label</b> ($a.n)</label>
+    <b>$a.label</b> (<a href="corp_info?corpname=$a.n" target="_blank">$a.n</a>)</label>
     <select name="pcq_pos_neg_$a.n" style="display:none;">
     <option value="pos">$_('Contains')</option>
     <option value="neg">$_('Does NOT contain')</option>

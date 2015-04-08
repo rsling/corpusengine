@@ -52,7 +52,7 @@ def add_to_map (_cache_dir, pid_dir, subchash, key, size):
             f.seek(0)
             cPickle.dump (kmap, f)
         try:
-            server = open(pid_dir + ret + ".pid").readline()[:-1]
+            server = int(open(pid_dir + ret + ".pid").readline()[:-1])
         except:
             server = 0
     else:

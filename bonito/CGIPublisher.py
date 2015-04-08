@@ -107,6 +107,8 @@ class CGIPublisher:
     _anonymous = 0
     _authenticated = 0
     _login_address = u'' # e.g. 'http://beta.sketchengine.co.uk/login'
+    _sessionid = u''
+    _user_ip = u''
 
 
     def __init__ (self):
@@ -191,12 +193,19 @@ class CGIPublisher:
         if cookies:
             named_args.update(cookies)
         else:
-            ck = Cookie.SimpleCookie(self.environ.get('HTTP_COOKIE',''))
+            try:
+                ck = Cookie.SimpleCookie(self.environ.get('HTTP_COOKIE',''))
+            except Cookie.CookieError: # hack because of GA cookies
+                ck = Cookie.SimpleCookie(';'.join(
+                      [x for x in self.environ.get('HTTP_COOKIE','').split(';')
+                           if ':' not in x.split('=')[0]]))
             for k,v in ck.items():
                 named_args[k] = v.value
+                if k == 'sessionid': self._sessionid = v.value
         form = cgi.FieldStorage(keep_blank_values=self._keep_blank_values,
                                 environ=self.environ, fp=post_fp)
         self.preprocess_values(form) # values needed before recoding
+        self._user_ip = os.getenv ('REMOTE_ADDR', '-')
         self._setup_user(self.corpname)
         if form.has_key ('json'):
             json_data = simplejson.loads(form.getvalue('json').decode('utf8'))
@@ -207,6 +216,8 @@ class CGIPublisher:
             # keep_blank_values=0, but it does not work for POST requests
             if len(form.getvalue(k)) > 0 and not self._keep_blank_values:
                 named_args[str(k)] = self.recode_input(form.getvalue(k))
+            if k == 'attachment':
+                named_args[str(k)] = (form[k].filename, form[k].file)
         if self._corpus_architect:
             try: del named_args['corpname']
             except KeyError: pass
@@ -238,7 +249,7 @@ class CGIPublisher:
         <html><head><meta http-equiv="REFRESH" content="0;url=%s"></head></html>
         """
     error_template = """
-        <html><body>$error</body></html>
+        <html><body>%s</body></html>
         """
 
     def run_unprotected (self, path=None, selectorname=None, outf=sys.stdout):
@@ -260,7 +271,8 @@ class CGIPublisher:
             if not self._authenticated or self._anonymous:
                 result = self.redirect_template % self._login_address
             else:
-                result = {'error': _('You are not allowed to use this corpus.')}
+                result = self.error_template \
+                             % _('You are not allowed to use this corpus.')
         self.output_headers()
         self.output_result (methodname, tmpl, result, outf)
 

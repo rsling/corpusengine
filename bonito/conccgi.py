@@ -53,7 +53,7 @@ class ConcCGI (UserCGI):
                     'structs', 'refs', 'lemma', 'lpos', 'pagesize',
                     'usesubcorp', 'align', 'copy_icon', 'gdex_enabled',
                     'gdexcnt', 'gdexconf', 'iquery', 'maincorp',
-                    'complement_subc']
+                    'complement_subc', 'attr_tooltip']
     error = u''
     fc_lemword_window_type = u'both'
     fc_lemword_type = u'all'
@@ -95,7 +95,7 @@ class ConcCGI (UserCGI):
     wlpage = 1
     wlcache = u''
     blcache = u''
-    simple_n = 100
+    simple_n = 1
     usearf = 0
     collpage = 1
     fpage = 1
@@ -154,6 +154,7 @@ class ConcCGI (UserCGI):
     ctxattrs = u'word'
     attr_allpos = u'kw'
     allpos = u'kw'
+    attr_tooltip = 'nott'
     structs = u'p,g,err,corr'
     q = []
     pagesize = 20
@@ -338,9 +339,10 @@ class ConcCGI (UserCGI):
                     if n]
         result['tagsetdoc'] = thecorp.get_conf('TAGSETDOC')
         result['def_filter_link'] = thecorp.get_conf('DEFFILTERLINK')
-        result['ttcrit'] = self.urlencode ([('fcrit', '%s 0' % a) for a in
-                                     thecorp.get_conf ('SUBCORPATTRS')
-                                     .replace('|',',').split(',') if a])
+        ttcrit_attrs = thecorp.get_conf ('FREQTTATTRS') \
+                       or thecorp.get_conf ('SUBCORPATTRS').replace('|',',')
+        result['ttcrit'] = self.urlencode ([('fcrit', '%s 0' % a)
+                                        for a in ttcrit_attrs.split(',') if a])
         if self.annotconc and not result.has_key('GroupNumbers'):
             labelmap = conclib.get_conc_labelmap (self._storeconc_path() 
                                                   + '.info')
@@ -630,11 +632,13 @@ class ConcCGI (UserCGI):
         return out
 
     def set_new_viewattrs (self, setattrs=[], allpos='', setstructs=[],
-                    setrefs=[], newctxsize='', gdexcnt=0, gdexconf=''):
+                    setrefs=[], newctxsize='', gdexcnt=0, gdexconf='',
+                    attr_tooltip='nott'):
         self.attrs = ','.join(setattrs) or 'word'
         self.structs = ','.join(setstructs)
         self.refs = ','.join(setrefs)
         self.attr_allpos = allpos
+        self.attr_tooltip = attr_tooltip
         if allpos == 'all':
             self.ctxattrs = self.attrs
         else:
@@ -645,16 +649,17 @@ class ConcCGI (UserCGI):
                                    'pagesize', 'copy_icon', 'multiple_copy',
                                    'gdex_enabled', 'gdexcnt', 'gdexconf',
                                    'refs_up', 'select_lines', 'use_noflash',
-                                   'line_numbers', 'shorten_refs'])
+                                   'line_numbers', 'shorten_refs',
+                                   'attr_tooltip'])
         if newctxsize != self.kwicleftctx[:-1]:
             self.kwicleftctx = newctxsize + '#'
             self.kwicrightctx = newctxsize + '#'
             self._cookieattrs.extend (['kwicleftctx', 'kwicrightctx'])
 
     def viewattrsx (self, setattrs=[], allpos='', setstructs=[], setrefs=[],
-                    newctxsize='', gdexcnt=0, gdexconf=''):
+                    newctxsize='', gdexcnt=0, gdexconf='', attr_tooltip='nott'):
         self.set_new_viewattrs(setattrs, allpos, setstructs,
-                    setrefs, newctxsize, gdexcnt, gdexconf)
+                    setrefs, newctxsize, gdexcnt, gdexconf, attr_tooltip)
         if not self._anonymous:
             self._save_options(['attrs', 'ctxattrs', 'structs', 'pagesize',
                             'copy_icon', 'gdex_enabled', 'gdexcnt', 'gdexconf',
@@ -718,8 +723,15 @@ class ConcCGI (UserCGI):
         queryselector = getattr(self, 'queryselector' + suff)
         iquery = ''
         if queryselector == 'iqueryrow':
-            iquery = getattr(self, 'iquery' + suff, '').replace('.', '\\.')
-            iquery = iquery.replace('*', '.*').replace('?', '.')
+            iquery = getattr(self, 'iquery' + suff, '').strip()
+            if iquery == '\\':
+                iquery = '\\\\'
+            iquery = re.sub(r'\\([^.?\\*])', r'\1', iquery)
+            iquery = iquery.replace('\\.', '\v')
+            iquery = iquery.replace('.', '\\.').replace('\v', '\\.')
+            iquery = iquery.replace('\\?', '\v').replace('?', '.')
+            iquery = iquery.replace('\v', '?').replace('\\*', '\v')
+            iquery = iquery.replace('*', '.*').replace('\v', '\\*')
         lemma = getattr(self, 'lemma' + suff, '')
         lpos = getattr(self, 'lpos' + suff, '')
         phrase = getattr(self, 'phrase' + suff, '')
@@ -785,7 +797,7 @@ class ConcCGI (UserCGI):
                         lpos = lposlist [lpos]
                 except KeyError:
                     raise ConcError (_('Undefined lemma PoS') + ' "%s"' % lpos)
-                return '[lempos="%s%s"]' % (lemma, lpos)
+                return '[lempos="(%s)%s"]' % (lemma, lpos)
             else: # XXX
                 try:
                     if lpos in wposlist.values():
@@ -1044,7 +1056,7 @@ class ConcCGI (UserCGI):
         err_query, within = err_query.split('))', 1)
         err, corr = err_query.split(')(')
         q0 = 'aword,(%s) within ((%s)(%s)) %s' % (err, err, corr, within)
-        q1 = 'p0 20 1 (%s) within ((%s)(%s))' % (corr, err, corr)
+        q1 = 'p1>0 20>0 1 (%s) within ((%s)(%s))' % (corr, err, corr)
         result['new_q'] = self.urlencode( [('q', q0), ('q', q1)]
                                           + [('q', q) for q in self.q[1:]] )
         result['Err_fcrits'] = [
@@ -1064,6 +1076,7 @@ class ConcCGI (UserCGI):
 
 
     fcrit = []
+    examples = 0
     def freqs (self, fcrit=[], flimit=0, freq_sort='', ml=0):
         "display a frequency list"
         self.exceptmethod = 'freq'
@@ -1077,6 +1090,7 @@ class ConcCGI (UserCGI):
 
         corp = self._corp()
         conc = self.call_function (conclib.get_conc, (corp, self.samplesize))
+        conc.sync()
         result = {'fcrit': self.urlencode ([('fcrit', self.rec_recode(cr))
                                             for cr in fcrit]),
                   'FCrit': [{'fcrit': cr} for cr in fcrit],
@@ -1084,7 +1098,7 @@ class ConcCGI (UserCGI):
                                    self.ftt_include_empty) for cr in fcrit],
                   'paging': 0,'concsize':conc.size(),'fullsize':conc.fullsize()}
         if not result['Blocks'][0]: raise ConcError(_('Empty list'))
-        if len(result['Blocks']) == 1: # paging
+        if len(result['Blocks']) == 1 and not self.examples: # paging
             fstart = (self.fpage - 1) * self.fmaxitems
             self.fmaxitems = self.fmaxitems * self.fpage + 1
             result['paging'] = 1
@@ -1095,9 +1109,10 @@ class ConcCGI (UserCGI):
             result['Blocks'][0]['Items'] = \
                result['Blocks'][0]['Items'][fstart:self.fmaxitems-1]
         for b in result['Blocks']:
+            b['Items'] = b['Items'][:5000] # limit number of results
             for item in b['Items']:
-                item['pfilter'] = ''
-                item['nfilter'] = ''
+                item['pfilter'], item['nfilter'] = '', ''
+                item['pfilter_list'] = []
         ## generating positive and negative filter references
         for b_index, block in enumerate(result['Blocks']):
             curr_fcrit = fcrit[b_index]
@@ -1119,18 +1134,19 @@ class ConcCGI (UserCGI):
                             fquery += ''.join(['[%s="%s%s"]'
                                 % (attr, icase, escape(w)) for w in wwords ])
                         else: # structure number
-                            fquery = '0 0 1 [] within <%s #%s/>' % \
+                            fquery = '0 0<0 1 [] within <%s #%s/>' % \
                                       (attr, item['Word'][0]['n'].split('#')[1])
                     else: # text types
                         structname, attrname = attr.split('.')
                         if corp.get_conf(structname + '.NESTED'):
                             block['unprecise'] = True
-                        fquery = '0 0 1 [] within <%s %s="%s" />' \
+                        fquery = '0 0<0 1 [] within <%s %s="%s" />' \
                                                % (structname, attrname,
                                                   escape(item['Word'][0]['n']))
                     if not item['freq']: continue
                     efquery = self.urlencode(fquery)
                     item['pfilter'] += ';q=p%s' % efquery
+                    item['pfilter_list'].append('p%s' % fquery)
                     if len(attrs) == 1 and item['freq'] <= conc.size():
                         item['nfilter'] += ';q=n%s' % efquery
         # adding no error, no correction (originally for CUP)
@@ -1145,14 +1161,14 @@ class ConcCGI (UserCGI):
                for item in block['Items']: corrs += item['freq']
         freq = conc.size() - errs - corrs
         if freq > 0 and err_block > -1 and corr_block > -1:
-            pfilter = ';q=p0 0 1 ([] within ! <err/>) within ! <corr/>'
+            pfilter = ';q=p0 0<0 1 ([] within ! <err/>) within ! <corr/>'
             cc = self.call_function(conclib.get_conc, (corp,),
                                     q=self.q + [pfilter[3:]])
             freq = cc.size()
             err_nfilter, corr_nfilter = '', ''
             if freq != conc.size():
-                err_nfilter = ';q=p0 0 1 ([] within <err/>) within ! <corr/>'
-                corr_nfilter = ';q=p0 0 1 ([] within ! <err/>) within <corr/>'
+                err_nfilter = ';q=p0 0<0 1 ([] within <err/>) within ! <corr/>'
+                corr_nfilter = ';q=p0 0<0 1 ([] within! <err/>) within <corr/>'
             result['Blocks'][err_block]['Items'].append(
                               {'Word': [{'n': 'no error' }], 'freq': freq,
                                'pfilter': pfilter, 'nfilter': err_nfilter,
@@ -1180,13 +1196,26 @@ class ConcCGI (UserCGI):
         if self.wlattr: self.make_wl_query() # multilevel wordlist
         result = self.freqs (fcrit, flimit, freq_sort, ml)
         if saveformat == 'xml':
-            self._headers['Content-Type'] = 'application/XML'
+            self._headers['Content-Type'] = 'application/xml'
             self._headers['Content-Disposition'] = 'attachment; filename="freq.xml"'
             for b in result['Blocks']:
                 b['blockname'] = b['Head'][0]['n']
         else:
-            self._headers['Content-Type'] = 'application/text'
+            self._headers['Content-Type'] = 'text/plain'
             self._headers['Content-Disposition'] = 'attachment; filename="freq.txt"'
+        if self.examples:
+            self.async, self.pagesize = 0, 1
+            self.attrs, self.ctxattrs = 'word', 'word'
+            self.viewmode, self.structs = 'sen', 'g,err,corr'
+            q_common = self.q
+            for b in result['Blocks']:
+                for item in b.get('Items', []):
+                    self.q = q_common + item['pfilter_list'] + ['e100']
+                    line = self.view()['Lines'][0]
+                    strline = ''.join([s['str'] for s in line['Left']]) \
+                              + ''.join([s['str'] for s in line['Kwic']]) \
+                              + ''.join([s['str'] for s in line['Right']])
+                    item['example'] = strline
         return result
     add_vars['savefreq'] = ['Desc']
     
@@ -1278,11 +1307,11 @@ class ConcCGI (UserCGI):
             self.cmaxitems = maxsavelines
         result = self.collx(csortfn, cbgrfns)
         if saveformat == 'xml':
-            self._headers['Content-Type'] = 'application/XML'
+            self._headers['Content-Type'] = 'application/xml'
             self._headers['Content-Disposition'] = 'attachment; filename="coll.xml"'
             result['Scores'] = result['Head'][2:]
         else:
-            self._headers['Content-Type'] = 'application/text'
+            self._headers['Content-Type'] = 'text/plain'
             self._headers['Content-Disposition'] = 'attachment; filename="coll.txt"'
         return result
     add_vars['savecoll'] = ['Desc']
@@ -1535,12 +1564,12 @@ class ConcCGI (UserCGI):
         keyterms, size = corplib.ws_keywords(self._corp(),
                                      corplib.manatee.Corpus(refcorpora[lang]),
                                      wlminfreq=1, wlmaxitems=self.wlmaxitems*5,
-                                     simple_n=100, ret_count=True)
+                                     simple_n=1, ret_count=True)
         if size < 100000: # count the exact numbers
             keyterms, size = corplib.ws_keywords(self._corp(),
                                      corplib.manatee.Corpus(refcorpora[lang]),
                                      wlminfreq=1, wlmaxitems=100000,
-                                     simple_n=100, ret_count=True)
+                                     simple_n=1, ret_count=True)
         data = [{'str': w.replace('_', ' '), 'score': round(s,1),
                  'freq': int(f), 'rel': round(rel, 1)}
                     for s, rel, relref, f, fr, w in keyterms]
@@ -1554,7 +1583,7 @@ class ConcCGI (UserCGI):
                }
 
     def savewipo (self, single=0):
-        self._headers['Content-Type'] = 'application/text'
+        self._headers['Content-Type'] = 'text/plain'
         self._headers['Content-Disposition'] = 'attachment; filename="trms.csv"'
         return self.wipo(single)
 
@@ -1710,10 +1739,10 @@ class ConcCGI (UserCGI):
                 saveformat='text'):
         'save word list'
         if saveformat == 'xml':
-            self._headers['Content-Type'] = 'application/XML'
+            self._headers['Content-Type'] = 'application/xml'
             self._headers['Content-Disposition'] = 'attachment; filename="wl.xml"'
         else:
-            self._headers['Content-Type'] = 'application/text'
+            self._headers['Content-Type'] = 'text/plain'
             self._headers['Content-Disposition'] = 'attachment; filename="wl.txt"'
         if not self.pages:
             self.wlpage = 1
@@ -1832,7 +1861,7 @@ class ConcCGI (UserCGI):
         return [(sname, ' & '.join(subquery)) for
                 sname, subquery in structs.items()]
         
-    def subcorp (self, subcname='', delete='', create=False):
+    def subcorp (self, subcname='', delete='', create=False, q=''):
         if delete:
             base = os.path.join (self.subcpath[-1], self.corpname, subcname)
             base = base.encode('utf8')
@@ -1855,21 +1884,30 @@ class ConcCGI (UserCGI):
             os.makedirs (path)
         path = os.path.join (path, subcname) + '.subc'
         # XXX ignoring more structures
-        if not tt_query:
-            raise ConcError (_('Nothing specified!'))
-        structname, subquery = tt_query[0]
         if type(path) == unicode:
             path = path.encode("utf-8")
-        if conclib.manatee.create_subcorpus (path, self._corp(), structname,
-                                             subquery):
-            finalname = '%s:%s' % (basecorpname, subcname)
-            sc = self.cm.get_Corpus (finalname)
-            return {'subcorp': finalname,
-                    'corpsize': formatnum (sc.size()),
-                    'subcsize': formatnum (sc.search_size()),
-                    'SubcorpList': self.cm.subcorp_names (self.corpname)}
+        if q: # AJAX
+            conc = self.call_function (conclib.get_conc,
+                                       (self._corp(), self.samplesize))
+            conc.sync()
+            if conclib.manatee.create_subcorpus (path, conc.RS()):
+                return u"Subcorpus saved."
+            else:
+                return u"Nothing saved - empty subcorpus!"
         else:
-            raise ConcError (_('Empty subcorpus!'))
+            if not tt_query:
+                raise ConcError (_('Nothing specified!'))
+            structname, subquery = tt_query[0]
+            if conclib.manatee.create_subcorpus (path, self._corp(), structname,
+                                                 subquery):
+                finalname = '%s:%s' % (basecorpname, subcname)
+                sc = self.cm.get_Corpus (finalname)
+                return {'subcorp': finalname,
+                        'corpsize': formatnum (sc.size()),
+                        'subcsize': formatnum (sc.search_size()),
+                        'SubcorpList': self.cm.subcorp_names (self.corpname)}
+            else:
+                raise ConcError (_('Empty subcorpus!'))
 
     def subcorp_info (self, subcname=''):
         sc = self.cm.get_Corpus (self.corpname, subcname)
@@ -1927,10 +1965,10 @@ class ConcCGI (UserCGI):
                                    (self._corp(), self.samplesize))
         conc.switch_aligned (os.path.basename(self.corpname))
         if saveformat == 'xml':
-            self._headers['Content-Type'] = 'application/XML'
+            self._headers['Content-Type'] = 'application/xml'
             self._headers['Content-Disposition'] = 'attachment; filename="conc.xml"'
         else:
-            self._headers['Content-Type'] = 'application/text'
+            self._headers['Content-Type'] = 'text/plain'
             self._headers['Content-Disposition'] = 'attachment; filename="conc.txt"'
         ps = self.pagesize
         if pages:
@@ -2386,7 +2424,7 @@ class ConcCGI (UserCGI):
         "Federated content search API function (www.clarin.eu/fcs)"
 
         # default values
-        self._headers['Content-Type'] = 'application/XML'
+        self._headers['Content-Type'] = 'application/xml'
         numberOfRecords = 0
         current_version = 1.2
         maximumRecords_ = 250
@@ -2451,7 +2489,7 @@ class ConcCGI (UserCGI):
             if recordPacking == 'string': 
                 self._headers['Content-Type'] = 'text/plain'
             elif recordPacking == 'xml':
-                self._headers['Content-Type'] = 'application/XML'
+                self._headers['Content-Type'] = 'application/xml'
             else:
                 fcs_err = Exception(71, 'recordPacking', 
                                     'Unsupported record packing')
@@ -2531,47 +2569,77 @@ class ConcCGI (UserCGI):
                 out['msg'] = 'General system error'
             return out
 
-    def extract_keywords(self, corpname='', ref_corpname='', simple_n=100,
-            attr='lc', stopwords='0', alnum='0', onealpha='1', minlen=3,
-            minfreq=5, max_keywords=100):
-        self.format = 'json'
+    def extract_keywords(self, corpname='', ref_corpname='', simple_n=1,
+            attr='lc', stopwords='0', alnum='0', onealpha='1',
+            minfreq=5, max_keywords=100, export=None):
+        retdict = {'corpus': corpname, 'ref_corpus': ref_corpname}
+        if export is None:
+            self.format = 'json'
+        else:
+            if not export in ['csv', 'tbx']:
+                return {'error': "Requested export format not supported"}
+            if export == 'tbx':
+                self._headers['Content-Type'] = 'application/xml'
+            else:
+                self._headers['Content-Type'] = 'text/plain'
+            self._headers['Content-Disposition'] =\
+                    'attachment; filename="ske_export_%s_%s.%s"' %\
+                    (corpname, time.strftime('%Y%m%d%H%M%S'), export)
+            retdict['format'] = export
         blacklist = []
         if int(stopwords): blacklist = [] # TODO: get stopwords from CA
         if int(alnum): alnum = True
         if not int(onealpha): onealpha = False
-        c = conclib.manatee.Corpus(corpname)
-        rc = conclib.manatee.Corpus(ref_corpname)
+        c = self._corp()
+        rc = conclib.manatee.Corpus(ref_corpname) # must have the same enc
         try:
             result = corplib.subc_keywords_onstr(c, rc, wlminfreq=minfreq,
                     wlmaxitems=max_keywords, simple_n=simple_n,
-                    blacklist=blacklist, wlattr=attr, minlen=minlen,
+                    blacklist=blacklist, wlattr=attr,
                     onealpha=onealpha, alnum=alnum)
             retlist = []
             for item in result:
-                link = 'view?corpname=%s;q=q[%s="%s"]' % (corpname, attr, item[5])
+                link = 'view?corpname=%s;q=q[%s="%s"]' % (corpname,attr,item[5])
                 ref_link = 'view?corpname=%s;q=q[%s="%s"]' %\
                         (ref_corpname, attr, item[5])
                 retlist.append({'item': item[5], 'score': '%.2f' % item[0],
                         'frq1': item[3], 'frq2': item[4], 'link': link,
                         'ref_link': ref_link})
-            return {'keywords': retlist}
+            retdict['keywords'] = retlist
+            return retdict
         except Exception, e:
             return {'error': repr(e)}
+    extract_keywords.template = 'export_terms.tmpl'
 
-    def extract_terms(self, corpname='', ref_corpname='', simple_n=100,
-            max_terms=50, alnum='0', onealpha='1', minfreq=5, stopwords='0'):
-        self.format = 'json'
+    def extract_terms(self, corpname='', ref_corpname='', simple_n=1,
+            max_terms=100, alnum='0', onealpha='1', minfreq=1, stopwords='0',
+            export=None):
+        retdict = {'corpus': corpname, 'ref_corpus': ref_corpname}
+        if export is None:
+            self.format = 'json'
+        else:
+            if not export in ['csv', 'tbx']:
+                return {'error': "Requested export format not supported"}
+            if export == 'tbx':
+                self._headers['Content-Type'] = 'application/xml'
+            else:
+                self._headers['Content-Type'] = 'text/plain'
+            self._headers["Content-Disposition"] =\
+                    'attachment; filename="ske_export_%s_%s.%s"' %\
+                    (corpname, time.strftime('%Y%m%d%H%M%S'), export)
+            retdict['format'] = export
         if int(alnum): alnum = True
         if not int(onealpha): onealpha = False
         blacklist = []
         if int(stopwords): blacklist = [] # TODO: get stopwords from CA
-        c = conclib.manatee.Corpus(corpname)
-        rc = conclib.manatee.Corpus(ref_corpname)
+        c = self._corp()
+        rc = conclib.manatee.Corpus(ref_corpname) # must have the same enc
         try:
             retlist = []
             result = corplib.ws_keywords(c, rc, wlminfreq=minfreq,
                     simple_n=simple_n, wlattr='ws_terms',
-                    alnum=alnum, onealpha=onealpha, blacklist=blacklist)
+                    alnum=alnum, onealpha=onealpha, blacklist=blacklist,
+                    wlmaxitems=max_terms*10) # TODO: store only mw terms
             for item in result[:max_terms]:
                 sitem = item[5].split('\t')
                 link = 'view?corpname=%s;q=t%s' % (corpname, sitem[3])
@@ -2579,9 +2647,11 @@ class ConcCGI (UserCGI):
                 retlist.append({'item': sitem[2].replace('_', ' '),
                 'score': '%.2f' % item[0], 'frq1': item[3], 'frq2': item[4],
                         'link': link, 'ref_link': ref_link})
-            return {'terms': retlist}
+            retdict['terms'] = retlist
+            return retdict
         except Exception, e:
             return {'error': repr(e)}
+    extract_terms.template = 'export_terms.tmpl'
 
     def translate_kwic(self, bim_corpname='', data=''):
         self.format = 'json'

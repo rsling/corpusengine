@@ -17,7 +17,7 @@ $_("Frequency form")#slurp
     #for $ii, $ll in $enumerate($label)
       #set $alt_head = 'alt_head%d=%s;%s' % ($ii, $ll, $alt_head)
     #end for
-    <a href="freqs?$globals;$new_q;fcrit=$urlquote($fcrit);$alt_head;freq_sort=freq;ml=1;">
+    <a href="freqs?$globals;$new_q;fcrit=$urlquote($fcrit);$alt_head;freq_sort=freq;ml=1;examples=1">
     ${' + '.join($label)}</a><br/>
   #end for
   <br/>

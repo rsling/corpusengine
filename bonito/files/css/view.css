@@ -181,3 +181,6 @@ tr.highlight {
 .hl_kwic_detail {
     background-color: #FF9 !important;
 }
+.attr.attr_tooltip {
+    display: none;
+}

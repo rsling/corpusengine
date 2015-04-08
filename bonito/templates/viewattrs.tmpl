@@ -55,6 +55,13 @@ $input_hidden
         checked="checked"
       #end if
       /> $_("KWIC tokens only")</label>
+      <br />
+      <input type="hidden" name="attr_tooltip" value="nott" />
+      <label><input type="checkbox" name="attr_tooltip" value="attr_tooltip"
+      #if $attr_tooltip == 'attr_tooltip'
+        checked="checked"
+      #end if
+      /> $_("as tooltips")</label>
     </td>
     #if $Availstructs
     <td valign="top">

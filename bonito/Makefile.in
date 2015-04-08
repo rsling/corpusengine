@@ -14,7 +14,7 @@
 
 @SET_MAKE@
 
-# Copyright (c) 2003-2014  Pavel Rychly, Vojtech Kovar, Milos Jakubicek, Vit Baisa
+# Copyright (c) 2003-2015  Pavel Rychly, Vojtech Kovar, Milos Jakubicek, Vit Baisa
 
 
 VPATH = @srcdir@
@@ -82,9 +82,9 @@ POST_UNINSTALL = :
 subdir = .
 DIST_COMMON = $(srcdir)/Makefile.in $(srcdir)/Makefile.am \
 	$(top_srcdir)/configure $(am__configure_deps) \
-	$(srcdir)/version.py.in $(nobase_pkgpython_PYTHON) \
-	$(pkgpython_PYTHON) $(top_srcdir)/config/py-compile \
-	$(dist_pkgdata_DATA) $(dist_pkgdatacss_DATA) \
+	$(srcdir)/version.py.in $(pkgpython_PYTHON) \
+	$(top_srcdir)/config/py-compile $(dist_pkgdata_DATA) \
+	$(dist_pkgdatacss_DATA) $(dist_pkgdatacssimages_DATA) \
 	$(dist_pkgdataimg_DATA) $(dist_pkgdatajs_DATA) \
 	$(dist_pkgdatamisc_DATA) $(nobase_dist_data_DATA) COPYING \
 	ChangeLog config/install-sh config/missing config/py-compile \
@@ -127,10 +127,10 @@ am__uninstall_files_from_dir = { \
   }
 am__installdirs = "$(DESTDIR)$(bindir)" "$(DESTDIR)$(pkgdatadir)" \
 	"$(DESTDIR)$(pkgpythondir)" "$(DESTDIR)$(pkgpythondir)" \
-	"$(DESTDIR)$(pkgpythondir)" "$(DESTDIR)$(pkgdatadir)" \
-	"$(DESTDIR)$(pkgdatacssdir)" "$(DESTDIR)$(pkgdataimgdir)" \
-	"$(DESTDIR)$(pkgdatajsdir)" "$(DESTDIR)$(pkgdatamiscdir)" \
-	"$(DESTDIR)$(datadir)"
+	"$(DESTDIR)$(pkgdatadir)" "$(DESTDIR)$(pkgdatacssdir)" \
+	"$(DESTDIR)$(pkgdatacssimagesdir)" \
+	"$(DESTDIR)$(pkgdataimgdir)" "$(DESTDIR)$(pkgdatajsdir)" \
+	"$(DESTDIR)$(pkgdatamiscdir)" "$(DESTDIR)$(datadir)"
 SCRIPTS = $(bin_SCRIPTS) $(pkgdata_SCRIPTS)
 AM_V_P = $(am__v_P_@AM_V@)
 am__v_P_ = $(am__v_P_@AM_DEFAULT_V@)
@@ -156,8 +156,9 @@ am__pep3147_tweak = \
   sed -e 's|\.py$$||' -e 's|[^/]*$$|__pycache__/&.*.py|'
 py_compile = $(top_srcdir)/config/py-compile
 DATA = $(dist_pkgdata_DATA) $(dist_pkgdatacss_DATA) \
-	$(dist_pkgdataimg_DATA) $(dist_pkgdatajs_DATA) \
-	$(dist_pkgdatamisc_DATA) $(nobase_dist_data_DATA)
+	$(dist_pkgdatacssimages_DATA) $(dist_pkgdataimg_DATA) \
+	$(dist_pkgdatajs_DATA) $(dist_pkgdatamisc_DATA) \
+	$(nobase_dist_data_DATA)
 am__tagged_files = $(HEADERS) $(SOURCES) $(TAGS_FILES) $(LISP)
 DISTFILES = $(DIST_COMMON) $(DIST_SOURCES) $(TEXINFOS) $(EXTRA_DIST)
 distdir = $(PACKAGE)-$(VERSION)
@@ -265,36 +266,47 @@ pkgpython_PYTHON = CGIPublisher.py version.py butils.py \
 	corplib.py conclib.py conccgi.py usercgi.py daemonize.py gdex_old.py \
 	concsrv.py conccache.py pyconc.py
 
-nobase_pkgpython_PYTHON = simplejson/decoder.py simplejson/encoder.py \
-	simplejson/scanner.py simplejson/__init__.py 
-
 pkgdata_SCRIPTS = run.cgi
 bin_SCRIPTS = setupbonito
 EXTRA_DIST = run.cgi.in setupbonito.in $(patsubst %,templates/%.tmpl,$(TEMPLATES))
 MOSTLYCLEANFILES = run.cgi setupbonito
-DIRS = css js img misc
+SKETEMPLATES = 
+DIRS = css css/images js img misc
 FILES = index.html
-FILES_CSS = view.css bonito.css print_bonito.css
+FILES_CSS = view.css bonito.css print_bonito.css jquery-ui.min.css
+FILES_CSS_IMAGES = ui-bg_diagonals-thick_90_eeeeee_40x40.png \
+			ui-bg_flat_15_cd0a0a_40x100.png ui-bg_glass_100_e4f1fb_1x400.png \
+			ui-bg_glass_50_3baae3_1x400.png ui-bg_glass_80_d7ebf9_1x400.png \
+			ui-bg_highlight-hard_100_f2f5f7_1x100.png \
+			ui-bg_highlight-hard_70_000000_1x100.png \
+			ui-bg_highlight-soft_100_deedf7_1x100.png \
+			ui-bg_highlight-soft_25_ffef8f_1x100.png \
+			ui-icons_ffffff_256x240.png ui-icons_2e83ff_256x240.png \
+			ui-icons_2694e8_256x240.png ui-icons_3d80b3_256x240.png \
+			ui-icons_72a7cf_256x240.png
+
 FILES_JS = misc.js jquery.periodic.js jquery-1.7.2.js jquery.autocomplete.js \
 			jquery.cookies.js jquery.zclip.js d3.v3.js d3.cloud.js \
-			jquery.nouislider.js d3.lib.js
+			jquery.nouislider.js d3.lib.js jquery-ui.min.js
 
 FILES_IMG = minus.png plus.png red.png grey.png copy.png help.png \
 			sortleft.png sortnode.png sortright.png logo.png lc_logo_new.png\
 			error-icon.png close-icon.png roll_down.png roll_up.png \
-			loading.gif ok.png printer-icon.png
+			loading.gif ok.png printer-icon.png facebook.png \
+			linkedin.png google_plus.png twitter.png
 
 FILES_MISC = ZeroClipboard.swf
 pkgdatacssdir = $(pkgdatadir)/css
+pkgdatacssimagesdir = $(pkgdatadir)/css/images
 pkgdatajsdir = $(pkgdatadir)/js
 pkgdataimgdir = $(pkgdatadir)/img
 pkgdatamiscdir = $(pkgdatadir)/misc
 dist_pkgdata_DATA = $(patsubst %,files/%,$(FILES))
 dist_pkgdatacss_DATA = $(patsubst %,files/css/%,$(FILES_CSS))
+dist_pkgdatacssimages_DATA = $(patsubst %,files/css/images/%,$(FILES_CSS_IMAGES))
 dist_pkgdatajs_DATA = $(patsubst %,files/js/%,$(FILES_JS))
 dist_pkgdataimg_DATA = $(patsubst %,files/img/%,$(FILES_IMG))
 dist_pkgdatamisc_DATA = $(patsubst %,files/misc/%,$(FILES_MISC))
-SKETEMPLATES = 
 TEMPLATES = freq freqs fullref reduce_form first_form \
 	subcorp subcorp_form subcorp_info fcs \
 	sort view viewattrs widectx coll collx wordlist_form wordlist \
@@ -309,7 +321,7 @@ GETTEXT_LANGS = cs_CZ ga zh_CN zh_TW sl_SI hr
 XGETTEXT_PROCESS = $(GETTEXT_LANGS:%=xgettext --language=Python -j -o locale/%/LC_MESSAGES/ske.po *.py cmpltmpl/*.py;)
 nobase_dist_data_DATA = $(GETTEXT_LANGS:%=locale/%/LC_MESSAGES/ske.mo)
 SETUPDIRS = $(DIRS)
-SETUPFILES = $(FILES) $(FILES_CSS:%=css/%) $(FILES_JS:%=js/%) $(FILES_IMG:%=img/%) $(FILES_MISC:%=misc/%)
+SETUPFILES = $(FILES) $(FILES_CSS:%=css/%) $(FILES_CSS_IMAGES:%=css/images/%) $(FILES_JS:%=js/%) $(FILES_IMG:%=img/%) $(FILES_MISC:%=misc/%)
 edit = sed \
 	-e 's,@libdir\@,$(pkgpythondir),g' \
 	-e 's,@datadir\@,$(pkgdatadir),g' \
@@ -474,53 +486,6 @@ uninstall-nobase_nodist_pkgpythonPYTHON:
 	  $(am__uninstall_files_from_dir) || st=$$?; \
 	done; \
 	exit $$st
-install-nobase_pkgpythonPYTHON: $(nobase_pkgpython_PYTHON)
-	@$(NORMAL_INSTALL)
-	@list='$(nobase_pkgpython_PYTHON)'; test -n "$(pkgpythondir)" || list=; \
-	if test -n "$$list"; then \
-	  echo " $(MKDIR_P) '$(DESTDIR)$(pkgpythondir)'"; \
-	  $(MKDIR_P) "$(DESTDIR)$(pkgpythondir)" || exit 1; \
-	fi; \
-	$(am__nobase_list) | while read dir files; do \
-	  xfiles=; for p in $$files; do \
-	    if test -f "$$p"; then b=; else b="$(srcdir)/"; fi; \
-	    if test -f "$$b$$p"; then xfiles="$$xfiles $$b$$p"; dlist="$$dlist $$p"; \
-	    else :; fi; done; \
-	  test -z "$$xfiles" || { \
-	    test "x$$dir" = x. || { \
-	      echo "$(MKDIR_P) '$(DESTDIR)$(pkgpythondir)/$$dir'"; \
-	      $(MKDIR_P) "$(DESTDIR)$(pkgpythondir)/$$dir"; }; \
-	    echo " $(INSTALL_DATA) $$xfiles '$(DESTDIR)$(pkgpythondir)/$$dir'"; \
-	    $(INSTALL_DATA) $$xfiles "$(DESTDIR)$(pkgpythondir)/$$dir" || exit $$?; }; \
-	  if test -n "$$dlist"; then \
-	    $(am__py_compile) --destdir "$(DESTDIR)" \
-	                      --basedir "$(pkgpythondir)" $$dlist; \
-	  else :; fi \
-	done
-
-uninstall-nobase_pkgpythonPYTHON:
-	@$(NORMAL_UNINSTALL)
-	@list='$(nobase_pkgpython_PYTHON)'; test -n "$(pkgpythondir)" || list=; \
-	$(am__nobase_strip_setup); py_files=`$(am__nobase_strip)`; \
-	test -n "$$py_files" || exit 0; \
-	dir='$(DESTDIR)$(pkgpythondir)'; \
-	pyc_files=`echo "$$py_files" | sed 's|$$|c|'`; \
-	pyo_files=`echo "$$py_files" | sed 's|$$|o|'`; \
-	py_files_pep3147=`echo "$$py_files" | $(am__pep3147_tweak)`; \
-	echo "$$py_files_pep3147";\
-	pyc_files_pep3147=`echo "$$py_files_pep3147" | sed 's|$$|c|'`; \
-	pyo_files_pep3147=`echo "$$py_files_pep3147" | sed 's|$$|o|'`; \
-	st=0; \
-	for files in \
-	  "$$py_files" \
-	  "$$pyc_files" \
-	  "$$pyo_files" \
-	  "$$pyc_files_pep3147" \
-	  "$$pyo_files_pep3147" \
-	; do \
-	  $(am__uninstall_files_from_dir) || st=$$?; \
-	done; \
-	exit $$st
 install-pkgpythonPYTHON: $(pkgpython_PYTHON)
 	@$(NORMAL_INSTALL)
 	@list='$(pkgpython_PYTHON)'; dlist=; list2=; test -n "$(pkgpythondir)" || list=; \
@@ -611,6 +576,27 @@ uninstall-dist_pkgdatacssDATA:
 	@list='$(dist_pkgdatacss_DATA)'; test -n "$(pkgdatacssdir)" || list=; \
 	files=`for p in $$list; do echo $$p; done | sed -e 's|^.*/||'`; \
 	dir='$(DESTDIR)$(pkgdatacssdir)'; $(am__uninstall_files_from_dir)
+install-dist_pkgdatacssimagesDATA: $(dist_pkgdatacssimages_DATA)
+	@$(NORMAL_INSTALL)
+	@list='$(dist_pkgdatacssimages_DATA)'; test -n "$(pkgdatacssimagesdir)" || list=; \
+	if test -n "$$list"; then \
+	  echo " $(MKDIR_P) '$(DESTDIR)$(pkgdatacssimagesdir)'"; \
+	  $(MKDIR_P) "$(DESTDIR)$(pkgdatacssimagesdir)" || exit 1; \
+	fi; \
+	for p in $$list; do \
+	  if test -f "$$p"; then d=; else d="$(srcdir)/"; fi; \
+	  echo "$$d$$p"; \
+	done | $(am__base_list) | \
+	while read files; do \
+	  echo " $(INSTALL_DATA) $$files '$(DESTDIR)$(pkgdatacssimagesdir)'"; \
+	  $(INSTALL_DATA) $$files "$(DESTDIR)$(pkgdatacssimagesdir)" || exit $$?; \
+	done
+
+uninstall-dist_pkgdatacssimagesDATA:
+	@$(NORMAL_UNINSTALL)
+	@list='$(dist_pkgdatacssimages_DATA)'; test -n "$(pkgdatacssimagesdir)" || list=; \
+	files=`for p in $$list; do echo $$p; done | sed -e 's|^.*/||'`; \
+	dir='$(DESTDIR)$(pkgdatacssimagesdir)'; $(am__uninstall_files_from_dir)
 install-dist_pkgdataimgDATA: $(dist_pkgdataimg_DATA)
 	@$(NORMAL_INSTALL)
 	@list='$(dist_pkgdataimg_DATA)'; test -n "$(pkgdataimgdir)" || list=; \
@@ -866,7 +852,7 @@ check: $(BUILT_SOURCES)
 	$(MAKE) $(AM_MAKEFLAGS) check-am
 all-am: Makefile $(SCRIPTS) $(DATA)
 installdirs:
-	for dir in "$(DESTDIR)$(bindir)" "$(DESTDIR)$(pkgdatadir)" "$(DESTDIR)$(pkgpythondir)" "$(DESTDIR)$(pkgpythondir)" "$(DESTDIR)$(pkgpythondir)" "$(DESTDIR)$(pkgdatadir)" "$(DESTDIR)$(pkgdatacssdir)" "$(DESTDIR)$(pkgdataimgdir)" "$(DESTDIR)$(pkgdatajsdir)" "$(DESTDIR)$(pkgdatamiscdir)" "$(DESTDIR)$(datadir)"; do \
+	for dir in "$(DESTDIR)$(bindir)" "$(DESTDIR)$(pkgdatadir)" "$(DESTDIR)$(pkgpythondir)" "$(DESTDIR)$(pkgpythondir)" "$(DESTDIR)$(pkgdatadir)" "$(DESTDIR)$(pkgdatacssdir)" "$(DESTDIR)$(pkgdatacssimagesdir)" "$(DESTDIR)$(pkgdataimgdir)" "$(DESTDIR)$(pkgdatajsdir)" "$(DESTDIR)$(pkgdatamiscdir)" "$(DESTDIR)$(datadir)"; do \
 	  test -z "$$dir" || $(MKDIR_P) "$$dir"; \
 	done
 install: $(BUILT_SOURCES)
@@ -924,10 +910,10 @@ info: info-am
 info-am:
 
 install-data-am: install-dist_pkgdataDATA install-dist_pkgdatacssDATA \
-	install-dist_pkgdataimgDATA install-dist_pkgdatajsDATA \
-	install-dist_pkgdatamiscDATA install-nobase_dist_dataDATA \
-	install-nobase_nodist_pkgpythonPYTHON \
-	install-nobase_pkgpythonPYTHON install-pkgdataSCRIPTS \
+	install-dist_pkgdatacssimagesDATA install-dist_pkgdataimgDATA \
+	install-dist_pkgdatajsDATA install-dist_pkgdatamiscDATA \
+	install-nobase_dist_dataDATA \
+	install-nobase_nodist_pkgpythonPYTHON install-pkgdataSCRIPTS \
 	install-pkgpythonPYTHON
 
 install-dvi: install-dvi-am
@@ -975,12 +961,12 @@ ps: ps-am
 ps-am:
 
 uninstall-am: uninstall-binSCRIPTS uninstall-dist_pkgdataDATA \
-	uninstall-dist_pkgdatacssDATA uninstall-dist_pkgdataimgDATA \
-	uninstall-dist_pkgdatajsDATA uninstall-dist_pkgdatamiscDATA \
-	uninstall-nobase_dist_dataDATA \
+	uninstall-dist_pkgdatacssDATA \
+	uninstall-dist_pkgdatacssimagesDATA \
+	uninstall-dist_pkgdataimgDATA uninstall-dist_pkgdatajsDATA \
+	uninstall-dist_pkgdatamiscDATA uninstall-nobase_dist_dataDATA \
 	uninstall-nobase_nodist_pkgpythonPYTHON \
-	uninstall-nobase_pkgpythonPYTHON uninstall-pkgdataSCRIPTS \
-	uninstall-pkgpythonPYTHON
+	uninstall-pkgdataSCRIPTS uninstall-pkgpythonPYTHON
 
 .MAKE: all check install install-am install-strip
 
@@ -991,24 +977,25 @@ uninstall-am: uninstall-binSCRIPTS uninstall-dist_pkgdataDATA \
 	distuninstallcheck dvi dvi-am html html-am info info-am \
 	install install-am install-binSCRIPTS install-data \
 	install-data-am install-dist_pkgdataDATA \
-	install-dist_pkgdatacssDATA install-dist_pkgdataimgDATA \
-	install-dist_pkgdatajsDATA install-dist_pkgdatamiscDATA \
-	install-dvi install-dvi-am install-exec install-exec-am \
-	install-html install-html-am install-info install-info-am \
-	install-man install-nobase_dist_dataDATA \
-	install-nobase_nodist_pkgpythonPYTHON \
-	install-nobase_pkgpythonPYTHON install-pdf install-pdf-am \
-	install-pkgdataSCRIPTS install-pkgpythonPYTHON install-ps \
-	install-ps-am install-strip installcheck installcheck-am \
-	installdirs maintainer-clean maintainer-clean-generic \
-	mostlyclean mostlyclean-generic mostlyclean-local pdf pdf-am \
-	ps ps-am tags-am uninstall uninstall-am uninstall-binSCRIPTS \
-	uninstall-dist_pkgdataDATA uninstall-dist_pkgdatacssDATA \
+	install-dist_pkgdatacssDATA install-dist_pkgdatacssimagesDATA \
+	install-dist_pkgdataimgDATA install-dist_pkgdatajsDATA \
+	install-dist_pkgdatamiscDATA install-dvi install-dvi-am \
+	install-exec install-exec-am install-html install-html-am \
+	install-info install-info-am install-man \
+	install-nobase_dist_dataDATA \
+	install-nobase_nodist_pkgpythonPYTHON install-pdf \
+	install-pdf-am install-pkgdataSCRIPTS install-pkgpythonPYTHON \
+	install-ps install-ps-am install-strip installcheck \
+	installcheck-am installdirs maintainer-clean \
+	maintainer-clean-generic mostlyclean mostlyclean-generic \
+	mostlyclean-local pdf pdf-am ps ps-am tags-am uninstall \
+	uninstall-am uninstall-binSCRIPTS uninstall-dist_pkgdataDATA \
+	uninstall-dist_pkgdatacssDATA \
+	uninstall-dist_pkgdatacssimagesDATA \
 	uninstall-dist_pkgdataimgDATA uninstall-dist_pkgdatajsDATA \
 	uninstall-dist_pkgdatamiscDATA uninstall-nobase_dist_dataDATA \
 	uninstall-nobase_nodist_pkgpythonPYTHON \
-	uninstall-nobase_pkgpythonPYTHON uninstall-pkgdataSCRIPTS \
-	uninstall-pkgpythonPYTHON
+	uninstall-pkgdataSCRIPTS uninstall-pkgpythonPYTHON
 
 
 mostlyclean-local:

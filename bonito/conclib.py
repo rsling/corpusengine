@@ -63,10 +63,14 @@ def kwicpage (conc, fromp=1, leftctx='40#', rightctx='40#', attrs='word',
                leftctx, rightctx, attrs, ctxattrs, refs, structs,
                labelmap, righttoleft, alignlist)
     if copy_icon:
-        from tbl_settings import tbl_refs, tbl_structs
-        sen_refs = tbl_refs.get(tbl_template, '') + ',#'
-        sen_refs = sen_refs.replace('.MAP_OUP', '') # to be removed ...
-        sen_structs = tbl_structs.get(tbl_template, '') or 'g'
+        try:
+            from tbl_settings import tbl_refs, tbl_structs
+            sen_refs = tbl_refs.get(tbl_template, '') + ',#'
+            sen_refs = sen_refs.replace('.MAP_OUP', '') # to be removed ...
+            sen_structs = tbl_structs.get(tbl_template, '') or 'g'
+        except ImportError:
+            sen_refs = ',#'
+            sen_structs = 'g'
         sen_lines = kwiclines(conc, (fromp -1) * pagesize, fromp * pagesize,
                              '-1:s', '1:s', refs=sen_refs, structs=sen_structs)
         for old, new in zip(out['Lines'], sen_lines):
@@ -300,7 +304,7 @@ def get_async_conc (corp, q, save, _cache_dir, pid_dir, subchash, samplesize,
                                                     subchash, q, -1)
             if type(server) == int:
                 # conc got started meanwhile by another process
-                w.write (server)
+                w.write (str(server))
                 w.close()
                 os._exit(0)
             sys.stderr = server.logfile
@@ -391,7 +395,7 @@ def get_conc (corp, minsize=None, q=[], fromp=0, pagesize=0, async=0, save=0, \
     for act in range(toprocess, len(q)):
         command = q[act][0]
         getattr (conc, 'command_' + command) (q[act][1:])
-        if command in 'gasL':# user specific/volatile actions, cannot save
+        if command in 'gaL':# user specific/volatile actions, cannot save
             save = 0
         if save:
             cachefile, pidfile, server = add_to_map (_cache_dir, pid_dir,
@@ -712,7 +716,7 @@ def translate_kwic(corpus1, corpus2, data):
         toknum, hitlen = item.split(':')
         for i in range(int(hitlen)):
             p = int(toknum)+i
-            ltt = attr.id2str(attr.pos2id(p)).lower()
+            ltt = attr.id2str(attr.pos2id(p))#.lower()
             toknum2words[p] = ltt
             if ltt not in translations.keys():
                 translations[ltt] = set([(s, w.lower())

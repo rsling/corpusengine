@@ -16,6 +16,7 @@ $text
 <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
 <link rel="stylesheet" type="text/css" href="$files_path/css/bonito.css" />
 <link rel="stylesheet" type="text/css" href="$files_path/css/print_bonito.css" media="print" />
+<link rel="stylesheet" type="text/css" href="$files_path/css/jquery-ui.min.css" />
 #if $css_prefix
     <link rel="stylesheet" type="text/css" href="$files_path/css/${css_prefix}bonito.css" />
 #end if
@@ -27,6 +28,7 @@ $text
 <script src="$files_path/js/jquery.autocomplete.js" type="text/javascript"></script>
 <script src="$files_path/js/jquery.cookies.js" type="text/javascript"></script>
 <script src="$files_path/js/misc.js" type="text/javascript"></script>
+<script src="$files_path/js/jquery-ui.min.js" type="text/javascript"></script>
 
 #block headers
 #end block
@@ -49,6 +51,113 @@ $ca_headers.replace('$SKE_METHOD', $methodname)
 </head>
 
 <body onload="#block bodyonload##end block#;" #block bodyargs##end block#>
+#if $getVar('show_feedback', False)
+<script type="text/javascript">
+  window.fbAsyncInit = function() {
+    FB.init({
+      appId      : '861501310535602',
+      xfbml      : true,
+      version    : 'v2.1'
+    });
+  };
+  (function(d, s, id){
+     var js, fjs = d.getElementsByTagName(s)[0];
+     if (d.getElementById(id)) {return;}
+     js = d.createElement(s); js.id = id;
+     js.src = "//connect.facebook.net/en_US/sdk.js";
+     fjs.parentNode.insertBefore(js, fjs);
+   }(document, 'script', 'facebook-jssdk'));
+</script>
+
+<div id="side_banner">
+  <div id="feedback">
+    <a id="feedback_link">Feedback</a>
+    <form enctype="multipart/form-data" action="feedback" id="feedback_form" title="$_("Feedback form")" target="_blank" method="post">
+      <input type="hidden" name="feedback_url" id="feedback_url" value="" />
+      <input type="hidden" name="navigator" id="navigator" value="" />
+      <input type="hidden" name="feedback_user" value="$getVar('_user', 'anonymous')" />
+      <input type="hidden" name="feedback_corpname" value="$getVar('corpname', 'unknown')" />
+      <textarea name="feedback_text" cols="50" rows="10">$_("Please, give a detailed description of the issue. You may also attach a file by clicking on the button below.")</textarea>
+      <br />
+      <input id="feedback_attach" type="file" name="attachment" />
+      <input id="feedback_submit" type="submit" value="Send feedback" onclick="jQuery('#feedback_form').dialog('close');" />
+      <script type="text/javascript">
+        document.getElementById('feedback_url').value = encodeURIComponent(window.location.href);
+        document.getElementById('navigator').value = encodeURIComponent(navigator.userAgent);
+        var click_timeout_handle = new Object();
+        jQuery(document).ready(function () {
+          jQuery('#feedback_link').click(function () {
+            jQuery('#feedback_form').dialog({width: 'auto'});
+          });
+          jQuery('.social_item a').click(function () {
+            jQuery(this).parent().find('div').css('right', '20px');
+            var that = jQuery(this);
+            if (!click_timeout_handle) return;
+            click_timeout_handle = setTimeout(function () {
+              that.parent().find('div').css('right', '-300px');
+            }, 1500);
+          });
+          jQuery('.social_item > div').mouseenter(function () {
+            clearTimeout(click_timeout_handle);
+          });
+          jQuery('.social_item > div').mouseleave(function () {
+            clearTimeout(click_timeout_handle);
+            var that = jQuery(this);
+            click_timeout_handle = setTimeout(function () {
+              that.css('right', '-300px');
+            }, 1500);
+          });
+        });
+      </script>
+    </form>
+  </div>
+
+  <hr />
+
+  <a href="javascript:window.print()" title="$_('Print this page')"><img
+      src="$files_path/img/printer-icon.png" alt="$_('Printer icon')" height="16" width="16" /></a>
+#if $getVar('permalink_service', '')
+  <br />
+  <a href="#" onclick="permalink('$permalink_service', '#block permalink_url##end block#', '$_user'); return false;"
+      title="$_('Get short permanent link')"><img
+      src="$files_path/img/permalink-icon.png" alt="$_('Permalink')" height="16" width="16" /></a>
+#end if
+
+  <hr />
+
+  <div class="social_item">
+    <script type="text/javascript">!function(d,s,id){var js,fjs=d.getElementsByTagName(s)[0],p=/^http:/.test(d.location)?'http':'https';if(!d.getElementById(id)){js=d.createElement(s);js.id=id;js.src=p+'://platform.twitter.com/widgets.js';fjs.parentNode.insertBefore(js,fjs);}}(document, 'script', 'twitter-wjs');</script>
+    <div>
+      <a href="https://twitter.com/SketchEngine" class="twitter-follow-button" data-show-count="false" data-show-screen-name="false">Follow @SketchEngine</a>
+      <a href="https://twitter.com/intent/tweet?button_hashtag=SketchEngine" class="twitter-hashtag-button" data-related="SketchEngine" data-url="http://www.sketchengine.co.uk">Tweet #SketchEngine</a>
+    </div>
+    <a href="#"><img class="social_click" src="$files_path/img/twitter.png" alt="Twitter" /></a>
+  </div>
+
+  <div class="social_item">
+    <div>
+      <div class="fb-follow" data-href="https://www.facebook.com/SketchEngine" data-colorscheme="light" data-layout="button" data-show-faces="false"></div>
+      <div class="fb-like" data-href="https://www.sketchengine.co.uk/" data-layout="button" data-action="like" data-show-faces="false" data-share="true"></div>
+    </div>
+    <a href="#"><img class="social_click" src="$files_path/img/facebook.png" alt="Facebook" /></a>
+  </div>
+
+  <div class="social_item">
+    <div>
+      <script type="IN/FollowCompany" data-id="2995985" data-counter="none"></script>
+    </div>
+    <a href="#"><img class="social_click" src="$files_path/img/linkedin.png" alt="LinkedIn" /></a>
+  </div>
+
+  <div class="social_item">
+    <div>
+      <div class="g-follow" data-annotation="none" data-height="20" data-href="//plus.google.com/u/0/115778706510018224686" data-align="left" data-rel="publisher"></div>
+    </div>
+    <a href="#"><img class="social_click" src="$files_path/img/google_plus.png" alt="Google+" /></a>
+  </div>
+
+</div>
+#end if ## end of feedback gadget
 
 #filter WebSafe
 <table id="topbar">
@@ -59,7 +168,11 @@ $ca_headers.replace('$SKE_METHOD', $methodname)
     #else
       <a href="$_home_url">
     #end if
-        <img id="logo" alt="$_("Sketch Engine")" src="$files_path/img/${css_prefix}logo.png" />
+        <img id="logo" alt="$_("Sketch Engine")" src="$files_path/img/${css_prefix}logo.png"
+    #if not $getVar('css_prefix', '')
+        height="60" width="180"
+    #end if
+    />
       </a>
     </td>
     <td id="topbar-navigation">
@@ -187,7 +300,7 @@ $ca_headers.replace('$SKE_METHOD', $methodname)
   #if $getVar('helpsite', '')
     <li>
     <a href="${helpsite}../MainLinkHelp" rel="help" target="_blank" title='$_("? Help on main menu")'>
-      <img src="$files_path/img/help.png" alt='$_("? Help on main menu")' />
+      <img src="$files_path/img/help.png" alt='$_("? Help on main menu")' width="14" height="14" />
     </a>
     </li>
   #end if
@@ -240,25 +353,13 @@ $ca_headers.replace('$SKE_METHOD', $methodname)
 </div>
 #end if
 
-<div id="util_menu">
-  <a href="javascript:window.print()" title="$_('Print this page')">
-    <img src="$files_path/img/printer-icon.png" alt="$_('Printer icon')" />
-  </a>
-#if $getVar('permalink_service', '')
-  <a href="#" onclick="permalink('$permalink_service', '#block permalink_url##end block#', '$_user'); return false;"
-      title="$_('Get short permanent link')">
-    <img src="$files_path/img/permalink-icon.png" alt="$_('Permalink')" />
-  </a>
-#end if
-</div>
-
 #filter None
 $main
 #end filter
 
  <div id="footer">
    <div id="lc_logo">
-   <a href="http://www.sketchengine.co.uk"><img alt="$_('Lexical Computing logo')" src="$files_path/img/lc_logo_new.png" /></a>
+   <a href="http://www.sketchengine.co.uk"><img alt="$_('Lexical Computing logo')" src="$files_path/img/lc_logo_new.png" width="98" height="33" /></a>
    </div>
    <div id="ske_version">Sketch Engine (ver:$_version#slurp
    #if $_majorversionerr
@@ -304,11 +405,20 @@ function save_uilang(value) {
 
 <div id="detailframe">
   <a href="#" id="hideel" onclick="close_detail(); return false;">
-    <img src="$files_path/img/roll_down.png" alt="$_("hide detail")" />
+    <img src="$files_path/img/roll_down.png" alt="$_("hide detail")" width="12" height="12" />
   </a>
   <div id="detailframecontent"></div>
   <textarea></textarea>
 </div>
+
+#if $getVar('show_feedback', False)
+<script src="https://apis.google.com/js/platform.js" async defer>
+  {lang: 'en-GB'}
+</script>
+<script src="//platform.linkedin.com/in.js" type="text/javascript" async>
+  lang: en_US
+</script>
+#end if
 
 </body>
 </html>
@@ -560,6 +670,12 @@ $corp_sel
           return false;">$_("Context")</a>
       <a href="#" class="ffopts" onclick="toggle_view_store('texttypeel');
           return false;">$_("Text types")</a>
+      &nbsp;
+    #if $getVar('helpsite', '')
+      <a href="${helpsite}ConcordanceQuery" rel="help" title='$_("? Help on Concordance Query")' target="_blank">
+        <img src="$files_path/img/help.png" alt='$_("? Help on Concordance Query")' width="14" height="14" />
+      </a>
+    #end if
     </td>
   </tr>
     #end if
@@ -677,13 +793,18 @@ $corp_sel
     >$a.n#if $a.n != $a.label then ' = ' + $a.label else '' #</option>
   #end for
   </select>
-  #if $tagsetdoc
-    <a target="_blank" href="$tagsetdoc">$_("Tagset summary")</a>
-  #end if
   </span>
 #end if
     </td>
   </tr>
+#if $tagsetdoc
+  <tr id="tr_tagset_link">
+    <th></th>
+    <td colspan="2">
+      <a target="_blank" href="$tagsetdoc">$_("Tagset summary")</a>
+    </td>
+  </tr>
+#end if
 </tbody>
   #if $suff
     <tbody><tr><td colspan="2">

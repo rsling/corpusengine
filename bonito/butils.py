@@ -37,7 +37,7 @@ def escape (s):
     """ Escape CQL attribute value to protect it against RE evaluation """
     return escape_regexp.sub(r'\\\g<0>', s)
 
-escape_nonwild_regexp = re.compile(r'[][+{}?()|\\"$^]')
+escape_nonwild_regexp = re.compile(r'[][+{}?()|"$^]')
 def escape_nonwild (s):
     """ Escape CQL attribute value except . and * """
     return escape_nonwild_regexp.sub(r'\\\g<0>', s)

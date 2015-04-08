@@ -1,12 +1,9 @@
-# Copyright (c) 2003-2014  Pavel Rychly, Vojtech Kovar, Milos Jakubicek, Vit Baisa
+# Copyright (c) 2003-2015  Pavel Rychly, Vojtech Kovar, Milos Jakubicek, Vit Baisa
 
 
 pkgpython_PYTHON = CGIPublisher.py version.py butils.py \
 	corplib.py conclib.py conccgi.py usercgi.py daemonize.py gdex_old.py \
 	concsrv.py conccache.py pyconc.py
-
-nobase_pkgpython_PYTHON = simplejson/decoder.py simplejson/encoder.py \
-	simplejson/scanner.py simplejson/__init__.py 
 
 pkgdata_SCRIPTS = run.cgi
 bin_SCRIPTS = setupbonito
@@ -17,25 +14,40 @@ MOSTLYCLEANFILES = run.cgi setupbonito
 mostlyclean-local:
 	rm -rf cmpltmpl
 
-DIRS  = css js img misc
+SKETEMPLATES=
+
+DIRS  = css css/images js img misc
 FILES = index.html
-FILES_CSS =	view.css bonito.css print_bonito.css
+FILES_CSS =	view.css bonito.css print_bonito.css jquery-ui.min.css
+FILES_CSS_IMAGES = ui-bg_diagonals-thick_90_eeeeee_40x40.png \
+			ui-bg_flat_15_cd0a0a_40x100.png ui-bg_glass_100_e4f1fb_1x400.png \
+			ui-bg_glass_50_3baae3_1x400.png ui-bg_glass_80_d7ebf9_1x400.png \
+			ui-bg_highlight-hard_100_f2f5f7_1x100.png \
+			ui-bg_highlight-hard_70_000000_1x100.png \
+			ui-bg_highlight-soft_100_deedf7_1x100.png \
+			ui-bg_highlight-soft_25_ffef8f_1x100.png \
+			ui-icons_ffffff_256x240.png ui-icons_2e83ff_256x240.png \
+			ui-icons_2694e8_256x240.png ui-icons_3d80b3_256x240.png \
+			ui-icons_72a7cf_256x240.png
 FILES_JS = misc.js jquery.periodic.js jquery-1.7.2.js jquery.autocomplete.js \
 			jquery.cookies.js jquery.zclip.js d3.v3.js d3.cloud.js \
-			jquery.nouislider.js d3.lib.js
+			jquery.nouislider.js d3.lib.js jquery-ui.min.js
 FILES_IMG =	minus.png plus.png red.png grey.png copy.png help.png \
 			sortleft.png sortnode.png sortright.png logo.png lc_logo_new.png\
 			error-icon.png close-icon.png roll_down.png roll_up.png \
-			loading.gif ok.png printer-icon.png
+			loading.gif ok.png printer-icon.png facebook.png \
+			linkedin.png google_plus.png twitter.png
 FILES_MISC = ZeroClipboard.swf
 
 
 pkgdatacssdir=$(pkgdatadir)/css
+pkgdatacssimagesdir=$(pkgdatadir)/css/images
 pkgdatajsdir=$(pkgdatadir)/js
 pkgdataimgdir=$(pkgdatadir)/img
 pkgdatamiscdir=$(pkgdatadir)/misc
 dist_pkgdata_DATA = $(patsubst %,files/%,$(FILES))
 dist_pkgdatacss_DATA = $(patsubst %,files/css/%,$(FILES_CSS))
+dist_pkgdatacssimages_DATA = $(patsubst %,files/css/images/%,$(FILES_CSS_IMAGES))
 dist_pkgdatajs_DATA = $(patsubst %,files/js/%,$(FILES_JS))
 dist_pkgdataimg_DATA = $(patsubst %,files/img/%,$(FILES_IMG))
 dist_pkgdatamisc_DATA = $(patsubst %,files/misc/%,$(FILES_MISC))
@@ -79,7 +91,7 @@ locale: $(TEMPLATE_MODULES) $(pkgpython_PYTHON)
 
 
 SETUPDIRS = $(DIRS)
-SETUPFILES = $(FILES) $(FILES_CSS:%=css/%) $(FILES_JS:%=js/%) $(FILES_IMG:%=img/%) $(FILES_MISC:%=misc/%)
+SETUPFILES = $(FILES) $(FILES_CSS:%=css/%) $(FILES_CSS_IMAGES:%=css/images/%) $(FILES_JS:%=js/%) $(FILES_IMG:%=img/%) $(FILES_MISC:%=misc/%)
 
 edit = sed \
 	-e 's,@libdir\@,$(pkgpythondir),g' \

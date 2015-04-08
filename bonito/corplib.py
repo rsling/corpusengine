@@ -174,22 +174,25 @@ def ngrams(corp, words=[], wlattr='', wlpat='', wlminfreq=5, wlmaxitems=100,
         if hasattr(corp, 'spath'): freq = freqs[i]
         else: freq = ngr.freq(i)
         if freq < wlminfreq or (wlmaxfreq and freq > wlmaxfreq): continue
-        if ngrams_n < ngr.min(i): continue # n-gram too big
+        if ngrams_n < ngr.min(i) or ngr.max(i) < ngrams_n:
+            continue # n-gram too big or too small
         ngrwords = []
         lids = ngr.lids(i)
         whitelisted = False
-        for n in xrange(ngr.max(i)): # "unzip" n-gram and filter
+        for n in xrange(ngrams_n): # "unzip" n-gram and filter
             word = attr.id2str(lids.next())
             if not include_nonwords and nwre.match(word): break
             if blacklist and word in blacklist: break
             if words and word in words: whitelisted = True
             ngrwords.append(word)
-            if n+1 == ngrams_n: # check and append
-                ngram = ' '.join(ngrwords)
-                if wlpatre and not wlpatre.search(ngram): continue
-                if words and not whitelisted and not ngram in words: continue
-                if blacklist and ngram in blacklist: continue
-                items.append((freq, ngram))
+        if len(ngrwords) < ngrams_n:
+            continue
+        ngram = ' '.join(ngrwords)
+        if ((wlpatre and not wlpatre.search(ngram)) or
+            (words and not whitelisted and not ngram in words) or
+            (blacklist and ngram in blacklist)):
+            continue
+        items.append((freq, ngram))
         if len (items) > 5 * wlmaxitems:
             if wlsort == 'f': items.sort(reverse=True)
             else: items.sort(key=itemgetter(1))
@@ -479,7 +482,7 @@ def frq_db (corp, attrname, nums='frq', id_range=0):
 def subc_keywords_onstr (sc, scref, wlattr='word', wlminfreq=5, wlpat='.*',
                          wlmaxitems=100, simple_n=100, words=[], wlmaxfreq=0,
                          blacklist=[], include_nonwords=0, wlnums='frq',
-                         minlen=3, onealpha=True, alnum=False):
+                         onealpha=True, alnum=False):
     simple_n = float(simple_n)
     size = sc.search_size()
     size_ref = scref.search_size()
@@ -501,13 +504,17 @@ def subc_keywords_onstr (sc, scref, wlattr='word', wlminfreq=5, wlpat='.*',
         elif wlnums == 'arf': f = attr.arf(i)
         elif wlnums == 'docf': f = attr.docf(i)
         if f == -1: raise MissingSubCorpFreqFile (sc)
-        if wlnums == 'frq': fref = attrref.freq(attrref.str2id(w))
-        elif wlnums == 'arf': fref = attrref.arf(attrref.str2id(w))
-        elif wlnums == 'docf': fref = attrref.docf(attrref.str2id(w))
-        if fref == -1: raise MissingSubCorpFreqFile (scref)
+        iref = attrref.str2id(w)
+        if iref == -1:
+            fref = 0
+        else:
+            if wlnums == 'frq': fref = attrref.freq (iref)
+            elif wlnums == 'arf': fref = attrref.arf (iref)
+            elif wlnums == 'docf': fref = attrref.docf (iref)
+            if fref == -1: raise MissingSubCorpFreqFile (scref)
         if f < wlminfreq or (wlmaxfreq and f > wlmaxfreq) \
                 or (words and w not in words) or (w in blacklist) \
-                or (minlen > len(w)) or (alnum and not re_alnum.match(w))\
+                or (alnum and not re_alnum.match(w))\
                 or (onealpha and not re_onealpha.match(w)):
             continue
         if fref == 0 or p * f / fref > 1.0:
@@ -548,31 +555,34 @@ def ngr_keywords (sc, scref, wlattr='word', wlminfreq=5, wlpat='.*',
         if hasattr(sc, 'spath'): freq = freqs[i]
         else: freq = ngr.freq(i)
         if freq < wlminfreq or (wlmaxfreq and freq > wlmaxfreq): continue
-        if ngrams_n < ngr.min(i): continue # n-gram too big
+        if ngrams_n < ngr.min(i) or ngr.max(i) < ngrams_n:
+            continue # n-gram too big or too small
         ngrwords = []
         lids = ngr.lids(i)
         whitelisted = False
-        for n in xrange(ngr.max(i)): # "unzip" n-gram and filter
+        for n in xrange(ngrams_n): # "unzip" n-gram and filter
             word = attr.id2str(lids.next())
             if not include_nonwords and nwre.match(word): break
             if blacklist and word in blacklist: break
             if words and word in words: whitelisted = True
             ngrwords.append(word)
-            if n+1 == ngrams_n: # check, compute score and append
-                ngram = ' '.join(ngrwords)
-                if wlpatre and not wlpatre.search(ngram): continue
-                if words and not whitelisted and not ngram in words: continue
-                if blacklist and ngram in blacklist: continue
-                # locate ngram in scref
-                refngram = ngrref.locate_id(map(attrref.str2id, ngrwords))
-                if refngram == -1: reff = 0
-                elif hasattr(scref, 'spath'): reff = freqsref[refngram]
-                else: reff = ngrref.freq(refngram)
-                if reff == 0 or p * freq / reff > 1.0:
-                    rel = (freq * 1000000.0) / size
-                    relref = (reff * 1000000.0) / size_ref
-                    score = (rel + simple_n) / (relref + simple_n)
-                    items.append ((score, rel, relref, freq, reff, ngram))
+        if len(ngrwords) < ngrams_n:
+            continue
+        ngram = ' '.join(ngrwords)
+        if ((wlpatre and not wlpatre.search(ngram)) or
+            (words and not whitelisted and not ngram in words) or
+            (blacklist and ngram in blacklist)):
+            continue
+        # locate ngram in scref
+        refngram = ngrref.locate_id(map(attrref.str2id, ngrwords))
+        if refngram == -1: reff = 0
+        elif hasattr(scref, 'spath'): reff = freqsref[refngram]
+        else: reff = ngrref.freq(refngram)
+        if reff == 0 or p * freq / reff > 1.0:
+            rel = (freq * 1000000.0) / size
+            relref = (reff * 1000000.0) / size_ref
+            score = (rel + simple_n) / (relref + simple_n)
+            items.append ((score, rel, relref, freq, reff, ngram))
         if len(items) > 4 * wlmaxitems:
             items.sort(reverse=True)
             del items[wlmaxitems:]
@@ -596,13 +606,9 @@ def ws_keywords (sc, scref, wlminfreq=10, wlmaxitems=100, simple_n=100,
     ref_freqs_file = subcorp_base_file(scref, ref_basewsbase + '.hfrq')
     logfile = wlattr + '.build'
 
-    if not os.path.isfile(freqs_file): # not computed
-        raise MissingSubCorpFreqFile(freqs_file)
-    if not os.path.isfile(ref_freqs_file):
-        raise MissingSubCorpFreqFile(ref_freqs_file)
-    if os.path.isfile(subcorp_base_file(sc, logfile)):
-        raise MissingSubCorpFreqFile(sc) # computation in progress
-    if os.path.isfile(subcorp_base_file(scref, logfile)):
+    if not os.path.isfile(freqs_file) or os.stat(freqs_file)[6] == 0:
+        raise MissingSubCorpFreqFile(sc) # not computed
+    if not os.path.isfile(ref_freqs_file) or os.stat(ref_freqs_file)[6] == 0:
         raise MissingSubCorpFreqFile(scref)
 
     result_str = wmap.StrVector()
@@ -624,8 +630,8 @@ def ws_keywords (sc, scref, wlminfreq=10, wlmaxitems=100, simple_n=100,
 
     for id1, id2, id3, w1, gramrel, w2, score in sorted (result_parsed):
         ws3 = ws_find_triple (ws1, id1, id2, id3)
-        totalcount = ws3.size()
         if not ws3: continue
+        totalcount = ws3.size()
         freq = ws_subc_freq (ws3, sc)
         w2s = wsstrip and w2[:-wsstrip] or w2
         if (wlattr == 'ws_terms' and '_' not in w2s)\
@@ -636,6 +642,10 @@ def ws_keywords (sc, scref, wlminfreq=10, wlmaxitems=100, simple_n=100,
             continue
         result[(-score, w1, gramrel, w2s)] = [freq, float(freq)*1000000/size,
                                               ws3.tell()]
+    result2 = {}
+    for k in sorted(result.keys())[:wlmaxitems]:
+        result2[k] = result[k]
+    result = result2
     # ... and then for scref
     ws1 = wmap.WMap (scref.get_conf(wsbasekw), 0, 0, 0, scref.get_confpath())
     size = scref.search_size()
@@ -778,6 +788,8 @@ def get_corp_info(corpname, maxexamples=20):
     attrlist = corp.get_conf('ATTRLIST').split(',')
     structlist = corp.get_conf('STRUCTLIST').split(',')
     structs = dict([(x, [0, []]) for x in structlist])
+    for s in structs:
+        structs[s][0] = corp.get_struct(s).size()
     for item in attrlist:
         attr = corp.get_attr(item)
         result['attrs'].append((item, attr.id_range()))
@@ -813,6 +825,7 @@ def get_corp_info(corpname, maxexamples=20):
             'name': corp.get_conf('NAME'),
             'lang': corp.get_conf('LANGUAGE'),
             'infohref': corp.get_conf('INFOHREF'),
+            'info': corp.get_conf('INFO'),
             'encoding': corp.get_conf('ENCODING'),
             'tagsetdoc': corp.get_conf('TAGSETDOC'),
             'compiled': time.strftime("%m/%d/%Y %H:%M:%S", modtime),

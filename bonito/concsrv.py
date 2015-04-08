@@ -82,7 +82,11 @@ def get_server_conc (corp, server_port, minsize):
         conn.sock.setblocking(1) # XXX This is bad but I could not work around it
         response = conn.getresponse()
         if response.status == 200:
-            conc = PyConc (corp, 'l', response.fileno())
+            try:
+                fileno = response.fileno()
+            except AttributeError:
+                fileno = response.fp.fileno()
+            conc = PyConc (corp, 'l', fileno)
             conc.port = server_port
             return conc
         elif response.status != 404: # less than minsize

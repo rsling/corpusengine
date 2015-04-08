@@ -53,7 +53,8 @@ jQuery(document).ready(function () {
         }
         var check_status = true;
         var checks = new Array("integer", "pos_integer", "pos_integer_zero",
-                    "hundred", "float", "pos_integer_zero_auto", "empty");
+                    "hundred", "float", "pos_integer_zero_auto", "empty",
+                    "symbols");
         jQuery(this).find('.check_input').each(function () {
             var classes = jQuery(this).attr('class').split(/\s+/);
             for (var i=0; i<checks.length; i++) {
@@ -63,10 +64,6 @@ jQuery(document).ready(function () {
                         jQuery(this).addClass('wrong');
                         check_status = false;
                     }
-                    else {
-                        jQuery(this).removeClass('wrong');
-                    }
-                    return true; // continue
                 }
             }
         });
@@ -264,6 +261,7 @@ function switch_advanced(suff) { // switch simple|adv firstform
     else {
         jQuery('tbody.advanced_query'+suff).show();
         jQuery('tbody.advanced_query'+suff+' tr:gt(0)').css('opacity', '0.3');
+        jQuery('tbody.advanced_query'+suff+' tr#tr_tagset_link').css('opacity', '1');
         jQuery('.buttons').removeClass('hidden');
     }
 }
@@ -273,6 +271,7 @@ function switch_active_row(el, suff, type) { // switch query type in first form
     jQuery('.simple_query'+suff+' tr:nth-child(1) td:nth-child(2)')
             .css('opacity', '0.3');
     jQuery('.advanced_query' + suff + ' tr:gt(0)').css('opacity', '0.3');
+    jQuery('tbody.advanced_query'+suff+' tr#tr_tagset_link').css('opacity', '1');
     if (jQuery(el).attr('type') == 'radio') {
         var rtype = jQuery(el).val();
         jQuery('#' + rtype + suff).css('opacity', '1');
@@ -601,6 +600,8 @@ function check_value(type, value) {
             return check_float(value);
         case "empty":
             return value !== "";
+        case "symbols":
+            return check_symbols(value);
     }
 }
 
@@ -617,6 +618,14 @@ function check_integer(value) {
 
 function check_float(value) {
     if (!isNaN(value)) {
+        return true;
+    }
+    return false;
+}
+
+function check_symbols(value) {
+    var re = /[\\%&@"'(){}\[\].\-\/:+^$!?#*|;,`~]/;
+    if (!re.exec(value)) {
         return true;
     }
     return false;
@@ -714,9 +723,12 @@ function add_commas(num) {
 
 function highlight_aligned_kwics(data, corp) {
     jQuery.each(data.toknum2words, function (toknum, lemma) {
-        var ptd = jQuery('tr[toknum="' + toknum + '"] td.par[data-parcorp="' + corp + '"] span');
+        var ptd = jQuery('tr[toknum="' + toknum + '"] td.par[data-parcorp="' + corp + '"] span:not(.nott):not(.attr_tooltip)');
         var ptdt = jQuery.trim(ptd.text()).split(' ');
         var pos = [-1, -1];
+        if (!data.dict[lemma].length) {
+            return true;
+        }
         for (var i=0; i<data.dict[lemma].length; i++) {
             var trans = data.dict[lemma][i][1];
             var pos = subInArray(trans, ptdt);
