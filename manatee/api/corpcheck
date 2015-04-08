@@ -198,6 +198,22 @@ if subcorpattrs:
 
 
 
+aligned = C.get_conf('ALIGNED')
+if aligned:
+    for aligned_corpus in aligned.split(','):
+        try:
+            manatee.loadCorpInfo(aligned_corpus)
+        except:
+            error('aligned corpus %s missing or broken' % aligned_corpus)
+
+
+
+print " * sizes"
+sizesfile = os.path.join(C.get_conf('PATH'), 'sizes')
+if not os.path.exists(sizesfile):
+    error("Sizes not compiled")
+
+
 print " * lexicon queries"
 # Check that corpquery returns something for the first and last value of each attribute
 for attr in attrs + structattrs:

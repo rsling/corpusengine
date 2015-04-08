@@ -1,4 +1,4 @@
-//  Copyright (c) 2011-2013  Pavel Rychly, Milos Jakubicek
+//  Copyright (c) 2011-2014  Pavel Rychly, Milos Jakubicek
 
 #include <stdint.h>
 #include <string.h>
@@ -20,19 +20,22 @@ unsigned int utf8len (const char *bytes)
 }
 
 /* returns n-th char in bytes */
-int32_t utf8char (const char *bytes, int n)
+int64_t utf8char (const char *bytes, int n)
 {
+    int64_t ret = 0;
+    if (n < 0)
+        return ret;
     const char *beg = bytes;
-    for (n++; *bytes && n >= 0; bytes++) {
+    for (n++; *bytes; bytes++) {
         if (is_utf8char_begin(*bytes)) {
-            if (n)
+            if (n--)
                 beg = bytes;
-            n--;
+            else
+                break;
         }
     }
-    int len = (*bytes) ? (bytes - beg - 1) : (bytes - beg);
-    int32_t ret = 0;
-    memcpy(&ret, beg, len);
+    if (n == -1 || (n == 0 && !*bytes))
+        memcpy(&ret, beg, bytes - beg);
     return ret;
 }
 

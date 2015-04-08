@@ -22,8 +22,16 @@ public class manatee {
     return (cPtr == 0) ? null : new PosAttr(cPtr, true);
   }
 
+  public static boolean create_subcorpus(String subcpath, RangeStream r, Structure s) {
+    return manateeJNI.create_subcorpus__SWIG_0(subcpath, RangeStream.getCPtr(r), r, Structure.getCPtr(s), s);
+  }
+
+  public static boolean create_subcorpus(String subcpath, RangeStream r) {
+    return manateeJNI.create_subcorpus__SWIG_1(subcpath, RangeStream.getCPtr(r), r);
+  }
+
   public static boolean create_subcorpus(String subcpath, Corpus corp, String structname, String query) {
-    return manateeJNI.create_subcorpus(subcpath, Corpus.getCPtr(corp), corp, structname, query);
+    return manateeJNI.create_subcorpus__SWIG_2(subcpath, Corpus.getCPtr(corp), corp, structname, query);
   }
 
   public static void find_subcorpora(String subcdir, StrVector scs) {
@@ -40,6 +48,11 @@ public class manatee {
 
   public static void estimate_colloc_poss(FastStream s, IntVector collposs, int maxcoll) {
     manateeJNI.estimate_colloc_poss(FastStream.getCPtr(s), s, IntVector.getCPtr(collposs), collposs, maxcoll);
+  }
+
+  public static CorpInfo loadCorpInfo(String corp_name_or_path) {
+    long cPtr = manateeJNI.loadCorpInfo(corp_name_or_path);
+    return (cPtr == 0) ? null : new CorpInfo(cPtr, false);
   }
 
 }

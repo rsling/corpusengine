@@ -1,9 +1,9 @@
 # Process this file with autoconf to produce a configure script.
-# Copyright (c) 2003-2014  Pavel Rychly, Milos Jakubicek
+# Copyright (c) 2003-2015  Pavel Rychly, Milos Jakubicek
 
-AC_COPYRIGHT([Copyright (c) 2003-2014, Pavel Rychly, Milos Jakubicek])
-AC_INIT(manatee, open-2.107.1, pary@fi.muni.cz)
-FINLIB_MINVERSION="2.25"
+AC_COPYRIGHT([Copyright (c) 2003-2015, Pavel Rychly, Milos Jakubicek])
+AC_INIT(manatee, open-2.121.1, pary@fi.muni.cz)
+FINLIB_MINVERSION="2.31"
 AC_CONFIG_AUX_DIR(config)
 AC_CONFIG_MACRO_DIR(config)
 AC_CONFIG_SRCDIR(corp/corpus.hh)
@@ -111,7 +111,7 @@ else
 	AX_ABSOLUTE_HEADER([antlr3config.h])
 	ANTLR_VERSION=`grep PACKAGE_VERSION $gl_cv_absolute_antlr3config_h | sed 's#.*PACKAGE_VERSION *"\([^"]\+\)".*#\1#'`
 	AX_COMPARE_VERSION([$ANTLR_VERSION],[ge],[3.2],[AC_MSG_NOTICE([Found Antlr version $ANTLR_VERSION])],[AC_MSG_ERROR([Need Antlr version >= 3.2])])
-	AX_COMPARE_VERSION([$ANTLR_VERSION],[ge],[3.4],[AC_DEFINE([ANTLR_34_API], [1], [Uses antlr >= 3.4 API])])
+	AX_COMPARE_VERSION([$ANTLR_VERSION],[ge],[3.4],[AC_DEFINE([ANTLR_34_API], [1], [Uses antlr >= 3.4 API])],[AC_MSG_WARN([Compiling with ANTLR < 3.4 prevents using regular expression optimizations on UTF-8 encoded corpora])])
 fi
 AC_MSG_NOTICE([Antlr from $ANTLR_LDFLAG])
 

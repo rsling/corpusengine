@@ -1,10 +1,10 @@
-# Copyright (c) 2003-2014  Pavel Rychly, Milos Jakubicek
+# Copyright (c) 2003-2015  Pavel Rychly, Milos Jakubicek
 
 pkglib_LTLIBRARIES =
 
 dist_bin_SCRIPTS = addwcattr concinfo corpquery decodevert freqs lslexarf \
    lsslex mksubc compilecorp mksizes devirt parencodevert mkstats corpcheck \
-   par2tokens tokens2dict
+   par2tokens tokens2dict dumpalign
 
 if PYTHON_API_ENABLED
 pyexec_LTLIBRARIES = _manatee.la

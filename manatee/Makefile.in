@@ -84,10 +84,9 @@ DIST_COMMON = $(srcdir)/Makefile.in $(srcdir)/Makefile.am \
 	$(top_srcdir)/antlr/src/Makefile.in \
 	$(top_srcdir)/antlr/antlr/Makefile.in \
 	$(top_srcdir)/config/dpkg-control.in AUTHORS COPYING ChangeLog \
-	INSTALL README config/config.guess config/config.sub \
-	config/depcomp config/install-sh config/missing \
-	config/py-compile config/ltmain.sh \
-	$(top_srcdir)/config/config.guess \
+	README config/config.guess config/config.sub config/depcomp \
+	config/install-sh config/missing config/py-compile \
+	config/ltmain.sh $(top_srcdir)/config/config.guess \
 	$(top_srcdir)/config/config.sub \
 	$(top_srcdir)/config/install-sh $(top_srcdir)/config/ltmain.sh \
 	$(top_srcdir)/config/missing

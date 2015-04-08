@@ -1,4 +1,4 @@
-//  Copyright (c) 1999-2013  Pavel Rychly, Milos Jakubicek
+//  Copyright (c) 1999-2014  Pavel Rychly, Milos Jakubicek
 
 #include "config.hh"
 #include "subcorp.hh"
@@ -36,7 +36,8 @@ PosAttr *Corpus::setup_attr (const string &name)
             pa = createDynAttr (ao, path + name, name,
                                 get_attr (ao["FROMATTR"]));
         else if (virt)
-            pa = setup_virtposattr (virt, path + name, name);
+            pa = setup_virtposattr (virt, path + name, name, ao["LOCALE"],
+                                    conf->opts["ENCODING"]);
         else
             pa = createPosAttr (ao["TYPE"], path + name, name, ao["LOCALE"], 
                                 conf->opts["ENCODING"]);
@@ -195,7 +196,8 @@ PosAttr *findPosAttr (CorpInfo *ci, const string &attr_name)
                               findPosAttr (ci, ao["FROMATTR"]), false);
     else if (virt != "")
         return setup_virtposattr (setup_virtcorp (virt),
-                                  path_aname, orig_aname, false);
+                                  path_aname, orig_aname, ao["LOCALE"],
+                                  ci->opts["ENCODING"], false);
     else
         return createPosAttr (ao["TYPE"], path_aname,
                               aname, ao["LOCALE"], ci->opts["ENCODING"]);

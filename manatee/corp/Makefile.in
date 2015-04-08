@@ -14,7 +14,7 @@
 
 @SET_MAKE@
 
-# Copyright (c) 2003-2013  Pavel Rychly, Milos Jakubicek
+# Copyright (c) 2003-2014  Pavel Rychly, Milos Jakubicek
 
 
 VPATH = @srcdir@
@@ -113,7 +113,10 @@ LTLIBRARIES = $(noinst_LTLIBRARIES)
 libantlrgen_la_LIBADD =
 am__objects_1 = libantlrgen_la-corpconfLexer.lo \
 	libantlrgen_la-corpconfParser.lo
-am_libantlrgen_la_OBJECTS = $(am__objects_1)
+am__objects_2 = libantlrgen_la-regexoptLexer.lo \
+	libantlrgen_la-regexoptParser.lo \
+	libantlrgen_la-regexoptTreeWalker.lo
+am_libantlrgen_la_OBJECTS = $(am__objects_1) $(am__objects_2)
 libantlrgen_la_OBJECTS = $(am_libantlrgen_la_OBJECTS)
 AM_V_lt = $(am__v_lt_@AM_V@)
 am__v_lt_ = $(am__v_lt_@AM_DEFAULT_V@)
@@ -124,14 +127,14 @@ am__libcorp_la_SOURCES_DIST = corpconf.cc corpus.cc dynattr.cc \
 	dynfun.cc loadconf.cc posattr.cc struct.cc subcorp.cc \
 	bgrstat.cc calign.cc dynattr.hh dynfun.hh virtcorp.cc utf8.cc \
 	corpstat.cc pauniq.cc pauniq.hh levels.cc virtstruc.cc \
-	corpus.hh corpconf.hh posattr.hh bgrstat.hh subcorp.hh \
-	virtcorp.hh utf8.hh excep.hh levels.hh
-am__objects_2 =
-@MANATEE_CXXLIB_FALSE@am__objects_3 = $(am__objects_2)
+	regexopt.cc regexopt.hh corpus.hh corpconf.hh posattr.hh \
+	bgrstat.hh subcorp.hh virtcorp.hh utf8.hh excep.hh levels.hh
+am__objects_3 =
+@MANATEE_CXXLIB_FALSE@am__objects_4 = $(am__objects_3)
 am_libcorp_la_OBJECTS = corpconf.lo corpus.lo dynattr.lo dynfun.lo \
 	loadconf.lo posattr.lo struct.lo subcorp.lo bgrstat.lo \
 	calign.lo virtcorp.lo utf8.lo corpstat.lo pauniq.lo levels.lo \
-	virtstruc.lo $(am__objects_3)
+	virtstruc.lo regexopt.lo $(am__objects_4)
 libcorp_la_OBJECTS = $(am_libcorp_la_OBJECTS)
 AM_V_P = $(am__v_P_@AM_V@)
 am__v_P_ = $(am__v_P_@AM_DEFAULT_V@)
@@ -399,14 +402,16 @@ target_alias = @target_alias@
 top_build_prefix = @top_build_prefix@
 top_builddir = @top_builddir@
 top_srcdir = @top_srcdir@
-ANTLR_GENERATED = corpconfLexer.hh corpconfLexer.cc corpconfParser.hh corpconfParser.cc corpconf.tokens
+ANTLR_CORPCONF_GENERATED = corpconfLexer.hh corpconfLexer.cc corpconfParser.hh corpconfParser.cc corpconf.tokens
+ANTLR_REGEXOPT_GENERATED = regexoptLexer.hh regexoptLexer.cc regexoptParser.hh regexoptParser.cc regexopt.tokens regexoptTreeWalker.cc regexoptTreeWalker.hh
 noinst_LTLIBRARIES = libcorp.la libantlrgen.la
 libcorp_la_SOURCES = corpconf.cc corpus.cc dynattr.cc dynfun.cc \
 	loadconf.cc posattr.cc struct.cc subcorp.cc bgrstat.cc \
 	calign.cc dynattr.hh dynfun.hh virtcorp.cc utf8.cc corpstat.cc \
-	pauniq.cc pauniq.hh levels.cc virtstruc.cc $(am__append_1)
+	pauniq.cc pauniq.hh levels.cc virtstruc.cc regexopt.cc \
+	regexopt.hh $(am__append_1)
 libcorp_la_LIBADD = $(LIBLTDL) libantlrgen.la
-libantlrgen_la_SOURCES = $(ANTLR_GENERATED)
+libantlrgen_la_SOURCES = $(ANTLR_CORPCONF_GENERATED) $(ANTLR_REGEXOPT_GENERATED)
 libantlrgen_la_CPPFLAGS = $(AM_CPPFLAGS) -Wno-unused-but-set-variable \
                           -Wno-unused-variable -Wno-unused-function
 
@@ -414,8 +419,8 @@ corp_headers = corpus.hh corpconf.hh posattr.hh bgrstat.hh subcorp.hh \
 	virtcorp.hh utf8.hh excep.hh levels.hh
 
 @MANATEE_CXXLIB_TRUE@pkginclude_HEADERS = $(corp_headers)
-EXTRA_DIST = stddynfun.c langcodes.cc corpconf.g
-MAINTAINERCLEANFILES = $(ANTLR_GENERATED)
+EXTRA_DIST = stddynfun.c langcodes.cc corpconf.g regexopt.g regexoptTreeWalker.g
+MAINTAINERCLEANFILES = $(ANTLR_CORPCONF_GENERATED) $(ANTLR_REGEXOPT_GENERATED)
 all: all-am
 
 .SUFFIXES:
@@ -484,9 +489,13 @@ distclean-compile:
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/levels.Plo@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/libantlrgen_la-corpconfLexer.Plo@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/libantlrgen_la-corpconfParser.Plo@am__quote@
+@AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/libantlrgen_la-regexoptLexer.Plo@am__quote@
+@AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/libantlrgen_la-regexoptParser.Plo@am__quote@
+@AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/libantlrgen_la-regexoptTreeWalker.Plo@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/loadconf.Plo@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/pauniq.Plo@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/posattr.Plo@am__quote@
+@AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/regexopt.Plo@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/struct.Plo@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/subcorp.Plo@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/utf8.Plo@am__quote@
@@ -527,6 +536,27 @@ libantlrgen_la-corpconfParser.lo: corpconfParser.cc
 @AMDEP_TRUE@@am__fastdepCXX_FALSE@	$(AM_V_CXX)source='corpconfParser.cc' object='libantlrgen_la-corpconfParser.lo' libtool=yes @AMDEPBACKSLASH@
 @AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
 @am__fastdepCXX_FALSE@	$(AM_V_CXX@am__nodep@)$(LIBTOOL) $(AM_V_lt) --tag=CXX $(AM_LIBTOOLFLAGS) $(LIBTOOLFLAGS) --mode=compile $(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(libantlrgen_la_CPPFLAGS) $(CPPFLAGS) $(AM_CXXFLAGS) $(CXXFLAGS) -c -o libantlrgen_la-corpconfParser.lo `test -f 'corpconfParser.cc' || echo '$(srcdir)/'`corpconfParser.cc
+
+libantlrgen_la-regexoptLexer.lo: regexoptLexer.cc
+@am__fastdepCXX_TRUE@	$(AM_V_CXX)$(LIBTOOL) $(AM_V_lt) --tag=CXX $(AM_LIBTOOLFLAGS) $(LIBTOOLFLAGS) --mode=compile $(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(libantlrgen_la_CPPFLAGS) $(CPPFLAGS) $(AM_CXXFLAGS) $(CXXFLAGS) -MT libantlrgen_la-regexoptLexer.lo -MD -MP -MF $(DEPDIR)/libantlrgen_la-regexoptLexer.Tpo -c -o libantlrgen_la-regexoptLexer.lo `test -f 'regexoptLexer.cc' || echo '$(srcdir)/'`regexoptLexer.cc
+@am__fastdepCXX_TRUE@	$(AM_V_at)$(am__mv) $(DEPDIR)/libantlrgen_la-regexoptLexer.Tpo $(DEPDIR)/libantlrgen_la-regexoptLexer.Plo
+@AMDEP_TRUE@@am__fastdepCXX_FALSE@	$(AM_V_CXX)source='regexoptLexer.cc' object='libantlrgen_la-regexoptLexer.lo' libtool=yes @AMDEPBACKSLASH@
+@AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
+@am__fastdepCXX_FALSE@	$(AM_V_CXX@am__nodep@)$(LIBTOOL) $(AM_V_lt) --tag=CXX $(AM_LIBTOOLFLAGS) $(LIBTOOLFLAGS) --mode=compile $(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(libantlrgen_la_CPPFLAGS) $(CPPFLAGS) $(AM_CXXFLAGS) $(CXXFLAGS) -c -o libantlrgen_la-regexoptLexer.lo `test -f 'regexoptLexer.cc' || echo '$(srcdir)/'`regexoptLexer.cc
+
+libantlrgen_la-regexoptParser.lo: regexoptParser.cc
+@am__fastdepCXX_TRUE@	$(AM_V_CXX)$(LIBTOOL) $(AM_V_lt) --tag=CXX $(AM_LIBTOOLFLAGS) $(LIBTOOLFLAGS) --mode=compile $(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(libantlrgen_la_CPPFLAGS) $(CPPFLAGS) $(AM_CXXFLAGS) $(CXXFLAGS) -MT libantlrgen_la-regexoptParser.lo -MD -MP -MF $(DEPDIR)/libantlrgen_la-regexoptParser.Tpo -c -o libantlrgen_la-regexoptParser.lo `test -f 'regexoptParser.cc' || echo '$(srcdir)/'`regexoptParser.cc
+@am__fastdepCXX_TRUE@	$(AM_V_at)$(am__mv) $(DEPDIR)/libantlrgen_la-regexoptParser.Tpo $(DEPDIR)/libantlrgen_la-regexoptParser.Plo
+@AMDEP_TRUE@@am__fastdepCXX_FALSE@	$(AM_V_CXX)source='regexoptParser.cc' object='libantlrgen_la-regexoptParser.lo' libtool=yes @AMDEPBACKSLASH@
+@AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
+@am__fastdepCXX_FALSE@	$(AM_V_CXX@am__nodep@)$(LIBTOOL) $(AM_V_lt) --tag=CXX $(AM_LIBTOOLFLAGS) $(LIBTOOLFLAGS) --mode=compile $(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(libantlrgen_la_CPPFLAGS) $(CPPFLAGS) $(AM_CXXFLAGS) $(CXXFLAGS) -c -o libantlrgen_la-regexoptParser.lo `test -f 'regexoptParser.cc' || echo '$(srcdir)/'`regexoptParser.cc
+
+libantlrgen_la-regexoptTreeWalker.lo: regexoptTreeWalker.cc
+@am__fastdepCXX_TRUE@	$(AM_V_CXX)$(LIBTOOL) $(AM_V_lt) --tag=CXX $(AM_LIBTOOLFLAGS) $(LIBTOOLFLAGS) --mode=compile $(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(libantlrgen_la_CPPFLAGS) $(CPPFLAGS) $(AM_CXXFLAGS) $(CXXFLAGS) -MT libantlrgen_la-regexoptTreeWalker.lo -MD -MP -MF $(DEPDIR)/libantlrgen_la-regexoptTreeWalker.Tpo -c -o libantlrgen_la-regexoptTreeWalker.lo `test -f 'regexoptTreeWalker.cc' || echo '$(srcdir)/'`regexoptTreeWalker.cc
+@am__fastdepCXX_TRUE@	$(AM_V_at)$(am__mv) $(DEPDIR)/libantlrgen_la-regexoptTreeWalker.Tpo $(DEPDIR)/libantlrgen_la-regexoptTreeWalker.Plo
+@AMDEP_TRUE@@am__fastdepCXX_FALSE@	$(AM_V_CXX)source='regexoptTreeWalker.cc' object='libantlrgen_la-regexoptTreeWalker.lo' libtool=yes @AMDEPBACKSLASH@
+@AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
+@am__fastdepCXX_FALSE@	$(AM_V_CXX@am__nodep@)$(LIBTOOL) $(AM_V_lt) --tag=CXX $(AM_LIBTOOLFLAGS) $(LIBTOOLFLAGS) --mode=compile $(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(libantlrgen_la_CPPFLAGS) $(CPPFLAGS) $(AM_CXXFLAGS) $(CXXFLAGS) -c -o libantlrgen_la-regexoptTreeWalker.lo `test -f 'regexoptTreeWalker.cc' || echo '$(srcdir)/'`regexoptTreeWalker.cc
 
 mostlyclean-libtool:
 	-rm -f *.lo
@@ -764,7 +794,8 @@ uninstall-am: uninstall-pkgincludeHEADERS
 	uninstall-pkgincludeHEADERS
 
 
-loadconf.lo: $(ANTLR_GENERATED)
+loadconf.lo: $(ANTLR_CORPCONF_GENERATED)
+regexopt.lo: $(ANTLR_REGEXOPT_GENERATED)
 
 corpconf.tokens: corpconf.g
 	$(ANTLR_BIN) -verbose corpconf.g
@@ -773,13 +804,28 @@ corpconf.tokens: corpconf.g
 	sed -i 's/"corpconfLexer.h"/"corpconfLexer.hh"/' corpconfLexer.cc
 	sed -i 's/"corpconfParser.h"/"corpconfParser.hh"/' corpconfParser.cc
 
+regexopt.tokens: regexopt.g regexoptTreeWalker.g
+	$(ANTLR_BIN) -verbose regexopt.g regexoptTreeWalker.g
+	for cppsource in regexopt*.c; do mv $$cppsource `basename $$cppsource .c`.cc; done ; \
+	for cppheader in regexopt*.h; do awk '/#ifdef __cplusplus/ {skip=3};!skip {print};skip {skip=skip-1};' $$cppheader > `basename $$cppheader .h`.hh; rm $$cppheader; done ; \
+	sed -i 's/"regexoptLexer.h"/"regexoptLexer.hh"/' regexoptLexer.cc ; \
+	sed -i 's/"regexoptParser.h"/"regexoptParser.hh"/' regexoptParser.cc ; \
+	sed -i 's/"regexoptTreeWalker.h"/"regexoptTreeWalker.hh"/' regexoptTreeWalker.cc ;
+
 # fix parallel build:
-$(filter-out corpconf.tokens,$(ANTLR_GENERATED)): corpconf.tokens
+$(filter-out corpconf.tokens,$(ANTLR_CORPCONF_GENERATED)): corpconf.tokens
 	@if test -f $@; then \
 	  touch $@; \
 	else \
 	rm -f corpconf.tokens; \
 	$(MAKE) $(AM_MAKEFLAGS) corpconf.tokens; \
+	fi
+$(filter-out regexopt.tokens,$(ANTLR_REGEXOPT_GENERATED)): regexopt.tokens
+	@if test -f $@; then \
+	  touch $@; \
+	else \
+	rm -f regexopt.tokens; \
+	$(MAKE) $(AM_MAKEFLAGS) regexopt.tokens; \
 	fi
 
 # Tell versions [3.59,3.63) of GNU make to not export all variables.

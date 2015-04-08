@@ -27,16 +27,26 @@ def print_result(kw_beg, kw_end, refattr, corp, attrs, structs, lrCtxSize,
         collposs [colls[c+1]] = colls[c]
         c += 2
     reg_beg = kw_beg - lrCtxSize[0]
+    collposs [0] = kwicbeg
+    rel_end = kw_end - kw_beg
+    if rel_end == 0: # structure
+        collposs [0] = kwicbeg + kwicend
+    else:
+        collposs [rel_end] = kwicend
     # XXX collocations should be handled in CorpRegion so as not to interfere
     # with structures
     for c in sorted(collposs.keys()):
         reg = corpRegion.region(reg_beg, kw_beg + c, posdelim, attrdelim)
         print_region (reg)
-        print "%s%d:" % (kwicbeg, collposs[c]),
-        reg = corpRegion.region(kw_beg + c, kw_beg + c + 1, posdelim, attrdelim)
-        print_region (reg)
-        print kwicend,
-        reg_beg = kw_beg + c + 1
+        if type(collposs[c]) == type(""):
+            print collposs[c],
+            reg_beg = kw_beg + c
+        else:
+            print "%s%d:" % (kwicbeg, collposs[c]),
+            reg = corpRegion.region(kw_beg + c, kw_beg + c + 1, posdelim, attrdelim)
+            print_region (reg)
+            print kwicend,
+            reg_beg = kw_beg + c + 1
     last = corpRegion.region(reg_beg, kw_end+lrCtxSize[1], posdelim, attrdelim)
     print_region(last)
     print
@@ -92,6 +102,14 @@ def corp_query (corpname, query, refattr, ctxSize, hardcut, attrs, structs,
         while (hardcut > 0 or hardcut == -1) and not result.end():
             colls = manatee.IntVector()
             result.collocs (colls)
+            colls = list(colls)
+            i = 0
+            while i < len(colls):
+                if colls[i] >= 100 or colls[i] <= -100:
+                    colls.pop(i)
+                    colls.pop(i)
+                else:
+                    i += 2
             print_result(result.peek_beg(), result.peek_end(), refattr, corp,
                          attrs, structs, lrCtxSize, attrdelim, posdelim,
                          kwicdelim, colls)
@@ -103,11 +121,12 @@ def corp_query (corpname, query, refattr, ctxSize, hardcut, attrs, structs,
 if __name__ == '__main__':
     from sys import argv, path
     from distutils.sysconfig import get_python_lib;
-    args = {"-r" : None, "-c" : 15, "-h" : -1, "-a" : "word,lemma,tag",
-            "-s" : "s,p,doc", "-d": "word", "-g" : None, 
-            "-m" : get_python_lib() + "/bonito2/", "-e": "/", "-l": " ",
-            "-k" : "<,>"}
+    args = {"-r" : None, "-c" : 15, "-h" : -1, "-a": "DEFAULTATTR, lemma, tag",
+            "-s" : "s,p,doc", "-k" : "<,>", "-g" : None, "-d": "DEFAULTATTR",
+            "-m" : get_python_lib() + "/bonito/", "-e": "/", "-l": " "}
     if argv[2:]:
+        args["-d"] = manatee.Corpus (argv[1]).get_conf ("DEFAULTATTR")
+        args["-a"] = args["-d"] + ",lemma,tag"
         import getopt
         opts, _ = getopt.getopt(argv[3:], "r:c:h:a:s:d:g:m:e:l:k:")
         args.update(dict(opts))

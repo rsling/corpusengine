@@ -1,5 +1,5 @@
 /* -*- C++ -*- */
-//  Copyright (c) 1999-2014  Pavel Rychly, Milos Jakubicek
+//  Copyright (c) 1999-2015  Pavel Rychly, Milos Jakubicek
 
 %module manatee
 
@@ -7,7 +7,7 @@
 #define SwigPyIterator manatee_SwigPyIterator
 
 %{
-//  Copyright (c) 1999-2014  Pavel Rychly, Milos Jakubicek
+//  Copyright (c) 1999-2015  Pavel Rychly, Milos Jakubicek
 #include "concget.hh"
 #include "concstat.hh"
 #include "cqpeval.hh"
@@ -598,21 +598,6 @@ public:
 };
 
 %{
-bool create_subcorpus (const char *subcpath, Corpus *corp, 
-                       const char *structname, const char *query) throw
-    (FileAccessError, AttrNotFound, CorpInfoNotFound, EvalQueryException)
-    {
-        Structure *struc = corp->get_struct (structname);
-        FastStream *s = eval_cqponepos ((std::string (query) + ';').c_str(), 
-                                        struc);
-        if (s->peek() == s->final()) {
-            delete s;
-            return false;
-        }
-        save_subcorpus (subcpath, s, corp, struc->rng);
-        return true;
-    }
-
 void find_subcorpora (const char *subcdir, std::vector<std::string> &scs)
     {
         typedef std::map<std::string, std::pair<std::string,std::string> > MS;
@@ -623,14 +608,25 @@ void find_subcorpora (const char *subcdir, std::vector<std::string> &scs)
     }
 %}
 
-/** Creates new subcorpus from query
+/** Creates new subcorpus from a RangeStream
+ * @param[in] subcpath Path where the subcorpus should be saved to
+ * @param[in] r RangeStream indicating subcorpus ranges
+ * @param[in] s optional Structure that will be indicating subcorpus ranges
+ *              whenever containing the given RangeStream
+ *              (equals <s/> containing [RangeStream aka CQL result]
+ */
+bool create_subcorpus (const char *subcpath, DisownRangeStream *r,
+                       Structure *s = NULL)
+    throw (FileAccessError);
+/** Creates new subcorpus from a CQL query filtering a structure
  * @param[in] subcpath Path where the subcorpus should be saved to
  * @param[in] corp Corpus object
  * @param[in] structname Name of the structure defining the subcorpus
  * @param[in] CQL query on structname
  */
 bool create_subcorpus (const char *subcpath, Corpus *corp, 
-                       const char *structname, const char *query);
+                       const char *structname, const char *query)
+    throw (FileAccessError, AttrNotFound, CorpInfoNotFound, EvalQueryException);
 /** Retrieve list of available subcorpora
  * @param[in] subcdir Subcorpus directory
  * @param[out] scs List of found subcorpora
@@ -712,6 +708,23 @@ void estimate_colloc_poss(FastStream *s, std::vector<int> &collposs, int maxcoll
  * @param[in] maxcoll Number of collocations
  */
 void estimate_colloc_poss(FastStream *s, std::vector<int> &collposs, int maxcoll);
+
+/** Encapsulates corpus configuration file info */
+class CorpInfo {
+public:
+    /** Dumps the configuration to in proper format a string */
+    std::string dump (int indent=0);
+    /** Adds attribute to configuration */
+    CorpInfo* add_attr (const std::string &path);
+    /** Adds structure to configuration */
+    CorpInfo* add_struct (const std::string &path);
+    /** Sets option in configuration */
+    void set_opt (const std::string &path, const std::string &val);
+    /** Retrieves option from configuration */
+    std::string find_opt (const std::string &path);
+};
+/** Creates CorpInfo object by path/name of corpus */
+CorpInfo *loadCorpInfo (const std::string &corp_name_or_path);
 
 
 // vim: ts=4 sw=4 sta et sts=4 si cindent tw=80:

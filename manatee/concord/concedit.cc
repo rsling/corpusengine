@@ -161,11 +161,19 @@ void Concordance::swap_kwic_coll (int collnum)
     if (collnum < 1 || unsigned (collnum) > colls.size() 
         || coll_count [collnum -1] == 0)
         return;
-    ConcItem *ri = rng;
-    collocitem *ci = colls [collnum -1];
-    for (ConcItem *last = rng + used; ri < last; ri++, ci++) {
-        if (ci->beg == cnotdef) continue;
-        int oldend = ri->end;
+    collnum--;
+    for (ConcIndex i = 0; i < used; i++) {
+        collocitem *ci = &colls [collnum][i];
+        if (ci->beg == cnotdef)
+            continue;
+        ConcItem *ri = &rng[i];
+        for (int c = 0; c < (int) colls.size(); c++) {
+            if (c == collnum || colls[c][i].beg == cnotdef)
+                continue;
+            colls[c][i].beg -= ci->beg;
+            colls[c][i].end -= ci->beg;
+        }
+        Position oldend = ri->end;
         ri->end = ri->beg + ci->end;
         ri->beg += ci->beg;
         ci->beg = - ci->beg;

@@ -1,5 +1,5 @@
 #!/bin/bash -e
-# Copyright 2007-2014  Jan Pomikalek, Milos Jakubicek
+# Copyright 2007-2015  Jan Pomikalek, Milos Jakubicek
 
 set -o pipefail
 
@@ -38,6 +38,8 @@ explicitly requested.
     --recompile-subcorpora  recompile subcorpora
     --recompile-sizes       recompile sizes statistics
     --recompile-align       recompile alignments to parallel corpora
+    --recompile-bidicts     recompile bilingual dictionaries to parallel corpora
+    --recompile-biterms     recompile bilingual terminology from parallel corpora
 
     --do-hashws             do compile word sketch hashes
 
@@ -50,6 +52,9 @@ explicitly requested.
     --no-subcorpora         do not compile subcorpora
     --no-sizes              do not compile sizes
     --no-align              do not compile alignment to parallel corpora
+    --no-alignsizes         do not compile aligned part sizes
+    --no-bidicts            do not compile bilingual dictionaries to parallel corpora
+    --no-biterms            do not compile bilingual terminology from parallel corpora
     --no-parallel           do not parallelize processing
                             (currently only sketches are parallelized)
     --parallel=N            use maximum N jobs for parallelization
@@ -67,6 +72,8 @@ explicitly requested.
     RECOMPILE_SUBCORPORA=0
     RECOMPILE_SIZES=0
     RECOMPILE_ALIGN=0
+    RECOMPILE_BIDICTS=0
+    RECOMPILE_BITERMS=0
 
     DO_HASHWS=0
 
@@ -76,15 +83,19 @@ explicitly requested.
     NO_SUBCORPORA=0
     NO_SIZES=0
     NO_PARALLEL=0
+    NO_BIDICTS=0
+    NO_BITERMS=0
     NO_ALIGN=0
+    NO_ALIGNSIZES=0
     NO_TERMS=0
     NO_CHECK=0
 
     OPTS=`getopt -n $THIS -o h -l help,recompile-corpus,recompile-sketches,\
 recompile-thesaurus,recompile-histograms,recompile-subcorpora,recompile-sizes,\
-recompile-align,recompile-hashws,recompile-terms,do-hashws,\
-no-sketches,no-thesaurus,no-histograms,no-subcorpora,no-sizes,no-parallel,\
-no-align,no-terms,no-check,parallel: \
+recompile-align,recompile-hashws,recompile-terms,recompile-bidicts,\
+recompile-biterms,do-hashws,no-sketches,no-thesaurus,no-histograms,\
+no-subcorpora,no-sizes,no-parallel,no-align,no-alignsizes,no-bidicts,no-biterms,\
+no-terms,no-check,parallel: \
 -- "$@"`
     if [ $? != 0 ]; then
         echo "$USAGE"
@@ -109,6 +120,8 @@ no-align,no-terms,no-check,parallel: \
              --recompile-subcorpora) RECOMPILE_SUBCORPORA=1; shift;;
              --recompile-sizes)      RECOMPILE_SIZES=1; shift;;
              --recompile-align)      RECOMPILE_ALIGN=1; shift;;
+             --recompile-bidicts)    RECOMPILE_BIDICTS=1; shift;;
+             --recompile-biterms)    RECOMPILE_BITERMS=1; shift;;
              --do-hashws)            DO_HASHWS=1; shift;;
              --no-sketches)   NO_SKETCHES=1;
                               NO_THESAURUS=1;
@@ -121,7 +134,10 @@ no-align,no-terms,no-check,parallel: \
              --no-sizes)      NO_SIZES=1; shift;;
              --no-parallel)   NO_PARALLEL=1; shift;;
              --parallel)      CPUS=$2; shift 2;;
-             --no-align)      NO_ALIGN=1; shift;;
+             --no-align)      NO_ALIGN=1; NO_ALIGNSIZES=1; shift;;
+             --no-alignsizes) NO_ALIGNSIZES=1; shift;;
+             --no-bidicts)    NO_BIDICTS=1; shift;;
+             --no-biterms)    NO_BITERMS=1; shift;;
              --no-check)      NO_CHECK=1; shift;;
              -h|--help) echo "$USAGE"; return 0;;
              --) shift; break;;
@@ -174,6 +190,15 @@ no-align,no-terms,no-check,parallel: \
         HINT="or use --no-align"
         checkprogram mkalign "$HINT"
     fi
+    if [ $NO_BIDICTS = 0 ]; then
+        HINT="or use --no-bidicts"
+        checkprogram par2tokens "$HINT"
+        checkprogram tokens2dict "$HINT"
+    fi
+    if [ $NO_BITERMS = 0 ]; then
+        HINT="or use --no-biterms"
+        checkprogram biterms "$HINT"
+    fi
     if [ $NO_CHECK = 0 ]; then
         HINT="or use --no-check"
         checkprogram corpcheck "$HINT"
@@ -185,6 +210,9 @@ no-align,no-terms,no-check,parallel: \
     # check whether the corpus exists
     corpinfo "$CORPUS" >/dev/null
 
+    MANATEE_VERSION=`python -c 'import manatee; print manatee.version()'`
+    echo "Manatee version: $MANATEE_VERSION"
+
     echo "Reading corpus configuration..."
     PATH_="`corpinfo -p "$CORPUS"`"
     VERTICAL="`corpinfo -g VERTICAL "$CORPUS"`"
@@ -194,6 +222,7 @@ no-align,no-terms,no-check,parallel: \
     WSBASE="`corpinfo -g WSBASE "$CORPUS"`"
     WSATTR="`corpinfo -g WSATTR "$CORPUS"`"
     WSTHES="`corpinfo -g WSTHES "$CORPUS"`"
+    WSMINHITS="`corpinfo -g WSMINHITS "$CORPUS"`"
     ALIGNDEF="`corpinfo -g ALIGNDEF "$CORPUS"`"
     ALIGNED="`corpinfo -g ALIGNED "$CORPUS"`"
     VIRTUAL="`corpinfo -g VIRTUAL "$CORPUS"`"
@@ -210,6 +239,7 @@ no-align,no-terms,no-check,parallel: \
     echo "WSBASE=$WSBASE"
     echo "WSATTR=$WSATTR"
     echo "WSTHES=$WSTHES"
+    echo "WSMINHITS=$WSMINHITS"
     echo "ALIGNDEF=$ALIGNDEF"
     echo "ALIGNED=$ALIGNED"
     echo "TERMDEF=$TERMDEF"
@@ -225,7 +255,8 @@ no-align,no-terms,no-check,parallel: \
     # CORPUS ###################################################################
 
     # check whether the corpus is compiled
-    COMPILED_FILE="$PATH_/word.lex"
+    PRIMARYATTR=`corpinfo -g word.TYPE $CORPUS >&/dev/null && echo word || corpinfo -g DEFAULTATTR $CORPUS`
+    COMPILED_FILE="$PATH_/$PRIMARYATTR".lex
     CORPUS_COMPILED=0
     test -e "$COMPILED_FILE" && CORPUS_COMPILED=1
 
@@ -242,7 +273,7 @@ no-align,no-terms,no-check,parallel: \
     fi
 
     CORPUS_LOGDIR="$PATH_""log"
-    LOGDIR_BACKUP="/tmp/$THIS-log-backup-$$"
+    LOGDIR_BACKUP="$TMPDIR/$THIS-log-backup-$$"
     if [ $CORPUS_COMPILED = 0 -o $RECOMPILE_CORPUS = 1 ]; then
         if [ "$VIRTUAL" ]; then
             echo "This is a virtual corpus with configuration from: $VIRTUAL"
@@ -335,7 +366,7 @@ no-align,no-terms,no-check,parallel: \
             echo "Word sketches are compiled"
             if [ $RECOMPILE_SKETCHES = 1 ]; then
                 echo "Deleting existing sketches..."
-                rm -f "$WSBASE".*
+                rm -f "$WSBASE"#*.* "$WSBASE".*
                 COMPILE_SKETCHES=1
             else
                 if [ "$WSDEF" -nt "$COMPILED_WS_FILE" ]; then
@@ -355,16 +386,20 @@ no-align,no-terms,no-check,parallel: \
                 # expand m4 macros
                 if [ ${WSDEF##*.} = m4 ]; then
                     echo "Expanding m4 macros in $WSDEF"
-                    TMPWSDEF=/tmp/$THIS-wsdef.$$
+                    TMPWSDEF=$TMPDIR/$THIS-wsdef.$$
                     m4 "$WSDEF" > "$TMPWSDEF" || { rm -f "$TMPWSDEF"; return 1; }
                     WSDEF="$TMPWSDEF"
                 fi
-
                 echo "Using word sketch definitions from $WSDEF"
                 if [ $NO_PARALLEL = 1 ]; then
-                    genws -p "$CORPUS" "$WSATTR" "$WSBASE" "$WSDEF" | mkwmap "$WSBASE"
+                    genws -p "$CORPUS" "$WSATTR" "$WSBASE" "$WSDEF" | mkwmap -f $WSMINHITS "$WSBASE"
                 else
                     parws "$CORPUS" "$WSDEF" "$WSBASE" "$CPUS"
+                    for WSLOG in "$WSBASE"\#*.log; do
+                        echo Echoing output from "$WSLOG"
+                        cat "$WSLOG"
+                        rm "$WSLOG"
+                    done
                 fi
 
                 # remove TMPWSDEF
@@ -374,7 +409,7 @@ no-align,no-terms,no-check,parallel: \
             mkwmrank "$WSBASE"
 
             # cache will get cleared
-            touch "$PATH_/"word.text
+            touch "$PATH_/$PRIMARYATTR".lex
 
             SKETCHES_COMPILED=1
         fi
@@ -400,7 +435,7 @@ no-align,no-terms,no-check,parallel: \
             echo "Terms are compiled"
             if [ $RECOMPILE_TERMS = 1 ]; then
                 echo "Deleting existing terms..."
-                rm -f "$TERMBASE".*
+                rm -f "$TERMBASE"#*.* "$TERMBASE".*
                 COMPILE_TERMS=1
             else
                 if [ "$TERMDEF" -nt "$COMPILED_TERMS_FILE" ]; then
@@ -417,7 +452,7 @@ no-align,no-terms,no-check,parallel: \
             # expand m4 macros
             if [ ${TERMDEF##*.} = m4 ]; then
                 echo "Expanding m4 macros in $TERMDEF"
-                TMPTERMDEF=/tmp/$THIS-termdef.$$
+                TMPTERMDEF=$TMPDIR/$THIS-termdef.$$
                 m4 "$TERMDEF" > "$TMPTERMDEF" || { rm -f "$TMPTERMDEF"; return 1; }
                 TERMDEF="$TMPTERMDEF"
             fi
@@ -434,7 +469,23 @@ no-align,no-terms,no-check,parallel: \
             rm -f "$TMPTERMDEF"
 
             # cache will get cleared
-            touch "$PATH_/"word.text
+            touch "$PATH_/$PRIMARYATTR".lex
+
+            TERMS_COMPILED=1
+        fi
+
+        # TERM HASHWS
+        TERM_HASHWS_COMPILED=0
+        TERM_HFRQ_FILE="$TERMBASE".hfrq
+        TERM_HLEX_FILE="$TERMBASE".hlex
+        if [ -e "$TERM_HFRQ_FILE" -a -e "$TERM_HLEX_FILE" ]; then
+            TERM_HASHWS_COMPILED=1
+        fi
+        # do automatically
+        if [ $TERM_HASHWS_COMPILED = 0 ]; then
+            echo "compiling term hashes..."
+            hashws "$CORPUS" "$TERM_HFRQ_FILE" "$TERM_HLEX_FILE" "$TERMBASE"
+            echo "term hashes compiled."
         fi
     fi
 
@@ -545,36 +596,6 @@ no-align,no-terms,no-check,parallel: \
         fi
     fi
 
-    # SIZES ################################################################
-
-    SIZES_COMPILED=0
-    COMPILED_SIZES_FILE="$PATH_"/sizes
-    if [ $CORPUS_COMPILED = 1 ]; then
-        [ -f $COMPILED_SIZES_FILE ] && SIZES_COMPILED=1
-    fi
-
-    if [ $NO_SIZES = 1 ]; then
-        echo "Compiling sizes disabled; skipping..."
-    elif [ $CORPUS_COMPILED = 0 ]; then
-        echo "Corpus is not compiled; skipping sizes..."
-    else
-        COMPILE_SIZES=0
-        if [ $SIZES_COMPILED = 1 ]; then
-            echo "Sizes are compiled"
-            if [ $RECOMPILE_SIZES = 1 ]; then
-                echo "Deleting existing sizes..."
-                rm -f $COMPILED_SIZES_FILE
-                COMPILE_SIZES=1
-            fi
-        else
-            COMPILE_SIZES=1
-        fi
-
-        if [ $COMPILE_SIZES = 1 ]; then
-            mksizes "$CORPUS"
-        fi
-    fi
-
     # ALIGNMENT OF PARALLEL CORPORA #############################################
 
     if [ $NO_ALIGN = 1 ]; then
@@ -604,6 +625,40 @@ no-align,no-terms,no-check,parallel: \
                     echo " done."
                 fi
             done
+        fi
+    fi
+
+    # SIZES ################################################################
+
+    SIZES_COMPILED=0
+    COMPILED_SIZES_FILE="$PATH_"/sizes
+    if [ $CORPUS_COMPILED = 1 ]; then
+        [ -f $COMPILED_SIZES_FILE ] && SIZES_COMPILED=1
+    fi
+
+    if [ $NO_SIZES = 1 ]; then
+        echo "Compiling sizes disabled; skipping..."
+    elif [ $CORPUS_COMPILED = 0 ]; then
+        echo "Corpus is not compiled; skipping sizes..."
+    else
+        COMPILE_SIZES=0
+        if [ $SIZES_COMPILED = 1 ]; then
+            echo "Sizes are compiled"
+            if [ $RECOMPILE_SIZES = 1 ]; then
+                echo "Deleting existing sizes..."
+                rm -f $COMPILED_SIZES_FILE
+                COMPILE_SIZES=1
+            fi
+        else
+            COMPILE_SIZES=1
+        fi
+
+        if [ $COMPILE_SIZES = 1 ]; then
+            if [ $NO_ALIGNSIZES = 1 ]; then
+                mksizes "$CORPUS" --no-alignsizes
+            else
+                mksizes "$CORPUS"
+            fi
         fi
     fi
 
@@ -643,6 +698,35 @@ no-align,no-terms,no-check,parallel: \
         done
     fi
 
+    # BILINGUAL TERMINOLOGY EXTRACTION #########################################
+
+    if [ $NO_BITERMS = 1 ]; then
+        echo "Compiling bilingual terminology disabled; skipping..."
+    elif [ $CORPUS_COMPILED = 0 ]; then
+        echo "Corpus is not compiled; skipping bilingual terminology"
+    elif [ -z "$ALIGNED" ]; then
+        echo "No parallel corpora specified in ALIGNED; skipping bilingual terminology..."
+    elif [ $TERMS_COMPILED = 0 ]; then
+        echo "Terms not compiled; skipping bilingual terminology"
+    else
+        ALIGNS=(`echo $ALIGNED | sed 's/,/ /g'`)
+        if [ $RECOMPILE_BITERMS = 1 ]; then
+            echo "Deleting existing bilingual terminology files..."
+            rm -rf "$PATH_"/*.biterms
+        fi
+        for I in `seq 0 ${#ALIGNS[*]} | head -n -1`; do
+            AL_TERMBASE=`corpinfo -g TERMBASE ${ALIGNS[$I]}`
+            AL_COMPILED_TERMS_FILE="$AL_TERMBASE.lex"
+            if [ -f $PATH_/${ALIGNS[$I]}.biterms ]; then
+                echo "Bilingual terminology for ${ALIGNS[$I]} already compiled; skipping..."
+            elif [ "$AL_TERMBASE" != "none" -a -e "$AL_COMPILED_TERMS_FILE" ]; then
+                biterms $CORPUS ${ALIGNS[$I]} > $PATH_/${ALIGNS[$I]}.biterms
+            else
+                echo "Aligned corpus ${ALIGNS[$I]} has not compiled terms; skipping..."
+            fi
+        done
+    fi
+
     # CHECK IF ALL OK ###########################################################
     if [ ! -d "$PATH_" ]; then
         echo "$THIS: warning: PATH dir ($PATH_) not created" >&2
@@ -665,12 +749,14 @@ handle_error() {
     exit 1
 }
 
+TMPDIR=${TMPDIR-/tmp}
+
 trap 'handle_error $LINENO $?' ERR
 
 THIS=`basename $0`
 # the file in which the filepath to the logfile is stored
-LOGFILEPATH="/tmp/$THIS-logfile_path.$$"
-TMPLOGFILE="/tmp/$THIS-log.$$"
+LOGFILEPATH="$TMPDIR/$THIS-logfile_path.$$"
+TMPLOGFILE="$TMPDIR/$THIS-log.$$"
 
 echo "$@" > "$TMPLOGFILE"
 main "$@" 2>&1 | tee "$TMPLOGFILE"

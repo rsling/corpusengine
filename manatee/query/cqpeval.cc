@@ -69,9 +69,11 @@ RangeStream *eval_cqpquery (const char *query, Corpus *corp)
     parser->free(parser);
     tokenStream->free(tokenStream);
     lexer->free(lexer);
+    input->free(input);
     parser = NULL;
     tokenStream = NULL;
     lexer = NULL;
+    input = NULL;
 
     if (!r) {
         errmsg = "Internal error: couldn't recover from tree walker failure.";
@@ -142,9 +144,11 @@ FastStream *eval_cqponepos (const char *query, Corpus *corp)
     parser->free(parser);
     tokenStream->free(tokenStream);
     lexer->free(lexer);
+    input->free(input);
     parser = NULL;
     tokenStream = NULL;
     lexer = NULL;
+    input = NULL;
 
     if (!r) {
         errmsg = "Internal error: couldn't recover from tree walker failure.";

@@ -215,12 +215,12 @@ typedef RangeStream DisownRangeStream;
 %}
 %apply SWIGTYPE *DISOWN { DisownFastStream *, DisownRangeStream * };
 
-const char* version();
+const std::string version();
 %{
-const char* version() {
+const std::string version() {
     std::stringstream version;
     version << finlib_version() << "-" << manatee_version();
-    return version.str().c_str();
+    return version.str();
 }
 %}
 

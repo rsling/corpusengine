@@ -1,4 +1,4 @@
-//  Copyright (c) 1999-2013  Pavel Rychly, Milos Jakubicek
+//  Copyright (c) 1999-2015  Pavel Rychly, Milos Jakubicek
 
 #include "config.hh"
 #include "concord.hh"
@@ -196,7 +196,7 @@ void *eval_query_thread (void *concordance) {
             conc->unlock();
         }
         conc->rng[conc->used].beg = p;
-        conc->rng[conc->used].end = src->peek_end();
+        conc->rng[conc->used].end = min (p + conc->maxkwic, src->peek_end());
         if (lastcoll > 0) {
             for (int i = 0; i < lastcoll && i < 100; i++) {
                 collocitem &ci = conc->colls[i][conc->used];
@@ -261,15 +261,16 @@ void *eval_query_thread (void *concordance) {
     return NULL;
 }
 
-Concordance::Concordance (Corpus *corp, RangeStream *query, int inccolln,
+Concordance::Concordance (Corpus *corp, RangeStream *q, int inccolln,
                           ConcIndex sample_size, NumOfPos full_size)
     : rng (NULL), allocated (0), used (0), 
-      view (NULL), linegroup (NULL), query (query), is_finished (false), 
+      view (NULL), linegroup (NULL), query (q), is_finished (false),
       sample_size (sample_size), full_size (full_size), label (0),
       added_align (false), corp (corp), corp_size (corp->size())
 {
     if (!query)
         return;
+    maxkwic = atoll (corp->get_conf("MAXKWIC").c_str());
     if (!sample_size)
         sample_size = corp->get_hardcut();
     for (int i=0; i < inccolln; i++) {
@@ -286,7 +287,7 @@ Concordance::Concordance (Concordance &x)
     : view (NULL), linegroup (NULL), rng_mutex (NULL), thread_id (NULL),
       query (NULL), is_finished (x.finished()), sample_size (x.sample_size),
       full_size (x.full_size), label (x.label), added_align (x.added_align),
-      corp (x.corp), corp_size (x.corp_size)
+      maxkwic (x.maxkwic), corp (x.corp), corp_size (x.corp_size)
 {
     x.sync();
     nestval = x.nestval;

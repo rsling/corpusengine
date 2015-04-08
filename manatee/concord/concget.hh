@@ -24,7 +24,6 @@ protected:
     OSvec structs;
     ORvec refs;
     bool inutf8;
-    NumOfPos maxkwic;
 
     Position kwbeg, kwend, ctxbeg, ctxend;
     Tokens outrefs, outleft, outkwic, outright;

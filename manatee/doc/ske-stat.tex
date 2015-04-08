@@ -84,7 +84,7 @@ The constant 50 can be changed using the \texttt{-k} option of the
 
 Key words are words typical of a focus corpus (a corpus we are interested in) in contrast to a reference corpus (usually a general corpus in the same language as the focus corpus).
 
-The keyness score of a word is calculated according to the following formula: $$\frac{fpm_{focus} + n}{fpm_{ref} + n}$$ where $fpm_{focus}$ is the normalized (per million) frequency of the word in the focus corpus, $fpm_{ref}$ is the normalized (per million) frequency of the word in the reference corpus, $n$ is the simplemaths (smoothing) parameter ($n = 100$ is the default value).\vspace{2mm}
+The keyness score of a word is calculated according to the following formula: $$\frac{fpm_{focus} + n}{fpm_{ref} + n}$$ where $fpm_{focus}$ is the normalized (per million) frequency of the word in the focus corpus, $fpm_{ref}$ is the normalized (per million) frequency of the word in the reference corpus, $n$ is the simple Maths (smoothing) parameter ($n = 1$ is the default value).\vspace{2mm}
 
 The top key words reflect the domain of the focus corpus very well and can be used to explore differences between corpora in Sketch Engine as shown in Kilgarriff: \href{http://trac.sketchengine.co.uk/attachment/wiki/AK/Papers/Kilgarriff\_TSD2012.pdf?format=raw}{``Getting to know your corpus''}. Proceedings of Text, Speech and Dialogue 2012, Lecture Notes in Computer Science. Springer, 2012.\vspace{2mm}
 

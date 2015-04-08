@@ -1,8 +1,9 @@
-// Copyright (c) 1999-2013  Pavel Rychly, Milos Jakubicek
+// Copyright (c) 1999-2014  Pavel Rychly, Milos Jakubicek
 
 #include <string.h>
 #include <ctype.h>
 #include <locale.h>
+#include <iconv.h>
 
 const char * getnchar (const char* x, int n)
 {
@@ -158,6 +159,28 @@ const char * url2domain (const char* url, int level)
     }
     strncpy (result, beg, len);
     result[len] = '\0';
+    return result;
+}
+
+const char * ascii (const char *x, const char *encoding, const char *locale)
+{
+    const char *prev_locale = setlocale (LC_CTYPE, locale);
+    static iconv_t iconv_h = (iconv_t) -1;
+    static char enc[32] = "";
+    if (iconv_h == (iconv_t) -1 || strcmp (enc, encoding))
+        iconv_h = iconv_open ("ASCII//TRANSLIT", encoding);
+    static size_t ressize = 32;
+    static char *result = (char *) malloc(ressize);
+    size_t len = strlen (x);
+    if (ressize <= len) {
+        ressize = len + 1;
+        result = (char *) realloc (result, ressize);
+    }
+    char *in = (char*) x, *out = result;
+    size_t in_len = len, out_len = ressize;
+    iconv (iconv_h, &in, &in_len, &out, &out_len);
+    result [ressize - out_len] = '\0';
+    setlocale (LC_CTYPE, prev_locale);
     return result;
 }
 

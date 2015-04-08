@@ -677,6 +677,30 @@ compute_fALD = _manatee.compute_fALD
 def estimate_colloc_poss(*args):
   return _manatee.estimate_colloc_poss(*args)
 estimate_colloc_poss = _manatee.estimate_colloc_poss
+class CorpInfo(_object):
+    __swig_setmethods__ = {}
+    __setattr__ = lambda self, name, value: _swig_setattr(self, CorpInfo, name, value)
+    __swig_getmethods__ = {}
+    __getattr__ = lambda self, name: _swig_getattr(self, CorpInfo, name)
+    __repr__ = _swig_repr
+    def dump(self, indent=0): return _manatee.CorpInfo_dump(self, indent)
+    def add_attr(self, *args): return _manatee.CorpInfo_add_attr(self, *args)
+    def add_struct(self, *args): return _manatee.CorpInfo_add_struct(self, *args)
+    def set_opt(self, *args): return _manatee.CorpInfo_set_opt(self, *args)
+    def find_opt(self, *args): return _manatee.CorpInfo_find_opt(self, *args)
+    def __init__(self): 
+        this = _manatee.new_CorpInfo()
+        try: self.this.append(this)
+        except: self.this = this
+    __swig_destroy__ = _manatee.delete_CorpInfo
+    __del__ = lambda self : None;
+CorpInfo_swigregister = _manatee.CorpInfo_swigregister
+CorpInfo_swigregister(CorpInfo)
+
+
+def loadCorpInfo(*args):
+  return _manatee.loadCorpInfo(*args)
+loadCorpInfo = _manatee.loadCorpInfo
 # This file is compatible with both classic and new-style classes.
 
 

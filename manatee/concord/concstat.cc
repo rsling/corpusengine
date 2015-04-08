@@ -220,7 +220,7 @@ void Concordance::find_coll (ostream &out, const string &attr,
         }
         out << '\n';
     }
-    delete stat_funs;
+    delete[] stat_funs;
 }
 
 

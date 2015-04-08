@@ -1,4 +1,4 @@
-//  Copyright (c) 1999-2013  Pavel Rychly, Milos Jakubicek
+//  Copyright (c) 1999-2015  Pavel Rychly, Milos Jakubicek
 
 #include "config.hh"
 #include "concord.hh"
@@ -85,7 +85,10 @@ void combine_multivalue_attrs(const string *tocomp, vector<Concordance::criteria
 
 void Corpus::freq_dist (RangeStream *r, ostream &out, const char *crit, NumOfPos limit)
 {
-    sync();
+    if (r->end()) {
+        delete r;
+        return;
+    }
     vector<Concordance::criteria*>cr;
     prepare_criteria (this, r, crit, cr);
     if (cr.empty()) {
@@ -110,7 +113,7 @@ void Corpus::freq_dist (RangeStream *r, ostream &out, const char *crit, NumOfPos
         delete *ci;
     // output results
     for (data_t::iterator mi=data.begin(); mi != data.end(); mi++)
-        if ((*mi).second > limit)
+        if ((*mi).second >= limit)
             out << (*mi).second << '\t' << (*mi).first << '\n';
     delete r;
 }
@@ -119,6 +122,10 @@ void Corpus::freq_dist (RangeStream *r, const char *crit, NumOfPos limit,
                 vector<string> &words, vector<NumOfPos> &freqs,
                 vector<NumOfPos> &norms)
 {
+    if (r->end()) {
+        delete r;
+        return;
+    }
     vector<Concordance::criteria*>cr;
     prepare_criteria (this, r, crit, cr);
     if (cr.empty()) {
@@ -147,7 +154,7 @@ void Corpus::freq_dist (RangeStream *r, const char *crit, NumOfPos limit,
         delete *ci;
     // output results
     for (data_t::iterator mi=data.begin(); mi != data.end(); mi++)
-        if ((*mi).second > limit) {
+        if ((*mi).second >= limit) {
             words.push_back ((*mi).first);
             freqs.push_back ((*mi).second);
             NumOfPos normval = 0;

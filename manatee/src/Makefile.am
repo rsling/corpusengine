@@ -1,11 +1,13 @@
-# Copyright (c) 2003-2014  Pavel Rychly, Milos Jakubicek
+# Copyright (c) 2003-2015  Pavel Rychly, Milos Jakubicek
 
 bin_PROGRAMS = manateesrv corpinfo encodevert mkdynattr lscbgr lsclex mknorms \
-	mkvirt mkalign dumpattrtext dumpattrrev dumpstructrng
-noinst_PROGRAMS = tstcqpgr tstcqpgr2 dumplevel dumpvirt
+	mkvirt mkalign dumpattrtext dumpattrrev dumpstructrng mkregexattr lsalsize
+noinst_PROGRAMS = tstcqpgr tstcqpgr2 dumplevel dumpvirt tstregexopt
 corpinfo_SOURCES = corpinfo.cc
 encodevert_SOURCES = encodevert.cc
 mkdynattr_SOURCES = mkdynattr.cc
+mkregexattr_SOURCES = mkregexattr.cc
+lsalsize_SOURCES = lsalsize.cc
 lscbgr_SOURCES = lscbgr.cc
 lsclex_SOURCES = lsclex.cc
 manateesrv_SOURCES = manateesrv.cc
@@ -46,6 +48,10 @@ tstcqpgr_LDADD = $(top_builddir)/query/libquery.la $(top_builddir)/corp/libcorp.
 
 tstcqpgr2_SOURCES = tstcqpgr2.cc
 tstcqpgr2_LDADD = $(top_builddir)/query/libquery.la $(top_builddir)/corp/libcorp.la \
+	$(FINLIB_LDFLAG) $(ANTLR_LDFLAG) $(REGEX_LDFLAG)
+
+tstregexopt_SOURCES = tstregexopt.cc
+tstregexopt_LDADD = $(top_builddir)/corp/libcorp.la $(top_builddir)/query/libquery.la \
 	$(FINLIB_LDFLAG) $(ANTLR_LDFLAG) $(REGEX_LDFLAG)
 
 

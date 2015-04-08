@@ -68,6 +68,7 @@ protected:
     NumOfPos full_size;
     int label;
     bool added_align; // true for parallel corpus added by add_aligned()
+    int maxkwic;
     //------------------- CorpData ------------------------
     struct CorpData {
         std::vector<collocitem*> colls;

@@ -1,4 +1,4 @@
-//  Copyright (c) 2004-2013  Pavel Rychly, Milos Jakubicek
+//  Copyright (c) 2004-2014  Pavel Rychly, Milos Jakubicek
 
 #include "corpus.hh"
 #include "virtcorp.hh"
@@ -48,10 +48,18 @@ VirtualCorpus* setup_virtcorp (const string &filename)
             Position fromp = atoll (string (line, 0, cidx).c_str());
             string to (line, cidx +1);
             Position top;
+            NumOfPos size = seg->corp->size();
             if (to == "$")
-                top = seg->corp->size();
-            else
+                top = size;
+            else {
                 top = atoll (to.c_str());
+                if (top > size) {
+                    CERR << filename << ": transition exceeds corpus size: "
+                         << line << "\n-- using corpus size (" << size
+                         << ") instead.\n";
+                    top = size;
+                }
+            }
             if (fromp >= top) {
                 CERR << filename << ": empty transition: " << line << '\n';
                 continue;
@@ -110,8 +118,9 @@ protected:
 public:
     VirtualPosAttr (const string &path, const string &name, 
                     const vector<VirtualCorpus::Segment> &corpsegs,
+                    const string &locale, const string &enc,
                     bool ownedByCorpus = true)
-        : PosAttr (path, name), lex (path), segs(corpsegs.size()),
+        : PosAttr (path, name, locale, enc), lex (path), segs(corpsegs.size()),
           freqs (path + ".frq"), normf (NULL), docff (NULL), arff (NULL),
           aldff (NULL)
     {
@@ -375,9 +384,10 @@ public:
 
 
 PosAttr* setup_virtposattr (VirtualCorpus *vc, const string &path,
-                            const string &name, bool ownedByCorpus)
+                            const string &name, const std::string &loc,
+                            const std::string &enc, bool ownedByCorp)
 {
-    return new VirtualPosAttr<> (path, name, vc->segs, ownedByCorpus);
+    return new VirtualPosAttr<> (path, name, vc->segs, loc, enc, ownedByCorp);
 }
 
 // vim: ts=4 sw=4 sta et sts=4 si cindent tw=80:

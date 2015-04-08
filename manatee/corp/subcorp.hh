@@ -1,4 +1,4 @@
-//  Copyright (c) 2002-2013  Pavel Rychly, Milos Jakubicek
+//  Copyright (c) 2002-2015  Pavel Rychly, Milos Jakubicek
 
 #ifndef SUBCORP_HH
 #define SUBCORP_HH
@@ -22,11 +22,10 @@ public:
     virtual std::string get_info();
 };
 
-void save_subcorpus (const char *subcpath, FastStream *src, Corpus *corp, 
-                     ranges *struc);
-SubCorpus *create_subcorpus (const char *subcdir, const std::string &corpname,
-                             const std::string &subcname, 
-                             FastStream *src, Corpus *corp, ranges *struc);
+bool create_subcorpus (const char *subcpath, RangeStream *r,
+                       Structure *s = NULL);
+bool create_subcorpus (const char *subcpath, Corpus *corp,
+                       const char *structname, const char *query);
 void find_subcorpora (const char *subcdir, std::map<std::string,
                       std::pair<std::string,std::string> > &scs);
 

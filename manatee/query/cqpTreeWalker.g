@@ -1,4 +1,4 @@
-//  Copyright (c) 1999-2013  Pavel Rychly, Milos Jakubicek
+//  Copyright (c) 1999-2014  Pavel Rychly, Milos Jakubicek
 
 tree grammar cqpTreeWalker;
 
@@ -43,12 +43,10 @@ query [Corpus &c] returns [RangeStream *r = NULL]
 within_containing [Corpus &c] returns [RangeStream *r = NULL]
 @init{
 	bool within_containing_not = false;
+	bool not_within_containing = false;
 }
-	: ^(KW_WITHIN p=query[c]
-            ( 
-				NOT {within_containing_not=true;} 
-			| 
-			)
+	: ^(KW_WITHIN (NOT {not_within_containing=true;})? p=query[c]
+            (NOT {within_containing_not=true;})?
             (
 				( q=structure[c] | q=query[c] )
 			| 
@@ -56,13 +54,13 @@ within_containing [Corpus &c] returns [RangeStream *r = NULL]
 			)
         )
 	    {if (within_containing_not)
-            q = new RQoutsideNode (q);
-         r=new RQinNode (p,q);}
-	| ^(KW_CONTAINING p=query[c] 
-            ( 
-				NOT {within_containing_not=true;} 
-			| 
-			)
+            q = RQoutsideNode::create (q, c.size());
+         if (not_within_containing)
+            r = new RQnotInNode (p, q);
+         else
+            r = new RQinNode (p, q);}
+	| ^(KW_CONTAINING (NOT {not_within_containing=true;})? p=query[c]
+            (NOT {within_containing_not=true;})?
             (
 				( q=structure[c] | q=query[c] )
 			| 
@@ -70,8 +68,11 @@ within_containing [Corpus &c] returns [RangeStream *r = NULL]
 			)
         )
 	    {if (within_containing_not)
-            q = new RQoutsideNode (q);
-         r=new RQcontainNode (p,q);}
+            q = RQoutsideNode::create (q, c.size());
+         if (not_within_containing)
+            r = new RQnotContainNode (p, q);
+         else
+            r = new RQcontainNode (p, q);}
 	;
 
 alignedpart [Corpus &c] returns [RangeStream *r = NULL]
@@ -282,7 +283,7 @@ onepos [Corpus &c] returns [FastStream *r = NULL]
 #ifdef MANATEE_SKETCH_ENGINE
 		int l = atoi((const char *) $level.text->chars);
 		Position s = atoll((const char *) $seek.text->chars);
-		WMap *ws = new WMap (c.get_conf("WSBASE"), l, s, 0, c.get_conffile());
+		WMap *ws = new_WMap (c.get_conf("WSBASE"), c.get_confpath(), l, s);
 		std::vector<FastStream*> *svec = new std::vector<FastStream*>();
 		svec->push_back (ws->poss());
 		r = new QOrVNode_clean_wmap (svec, ws);
@@ -296,7 +297,7 @@ onepos [Corpus &c] returns [FastStream *r = NULL]
 		std::vector<FastStream*> *svec = new std::vector<FastStream*>();
 		PosAttr *pa = c.get_attr (c.get_conf("WSATTR"));
 		const char *locale = c.get_conf(c.get_conf("WSATTR") + ".LOCALE").c_str();
-		WMap *ws0 = new WMap (c.get_conf("WSBASE"), 0, 0, 0, c.get_conffile());
+		WMap *ws0 = new_WMap (c.get_conf("WSBASE"), c.get_confpath());
 		const char *pat1 = (const char *) $w1.text->chars;
 		const char *pat2 = (const char *) $w2.text->chars;
 		regexp_pattern re1 (pat1, locale, c.get_conf("ENCODING").c_str());
@@ -310,20 +311,24 @@ onepos [Corpus &c] returns [FastStream *r = NULL]
 			} else if (!re1.match (pa->id2str (ws0->getid())))
 				continue;
 			WMap *ws1 = ws0->nextlevel();
-			int id = ws1->str2id ((const char *) $gr.text->chars);
-			if (!ws1->findid(id))
-				continue;
-			WMap *ws2 = ws1->nextlevel();
-			delete ws1;
-			do {
-				if (re2.no_meta_chars()) {
-					if (!ws2->findid (pa->str2id (pat2)))
-						break;
-				} else if (!re2.match (pa->id2str (ws2->getid())))
+			Generator<int> *gen = ws1->regexp2ids ((const char *) $gr.text->chars);
+			while (!gen->end()) {
+				int id = gen->next();
+				if (!ws1->findid(id))
 					continue;
-				svec->push_back (ws2->poss());
-			} while (ws2->next());
-			delete ws2;
+				WMap *ws2 = ws1->nextlevel();
+				do {
+					if (re2.no_meta_chars()) {
+						if (!ws2->findid (pa->str2id (pat2)))
+							break;
+					} else if (!re2.match (pa->id2str (ws2->getid())))
+						continue;
+					svec->push_back (ws2->poss());
+				} while (ws2->next());
+				delete ws2;
+			}
+			delete gen;
+			delete ws1;
 		} while (ws0->next());
 		if (svec->empty()) {
 			delete ws0;

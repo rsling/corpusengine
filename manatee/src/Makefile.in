@@ -14,7 +14,7 @@
 
 @SET_MAKE@
 
-# Copyright (c) 2003-2014  Pavel Rychly, Milos Jakubicek
+# Copyright (c) 2003-2015  Pavel Rychly, Milos Jakubicek
 
 
 VPATH = @srcdir@
@@ -85,9 +85,9 @@ bin_PROGRAMS = manateesrv$(EXEEXT) corpinfo$(EXEEXT) \
 	encodevert$(EXEEXT) mkdynattr$(EXEEXT) lscbgr$(EXEEXT) \
 	lsclex$(EXEEXT) mknorms$(EXEEXT) mkvirt$(EXEEXT) \
 	mkalign$(EXEEXT) dumpattrtext$(EXEEXT) dumpattrrev$(EXEEXT) \
-	dumpstructrng$(EXEEXT)
+	dumpstructrng$(EXEEXT) mkregexattr$(EXEEXT) lsalsize$(EXEEXT)
 noinst_PROGRAMS = tstcqpgr$(EXEEXT) tstcqpgr2$(EXEEXT) \
-	dumplevel$(EXEEXT) dumpvirt$(EXEEXT)
+	dumplevel$(EXEEXT) dumpvirt$(EXEEXT) tstregexopt$(EXEEXT)
 subdir = src
 DIST_COMMON = $(srcdir)/Makefile.in $(srcdir)/Makefile.am \
 	$(top_srcdir)/config/depcomp
@@ -197,6 +197,11 @@ am__DEPENDENCIES_2 = libbuiltinmanatee.la $(am__DEPENDENCIES_1) \
 @ADDPCREPOSIX_FALSE@encodevert_DEPENDENCIES = $(am__DEPENDENCIES_2)
 @ADDPCREPOSIX_TRUE@encodevert_DEPENDENCIES = $(am__DEPENDENCIES_2) \
 @ADDPCREPOSIX_TRUE@	$(am__DEPENDENCIES_1)
+am_lsalsize_OBJECTS = lsalsize.$(OBJEXT)
+lsalsize_OBJECTS = $(am_lsalsize_OBJECTS)
+lsalsize_LDADD = $(LDADD)
+lsalsize_DEPENDENCIES = libbuiltinmanatee.la $(am__DEPENDENCIES_1) \
+	$(am__DEPENDENCIES_1) $(am__DEPENDENCIES_1)
 am_lscbgr_OBJECTS = lscbgr.$(OBJEXT)
 lscbgr_OBJECTS = $(am_lscbgr_OBJECTS)
 lscbgr_LDADD = $(LDADD)
@@ -228,6 +233,11 @@ mknorms_OBJECTS = $(am_mknorms_OBJECTS)
 mknorms_LDADD = $(LDADD)
 mknorms_DEPENDENCIES = libbuiltinmanatee.la $(am__DEPENDENCIES_1) \
 	$(am__DEPENDENCIES_1) $(am__DEPENDENCIES_1)
+am_mkregexattr_OBJECTS = mkregexattr.$(OBJEXT)
+mkregexattr_OBJECTS = $(am_mkregexattr_OBJECTS)
+mkregexattr_LDADD = $(LDADD)
+mkregexattr_DEPENDENCIES = libbuiltinmanatee.la $(am__DEPENDENCIES_1) \
+	$(am__DEPENDENCIES_1) $(am__DEPENDENCIES_1)
 am_mkvirt_OBJECTS = mkvirt.$(OBJEXT)
 mkvirt_OBJECTS = $(am_mkvirt_OBJECTS)
 mkvirt_LDADD = $(LDADD)
@@ -242,6 +252,11 @@ am_tstcqpgr2_OBJECTS = tstcqpgr2.$(OBJEXT)
 tstcqpgr2_OBJECTS = $(am_tstcqpgr2_OBJECTS)
 tstcqpgr2_DEPENDENCIES = $(top_builddir)/query/libquery.la \
 	$(top_builddir)/corp/libcorp.la $(am__DEPENDENCIES_1) \
+	$(am__DEPENDENCIES_1) $(am__DEPENDENCIES_1)
+am_tstregexopt_OBJECTS = tstregexopt.$(OBJEXT)
+tstregexopt_OBJECTS = $(am_tstregexopt_OBJECTS)
+tstregexopt_DEPENDENCIES = $(top_builddir)/corp/libcorp.la \
+	$(top_builddir)/query/libquery.la $(am__DEPENDENCIES_1) \
 	$(am__DEPENDENCIES_1) $(am__DEPENDENCIES_1)
 AM_V_P = $(am__v_P_@AM_V@)
 am__v_P_ = $(am__v_P_@AM_DEFAULT_V@)
@@ -299,18 +314,20 @@ SOURCES = $(libbuiltinmanatee_la_SOURCES) $(libmanatee_la_SOURCES) \
 	$(corpinfo_SOURCES) $(dumpattrrev_SOURCES) \
 	$(dumpattrtext_SOURCES) $(dumplevel_SOURCES) \
 	$(dumpstructrng_SOURCES) $(dumpvirt_SOURCES) \
-	$(encodevert_SOURCES) $(lscbgr_SOURCES) $(lsclex_SOURCES) \
-	$(manateesrv_SOURCES) $(mkalign_SOURCES) $(mkdynattr_SOURCES) \
-	$(mknorms_SOURCES) $(mkvirt_SOURCES) $(tstcqpgr_SOURCES) \
-	$(tstcqpgr2_SOURCES)
+	$(encodevert_SOURCES) $(lsalsize_SOURCES) $(lscbgr_SOURCES) \
+	$(lsclex_SOURCES) $(manateesrv_SOURCES) $(mkalign_SOURCES) \
+	$(mkdynattr_SOURCES) $(mknorms_SOURCES) $(mkregexattr_SOURCES) \
+	$(mkvirt_SOURCES) $(tstcqpgr_SOURCES) $(tstcqpgr2_SOURCES) \
+	$(tstregexopt_SOURCES)
 DIST_SOURCES = $(libbuiltinmanatee_la_SOURCES) \
 	$(libmanatee_la_SOURCES) $(corpinfo_SOURCES) \
 	$(dumpattrrev_SOURCES) $(dumpattrtext_SOURCES) \
 	$(dumplevel_SOURCES) $(dumpstructrng_SOURCES) \
-	$(dumpvirt_SOURCES) $(encodevert_SOURCES) $(lscbgr_SOURCES) \
-	$(lsclex_SOURCES) $(manateesrv_SOURCES) $(mkalign_SOURCES) \
-	$(mkdynattr_SOURCES) $(mknorms_SOURCES) $(mkvirt_SOURCES) \
-	$(tstcqpgr_SOURCES) $(tstcqpgr2_SOURCES)
+	$(dumpvirt_SOURCES) $(encodevert_SOURCES) $(lsalsize_SOURCES) \
+	$(lscbgr_SOURCES) $(lsclex_SOURCES) $(manateesrv_SOURCES) \
+	$(mkalign_SOURCES) $(mkdynattr_SOURCES) $(mknorms_SOURCES) \
+	$(mkregexattr_SOURCES) $(mkvirt_SOURCES) $(tstcqpgr_SOURCES) \
+	$(tstcqpgr2_SOURCES) $(tstregexopt_SOURCES)
 am__can_run_installinfo = \
   case $$AM_UPDATE_INFO_DIR in \
     n|no|NO) false;; \
@@ -494,6 +511,8 @@ top_srcdir = @top_srcdir@
 corpinfo_SOURCES = corpinfo.cc
 encodevert_SOURCES = encodevert.cc
 mkdynattr_SOURCES = mkdynattr.cc
+mkregexattr_SOURCES = mkregexattr.cc
+lsalsize_SOURCES = lsalsize.cc
 lscbgr_SOURCES = lscbgr.cc
 lsclex_SOURCES = lsclex.cc
 manateesrv_SOURCES = manateesrv.cc
@@ -529,6 +548,10 @@ tstcqpgr_LDADD = $(top_builddir)/query/libquery.la $(top_builddir)/corp/libcorp.
 
 tstcqpgr2_SOURCES = tstcqpgr2.cc
 tstcqpgr2_LDADD = $(top_builddir)/query/libquery.la $(top_builddir)/corp/libcorp.la \
+	$(FINLIB_LDFLAG) $(ANTLR_LDFLAG) $(REGEX_LDFLAG)
+
+tstregexopt_SOURCES = tstregexopt.cc
+tstregexopt_LDADD = $(top_builddir)/corp/libcorp.la $(top_builddir)/query/libquery.la \
 	$(FINLIB_LDFLAG) $(ANTLR_LDFLAG) $(REGEX_LDFLAG)
 
 @ADDPCREPOSIX_FALSE@encodevert_LDADD = $(LDADD)
@@ -706,6 +729,10 @@ encodevert$(EXEEXT): $(encodevert_OBJECTS) $(encodevert_DEPENDENCIES) $(EXTRA_en
 	@rm -f encodevert$(EXEEXT)
 	$(AM_V_CXXLD)$(CXXLINK) $(encodevert_OBJECTS) $(encodevert_LDADD) $(LIBS)
 
+lsalsize$(EXEEXT): $(lsalsize_OBJECTS) $(lsalsize_DEPENDENCIES) $(EXTRA_lsalsize_DEPENDENCIES) 
+	@rm -f lsalsize$(EXEEXT)
+	$(AM_V_CXXLD)$(CXXLINK) $(lsalsize_OBJECTS) $(lsalsize_LDADD) $(LIBS)
+
 lscbgr$(EXEEXT): $(lscbgr_OBJECTS) $(lscbgr_DEPENDENCIES) $(EXTRA_lscbgr_DEPENDENCIES) 
 	@rm -f lscbgr$(EXEEXT)
 	$(AM_V_CXXLD)$(CXXLINK) $(lscbgr_OBJECTS) $(lscbgr_LDADD) $(LIBS)
@@ -730,6 +757,10 @@ mknorms$(EXEEXT): $(mknorms_OBJECTS) $(mknorms_DEPENDENCIES) $(EXTRA_mknorms_DEP
 	@rm -f mknorms$(EXEEXT)
 	$(AM_V_CXXLD)$(CXXLINK) $(mknorms_OBJECTS) $(mknorms_LDADD) $(LIBS)
 
+mkregexattr$(EXEEXT): $(mkregexattr_OBJECTS) $(mkregexattr_DEPENDENCIES) $(EXTRA_mkregexattr_DEPENDENCIES) 
+	@rm -f mkregexattr$(EXEEXT)
+	$(AM_V_CXXLD)$(CXXLINK) $(mkregexattr_OBJECTS) $(mkregexattr_LDADD) $(LIBS)
+
 mkvirt$(EXEEXT): $(mkvirt_OBJECTS) $(mkvirt_DEPENDENCIES) $(EXTRA_mkvirt_DEPENDENCIES) 
 	@rm -f mkvirt$(EXEEXT)
 	$(AM_V_CXXLD)$(CXXLINK) $(mkvirt_OBJECTS) $(mkvirt_LDADD) $(LIBS)
@@ -741,6 +772,10 @@ tstcqpgr$(EXEEXT): $(tstcqpgr_OBJECTS) $(tstcqpgr_DEPENDENCIES) $(EXTRA_tstcqpgr
 tstcqpgr2$(EXEEXT): $(tstcqpgr2_OBJECTS) $(tstcqpgr2_DEPENDENCIES) $(EXTRA_tstcqpgr2_DEPENDENCIES) 
 	@rm -f tstcqpgr2$(EXEEXT)
 	$(AM_V_CXXLD)$(CXXLINK) $(tstcqpgr2_OBJECTS) $(tstcqpgr2_LDADD) $(LIBS)
+
+tstregexopt$(EXEEXT): $(tstregexopt_OBJECTS) $(tstregexopt_DEPENDENCIES) $(EXTRA_tstregexopt_DEPENDENCIES) 
+	@rm -f tstregexopt$(EXEEXT)
+	$(AM_V_CXXLD)$(CXXLINK) $(tstregexopt_OBJECTS) $(tstregexopt_LDADD) $(LIBS)
 
 mostlyclean-compile:
 	-rm -f *.$(OBJEXT)
@@ -755,15 +790,18 @@ distclean-compile:
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/dumpstructrng.Po@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/dumpvirt.Po@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/encodevert.Po@am__quote@
+@AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/lsalsize.Po@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/lscbgr.Po@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/lsclex.Po@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/manateesrv.Po@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/mkalign.Po@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/mkdynattr.Po@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/mknorms.Po@am__quote@
+@AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/mkregexattr.Po@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/mkvirt.Po@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/tstcqpgr.Po@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/tstcqpgr2.Po@am__quote@
+@AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/tstregexopt.Po@am__quote@
 
 .cc.o:
 @am__fastdepCXX_TRUE@	$(AM_V_CXX)$(CXXCOMPILE) -MT $@ -MD -MP -MF $(DEPDIR)/$*.Tpo -c -o $@ $<

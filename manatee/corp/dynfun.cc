@@ -1,4 +1,4 @@
-//  Copyright (c) 1999-2013  Pavel Rychly
+//  Copyright (c) 1999-2014  Pavel Rychly
 
 #include "dynfun.hh"
 #include "utf8.hh"
@@ -46,6 +46,7 @@ static fun_item internal_funs [] = {
     DEFFN(utf8uppercase),
     DEFFN(utf8capital),
     DEFFN(url2domain),
+    DEFFN(ascii),
     {NULL, NULL}
 };
 #undef DEFFN

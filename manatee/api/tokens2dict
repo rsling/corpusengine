@@ -62,10 +62,10 @@ def write_pcdict(sorted_pairs, freqsf1, freqsf2, out):
     freqs1, freqs2 = {}, {}
     outfile = open(out, 'w')
     for line in open(freqsf1):
-        k, v = line.rstrip().split('\t')
+        k, v = line.rstrip('\n\r').split('\t')
         freqs1[k] = int(v)
     for line in open(freqsf2):
-        k, v = line.rstrip().split('\t')
+        k, v = line.rstrip('\n\r').split('\t')
         freqs2[k] = int(v)
     for i, line in enumerate(open(sorted_pairs)):
         if i and i % 10000000 == 0:
@@ -74,7 +74,7 @@ def write_pcdict(sorted_pairs, freqsf1, freqsf2, out):
             fxy += 1
         else:
             if fxy > 1: # new line => process the previous one
-                x, y = oldline.strip().split('\t')
+                x, y = oldline.rstrip('\n\r').split('\t')
                 fx = float(freqs1[x])
                 fy = float(freqs2[y])
                 logdice = 14 + log(2 * fxy / (fx + fy), 2)

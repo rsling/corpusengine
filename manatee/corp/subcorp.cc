@@ -1,7 +1,8 @@
-//  Copyright (c) 2002-2013  Pavel Rychly, Milos Jakubicek
+//  Copyright (c) 2002-2015  Pavel Rychly, Milos Jakubicek
 
 #include "subcorp.hh"
 #include "frsop.hh"
+#include "cqpeval.hh"
 #include <finlib/fromtof.hh>
 #include <dirent.h>
 #include <iostream>
@@ -61,7 +62,7 @@ RangeStream *SubCorpus::filter_query(RangeStream *s)
 {
     RangeStream *subc = subcorp->whole();
     if (complement)
-        subc = new RQoutsideNode (subc);
+        subc = RQoutsideNode::create (subc, search_size());
     return new RQinNode (s, subc);
 }
 
@@ -99,13 +100,15 @@ static inline bool isDir (const char *path)
     return S_ISDIR (st.st_mode);
 }
 
-void save_subcorpus (const char *subcpath, FastStream *src, Corpus *corp,
-                     ranges *struc)
+bool create_subcorpus (const char *subcpath, RangeStream *r, Structure *struc)
 {
+    if (struc)
+        r = new RQcontainNode (struc->rng->whole(), r);
+    if (r->end()) {
+        delete r;
+        return false;
+    }
     ToFile<int64_t> outf (subcpath);
-    RangeStream *r = corp->filter_query (struc->part(src));
-    if (r->end())
-        return;
     outf (r->peek_beg());
     Position lastend = r->peek_end();
     while (r->next()) {
@@ -118,24 +121,15 @@ void save_subcorpus (const char *subcpath, FastStream *src, Corpus *corp,
     }
     outf(lastend);
     delete r;
+    return true;
 }
 
-SubCorpus *create_subcorpus (const char *subcdir, const string &corpname,
-                             const string &subcname, FastStream *src, 
-                             Corpus *corp, ranges *struc)
+bool create_subcorpus (const char *subcpath, Corpus *c,
+                       const char *structname, const char *query)
 {
-    string path = subcdir + ("/" + corpname);
-    if (! isDir (path.c_str())) {
-        if (mkdir (path.c_str()
-#if ! defined __MINGW32__
-                   , S_IRWXU |S_IRWXG
-#endif
-                   ))
-            throw FileAccessError (path, "create_subc: mkdir");
-    }
-    path += "/" + subcname + ".subc";
-    save_subcorpus (path.c_str(), src, corp, struc);
-    return new SubCorpus (corp, path);
+    Structure *struc = c->get_struct (structname);
+    FastStream *fs = eval_cqponepos ((string (query) + ';').c_str(), struc);
+    return create_subcorpus (subcpath, c->filter_query (struc->rng->part (fs)));
 }
 
 void find_subcorpora (const char *subcdir, 

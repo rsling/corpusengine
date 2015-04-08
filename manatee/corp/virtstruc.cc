@@ -1,4 +1,4 @@
-//  Copyright (c) 2012-2013  Pavel Rychly
+//  Copyright (c) 2012-2014  Pavel Rychly
 
 #include "corpus.hh"
 #include "virtcorp.hh"
@@ -126,8 +126,7 @@ protected:
         RangeStream *curr;
         void locate () {
             do {
-                if (! curr || curr->end() 
-                    || tr >= vr->segs[sg].postrans->size()) {
+                if (curr->end() || tr >= vr->segs[sg].postrans->size()) {
                     delete curr;
                     if (++sg >= vr->segs.size()) {
                         curr = NULL;
@@ -135,9 +134,11 @@ protected:
                     }
                     curr = vr->segs[sg].src->whole();
                     tr = 0;
-                } else if (! vr->intrans(curr->peek_beg(), sg, tr))
+                    curr->find_beg((*vr->segs[sg].postrans)[tr].orgpos);
+                } else if (! vr->intrans(curr->peek_beg(), sg, tr)) {
                     ++tr;
-                curr->find_beg((*vr->segs[sg].postrans)[tr].orgpos);
+                    curr->find_beg((*vr->segs[sg].postrans)[tr].orgpos);
+                }
             } while (! vr->intrans (curr->peek_beg(), sg, tr));
         }
     public:
@@ -167,11 +168,15 @@ protected:
         virtual Position find_beg (Position pos) {
             if (! curr)
                 return vr->finval;
-            // XXX do not delete
-            delete curr;
-            curr = NULL;
-            if (vr->locate_tran_pos (pos, sg, tr) < 0)
+            unsigned old_sg = sg;
+            if (vr->locate_tran_pos (pos, sg, tr) < 0) {
+                curr = NULL;
                 return vr->finval;
+            }
+            if (old_sg != sg) {
+                delete curr;
+                curr = vr->segs[sg].src->whole();
+            }
             locate();
             if (! curr)
                 return vr->finval;
@@ -180,15 +185,18 @@ protected:
         virtual Position find_end (Position pos) {
             if (! curr)
                 return vr->finval;
-            // XXX do not delete, locate sg/tr after find_end
-            delete curr;
+            unsigned old_sg = sg;
             if (vr->locate_tran_pos (pos, sg, tr) < 0) {
                 curr = NULL;
                 return vr->finval;
             }
-            curr = vr->segs[sg].src->whole();
-            --tr;
+            if (old_sg != sg) {
+                delete curr;
+                curr = vr->segs[sg].src->whole();
+            }
             locate();
+            if (! curr)
+                return vr->finval;
             return vr->org2newpos (curr->peek_beg(), sg, tr);
         }
         virtual NumOfPos rest_min () const {return 0;}
@@ -206,7 +214,8 @@ protected:
         Position filterlast;
         NumOfPos currnum;
         bool locate () {
-            // XXX if (currnum >= filterlast) return;
+            if (currnum >= filterlast)
+                return false;
             if (currnum <= filter->peek())
                 currnum = filter->peek();
             else
@@ -255,12 +264,10 @@ protected:
             Position p = vr->locate_tran_pos (pos, sg, tr);
             if (p < 0)
                 return vr->finval;
-            NumOfPos orgidx = vr->segs[sg].src->num_at_pos(p);
-            // XXX if -> while ??
+            NumOfPos orgidx = vr->segs[sg].src->num_next_pos(p);
             if (vr->org2newpos(vr->segs[sg].src->beg_at(orgidx), sg, tr) < pos)
                 orgidx++;
             currnum = vr->org2newnum (orgidx, sg, tr);
-            ;
             if (locate())
                 return vr->org2newpos (vr->segs[sg].src->beg_at(orgidx), 
                                        sg, tr);
@@ -272,8 +279,7 @@ protected:
             Position p = vr->locate_tran_pos (pos, sg, tr);
             if (p < 0)
                 return vr->finval;
-            NumOfPos orgidx = vr->segs[sg].src->num_at_pos(p);
-            // XXX if -> while ??
+            NumOfPos orgidx = vr->segs[sg].src->num_next_pos(p);
             if (vr->org2newpos(vr->segs[sg].src->end_at(orgidx), sg, tr) < pos)
                 orgidx++;
             currnum = vr->org2newnum (orgidx, sg, tr);
@@ -313,7 +319,7 @@ public:
         unsigned sg=0, tr=0;
         Position p = locate_tran_pos (pos, sg, tr);
         if (p < 0)
-            return size(); // XXX ??
+            return -1;
         return segs[sg].src->num_at_pos(p) - (*segs[sg].postrans)[tr].orgnum
             + (*segs[sg].postrans)[tr].newnum;
     }
@@ -321,7 +327,7 @@ public:
         unsigned sg=0, tr=0;
         Position p = locate_tran_pos (pos, sg, tr);
         if (p < 0)
-            return size(); // XXX ??
+            return size();
         Position x = segs[sg].src->num_next_pos(p) - (*segs[sg].postrans)[tr].orgnum
             + (*segs[sg].postrans)[tr].newnum;
         return x;
@@ -333,7 +339,7 @@ public:
         return new PartRStream (this, p);
     }
     virtual int nesting_at (NumOfPos idx) {
-        // XXX nested structures not supported
+        // nested structures not supported
         return 0;
     }
 };
@@ -366,3 +372,5 @@ VirtualCorpus* virtcorp2virtstruc (VirtualCorpus *vc, const std::string &name)
     }
     return vs;
 }
+
+// vim: ts=4 sw=4 sta et sts=4 si cindent tw=80:

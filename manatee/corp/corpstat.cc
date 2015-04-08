@@ -1,6 +1,7 @@
-//  Copyright (c) 1999-2013  Pavel Rychly, Milos Jakubicek
+//  Copyright (c) 1999-2014  Pavel Rychly, Milos Jakubicek
 
 #include "corpus.hh"
+#include "config.hh"
 #ifdef MANATEE_SKETCH_ENGINE
 #include "ngram.hh"
 #endif

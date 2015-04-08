@@ -1,7 +1,8 @@
-// Copyright (c) 2001-2008  Pavel Rychly, Milos Jakubicek
+// Copyright (c) 2001-2015  Pavel Rychly, Milos Jakubicek
 
 #include <finlib/writelex.hh>
 #include <finlib/consumer.hh>
+#include <finlib/revidx.hh>
 #include "dynfun.hh"
 #include "posattr.hh"
 #include "corpconf.hh"
@@ -82,16 +83,14 @@ int main (int argc, char **argv)
             multisep = strdup (ao["MULTISEP"].c_str());
         delete ci;
 
-        { // delete existing lexicons
-        ToFile<int> lex (path + ".lex");
-        ToFile<int> lexidx (path + ".lex.idx");
-        ToFile<int> lexsrt (path + ".lex.srt");
-        }
         long lexicon_size = 500000;
         if (!ao["LEXICONSIZE"].empty())
             lexicon_size = atol (ao["LEXICONSIZE"].c_str());
-        write_lexicon wl (path, lexicon_size);
+        write_lexicon wl (path, lexicon_size, false);
         RevFileConsumer *rev = RevFileConsumer::create (path);
+        ToFile<lexpos> *ridx = NULL;
+        if (!multival)
+            ridx = new ToFile<lexpos>(path + ".lex.ridx");
         
         int id, id_range = at->id_range();
         int did;
@@ -103,10 +102,30 @@ int main (int argc, char **argv)
             rev->put (did, id);
             if (multival)
                 store_multival (id, str, multisep, wl, rev);
+            else
+                ridx->put(did);
         }
         delete rev;
-        delete at;
         delete fun;
+        delete ridx;
+        if (ao["DYNTYPE"] == "freq") {
+            ToFile<int64_t> frqf (path + ".freq");
+            map_delta_revidx revf (path);
+            for (id = 0; id < revf.maxid(); id++) {
+                NumOfPos count = 0;
+                FastStream *fs = revf.id2poss (id);
+                while (fs->peek() < fs->final())
+                    count += at->freq (fs->next());
+                delete fs;
+                frqf.put (count);
+            }
+        } else if (id_range > 100 * wl.size())
+            cerr << "warning: the ratio between the dynamic attribute lexicon"
+                 << " and original lexicon is more than 1:100\nconsider"
+                 << " changing DYNTYPE to 'freq'\n"
+                 << "Source attribute lexicon size: " << id_range << "\n"
+                 << "Dynamic attribute lexicon size: " << wl.size() << "\n";
+        delete at;
     } catch (exception &e) {
         cerr << "error: " << e.what() << '\n';
         return 1;

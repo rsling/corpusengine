@@ -1,4 +1,4 @@
-//  Copyright (c) 1999-2013  Pavel Rychly, Milos Jakubicek
+//  Copyright (c) 1999-2015  Pavel Rychly, Milos Jakubicek
 
 #include <finlib/lexicon.hh>
 #include <finlib/revidx.hh>
@@ -6,6 +6,8 @@
 #include <finlib/regexplex.hh>
 #include "posattr.hh"
 #include "pauniq.hh"
+#include "dynattr.hh"
+#include "regexopt.hh"
 #include <set>
 
 using namespace std;
@@ -66,12 +68,13 @@ public:
     NormClass *normf;
     FreqClass *docff;
     FloatFreqClass *arff, *aldff;
+    PosAttr *regex;
     
     GenPosAttr (const string &path, const string &n, const string &locale, 
                 const string &encoding, NumOfPos text_size=0)
         :PosAttr (path, n, locale, encoding), lex (path), 
          txt (path, text_size), rev (path, txt.size()), normf (NULL),
-         docff (NULL), arff (NULL), aldff (NULL)
+         docff (NULL), arff (NULL), aldff (NULL), regex (NULL)
     {
         try {
             normf = new NormClass (path + ".norm");
@@ -85,9 +88,14 @@ public:
         try {
             aldff = new FloatFreqClass (path + ".aldf");
         } catch (FileAccessError) {}
+        try {
+            DynFun *fun = createDynFun ("", "internal", "lowercase"); // lowercase = dummy here
+            regex = createDynAttr ("index", path + ".regex", n + ".regex", fun,
+                                   this, locale, false);
+        } catch (FileAccessError) {}
     }
     virtual ~GenPosAttr ()
-        {delete normf; delete docff; delete arff; delete aldff;}
+        {delete normf; delete docff; delete arff; delete aldff; delete regex;}
 
     virtual int id_range () {return lex.size();}
     virtual const char* id2str (int id) {return lex.id2str (id);}
@@ -104,10 +112,20 @@ public:
     virtual FastStream *id2poss (int id) {return rev.id2poss (id);}
     virtual FastStream *compare2poss (const char *pat, int cmp, bool ignorecase) 
         {return ::compare2poss (rev, lex, pat, cmp, ignorecase);}
-    virtual FastStream *regexp2poss (const char *pat, bool ignorecase)
-        {return ::regexp2poss (rev, lex, pat, locale, encoding, ignorecase);}
-    virtual Generator<int> *regexp2ids (const char *pat, bool ignorecase, const char *filter_pat)
-        {return ::regexp2ids (lex, pat, locale, encoding, ignorecase, filter_pat);}
+    virtual FastStream *regexp2poss (const char *pat, bool ignorecase) {
+        if (regex) {
+            FastStream *fs = optimize_regex (regex, pat, encoding);
+            return ::regexp2poss (rev, lex, pat, locale, encoding, ignorecase, fs);
+        }
+        return ::regexp2poss (rev, lex, pat, locale, encoding, ignorecase);
+    }
+    virtual Generator<int> *regexp2ids (const char *pat, bool ignorecase, const char *filter_pat) {
+        if (regex) {
+            FastStream *fs = optimize_regex (regex, pat, encoding);
+            return ::regexp2ids (lex, pat, locale, encoding, ignorecase, filter_pat, fs);
+        }
+        return ::regexp2ids (lex, pat, locale, encoding, ignorecase, filter_pat);
+    }
     virtual NumOfPos freq (int id) {return rev.count (id);}
     virtual NumOfPos docf (int id) {return docff ? (*docff)[id] : -1LL;}
     virtual float arf (int id) {return arff ? (*arff)[id] : -1LL;}

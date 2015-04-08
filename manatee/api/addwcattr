@@ -8,7 +8,7 @@ import manatee
 import re
 
 class WordCounter:
-    def __init__(self, corpname, docname='doc', wordname='word'):
+    def __init__(self, corpname, docname, wordname):
         self.corp = manatee.Corpus(corpname)
         self.docattr = self.corp.get_struct(docname)
         self.wordattr = self.corp.get_attr(wordname)
@@ -41,12 +41,12 @@ class WordCounter:
 
 if __name__ == "__main__":
     if sys.argv[3:]:
-        wc = WordCounter (sys.argv[1], sys.argv[2])
+        wc = WordCounter (sys.argv[1], sys.argv[2], sys.argv[4])
         wc.define_nonword (sys.argv[3])
         wc.process_corpus()
     else:
-        print 'usage: addwcattr.py CORPNAME DOCNAME NONWORDRE'
-        print 'example: addwcattr.py bnc bncdoc "[^[:alpha:]].*"'
+        print 'usage: addwcattr CORPNAME DOCNAME NONWORDRE ATTR'
+        print 'example: addwcattr bnc bncdoc "[^[:alpha:]].*" word'
         print '            |encodevert -p /tmp/wc -a x -s bncdoc -x'
         print '         mv /tmp/wc/bncdoc.wordcount.* `corpinfo -p bnc`'
 

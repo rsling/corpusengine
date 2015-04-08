@@ -132,14 +132,15 @@ POSNUM: '#';
 
 query 
 	:
-		sequence // standard query sequence, including MU queries
-
-        (BINAND^ globpart)? // possible global constraints (e.g. '& 1.tag = 2.tag')
-
-        ((KW_WITHIN^|KW_CONTAINING^) within_containing_part)* // possible within/containing suffix
-
-		SEMI! //every query ends by ;
-	;
+    // standard query sequence, including MU queries
+    (sequence -> sequence)
+    // possible global constraints (e.g. '& 1.tag = 2.tag')
+    (BINAND globpart -> ^(BINAND $query globpart))?
+    // possible within/containing suffix
+    (NOT? (kw=KW_WITHIN|kw=KW_CONTAINING) wc=within_containing_part -> ^($kw NOT? $query $wc))*
+    //every query ends by ;
+    SEMI
+    ;
 
 globpart
     : globcond (BINAND! globcond)*
@@ -246,8 +247,8 @@ attval
 atomquery
 	: position
 	| LPAREN (sequence -> sequence)
-		(KW_WITHIN  within_containing_part -> ^(KW_WITHIN $atomquery within_containing_part) //$atomquery = the part of the rule matched as far, i.e. sequence
-		|KW_CONTAINING within_containing_part -> ^(KW_CONTAINING $atomquery within_containing_part)
+		(NOT? KW_WITHIN  within_containing_part -> ^(KW_WITHIN NOT? $atomquery within_containing_part) //$atomquery = the part of the rule matched as far, i.e. sequence
+		|NOT? KW_CONTAINING within_containing_part -> ^(KW_CONTAINING NOT? $atomquery within_containing_part)
 		)* RPAREN 
 	;
 

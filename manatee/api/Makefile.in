@@ -14,7 +14,7 @@
 
 @SET_MAKE@
 
-# Copyright (c) 2003-2014  Pavel Rychly, Milos Jakubicek
+# Copyright (c) 2003-2015  Pavel Rychly, Milos Jakubicek
 
 
 
@@ -415,7 +415,7 @@ top_srcdir = @top_srcdir@
 pkglib_LTLIBRARIES = $(am__append_1)
 dist_bin_SCRIPTS = addwcattr concinfo corpquery decodevert freqs lslexarf \
    lsslex mksubc compilecorp mksizes devirt parencodevert mkstats corpcheck \
-   par2tokens tokens2dict
+   par2tokens tokens2dict dumpalign
 
 @PYTHON_API_ENABLED_TRUE@pyexec_LTLIBRARIES = _manatee.la
 @PYTHON_API_ENABLED_TRUE@dist_pyexec_PYTHON = manatee.py

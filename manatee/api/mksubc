@@ -1,5 +1,5 @@
 #! /usr/bin/python
-#  Copyright (c) 2008-2013  Pavel Rychly, Milos Jakubicek
+#  Copyright (c) 2008-2014  Pavel Rychly, Milos Jakubicek
 
 import sys
 import os
@@ -8,7 +8,11 @@ import manatee
 def create_subcorpus (corp, subcdir, subcname, strucname, query):
     path = subcdir + '/' + subcname + '.subc'
     sys.stdout.write("Subcorpus %s..." % subcname)
-    if not manatee.create_subcorpus (path , corp, strucname, query):
+    if strucname == "-CQL-":
+        r = manatee.create_subcorpus (path, corp.eval_query (query))
+    else:
+        r = manatee.create_subcorpus (path, corp, strucname, query)
+    if not r:
         sys.stdout.write("warning: empty subcorpus for query '%s %s'\n"
                          % (strucname, query))
         return None

@@ -229,7 +229,9 @@ public class manateeJNI {
   public final static native long new_SubCorpus__SWIG_0(long jarg1, Corpus jarg1_, String jarg2, boolean jarg3);
   public final static native long new_SubCorpus__SWIG_1(long jarg1, Corpus jarg1_, String jarg2);
   public final static native void delete_SubCorpus(long jarg1);
-  public final static native boolean create_subcorpus(String jarg1, long jarg2, Corpus jarg2_, String jarg3, String jarg4);
+  public final static native boolean create_subcorpus__SWIG_0(String jarg1, long jarg2, RangeStream jarg2_, long jarg3, Structure jarg3_);
+  public final static native boolean create_subcorpus__SWIG_1(String jarg1, long jarg2, RangeStream jarg2_);
+  public final static native boolean create_subcorpus__SWIG_2(String jarg1, long jarg2, Corpus jarg2_, String jarg3, String jarg4);
   public final static native void find_subcorpora(String jarg1, long jarg2, StrVector jarg2_);
   public final static native long new_map_int_sort_bigrams(String jarg1);
   public final static native int map_int_sort_bigrams_maxid(long jarg1, map_int_sort_bigrams jarg1_);
@@ -239,5 +241,14 @@ public class manateeJNI {
   public final static native double compute_ARF(long jarg1, FastStream jarg1_, long jarg2, long jarg3);
   public final static native double compute_fALD(long jarg1, FastStream jarg1_, long jarg2);
   public final static native void estimate_colloc_poss(long jarg1, FastStream jarg1_, long jarg2, IntVector jarg2_, int jarg3);
+  public final static native String CorpInfo_dump__SWIG_0(long jarg1, CorpInfo jarg1_, int jarg2);
+  public final static native String CorpInfo_dump__SWIG_1(long jarg1, CorpInfo jarg1_);
+  public final static native long CorpInfo_add_attr(long jarg1, CorpInfo jarg1_, String jarg2);
+  public final static native long CorpInfo_add_struct(long jarg1, CorpInfo jarg1_, String jarg2);
+  public final static native void CorpInfo_set_opt(long jarg1, CorpInfo jarg1_, String jarg2, String jarg3);
+  public final static native String CorpInfo_find_opt(long jarg1, CorpInfo jarg1_, String jarg2);
+  public final static native long new_CorpInfo();
+  public final static native void delete_CorpInfo(long jarg1);
+  public final static native long loadCorpInfo(String jarg1);
   public final static native long SubCorpus_SWIGUpcast(long jarg1);
 }

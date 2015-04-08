@@ -421,8 +421,7 @@ KWICLines::KWICLines (Corpus *c, RangeStream *r, const char *left,
                       bool ignore_nondef)
     : corp (c), rstream (r), leftctx (prepare_context (c, left, true, maxctx)),
       rightctx (prepare_context (c, right, false, maxctx)),
-      inutf8 (corp->get_conf ("ENCODING") == "UTF-8"),
-      maxkwic (atoll (c->get_conf("MAXKWIC").c_str()))
+      inutf8 (corp->get_conf ("ENCODING") == "UTF-8")
 {
     split_attributes (corp, kwica, kwicattrs, ignore_nondef);
     if (!ctxa || *ctxa == '\0')
@@ -483,8 +482,6 @@ bool KWICLines::nextcontext ()
         return false;
     kwbeg = rstream->peek_beg();
     kwend = rstream->peek_end();
-    if (maxkwic)
-        kwend = min (kwend, kwbeg + maxkwic);
     ctxbeg = min (max (Position(0), leftctx->get (rstream)), corp->size());
     ctxend = min (max (Position(0), rightctx->get (rstream) +1), corp->size());
     rstream->add_labels (lab);

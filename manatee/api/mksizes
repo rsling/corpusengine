@@ -1,7 +1,17 @@
 #!/bin/bash -e
+# Copyright 2013-2015  Milos Jakubicek
 
-if [ $# != 1 ]; then
-	echo "Usage: $0 CORPUS"
+if [ $# = 1 ]; then
+    NO_ALIGNSIZES=0
+elif [ $# = 2 ]; then
+    if [ "$2" == "--no-alignsizes" ]; then
+        NO_ALIGNSIZES=1
+    else
+        echo "Usage: $0 CORPUS [--no-alignsizes]"
+        exit 1;
+    fi
+else
+	echo "Usage: $0 CORPUS [--no-alignsizes]"
 	exit 1;
 fi
 
@@ -59,7 +69,8 @@ if [ $WORDCOUNT -ne 0 ]; then
 	: # we have wordcount from VIRTUAL corpus
 elif [ `corpinfo -g $DOCSTRUCTURE.PATH "$CORPUS" 2>/dev/null` ]; then
 	TMPDIR=`mktemp -d /tmp/addwcattr.XXXXXXXXXX`
-	addwcattr "$CORPUS" "$DOCSTRUCTURE" "$NONWORDRE" |
+	ATTR=`corpinfo -g word.TYPE $CORPUS >&/dev/null && echo word || corpinfo -g DEFAULTATTR $CORPUS`
+	addwcattr "$CORPUS" "$DOCSTRUCTURE" "$NONWORDRE" "$ATTR" |
 	encodevert -p "$TMPDIR" -a x -s "$DOCSTRUCTURE" -x;
 	tr '\0' '\n' < $TMPDIR/$DOCSTRUCTURE.wordcount.lex > $TMPDIR/tmp_lex
 	od -td4 -w4 -Anone -v $TMPDIR/$DOCSTRUCTURE.wordcount.rev.cnt > $TMPDIR/tmp_revcnt
@@ -70,7 +81,7 @@ elif [ `corpinfo -g $DOCSTRUCTURE.PATH "$CORPUS" 2>/dev/null` ]; then
 		echo 'ATTRIBUTE "wordcount"'
 		TMPCORP=`mktemp /tmp/mknormscorpus.XXXXXXXXX`
 		echo "PATH \"$PATH_\"" > $TMPCORP
-		corpinfo -d $CORPUS | awk "/^STRUCTURE $DOCSTRUCTURE/ {p=1;} /^}$/ {if (p) exit;} {if (p) print;}" >> $TMPCORP
+		corpinfo -d $CORPUS | awk "/^STRUCTURE \"$DOCSTRUCTURE\"/ {p=1;} /^}$/ {if (p) exit;} {if (p) print;}" >> $TMPCORP
 		echo "ATTRIBUTE \"wordcount\"" >> $TMPCORP
 		echo "}" >> $TMPCORP
 	fi
@@ -92,4 +103,23 @@ PARCOUNT=`python -c "from manatee import Corpus; c=Corpus('$CORPUS'); print c.ge
 SENTCOUNT=`python -c "from manatee import Corpus; c=Corpus('$CORPUS'); print c.get_struct('s').size()" 2>/dev/null || echo 0`
 [ -z $SENTCOUNT ] && SENTCOUNT=0
 echo -e "doccount $DOCCOUNT\nparcount $PARCOUNT\nsentcount $SENTCOUNT" >> $COMPILED_SIZES_FILE
+SMALLESTNORM=`ls -rS $PATH_/$DOCSTRUCTURE.*.norm |head -n 1`
+if [ $SMALLESTNORM ]; then
+	NORMSUM=`od -td8 -w8 -Anone $SMALLESTNORM | awk '{s+=$1}; END{print s}'`
+        echo -e "normsum $NORMSUM" >> $COMPILED_SIZES_FILE
+fi
+ALIGNED="`corpinfo -g ALIGNED "$CORPUS"`"
+if [ $NO_ALIGNSIZES = 1 ]; then
+    echo "Alignment size computation disabled; skipping..."
+elif [ -z "$ALIGNED" ]; then
+    echo "No parallel corpora specified in ALIGNED; skipping alignment size computations..."
+else
+    ALIGNS=(`echo $ALIGNED | sed 's/,/ /g'`)
+    for I in `seq 0 ${#ALIGNS[*]} | head -n -1`; do
+        echo "Computing alignment size for corpus ${ALIGNS[$I]}..."
+        lsalsize $CORPUS ${ALIGNS[$I]} >> $COMPILED_SIZES_FILE
+    done
+fi
 echo "Sizes compiled"
+
+# vim: ts=4 sw=4 sta et sts=4 si tw=80:

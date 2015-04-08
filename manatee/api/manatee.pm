@@ -57,6 +57,7 @@ package manatee;
 *compute_ARF = *manateec::compute_ARF;
 *compute_fALD = *manateec::compute_fALD;
 *estimate_colloc_poss = *manateec::estimate_colloc_poss;
+*loadCorpInfo = *manateec::loadCorpInfo;
 
 ############# Class : manatee::FileAccessError ##############
 
@@ -946,6 +947,48 @@ sub DESTROY {
     delete $ITERATORS{$self};
     if (exists $OWNER{$self}) {
         manateec::delete_map_int_sort_bigrams($self);
+        delete $OWNER{$self};
+    }
+}
+
+sub DISOWN {
+    my $self = shift;
+    my $ptr = tied(%$self);
+    delete $OWNER{$ptr};
+}
+
+sub ACQUIRE {
+    my $self = shift;
+    my $ptr = tied(%$self);
+    $OWNER{$ptr} = 1;
+}
+
+
+############# Class : manatee::CorpInfo ##############
+
+package manatee::CorpInfo;
+use vars qw(@ISA %OWNER %ITERATORS %BLESSEDMEMBERS);
+@ISA = qw( manatee );
+%OWNER = ();
+%ITERATORS = ();
+*dump = *manateec::CorpInfo_dump;
+*add_attr = *manateec::CorpInfo_add_attr;
+*add_struct = *manateec::CorpInfo_add_struct;
+*set_opt = *manateec::CorpInfo_set_opt;
+*find_opt = *manateec::CorpInfo_find_opt;
+sub new {
+    my $pkg = shift;
+    my $self = manateec::new_CorpInfo(@_);
+    bless $self, $pkg if defined($self);
+}
+
+sub DESTROY {
+    return unless $_[0]->isa('HASH');
+    my $self = tied(%{$_[0]});
+    return unless defined $self;
+    delete $ITERATORS{$self};
+    if (exists $OWNER{$self}) {
+        manateec::delete_CorpInfo($self);
         delete $OWNER{$self};
     }
 }

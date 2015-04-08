@@ -228,7 +228,7 @@ static void SWIGUNUSED SWIG_JavaThrowException(JNIEnv *jenv, SWIG_JavaExceptionC
 
 
 
-//  Copyright (c) 1999-2014  Pavel Rychly, Milos Jakubicek
+//  Copyright (c) 1999-2015  Pavel Rychly, Milos Jakubicek
 #include "concget.hh"
 #include "concstat.hh"
 #include "cqpeval.hh"
@@ -363,10 +363,10 @@ typedef FastStream DisownFastStream;
 typedef RangeStream DisownRangeStream;
 
 
-const char* version() {
+const std::string version() {
     std::stringstream version;
     version << finlib_version() << "-" << manatee_version();
-    return version.str().c_str();
+    return version.str();
 }
 
 
@@ -459,21 +459,6 @@ SWIGINTERN void Concordance_linegroup_sort(Concordance *self,std::vector< int > 
         self->linegroup_sort (ordertab);
     }
 SWIGINTERN Corpus *Concordance_corp(Concordance *self){return self->corp;}
-
-bool create_subcorpus (const char *subcpath, Corpus *corp, 
-                       const char *structname, const char *query) throw
-    (FileAccessError, AttrNotFound, CorpInfoNotFound, EvalQueryException)
-    {
-        Structure *struc = corp->get_struct (structname);
-        FastStream *s = eval_cqponepos ((std::string (query) + ';').c_str(), 
-                                        struc);
-        if (s->peek() == s->final()) {
-            delete s;
-            return false;
-        }
-        save_subcorpus (subcpath, s, corp, struc->rng);
-        return true;
-    }
 
 void find_subcorpora (const char *subcdir, std::vector<std::string> &scs)
     {
@@ -1846,13 +1831,13 @@ SWIGEXPORT void JNICALL Java_com_sketchengine_manatee_manateeJNI_delete_1StrVect
 
 SWIGEXPORT jstring JNICALL Java_com_sketchengine_manatee_manateeJNI_version(JNIEnv *jenv, jclass jcls) {
   jstring jresult = 0 ;
-  char *result = 0 ;
+  std::string result;
   
   (void)jenv;
   (void)jcls;
   {
     try {
-      result = (char *)version();
+      result = version();
     }
     catch (IndexError &e) {
       {
@@ -1865,7 +1850,7 @@ SWIGEXPORT jstring JNICALL Java_com_sketchengine_manatee_manateeJNI_version(JNIE
       };
     }
   }
-  if (result) jresult = jenv->NewStringUTF((const char *)result);
+  jresult = jenv->NewStringUTF((&result)->c_str()); 
   return jresult;
 }
 
@@ -7435,7 +7420,98 @@ SWIGEXPORT void JNICALL Java_com_sketchengine_manatee_manateeJNI_delete_1SubCorp
 }
 
 
-SWIGEXPORT jboolean JNICALL Java_com_sketchengine_manatee_manateeJNI_create_1subcorpus(JNIEnv *jenv, jclass jcls, jstring jarg1, jlong jarg2, jobject jarg2_, jstring jarg3, jstring jarg4) {
+SWIGEXPORT jboolean JNICALL Java_com_sketchengine_manatee_manateeJNI_create_1subcorpus_1_1SWIG_10(JNIEnv *jenv, jclass jcls, jstring jarg1, jlong jarg2, jobject jarg2_, jlong jarg3, jobject jarg3_) {
+  jboolean jresult = 0 ;
+  char *arg1 = (char *) 0 ;
+  DisownRangeStream *arg2 = (DisownRangeStream *) 0 ;
+  Structure *arg3 = (Structure *) 0 ;
+  bool result;
+  
+  (void)jenv;
+  (void)jcls;
+  (void)jarg2_;
+  (void)jarg3_;
+  arg1 = 0;
+  if (jarg1) {
+    arg1 = (char *)jenv->GetStringUTFChars(jarg1, 0);
+    if (!arg1) return 0;
+  }
+  arg2 = *(DisownRangeStream **)&jarg2; 
+  arg3 = *(Structure **)&jarg3; 
+  {
+    try {
+      try {
+        result = (bool)create_subcorpus((char const *)arg1,arg2,arg3);
+      }
+      catch(FileAccessError &_e) {
+        (void)_e;
+        SWIG_JavaThrowException(jenv, SWIG_JavaRuntimeException, "C++ FileAccessError exception thrown");
+        return 0; 
+      }
+      
+    }
+    catch (IndexError &e) {
+      {
+        SWIG_JavaException(jenv, SWIG_IndexError, (char *)e.what()); return 0; 
+      };
+    }
+    catch (std::exception &e) {
+      {
+        SWIG_JavaException(jenv, SWIG_RuntimeError, (char *)e.what()); return 0; 
+      };
+    }
+  }
+  jresult = (jboolean)result; 
+  if (arg1) jenv->ReleaseStringUTFChars(jarg1, (const char *)arg1);
+  return jresult;
+}
+
+
+SWIGEXPORT jboolean JNICALL Java_com_sketchengine_manatee_manateeJNI_create_1subcorpus_1_1SWIG_11(JNIEnv *jenv, jclass jcls, jstring jarg1, jlong jarg2, jobject jarg2_) {
+  jboolean jresult = 0 ;
+  char *arg1 = (char *) 0 ;
+  DisownRangeStream *arg2 = (DisownRangeStream *) 0 ;
+  bool result;
+  
+  (void)jenv;
+  (void)jcls;
+  (void)jarg2_;
+  arg1 = 0;
+  if (jarg1) {
+    arg1 = (char *)jenv->GetStringUTFChars(jarg1, 0);
+    if (!arg1) return 0;
+  }
+  arg2 = *(DisownRangeStream **)&jarg2; 
+  {
+    try {
+      try {
+        result = (bool)create_subcorpus((char const *)arg1,arg2);
+      }
+      catch(FileAccessError &_e) {
+        (void)_e;
+        SWIG_JavaThrowException(jenv, SWIG_JavaRuntimeException, "C++ FileAccessError exception thrown");
+        return 0; 
+      }
+      
+    }
+    catch (IndexError &e) {
+      {
+        SWIG_JavaException(jenv, SWIG_IndexError, (char *)e.what()); return 0; 
+      };
+    }
+    catch (std::exception &e) {
+      {
+        SWIG_JavaException(jenv, SWIG_RuntimeError, (char *)e.what()); return 0; 
+      };
+    }
+  }
+  jresult = (jboolean)result; 
+  if (arg1) jenv->ReleaseStringUTFChars(jarg1, (const char *)arg1);
+  return jresult;
+}
+
+
+SWIGEXPORT jboolean JNICALL Java_com_sketchengine_manatee_manateeJNI_create_1subcorpus_1_1SWIG_12(JNIEnv *jenv, jclass jcls, jstring jarg1, jlong jarg2, jobject jarg2_, jstring jarg3, jstring jarg4) {
   jboolean jresult = 0 ;
   char *arg1 = (char *) 0 ;
   Corpus *arg2 = (Corpus *) 0 ;
@@ -7464,7 +7540,30 @@ SWIGEXPORT jboolean JNICALL Java_com_sketchengine_manatee_manateeJNI_create_1sub
   }
   {
     try {
-      result = (bool)create_subcorpus((char const *)arg1,arg2,(char const *)arg3,(char const *)arg4);
+      try {
+        result = (bool)create_subcorpus((char const *)arg1,arg2,(char const *)arg3,(char const *)arg4);
+      }
+      catch(FileAccessError &_e) {
+        (void)_e;
+        SWIG_JavaThrowException(jenv, SWIG_JavaRuntimeException, "C++ FileAccessError exception thrown");
+        return 0; 
+      }
+      catch(AttrNotFound &_e) {
+        (void)_e;
+        SWIG_JavaThrowException(jenv, SWIG_JavaRuntimeException, "C++ AttrNotFound exception thrown");
+        return 0; 
+      }
+      catch(CorpInfoNotFound &_e) {
+        (void)_e;
+        SWIG_JavaThrowException(jenv, SWIG_JavaRuntimeException, "C++ CorpInfoNotFound exception thrown");
+        return 0; 
+      }
+      catch(EvalQueryException &_e) {
+        (void)_e;
+        SWIG_JavaThrowException(jenv, SWIG_JavaRuntimeException, "C++ EvalQueryException exception thrown");
+        return 0; 
+      }
+      
     }
     catch (IndexError &e) {
       {
@@ -7766,6 +7865,314 @@ SWIGEXPORT void JNICALL Java_com_sketchengine_manatee_manateeJNI_estimate_1collo
       };
     }
   }
+}
+
+
+SWIGEXPORT jstring JNICALL Java_com_sketchengine_manatee_manateeJNI_CorpInfo_1dump_1_1SWIG_10(JNIEnv *jenv, jclass jcls, jlong jarg1, jobject jarg1_, jint jarg2) {
+  jstring jresult = 0 ;
+  CorpInfo *arg1 = (CorpInfo *) 0 ;
+  int arg2 ;
+  std::string result;
+  
+  (void)jenv;
+  (void)jcls;
+  (void)jarg1_;
+  arg1 = *(CorpInfo **)&jarg1; 
+  arg2 = (int)jarg2; 
+  {
+    try {
+      result = (arg1)->dump(arg2);
+    }
+    catch (IndexError &e) {
+      {
+        SWIG_JavaException(jenv, SWIG_IndexError, (char *)e.what()); return 0; 
+      };
+    }
+    catch (std::exception &e) {
+      {
+        SWIG_JavaException(jenv, SWIG_RuntimeError, (char *)e.what()); return 0; 
+      };
+    }
+  }
+  jresult = jenv->NewStringUTF((&result)->c_str()); 
+  return jresult;
+}
+
+
+SWIGEXPORT jstring JNICALL Java_com_sketchengine_manatee_manateeJNI_CorpInfo_1dump_1_1SWIG_11(JNIEnv *jenv, jclass jcls, jlong jarg1, jobject jarg1_) {
+  jstring jresult = 0 ;
+  CorpInfo *arg1 = (CorpInfo *) 0 ;
+  std::string result;
+  
+  (void)jenv;
+  (void)jcls;
+  (void)jarg1_;
+  arg1 = *(CorpInfo **)&jarg1; 
+  {
+    try {
+      result = (arg1)->dump();
+    }
+    catch (IndexError &e) {
+      {
+        SWIG_JavaException(jenv, SWIG_IndexError, (char *)e.what()); return 0; 
+      };
+    }
+    catch (std::exception &e) {
+      {
+        SWIG_JavaException(jenv, SWIG_RuntimeError, (char *)e.what()); return 0; 
+      };
+    }
+  }
+  jresult = jenv->NewStringUTF((&result)->c_str()); 
+  return jresult;
+}
+
+
+SWIGEXPORT jlong JNICALL Java_com_sketchengine_manatee_manateeJNI_CorpInfo_1add_1attr(JNIEnv *jenv, jclass jcls, jlong jarg1, jobject jarg1_, jstring jarg2) {
+  jlong jresult = 0 ;
+  CorpInfo *arg1 = (CorpInfo *) 0 ;
+  std::string *arg2 = 0 ;
+  CorpInfo *result = 0 ;
+  
+  (void)jenv;
+  (void)jcls;
+  (void)jarg1_;
+  arg1 = *(CorpInfo **)&jarg1; 
+  if(!jarg2) {
+    SWIG_JavaThrowException(jenv, SWIG_JavaNullPointerException, "null string");
+    return 0;
+  }
+  const char *arg2_pstr = (const char *)jenv->GetStringUTFChars(jarg2, 0); 
+  if (!arg2_pstr) return 0;
+  std::string arg2_str(arg2_pstr);
+  arg2 = &arg2_str;
+  jenv->ReleaseStringUTFChars(jarg2, arg2_pstr); 
+  {
+    try {
+      result = (CorpInfo *)(arg1)->add_attr((std::string const &)*arg2);
+    }
+    catch (IndexError &e) {
+      {
+        SWIG_JavaException(jenv, SWIG_IndexError, (char *)e.what()); return 0; 
+      };
+    }
+    catch (std::exception &e) {
+      {
+        SWIG_JavaException(jenv, SWIG_RuntimeError, (char *)e.what()); return 0; 
+      };
+    }
+  }
+  *(CorpInfo **)&jresult = result; 
+  return jresult;
+}
+
+
+SWIGEXPORT jlong JNICALL Java_com_sketchengine_manatee_manateeJNI_CorpInfo_1add_1struct(JNIEnv *jenv, jclass jcls, jlong jarg1, jobject jarg1_, jstring jarg2) {
+  jlong jresult = 0 ;
+  CorpInfo *arg1 = (CorpInfo *) 0 ;
+  std::string *arg2 = 0 ;
+  CorpInfo *result = 0 ;
+  
+  (void)jenv;
+  (void)jcls;
+  (void)jarg1_;
+  arg1 = *(CorpInfo **)&jarg1; 
+  if(!jarg2) {
+    SWIG_JavaThrowException(jenv, SWIG_JavaNullPointerException, "null string");
+    return 0;
+  }
+  const char *arg2_pstr = (const char *)jenv->GetStringUTFChars(jarg2, 0); 
+  if (!arg2_pstr) return 0;
+  std::string arg2_str(arg2_pstr);
+  arg2 = &arg2_str;
+  jenv->ReleaseStringUTFChars(jarg2, arg2_pstr); 
+  {
+    try {
+      result = (CorpInfo *)(arg1)->add_struct((std::string const &)*arg2);
+    }
+    catch (IndexError &e) {
+      {
+        SWIG_JavaException(jenv, SWIG_IndexError, (char *)e.what()); return 0; 
+      };
+    }
+    catch (std::exception &e) {
+      {
+        SWIG_JavaException(jenv, SWIG_RuntimeError, (char *)e.what()); return 0; 
+      };
+    }
+  }
+  *(CorpInfo **)&jresult = result; 
+  return jresult;
+}
+
+
+SWIGEXPORT void JNICALL Java_com_sketchengine_manatee_manateeJNI_CorpInfo_1set_1opt(JNIEnv *jenv, jclass jcls, jlong jarg1, jobject jarg1_, jstring jarg2, jstring jarg3) {
+  CorpInfo *arg1 = (CorpInfo *) 0 ;
+  std::string *arg2 = 0 ;
+  std::string *arg3 = 0 ;
+  
+  (void)jenv;
+  (void)jcls;
+  (void)jarg1_;
+  arg1 = *(CorpInfo **)&jarg1; 
+  if(!jarg2) {
+    SWIG_JavaThrowException(jenv, SWIG_JavaNullPointerException, "null string");
+    return ;
+  }
+  const char *arg2_pstr = (const char *)jenv->GetStringUTFChars(jarg2, 0); 
+  if (!arg2_pstr) return ;
+  std::string arg2_str(arg2_pstr);
+  arg2 = &arg2_str;
+  jenv->ReleaseStringUTFChars(jarg2, arg2_pstr); 
+  if(!jarg3) {
+    SWIG_JavaThrowException(jenv, SWIG_JavaNullPointerException, "null string");
+    return ;
+  }
+  const char *arg3_pstr = (const char *)jenv->GetStringUTFChars(jarg3, 0); 
+  if (!arg3_pstr) return ;
+  std::string arg3_str(arg3_pstr);
+  arg3 = &arg3_str;
+  jenv->ReleaseStringUTFChars(jarg3, arg3_pstr); 
+  {
+    try {
+      (arg1)->set_opt((std::string const &)*arg2,(std::string const &)*arg3);
+    }
+    catch (IndexError &e) {
+      {
+        SWIG_JavaException(jenv, SWIG_IndexError, (char *)e.what()); return ; 
+      };
+    }
+    catch (std::exception &e) {
+      {
+        SWIG_JavaException(jenv, SWIG_RuntimeError, (char *)e.what()); return ; 
+      };
+    }
+  }
+}
+
+
+SWIGEXPORT jstring JNICALL Java_com_sketchengine_manatee_manateeJNI_CorpInfo_1find_1opt(JNIEnv *jenv, jclass jcls, jlong jarg1, jobject jarg1_, jstring jarg2) {
+  jstring jresult = 0 ;
+  CorpInfo *arg1 = (CorpInfo *) 0 ;
+  std::string *arg2 = 0 ;
+  std::string result;
+  
+  (void)jenv;
+  (void)jcls;
+  (void)jarg1_;
+  arg1 = *(CorpInfo **)&jarg1; 
+  if(!jarg2) {
+    SWIG_JavaThrowException(jenv, SWIG_JavaNullPointerException, "null string");
+    return 0;
+  }
+  const char *arg2_pstr = (const char *)jenv->GetStringUTFChars(jarg2, 0); 
+  if (!arg2_pstr) return 0;
+  std::string arg2_str(arg2_pstr);
+  arg2 = &arg2_str;
+  jenv->ReleaseStringUTFChars(jarg2, arg2_pstr); 
+  {
+    try {
+      result = (arg1)->find_opt((std::string const &)*arg2);
+    }
+    catch (IndexError &e) {
+      {
+        SWIG_JavaException(jenv, SWIG_IndexError, (char *)e.what()); return 0; 
+      };
+    }
+    catch (std::exception &e) {
+      {
+        SWIG_JavaException(jenv, SWIG_RuntimeError, (char *)e.what()); return 0; 
+      };
+    }
+  }
+  jresult = jenv->NewStringUTF((&result)->c_str()); 
+  return jresult;
+}
+
+
+SWIGEXPORT jlong JNICALL Java_com_sketchengine_manatee_manateeJNI_new_1CorpInfo(JNIEnv *jenv, jclass jcls) {
+  jlong jresult = 0 ;
+  CorpInfo *result = 0 ;
+  
+  (void)jenv;
+  (void)jcls;
+  {
+    try {
+      result = (CorpInfo *)new CorpInfo();
+    }
+    catch (IndexError &e) {
+      {
+        SWIG_JavaException(jenv, SWIG_IndexError, (char *)e.what()); return 0; 
+      };
+    }
+    catch (std::exception &e) {
+      {
+        SWIG_JavaException(jenv, SWIG_RuntimeError, (char *)e.what()); return 0; 
+      };
+    }
+  }
+  *(CorpInfo **)&jresult = result; 
+  return jresult;
+}
+
+
+SWIGEXPORT void JNICALL Java_com_sketchengine_manatee_manateeJNI_delete_1CorpInfo(JNIEnv *jenv, jclass jcls, jlong jarg1) {
+  CorpInfo *arg1 = (CorpInfo *) 0 ;
+  
+  (void)jenv;
+  (void)jcls;
+  arg1 = *(CorpInfo **)&jarg1; 
+  {
+    try {
+      delete arg1;
+    }
+    catch (IndexError &e) {
+      {
+        SWIG_JavaException(jenv, SWIG_IndexError, (char *)e.what()); return ; 
+      };
+    }
+    catch (std::exception &e) {
+      {
+        SWIG_JavaException(jenv, SWIG_RuntimeError, (char *)e.what()); return ; 
+      };
+    }
+  }
+}
+
+
+SWIGEXPORT jlong JNICALL Java_com_sketchengine_manatee_manateeJNI_loadCorpInfo(JNIEnv *jenv, jclass jcls, jstring jarg1) {
+  jlong jresult = 0 ;
+  std::string *arg1 = 0 ;
+  CorpInfo *result = 0 ;
+  
+  (void)jenv;
+  (void)jcls;
+  if(!jarg1) {
+    SWIG_JavaThrowException(jenv, SWIG_JavaNullPointerException, "null string");
+    return 0;
+  }
+  const char *arg1_pstr = (const char *)jenv->GetStringUTFChars(jarg1, 0); 
+  if (!arg1_pstr) return 0;
+  std::string arg1_str(arg1_pstr);
+  arg1 = &arg1_str;
+  jenv->ReleaseStringUTFChars(jarg1, arg1_pstr); 
+  {
+    try {
+      result = (CorpInfo *)loadCorpInfo((std::string const &)*arg1);
+    }
+    catch (IndexError &e) {
+      {
+        SWIG_JavaException(jenv, SWIG_IndexError, (char *)e.what()); return 0; 
+      };
+    }
+    catch (std::exception &e) {
+      {
+        SWIG_JavaException(jenv, SWIG_RuntimeError, (char *)e.what()); return 0; 
+      };
+    }
+  }
+  *(CorpInfo **)&jresult = result; 
+  return jresult;
 }
 
 

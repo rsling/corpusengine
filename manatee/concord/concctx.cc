@@ -31,9 +31,9 @@ Position simple_context::get (RangeStream *r)
     if (collnum > 0) {
         Labels lab;
         r->add_labels (lab);
-        return begin ? (*fun)(lab[collnum]) : (*fun)(lab[-collnum] -1);
+        return begin ? (*fun)(lab[collnum]) : (*fun)(max(NumOfPos(0),lab[-collnum] -1));
     } else
-        return begin ? (*fun)(r->peek_beg()) : (*fun)(r->peek_end() -1);
+        return begin ? (*fun)(r->peek_beg()) : (*fun)(max(NumOfPos(0), r->peek_end() -1));
 }
 
 //-------------------- ctx_* --------------------
@@ -60,7 +60,16 @@ public:
         NumOfPos n = rng->num_at_pos (pos);
         if (n == -1)
             return pos - 15;
-        return rng->beg_at (min(max(NumOfPos(0), n + delta), rng->size()-1));
+        Position p = rng->beg_at (min(max(NumOfPos(0), n + delta),
+                                      rng->size()-1));
+        if (p == pos) {
+            n = rng->num_at_pos (pos - 1);
+            if (n == -1)
+                return pos - 15;
+            return rng->beg_at (min(max(NumOfPos(0), n + delta),
+                                    rng->size()-1));
+        }
+        return p;
     }
 };
 
@@ -73,7 +82,16 @@ public:
         NumOfPos n = rng->num_at_pos (pos);
         if (n == -1)
             return pos + 15;
-        return rng->end_at (min(max(NumOfPos(0), n + delta), rng->size()-1)) -1;
+        Position p = rng->end_at (min(max(NumOfPos(0), n + delta),
+                                      rng->size()-1)) -1;
+        if (p == pos) {
+            n = rng->num_at_pos (pos + 1);
+            if (n == -1)
+                return pos + 15;
+            return rng->end_at (min(max(NumOfPos(0), n + delta),
+                                    rng->size()-1)) -1;
+        }
+        return p;
     }
 };
 

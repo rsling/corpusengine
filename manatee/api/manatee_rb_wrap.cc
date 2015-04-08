@@ -1809,40 +1809,42 @@ int SWIG_Ruby_arity( VALUE proc, int minimal )
 #define SWIGTYPE_p_CollocItems swig_types[1]
 #define SWIGTYPE_p_ConcNotFound swig_types[2]
 #define SWIGTYPE_p_Concordance swig_types[3]
-#define SWIGTYPE_p_CorpInfoNotFound swig_types[4]
-#define SWIGTYPE_p_CorpRegion swig_types[5]
-#define SWIGTYPE_p_Corpus swig_types[6]
-#define SWIGTYPE_p_FastStream swig_types[7]
-#define SWIGTYPE_p_FileAccessError swig_types[8]
-#define SWIGTYPE_p_GeneratorT_int_t swig_types[9]
-#define SWIGTYPE_p_IDIterator swig_types[10]
-#define SWIGTYPE_p_KWICLines swig_types[11]
-#define SWIGTYPE_p_PosAttr swig_types[12]
-#define SWIGTYPE_p_RangeStream swig_types[13]
-#define SWIGTYPE_p_Structure swig_types[14]
-#define SWIGTYPE_p_SubCorpus swig_types[15]
-#define SWIGTYPE_p_TextIterator swig_types[16]
-#define SWIGTYPE_p_allocator_type swig_types[17]
-#define SWIGTYPE_p_char swig_types[18]
-#define SWIGTYPE_p_difference_type swig_types[19]
-#define SWIGTYPE_p_int swig_types[20]
-#define SWIGTYPE_p_long_long swig_types[21]
-#define SWIGTYPE_p_map_int_sort_bigrams swig_types[22]
-#define SWIGTYPE_p_p_void swig_types[23]
-#define SWIGTYPE_p_size_type swig_types[24]
-#define SWIGTYPE_p_std__allocatorT_int_t swig_types[25]
-#define SWIGTYPE_p_std__allocatorT_long_long_t swig_types[26]
-#define SWIGTYPE_p_std__allocatorT_std__string_t swig_types[27]
-#define SWIGTYPE_p_std__vectorT_int_std__allocatorT_int_t_t swig_types[28]
-#define SWIGTYPE_p_std__vectorT_long_long_std__allocatorT_long_long_t_t swig_types[29]
-#define SWIGTYPE_p_std__vectorT_std__string_std__allocatorT_std__string_t_t swig_types[30]
-#define SWIGTYPE_p_swig__ConstIterator swig_types[31]
-#define SWIGTYPE_p_swig__GC_VALUE swig_types[32]
-#define SWIGTYPE_p_swig__Iterator swig_types[33]
-#define SWIGTYPE_p_value_type swig_types[34]
-#define SWIGTYPE_p_void swig_types[35]
-static swig_type_info *swig_types[37];
-static swig_module_info swig_module = {swig_types, 36, 0, 0, 0, 0};
+#define SWIGTYPE_p_CorpInfo swig_types[4]
+#define SWIGTYPE_p_CorpInfoNotFound swig_types[5]
+#define SWIGTYPE_p_CorpRegion swig_types[6]
+#define SWIGTYPE_p_Corpus swig_types[7]
+#define SWIGTYPE_p_EvalQueryException swig_types[8]
+#define SWIGTYPE_p_FastStream swig_types[9]
+#define SWIGTYPE_p_FileAccessError swig_types[10]
+#define SWIGTYPE_p_GeneratorT_int_t swig_types[11]
+#define SWIGTYPE_p_IDIterator swig_types[12]
+#define SWIGTYPE_p_KWICLines swig_types[13]
+#define SWIGTYPE_p_PosAttr swig_types[14]
+#define SWIGTYPE_p_RangeStream swig_types[15]
+#define SWIGTYPE_p_Structure swig_types[16]
+#define SWIGTYPE_p_SubCorpus swig_types[17]
+#define SWIGTYPE_p_TextIterator swig_types[18]
+#define SWIGTYPE_p_allocator_type swig_types[19]
+#define SWIGTYPE_p_char swig_types[20]
+#define SWIGTYPE_p_difference_type swig_types[21]
+#define SWIGTYPE_p_int swig_types[22]
+#define SWIGTYPE_p_long_long swig_types[23]
+#define SWIGTYPE_p_map_int_sort_bigrams swig_types[24]
+#define SWIGTYPE_p_p_void swig_types[25]
+#define SWIGTYPE_p_size_type swig_types[26]
+#define SWIGTYPE_p_std__allocatorT_int_t swig_types[27]
+#define SWIGTYPE_p_std__allocatorT_long_long_t swig_types[28]
+#define SWIGTYPE_p_std__allocatorT_std__string_t swig_types[29]
+#define SWIGTYPE_p_std__vectorT_int_std__allocatorT_int_t_t swig_types[30]
+#define SWIGTYPE_p_std__vectorT_long_long_std__allocatorT_long_long_t_t swig_types[31]
+#define SWIGTYPE_p_std__vectorT_std__string_std__allocatorT_std__string_t_t swig_types[32]
+#define SWIGTYPE_p_swig__ConstIterator swig_types[33]
+#define SWIGTYPE_p_swig__GC_VALUE swig_types[34]
+#define SWIGTYPE_p_swig__Iterator swig_types[35]
+#define SWIGTYPE_p_value_type swig_types[36]
+#define SWIGTYPE_p_void swig_types[37]
+static swig_type_info *swig_types[39];
+static swig_module_info swig_module = {swig_types, 38, 0, 0, 0, 0};
 #define SWIG_TypeQuery(name) SWIG_TypeQueryModule(&swig_module, &swig_module, name)
 #define SWIG_MangledTypeQuery(name) SWIG_MangledTypeQueryModule(&swig_module, &swig_module, name)
 
@@ -1868,7 +1870,7 @@ static VALUE mManatee;
 #include <stdexcept>
 
 
-//  Copyright (c) 1999-2014  Pavel Rychly, Milos Jakubicek
+//  Copyright (c) 1999-2015  Pavel Rychly, Milos Jakubicek
 #include "concget.hh"
 #include "concstat.hh"
 #include "cqpeval.hh"
@@ -5223,10 +5225,10 @@ typedef FastStream DisownFastStream;
 typedef RangeStream DisownRangeStream;
 
 
-const char* version() {
+const std::string version() {
     std::stringstream version;
     version << finlib_version() << "-" << manatee_version();
-    return version.str().c_str();
+    return version.str();
 }
 
 
@@ -5392,21 +5394,6 @@ SWIG_AsVal_char (VALUE obj, char *val)
   return res;
 }
 
-
-bool create_subcorpus (const char *subcpath, Corpus *corp, 
-                       const char *structname, const char *query) throw
-    (FileAccessError, AttrNotFound, CorpInfoNotFound, EvalQueryException)
-    {
-        Structure *struc = corp->get_struct (structname);
-        FastStream *s = eval_cqponepos ((std::string (query) + ';').c_str(), 
-                                        struc);
-        if (s->peek() == s->final()) {
-            delete s;
-            return false;
-        }
-        save_subcorpus (subcpath, s, corp, struc->rng);
-        return true;
-    }
 
 void find_subcorpora (const char *subcdir, std::vector<std::string> &scs)
     {
@@ -15149,7 +15136,7 @@ free_std_vector_Sl_std_string_Sg_(std::vector< std::string > *arg1) {
 
 SWIGINTERN VALUE
 _wrap_version(int argc, VALUE *argv, VALUE self) {
-  char *result = 0 ;
+  std::string result;
   VALUE vresult = Qnil;
   
   if ((argc < 0) || (argc > 0)) {
@@ -15157,7 +15144,7 @@ _wrap_version(int argc, VALUE *argv, VALUE self) {
   }
   {
     try {
-      result = (char *)version();
+      result = version();
     }
     catch (IndexError &e) {
       SWIG_exception(SWIG_IndexError, (char *)e.what());
@@ -15166,7 +15153,7 @@ _wrap_version(int argc, VALUE *argv, VALUE self) {
       SWIG_exception(SWIG_RuntimeError, (char *)e.what());
     }
   }
-  vresult = SWIG_FromCharPtr((const char *)result);
+  vresult = SWIG_From_std_string(static_cast< std::string >(result));
   return vresult;
 fail:
   return Qnil;
@@ -23716,7 +23703,113 @@ free_SubCorpus(SubCorpus *arg1) {
 }
 
 SWIGINTERN VALUE
-_wrap_create_subcorpus(int argc, VALUE *argv, VALUE self) {
+_wrap_create_subcorpus__SWIG_0(int argc, VALUE *argv, VALUE self) {
+  char *arg1 = (char *) 0 ;
+  DisownRangeStream *arg2 = (DisownRangeStream *) 0 ;
+  Structure *arg3 = (Structure *) 0 ;
+  int res1 ;
+  char *buf1 = 0 ;
+  int alloc1 = 0 ;
+  int res2 = 0 ;
+  void *argp3 = 0 ;
+  int res3 = 0 ;
+  bool result;
+  VALUE vresult = Qnil;
+  
+  if ((argc < 3) || (argc > 3)) {
+    rb_raise(rb_eArgError, "wrong # of arguments(%d for 3)",argc); SWIG_fail;
+  }
+  res1 = SWIG_AsCharPtrAndSize(argv[0], &buf1, NULL, &alloc1);
+  if (!SWIG_IsOK(res1)) {
+    SWIG_exception_fail(SWIG_ArgError(res1), Ruby_Format_TypeError( "", "char const *","create_subcorpus", 1, argv[0] ));
+  }
+  arg1 = reinterpret_cast< char * >(buf1);
+  res2 = SWIG_ConvertPtr(argv[1], SWIG_as_voidptrptr(&arg2), SWIGTYPE_p_RangeStream, SWIG_POINTER_DISOWN |  0 );
+  if (!SWIG_IsOK(res2)) {
+    SWIG_exception_fail(SWIG_ArgError(res2), Ruby_Format_TypeError( "", "DisownRangeStream *","create_subcorpus", 2, argv[1] ));
+  }
+  res3 = SWIG_ConvertPtr(argv[2], &argp3,SWIGTYPE_p_Structure, 0 |  0 );
+  if (!SWIG_IsOK(res3)) {
+    SWIG_exception_fail(SWIG_ArgError(res3), Ruby_Format_TypeError( "", "Structure *","create_subcorpus", 3, argv[2] )); 
+  }
+  arg3 = reinterpret_cast< Structure * >(argp3);
+  {
+    try {
+      try {
+        result = (bool)create_subcorpus((char const *)arg1,arg2,arg3);
+      }
+      catch(FileAccessError &_e) {
+        rb_exc_raise(SWIG_Ruby_ExceptionType(SWIGTYPE_p_FileAccessError, SWIG_NewPointerObj((new FileAccessError(static_cast< const FileAccessError& >(_e))),SWIGTYPE_p_FileAccessError,SWIG_POINTER_OWN))); SWIG_fail;
+      }
+      
+    }
+    catch (IndexError &e) {
+      SWIG_exception(SWIG_IndexError, (char *)e.what());
+    }
+    catch (std::exception &e) {
+      SWIG_exception(SWIG_RuntimeError, (char *)e.what());
+    }
+  }
+  vresult = SWIG_From_bool(static_cast< bool >(result));
+  if (alloc1 == SWIG_NEWOBJ) delete[] buf1;
+  return vresult;
+fail:
+  if (alloc1 == SWIG_NEWOBJ) delete[] buf1;
+  return Qnil;
+}
+
+
+SWIGINTERN VALUE
+_wrap_create_subcorpus__SWIG_1(int argc, VALUE *argv, VALUE self) {
+  char *arg1 = (char *) 0 ;
+  DisownRangeStream *arg2 = (DisownRangeStream *) 0 ;
+  int res1 ;
+  char *buf1 = 0 ;
+  int alloc1 = 0 ;
+  int res2 = 0 ;
+  bool result;
+  VALUE vresult = Qnil;
+  
+  if ((argc < 2) || (argc > 2)) {
+    rb_raise(rb_eArgError, "wrong # of arguments(%d for 2)",argc); SWIG_fail;
+  }
+  res1 = SWIG_AsCharPtrAndSize(argv[0], &buf1, NULL, &alloc1);
+  if (!SWIG_IsOK(res1)) {
+    SWIG_exception_fail(SWIG_ArgError(res1), Ruby_Format_TypeError( "", "char const *","create_subcorpus", 1, argv[0] ));
+  }
+  arg1 = reinterpret_cast< char * >(buf1);
+  res2 = SWIG_ConvertPtr(argv[1], SWIG_as_voidptrptr(&arg2), SWIGTYPE_p_RangeStream, SWIG_POINTER_DISOWN |  0 );
+  if (!SWIG_IsOK(res2)) {
+    SWIG_exception_fail(SWIG_ArgError(res2), Ruby_Format_TypeError( "", "DisownRangeStream *","create_subcorpus", 2, argv[1] ));
+  }
+  {
+    try {
+      try {
+        result = (bool)create_subcorpus((char const *)arg1,arg2);
+      }
+      catch(FileAccessError &_e) {
+        rb_exc_raise(SWIG_Ruby_ExceptionType(SWIGTYPE_p_FileAccessError, SWIG_NewPointerObj((new FileAccessError(static_cast< const FileAccessError& >(_e))),SWIGTYPE_p_FileAccessError,SWIG_POINTER_OWN))); SWIG_fail;
+      }
+      
+    }
+    catch (IndexError &e) {
+      SWIG_exception(SWIG_IndexError, (char *)e.what());
+    }
+    catch (std::exception &e) {
+      SWIG_exception(SWIG_RuntimeError, (char *)e.what());
+    }
+  }
+  vresult = SWIG_From_bool(static_cast< bool >(result));
+  if (alloc1 == SWIG_NEWOBJ) delete[] buf1;
+  return vresult;
+fail:
+  if (alloc1 == SWIG_NEWOBJ) delete[] buf1;
+  return Qnil;
+}
+
+
+SWIGINTERN VALUE
+_wrap_create_subcorpus__SWIG_2(int argc, VALUE *argv, VALUE self) {
   char *arg1 = (char *) 0 ;
   Corpus *arg2 = (Corpus *) 0 ;
   char *arg3 = (char *) 0 ;
@@ -23760,7 +23853,22 @@ _wrap_create_subcorpus(int argc, VALUE *argv, VALUE self) {
   arg4 = reinterpret_cast< char * >(buf4);
   {
     try {
-      result = (bool)create_subcorpus((char const *)arg1,arg2,(char const *)arg3,(char const *)arg4);
+      try {
+        result = (bool)create_subcorpus((char const *)arg1,arg2,(char const *)arg3,(char const *)arg4);
+      }
+      catch(FileAccessError &_e) {
+        rb_exc_raise(SWIG_Ruby_ExceptionType(SWIGTYPE_p_FileAccessError, SWIG_NewPointerObj((new FileAccessError(static_cast< const FileAccessError& >(_e))),SWIGTYPE_p_FileAccessError,SWIG_POINTER_OWN))); SWIG_fail;
+      }
+      catch(AttrNotFound &_e) {
+        rb_exc_raise(SWIG_Ruby_ExceptionType(SWIGTYPE_p_AttrNotFound, SWIG_NewPointerObj((new AttrNotFound(static_cast< const AttrNotFound& >(_e))),SWIGTYPE_p_AttrNotFound,SWIG_POINTER_OWN))); SWIG_fail;
+      }
+      catch(CorpInfoNotFound &_e) {
+        rb_exc_raise(SWIG_Ruby_ExceptionType(SWIGTYPE_p_CorpInfoNotFound, SWIG_NewPointerObj((new CorpInfoNotFound(static_cast< const CorpInfoNotFound& >(_e))),SWIGTYPE_p_CorpInfoNotFound,SWIG_POINTER_OWN))); SWIG_fail;
+      }
+      catch(EvalQueryException &_e) {
+        rb_exc_raise(SWIG_Ruby_ExceptionType(SWIGTYPE_p_EvalQueryException, SWIG_NewPointerObj((new EvalQueryException(static_cast< const EvalQueryException& >(_e))),SWIGTYPE_p_EvalQueryException,SWIG_POINTER_OWN))); SWIG_fail;
+      }
+      
     }
     catch (IndexError &e) {
       SWIG_exception(SWIG_IndexError, (char *)e.what());
@@ -23778,6 +23886,79 @@ fail:
   if (alloc1 == SWIG_NEWOBJ) delete[] buf1;
   if (alloc3 == SWIG_NEWOBJ) delete[] buf3;
   if (alloc4 == SWIG_NEWOBJ) delete[] buf4;
+  return Qnil;
+}
+
+
+SWIGINTERN VALUE _wrap_create_subcorpus(int nargs, VALUE *args, VALUE self) {
+  int argc;
+  VALUE argv[4];
+  int ii;
+  
+  argc = nargs;
+  if (argc > 4) SWIG_fail;
+  for (ii = 0; (ii < argc); ++ii) {
+    argv[ii] = args[ii];
+  }
+  if (argc == 2) {
+    int _v;
+    int res = SWIG_AsCharPtrAndSize(argv[0], 0, NULL, 0);
+    _v = SWIG_CheckState(res);
+    if (_v) {
+      void *vptr = 0;
+      int res = SWIG_ConvertPtr(argv[1], &vptr, SWIGTYPE_p_RangeStream, 0);
+      _v = SWIG_CheckState(res);
+      if (_v) {
+        return _wrap_create_subcorpus__SWIG_1(nargs, args, self);
+      }
+    }
+  }
+  if (argc == 3) {
+    int _v;
+    int res = SWIG_AsCharPtrAndSize(argv[0], 0, NULL, 0);
+    _v = SWIG_CheckState(res);
+    if (_v) {
+      void *vptr = 0;
+      int res = SWIG_ConvertPtr(argv[1], &vptr, SWIGTYPE_p_RangeStream, 0);
+      _v = SWIG_CheckState(res);
+      if (_v) {
+        void *vptr = 0;
+        int res = SWIG_ConvertPtr(argv[2], &vptr, SWIGTYPE_p_Structure, 0);
+        _v = SWIG_CheckState(res);
+        if (_v) {
+          return _wrap_create_subcorpus__SWIG_0(nargs, args, self);
+        }
+      }
+    }
+  }
+  if (argc == 4) {
+    int _v;
+    int res = SWIG_AsCharPtrAndSize(argv[0], 0, NULL, 0);
+    _v = SWIG_CheckState(res);
+    if (_v) {
+      void *vptr = 0;
+      int res = SWIG_ConvertPtr(argv[1], &vptr, SWIGTYPE_p_Corpus, 0);
+      _v = SWIG_CheckState(res);
+      if (_v) {
+        int res = SWIG_AsCharPtrAndSize(argv[2], 0, NULL, 0);
+        _v = SWIG_CheckState(res);
+        if (_v) {
+          int res = SWIG_AsCharPtrAndSize(argv[3], 0, NULL, 0);
+          _v = SWIG_CheckState(res);
+          if (_v) {
+            return _wrap_create_subcorpus__SWIG_2(nargs, args, self);
+          }
+        }
+      }
+    }
+  }
+  
+fail:
+  Ruby_Format_OverloadedError( argc, 4, "create_subcorpus", 
+    "    bool create_subcorpus(char const *subcpath, DisownRangeStream *r, Structure *s)\n"
+    "    bool create_subcorpus(char const *subcpath, DisownRangeStream *r)\n"
+    "    bool create_subcorpus(char const *subcpath, Corpus *corp, char const *structname, char const *query)\n");
+  
   return Qnil;
 }
 
@@ -24155,6 +24336,425 @@ fail:
 }
 
 
+static swig_class SwigClassCorpInfo;
+
+SWIGINTERN VALUE
+_wrap_CorpInfo_dump__SWIG_0(int argc, VALUE *argv, VALUE self) {
+  CorpInfo *arg1 = (CorpInfo *) 0 ;
+  int arg2 ;
+  void *argp1 = 0 ;
+  int res1 = 0 ;
+  int val2 ;
+  int ecode2 = 0 ;
+  std::string result;
+  VALUE vresult = Qnil;
+  
+  if ((argc < 1) || (argc > 1)) {
+    rb_raise(rb_eArgError, "wrong # of arguments(%d for 1)",argc); SWIG_fail;
+  }
+  res1 = SWIG_ConvertPtr(self, &argp1,SWIGTYPE_p_CorpInfo, 0 |  0 );
+  if (!SWIG_IsOK(res1)) {
+    SWIG_exception_fail(SWIG_ArgError(res1), Ruby_Format_TypeError( "", "CorpInfo *","dump", 1, self )); 
+  }
+  arg1 = reinterpret_cast< CorpInfo * >(argp1);
+  ecode2 = SWIG_AsVal_int(argv[0], &val2);
+  if (!SWIG_IsOK(ecode2)) {
+    SWIG_exception_fail(SWIG_ArgError(ecode2), Ruby_Format_TypeError( "", "int","dump", 2, argv[0] ));
+  } 
+  arg2 = static_cast< int >(val2);
+  {
+    try {
+      result = (arg1)->dump(arg2);
+    }
+    catch (IndexError &e) {
+      SWIG_exception(SWIG_IndexError, (char *)e.what());
+    }
+    catch (std::exception &e) {
+      SWIG_exception(SWIG_RuntimeError, (char *)e.what());
+    }
+  }
+  vresult = SWIG_From_std_string(static_cast< std::string >(result));
+  return vresult;
+fail:
+  return Qnil;
+}
+
+
+SWIGINTERN VALUE
+_wrap_CorpInfo_dump__SWIG_1(int argc, VALUE *argv, VALUE self) {
+  CorpInfo *arg1 = (CorpInfo *) 0 ;
+  void *argp1 = 0 ;
+  int res1 = 0 ;
+  std::string result;
+  VALUE vresult = Qnil;
+  
+  if ((argc < 0) || (argc > 0)) {
+    rb_raise(rb_eArgError, "wrong # of arguments(%d for 0)",argc); SWIG_fail;
+  }
+  res1 = SWIG_ConvertPtr(self, &argp1,SWIGTYPE_p_CorpInfo, 0 |  0 );
+  if (!SWIG_IsOK(res1)) {
+    SWIG_exception_fail(SWIG_ArgError(res1), Ruby_Format_TypeError( "", "CorpInfo *","dump", 1, self )); 
+  }
+  arg1 = reinterpret_cast< CorpInfo * >(argp1);
+  {
+    try {
+      result = (arg1)->dump();
+    }
+    catch (IndexError &e) {
+      SWIG_exception(SWIG_IndexError, (char *)e.what());
+    }
+    catch (std::exception &e) {
+      SWIG_exception(SWIG_RuntimeError, (char *)e.what());
+    }
+  }
+  vresult = SWIG_From_std_string(static_cast< std::string >(result));
+  return vresult;
+fail:
+  return Qnil;
+}
+
+
+SWIGINTERN VALUE _wrap_CorpInfo_dump(int nargs, VALUE *args, VALUE self) {
+  int argc;
+  VALUE argv[3];
+  int ii;
+  
+  argc = nargs + 1;
+  argv[0] = self;
+  if (argc > 3) SWIG_fail;
+  for (ii = 1; (ii < argc); ++ii) {
+    argv[ii] = args[ii-1];
+  }
+  if (argc == 1) {
+    int _v;
+    void *vptr = 0;
+    int res = SWIG_ConvertPtr(argv[0], &vptr, SWIGTYPE_p_CorpInfo, 0);
+    _v = SWIG_CheckState(res);
+    if (_v) {
+      return _wrap_CorpInfo_dump__SWIG_1(nargs, args, self);
+    }
+  }
+  if (argc == 2) {
+    int _v;
+    void *vptr = 0;
+    int res = SWIG_ConvertPtr(argv[0], &vptr, SWIGTYPE_p_CorpInfo, 0);
+    _v = SWIG_CheckState(res);
+    if (_v) {
+      {
+        int res = SWIG_AsVal_int(argv[1], NULL);
+        _v = SWIG_CheckState(res);
+      }
+      if (_v) {
+        return _wrap_CorpInfo_dump__SWIG_0(nargs, args, self);
+      }
+    }
+  }
+  
+fail:
+  Ruby_Format_OverloadedError( argc, 3, "CorpInfo.dump", 
+    "    std::string CorpInfo.dump(int indent)\n"
+    "    std::string CorpInfo.dump()\n");
+  
+  return Qnil;
+}
+
+
+SWIGINTERN VALUE
+_wrap_CorpInfo_add_attr(int argc, VALUE *argv, VALUE self) {
+  CorpInfo *arg1 = (CorpInfo *) 0 ;
+  std::string *arg2 = 0 ;
+  void *argp1 = 0 ;
+  int res1 = 0 ;
+  int res2 = SWIG_OLDOBJ ;
+  CorpInfo *result = 0 ;
+  VALUE vresult = Qnil;
+  
+  if ((argc < 1) || (argc > 1)) {
+    rb_raise(rb_eArgError, "wrong # of arguments(%d for 1)",argc); SWIG_fail;
+  }
+  res1 = SWIG_ConvertPtr(self, &argp1,SWIGTYPE_p_CorpInfo, 0 |  0 );
+  if (!SWIG_IsOK(res1)) {
+    SWIG_exception_fail(SWIG_ArgError(res1), Ruby_Format_TypeError( "", "CorpInfo *","add_attr", 1, self )); 
+  }
+  arg1 = reinterpret_cast< CorpInfo * >(argp1);
+  {
+    std::string *ptr = (std::string *)0;
+    res2 = SWIG_AsPtr_std_string(argv[0], &ptr);
+    if (!SWIG_IsOK(res2)) {
+      SWIG_exception_fail(SWIG_ArgError(res2), Ruby_Format_TypeError( "", "std::string const &","add_attr", 2, argv[0] )); 
+    }
+    if (!ptr) {
+      SWIG_exception_fail(SWIG_ValueError, Ruby_Format_TypeError("invalid null reference ", "std::string const &","add_attr", 2, argv[0])); 
+    }
+    arg2 = ptr;
+  }
+  {
+    try {
+      result = (CorpInfo *)(arg1)->add_attr((std::string const &)*arg2);
+    }
+    catch (IndexError &e) {
+      SWIG_exception(SWIG_IndexError, (char *)e.what());
+    }
+    catch (std::exception &e) {
+      SWIG_exception(SWIG_RuntimeError, (char *)e.what());
+    }
+  }
+  vresult = SWIG_NewPointerObj(SWIG_as_voidptr(result), SWIGTYPE_p_CorpInfo, 0 |  0 );
+  if (SWIG_IsNewObj(res2)) delete arg2;
+  return vresult;
+fail:
+  if (SWIG_IsNewObj(res2)) delete arg2;
+  return Qnil;
+}
+
+
+SWIGINTERN VALUE
+_wrap_CorpInfo_add_struct(int argc, VALUE *argv, VALUE self) {
+  CorpInfo *arg1 = (CorpInfo *) 0 ;
+  std::string *arg2 = 0 ;
+  void *argp1 = 0 ;
+  int res1 = 0 ;
+  int res2 = SWIG_OLDOBJ ;
+  CorpInfo *result = 0 ;
+  VALUE vresult = Qnil;
+  
+  if ((argc < 1) || (argc > 1)) {
+    rb_raise(rb_eArgError, "wrong # of arguments(%d for 1)",argc); SWIG_fail;
+  }
+  res1 = SWIG_ConvertPtr(self, &argp1,SWIGTYPE_p_CorpInfo, 0 |  0 );
+  if (!SWIG_IsOK(res1)) {
+    SWIG_exception_fail(SWIG_ArgError(res1), Ruby_Format_TypeError( "", "CorpInfo *","add_struct", 1, self )); 
+  }
+  arg1 = reinterpret_cast< CorpInfo * >(argp1);
+  {
+    std::string *ptr = (std::string *)0;
+    res2 = SWIG_AsPtr_std_string(argv[0], &ptr);
+    if (!SWIG_IsOK(res2)) {
+      SWIG_exception_fail(SWIG_ArgError(res2), Ruby_Format_TypeError( "", "std::string const &","add_struct", 2, argv[0] )); 
+    }
+    if (!ptr) {
+      SWIG_exception_fail(SWIG_ValueError, Ruby_Format_TypeError("invalid null reference ", "std::string const &","add_struct", 2, argv[0])); 
+    }
+    arg2 = ptr;
+  }
+  {
+    try {
+      result = (CorpInfo *)(arg1)->add_struct((std::string const &)*arg2);
+    }
+    catch (IndexError &e) {
+      SWIG_exception(SWIG_IndexError, (char *)e.what());
+    }
+    catch (std::exception &e) {
+      SWIG_exception(SWIG_RuntimeError, (char *)e.what());
+    }
+  }
+  vresult = SWIG_NewPointerObj(SWIG_as_voidptr(result), SWIGTYPE_p_CorpInfo, 0 |  0 );
+  if (SWIG_IsNewObj(res2)) delete arg2;
+  return vresult;
+fail:
+  if (SWIG_IsNewObj(res2)) delete arg2;
+  return Qnil;
+}
+
+
+SWIGINTERN VALUE
+_wrap_CorpInfo_set_opt(int argc, VALUE *argv, VALUE self) {
+  CorpInfo *arg1 = (CorpInfo *) 0 ;
+  std::string *arg2 = 0 ;
+  std::string *arg3 = 0 ;
+  void *argp1 = 0 ;
+  int res1 = 0 ;
+  int res2 = SWIG_OLDOBJ ;
+  int res3 = SWIG_OLDOBJ ;
+  
+  if ((argc < 2) || (argc > 2)) {
+    rb_raise(rb_eArgError, "wrong # of arguments(%d for 2)",argc); SWIG_fail;
+  }
+  res1 = SWIG_ConvertPtr(self, &argp1,SWIGTYPE_p_CorpInfo, 0 |  0 );
+  if (!SWIG_IsOK(res1)) {
+    SWIG_exception_fail(SWIG_ArgError(res1), Ruby_Format_TypeError( "", "CorpInfo *","set_opt", 1, self )); 
+  }
+  arg1 = reinterpret_cast< CorpInfo * >(argp1);
+  {
+    std::string *ptr = (std::string *)0;
+    res2 = SWIG_AsPtr_std_string(argv[0], &ptr);
+    if (!SWIG_IsOK(res2)) {
+      SWIG_exception_fail(SWIG_ArgError(res2), Ruby_Format_TypeError( "", "std::string const &","set_opt", 2, argv[0] )); 
+    }
+    if (!ptr) {
+      SWIG_exception_fail(SWIG_ValueError, Ruby_Format_TypeError("invalid null reference ", "std::string const &","set_opt", 2, argv[0])); 
+    }
+    arg2 = ptr;
+  }
+  {
+    std::string *ptr = (std::string *)0;
+    res3 = SWIG_AsPtr_std_string(argv[1], &ptr);
+    if (!SWIG_IsOK(res3)) {
+      SWIG_exception_fail(SWIG_ArgError(res3), Ruby_Format_TypeError( "", "std::string const &","set_opt", 3, argv[1] )); 
+    }
+    if (!ptr) {
+      SWIG_exception_fail(SWIG_ValueError, Ruby_Format_TypeError("invalid null reference ", "std::string const &","set_opt", 3, argv[1])); 
+    }
+    arg3 = ptr;
+  }
+  {
+    try {
+      (arg1)->set_opt((std::string const &)*arg2,(std::string const &)*arg3);
+    }
+    catch (IndexError &e) {
+      SWIG_exception(SWIG_IndexError, (char *)e.what());
+    }
+    catch (std::exception &e) {
+      SWIG_exception(SWIG_RuntimeError, (char *)e.what());
+    }
+  }
+  if (SWIG_IsNewObj(res2)) delete arg2;
+  if (SWIG_IsNewObj(res3)) delete arg3;
+  return Qnil;
+fail:
+  if (SWIG_IsNewObj(res2)) delete arg2;
+  if (SWIG_IsNewObj(res3)) delete arg3;
+  return Qnil;
+}
+
+
+SWIGINTERN VALUE
+_wrap_CorpInfo_find_opt(int argc, VALUE *argv, VALUE self) {
+  CorpInfo *arg1 = (CorpInfo *) 0 ;
+  std::string *arg2 = 0 ;
+  void *argp1 = 0 ;
+  int res1 = 0 ;
+  int res2 = SWIG_OLDOBJ ;
+  std::string result;
+  VALUE vresult = Qnil;
+  
+  if ((argc < 1) || (argc > 1)) {
+    rb_raise(rb_eArgError, "wrong # of arguments(%d for 1)",argc); SWIG_fail;
+  }
+  res1 = SWIG_ConvertPtr(self, &argp1,SWIGTYPE_p_CorpInfo, 0 |  0 );
+  if (!SWIG_IsOK(res1)) {
+    SWIG_exception_fail(SWIG_ArgError(res1), Ruby_Format_TypeError( "", "CorpInfo *","find_opt", 1, self )); 
+  }
+  arg1 = reinterpret_cast< CorpInfo * >(argp1);
+  {
+    std::string *ptr = (std::string *)0;
+    res2 = SWIG_AsPtr_std_string(argv[0], &ptr);
+    if (!SWIG_IsOK(res2)) {
+      SWIG_exception_fail(SWIG_ArgError(res2), Ruby_Format_TypeError( "", "std::string const &","find_opt", 2, argv[0] )); 
+    }
+    if (!ptr) {
+      SWIG_exception_fail(SWIG_ValueError, Ruby_Format_TypeError("invalid null reference ", "std::string const &","find_opt", 2, argv[0])); 
+    }
+    arg2 = ptr;
+  }
+  {
+    try {
+      result = (arg1)->find_opt((std::string const &)*arg2);
+    }
+    catch (IndexError &e) {
+      SWIG_exception(SWIG_IndexError, (char *)e.what());
+    }
+    catch (std::exception &e) {
+      SWIG_exception(SWIG_RuntimeError, (char *)e.what());
+    }
+  }
+  vresult = SWIG_From_std_string(static_cast< std::string >(result));
+  if (SWIG_IsNewObj(res2)) delete arg2;
+  return vresult;
+fail:
+  if (SWIG_IsNewObj(res2)) delete arg2;
+  return Qnil;
+}
+
+
+#ifdef HAVE_RB_DEFINE_ALLOC_FUNC
+SWIGINTERN VALUE
+_wrap_CorpInfo_allocate(VALUE self) {
+#else
+  SWIGINTERN VALUE
+  _wrap_CorpInfo_allocate(int argc, VALUE *argv, VALUE self) {
+#endif
+    
+    
+    VALUE vresult = SWIG_NewClassInstance(self, SWIGTYPE_p_CorpInfo);
+#ifndef HAVE_RB_DEFINE_ALLOC_FUNC
+    rb_obj_call_init(vresult, argc, argv);
+#endif
+    return vresult;
+  }
+  
+
+SWIGINTERN VALUE
+_wrap_new_CorpInfo(int argc, VALUE *argv, VALUE self) {
+  CorpInfo *result = 0 ;
+  
+  if ((argc < 0) || (argc > 0)) {
+    rb_raise(rb_eArgError, "wrong # of arguments(%d for 0)",argc); SWIG_fail;
+  }
+  {
+    try {
+      result = (CorpInfo *)new CorpInfo();
+      DATA_PTR(self) = result;
+    }
+    catch (IndexError &e) {
+      SWIG_exception(SWIG_IndexError, (char *)e.what());
+    }
+    catch (std::exception &e) {
+      SWIG_exception(SWIG_RuntimeError, (char *)e.what());
+    }
+  }
+  return self;
+fail:
+  return Qnil;
+}
+
+
+SWIGINTERN void
+free_CorpInfo(CorpInfo *arg1) {
+    delete arg1;
+}
+
+SWIGINTERN VALUE
+_wrap_loadCorpInfo(int argc, VALUE *argv, VALUE self) {
+  std::string *arg1 = 0 ;
+  int res1 = SWIG_OLDOBJ ;
+  CorpInfo *result = 0 ;
+  VALUE vresult = Qnil;
+  
+  if ((argc < 1) || (argc > 1)) {
+    rb_raise(rb_eArgError, "wrong # of arguments(%d for 1)",argc); SWIG_fail;
+  }
+  {
+    std::string *ptr = (std::string *)0;
+    res1 = SWIG_AsPtr_std_string(argv[0], &ptr);
+    if (!SWIG_IsOK(res1)) {
+      SWIG_exception_fail(SWIG_ArgError(res1), Ruby_Format_TypeError( "", "std::string const &","loadCorpInfo", 1, argv[0] )); 
+    }
+    if (!ptr) {
+      SWIG_exception_fail(SWIG_ValueError, Ruby_Format_TypeError("invalid null reference ", "std::string const &","loadCorpInfo", 1, argv[0])); 
+    }
+    arg1 = ptr;
+  }
+  {
+    try {
+      result = (CorpInfo *)loadCorpInfo((std::string const &)*arg1);
+    }
+    catch (IndexError &e) {
+      SWIG_exception(SWIG_IndexError, (char *)e.what());
+    }
+    catch (std::exception &e) {
+      SWIG_exception(SWIG_RuntimeError, (char *)e.what());
+    }
+  }
+  vresult = SWIG_NewPointerObj(SWIG_as_voidptr(result), SWIGTYPE_p_CorpInfo, 0 |  0 );
+  if (SWIG_IsNewObj(res1)) delete arg1;
+  return vresult;
+fail:
+  if (SWIG_IsNewObj(res1)) delete arg1;
+  return Qnil;
+}
+
+
 
 /* -------- TYPE CONVERSION AND EQUIVALENCE RULES (BEGIN) -------- */
 
@@ -24168,9 +24768,11 @@ static swig_type_info _swigt__p_AttrNotFound = {"_p_AttrNotFound", "AttrNotFound
 static swig_type_info _swigt__p_CollocItems = {"_p_CollocItems", "CollocItems *", 0, 0, (void*)0, 0};
 static swig_type_info _swigt__p_ConcNotFound = {"_p_ConcNotFound", "ConcNotFound *", 0, 0, (void*)0, 0};
 static swig_type_info _swigt__p_Concordance = {"_p_Concordance", "Concordance *", 0, 0, (void*)0, 0};
+static swig_type_info _swigt__p_CorpInfo = {"_p_CorpInfo", "CorpInfo *", 0, 0, (void*)0, 0};
 static swig_type_info _swigt__p_CorpInfoNotFound = {"_p_CorpInfoNotFound", "CorpInfoNotFound *", 0, 0, (void*)0, 0};
 static swig_type_info _swigt__p_CorpRegion = {"_p_CorpRegion", "CorpRegion *", 0, 0, (void*)0, 0};
 static swig_type_info _swigt__p_Corpus = {"_p_Corpus", "Corpus *", 0, 0, (void*)0, 0};
+static swig_type_info _swigt__p_EvalQueryException = {"_p_EvalQueryException", "EvalQueryException *", 0, 0, (void*)0, 0};
 static swig_type_info _swigt__p_FastStream = {"_p_FastStream", "FastStream *|DisownFastStream *", 0, 0, (void*)0, 0};
 static swig_type_info _swigt__p_FileAccessError = {"_p_FileAccessError", "FileAccessError *", 0, 0, (void*)0, 0};
 static swig_type_info _swigt__p_GeneratorT_int_t = {"_p_GeneratorT_int_t", "Generator< int > *", 0, 0, (void*)0, 0};
@@ -24206,9 +24808,11 @@ static swig_type_info *swig_type_initial[] = {
   &_swigt__p_CollocItems,
   &_swigt__p_ConcNotFound,
   &_swigt__p_Concordance,
+  &_swigt__p_CorpInfo,
   &_swigt__p_CorpInfoNotFound,
   &_swigt__p_CorpRegion,
   &_swigt__p_Corpus,
+  &_swigt__p_EvalQueryException,
   &_swigt__p_FastStream,
   &_swigt__p_FileAccessError,
   &_swigt__p_GeneratorT_int_t,
@@ -24244,9 +24848,11 @@ static swig_cast_info _swigc__p_AttrNotFound[] = {  {&_swigt__p_AttrNotFound, 0,
 static swig_cast_info _swigc__p_CollocItems[] = {  {&_swigt__p_CollocItems, 0, 0, 0},{0, 0, 0, 0}};
 static swig_cast_info _swigc__p_ConcNotFound[] = {  {&_swigt__p_ConcNotFound, 0, 0, 0},{0, 0, 0, 0}};
 static swig_cast_info _swigc__p_Concordance[] = {  {&_swigt__p_Concordance, 0, 0, 0},{0, 0, 0, 0}};
+static swig_cast_info _swigc__p_CorpInfo[] = {  {&_swigt__p_CorpInfo, 0, 0, 0},{0, 0, 0, 0}};
 static swig_cast_info _swigc__p_CorpInfoNotFound[] = {  {&_swigt__p_CorpInfoNotFound, 0, 0, 0},{0, 0, 0, 0}};
 static swig_cast_info _swigc__p_CorpRegion[] = {  {&_swigt__p_CorpRegion, 0, 0, 0},{0, 0, 0, 0}};
 static swig_cast_info _swigc__p_Corpus[] = {  {&_swigt__p_Corpus, 0, 0, 0},  {&_swigt__p_SubCorpus, _p_SubCorpusTo_p_Corpus, 0, 0},{0, 0, 0, 0}};
+static swig_cast_info _swigc__p_EvalQueryException[] = {  {&_swigt__p_EvalQueryException, 0, 0, 0},{0, 0, 0, 0}};
 static swig_cast_info _swigc__p_FastStream[] = {  {&_swigt__p_FastStream, 0, 0, 0},{0, 0, 0, 0}};
 static swig_cast_info _swigc__p_FileAccessError[] = {  {&_swigt__p_FileAccessError, 0, 0, 0},{0, 0, 0, 0}};
 static swig_cast_info _swigc__p_GeneratorT_int_t[] = {  {&_swigt__p_GeneratorT_int_t, 0, 0, 0},{0, 0, 0, 0}};
@@ -24282,9 +24888,11 @@ static swig_cast_info *swig_cast_initial[] = {
   _swigc__p_CollocItems,
   _swigc__p_ConcNotFound,
   _swigc__p_Concordance,
+  _swigc__p_CorpInfo,
   _swigc__p_CorpInfoNotFound,
   _swigc__p_CorpRegion,
   _swigc__p_Corpus,
+  _swigc__p_EvalQueryException,
   _swigc__p_FastStream,
   _swigc__p_FileAccessError,
   _swigc__p_GeneratorT_int_t,
@@ -25033,5 +25641,19 @@ SWIGEXPORT void Init_manatee(void) {
   rb_define_module_function(mManatee, "compute_ARF", VALUEFUNC(_wrap_compute_ARF), -1);
   rb_define_module_function(mManatee, "compute_fALD", VALUEFUNC(_wrap_compute_fALD), -1);
   rb_define_module_function(mManatee, "estimate_colloc_poss", VALUEFUNC(_wrap_estimate_colloc_poss), -1);
+  
+  SwigClassCorpInfo.klass = rb_define_class_under(mManatee, "CorpInfo", rb_cObject);
+  SWIG_TypeClientData(SWIGTYPE_p_CorpInfo, (void *) &SwigClassCorpInfo);
+  rb_define_alloc_func(SwigClassCorpInfo.klass, _wrap_CorpInfo_allocate);
+  rb_define_method(SwigClassCorpInfo.klass, "initialize", VALUEFUNC(_wrap_new_CorpInfo), -1);
+  rb_define_method(SwigClassCorpInfo.klass, "dump", VALUEFUNC(_wrap_CorpInfo_dump), -1);
+  rb_define_method(SwigClassCorpInfo.klass, "add_attr", VALUEFUNC(_wrap_CorpInfo_add_attr), -1);
+  rb_define_method(SwigClassCorpInfo.klass, "add_struct", VALUEFUNC(_wrap_CorpInfo_add_struct), -1);
+  rb_define_method(SwigClassCorpInfo.klass, "set_opt", VALUEFUNC(_wrap_CorpInfo_set_opt), -1);
+  rb_define_method(SwigClassCorpInfo.klass, "find_opt", VALUEFUNC(_wrap_CorpInfo_find_opt), -1);
+  SwigClassCorpInfo.mark = 0;
+  SwigClassCorpInfo.destroy = (void (*)(void *)) free_CorpInfo;
+  SwigClassCorpInfo.trackObjects = 0;
+  rb_define_module_function(mManatee, "loadCorpInfo", VALUEFUNC(_wrap_loadCorpInfo), -1);
 }
 
