@@ -156,7 +156,7 @@
 
 /* Define to the full name and version of this package. */
 #ifndef FINLIB_PACKAGE_STRING
-#define FINLIB_PACKAGE_STRING "finlib 2.31"
+#define FINLIB_PACKAGE_STRING "finlib 2.33"
 #endif
 
 /* Define to the one symbol short name of this package. */
@@ -171,7 +171,7 @@
 
 /* Define to the version of this package. */
 #ifndef FINLIB_PACKAGE_VERSION
-#define FINLIB_PACKAGE_VERSION "2.31"
+#define FINLIB_PACKAGE_VERSION "2.33"
 #endif
 
 /* Define to 1 if you have the ANSI C header files. */
@@ -192,7 +192,7 @@
 
 /* Version number of package */
 #ifndef FINLIB_VERSION
-#define FINLIB_VERSION "2.31"
+#define FINLIB_VERSION "2.33"
 #endif
 
 /* Enable large inode numbers on Mac OS X 10.5.  */

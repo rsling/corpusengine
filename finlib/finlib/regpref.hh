@@ -1,9 +1,11 @@
-// Copyright (c) 1999-2010  Pavel Rychly, Milos Jakubicek
+// Copyright (c) 1999-2015  Pavel Rychly, Milos Jakubicek
 
 #ifndef FINLIB_REGPREF_HH
 #define FINLIB_REGPREF_HH
 
 #include <finlib/config.hh>
+#include <vector>
+#include <string>
 
 #if defined FINLIB_USE_REGEX
 #include <cstdlib>
@@ -32,9 +34,12 @@ protected:
     char *pat;
     char *pref;
     int options;
-    bool no_meta, anything;
+    bool no_meta, anything, disjunct;
+    std::vector<std::string> disparts;
     regexp_pattern () {}
     regexp_pattern (regexp_pattern &rp) {}
+    const char *find_meta (const char *p, const char *meta);
+    void unescape (char *str);
 public:
     regexp_pattern (const char *pattern, const char *loc = 0,
                     const char *enc = 0, bool ignorecase = false,
@@ -45,6 +50,7 @@ public:
     bool match (const char *str);
     bool no_meta_chars() {return no_meta;}
     bool any() {return anything;}
+    std::vector<std::string>* disjoint_parts() {return &disparts;}
 };
 
 #ifdef FINLIB_USE_PCRE

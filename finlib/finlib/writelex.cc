@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <iostream>
 #include <unistd.h>
+#include <limits>
 
 #ifdef FINLIB_HAVE_MMAP
 #include <sys/mman.h>
@@ -20,7 +21,7 @@ using namespace std;
 
 write_lexicon::write_lexicon (const string &filename, int maxitems, bool app)
     : filename (filename), maxitems (maxitems), cache(maxitems), 
-      added(maxitems), lex (NULL), append (app)
+      added(maxitems), lovff (NULL), lex (NULL), append (app)
 {
     // keep hash tables at most 80% full
     maxitems = (unsigned int)(maxitems * 0.8); 
@@ -52,11 +53,13 @@ write_lexicon::write_lexicon (const string &filename, int maxitems, bool app)
     lexftell = ftell (lexf);
     if (nextid > 0)
         lex = new map_lexicon(filename);
+    last_lexf_ovf = numeric_limits<lexpos>::max();
 }
 
 write_lexicon::~write_lexicon ()
 {
     flush_hash();
+    delete lovff;
 }
 
 int write_lexicon::str2id(const char *str)
@@ -87,6 +90,12 @@ int write_lexicon::new_item (const char *str)
     int len = strlen (str);
     int id = nextid++;
     lidxf->put (lexftell);
+    if (lexftell > last_lexf_ovf) {
+        if (!lovff)
+            lovff = new ToFile<lexpos>(filename + ".lex.ovf", append);
+        lovff->put (id);
+        last_lexf_ovf += numeric_limits<lexpos>::max();
+    }
     lsrtf->put (id);
     fwrite (str, len +1, 1, lexf);
     lexftell += len +1;
@@ -192,12 +201,14 @@ write_unique_lexicon::write_unique_lexicon (const string &filename)
     lexf = fopen ((filename + ".lex").c_str(), "ab");
     fseek (lexf, 0, SEEK_END);
     lexftell = ftell (lexf);
+    last_lexf_ovf = numeric_limits<lexpos>::max();
 }
 
 write_unique_lexicon::~write_unique_lexicon ()
 {
     fclose (lexf);
     delete lidxf;
+    delete lovff;
     {
     // create .lex.srt from scratch
     ToFile<lexpos> tf ((filename + ".lex.srt").c_str());
@@ -213,6 +224,12 @@ int write_unique_lexicon::str2id (const char *str)
     int len = strlen (str);
     int id = nextid++;
     lidxf->put (lexftell);
+    if (lexftell > last_lexf_ovf) {
+        if (!lovff)
+            lovff = new ToFile<lexpos>(filename + ".lex.ovf", true);
+        lovff->put (id);
+        last_lexf_ovf += numeric_limits<lexpos>::max();
+    }
     fwrite (str, len +1, 1, lexf);
     lexftell += len +1;
     return id;

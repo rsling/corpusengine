@@ -1,4 +1,4 @@
-// Copyright (c) 1999-2003  Pavel Rychly
+// Copyright (c) 1999-2015  Pavel Rychly
 
 #ifndef FINLIB_GENERATOR_HH
 #define FINLIB_GENERATOR_HH
@@ -43,6 +43,21 @@ public:
     virtual ~SequenceGenerator() {}
 };
 
+template <class Value>
+class ArrayGenerator: public Generator<Value> {
+protected:
+    Value *array, *curr, *last;
+public:
+    ArrayGenerator (Value *a, unsigned size):
+        array (a), curr (a), last (a + size) {}
+    virtual Value next() {return *curr++;}
+    virtual bool end() {return curr >= last;}
+    virtual int size() {return last - curr;}
+    virtual ~ArrayGenerator() {delete[] array;}
+};
+
 
 
 #endif
+
+// vim: ts=4 sw=4 sta et sts=4 si cindent tw=80:

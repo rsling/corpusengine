@@ -12,7 +12,6 @@
 #include <libiberty.h>
 #endif
 
-
 template <class Revidx, class Lexicon>
 FastStream *regexp2poss (Revidx &rev, Lexicon &lex, const char *pattern, 
                          const char *locale = NULL, const char *encoding = NULL, 
@@ -30,6 +29,18 @@ FastStream *regexp2poss (Revidx &rev, Lexicon &lex, const char *pattern,
             return new EmptyStream();
         else
             return rev.id2poss (id);
+    }
+
+    vector<string> *parts = pat.disjoint_parts();
+    if (parts->size() && !ignorecase) {
+        // pattern has form (word1|word2|word3|...)
+        vector<FastStream*> *fsv = new std::vector<FastStream*>;
+        for (size_t i = 0; i < parts->size(); i++) {
+            int id = lex.str2id ((*parts)[i].c_str());
+            if (id >= 0)
+                fsv->push_back (rev.id2poss (id));
+        }
+        return QOrVNode::create (fsv);
     }
 
     if (pat.compile())
@@ -52,19 +63,7 @@ FastStream *regexp2poss (Revidx &rev, Lexicon &lex, const char *pattern,
             fsv->push_back(rev.id2poss (id));
     }
     delete filter_fs;
-
-    switch (fsv->size()) {
-    case 0:
-        delete fsv;
-        return new EmptyStream();
-    case 1: {
-        FastStream *f = fsv->front();
-        delete fsv;
-        return f;
-    }
-    default:
-        return new QOrVNode (fsv);
-    }
+    return QOrVNode::create (fsv);
 }
 
 template <class Revidx, class Lexicon>
@@ -81,19 +80,7 @@ FastStream *compare2poss (Revidx &rev, Lexicon &lex, const char *pattern,
             fsv->push_back(s);
         }
     }
-
-    switch (fsv->size()) {
-    case 0:
-        delete fsv;
-        return new EmptyStream();
-    case 1: {
-        FastStream *f = fsv->front();
-        delete fsv;
-        return f;
-    }
-    default:
-        return new QOrVNode (fsv);
-    }
+    return QOrVNode::create (fsv);
 }
 
 template <class Lexicon>
@@ -140,6 +127,7 @@ Generator<int> *regexp2ids (Lexicon &lex, const char *pattern,
 {
     regexp_pattern *pat = new regexp_pattern (pattern, locale, encoding, ignorecase);
     Generator<int> *ids;
+    vector<string> *parts = pat->disjoint_parts();
 
     if (pat->any()) {
         ids = new SequenceGenerator<int> (0, lex.size() -1);
@@ -151,6 +139,26 @@ Generator<int> *regexp2ids (Lexicon &lex, const char *pattern,
             return new EmptyGenerator<int>();
         else
             ids = new SequenceGenerator<int> (id, id);
+    } else if (parts->size() && !ignorecase) {
+        // pattern has form (word1|word2|word3|...)
+        int *str_ids = new int[parts->size()];
+        size_t i;
+        for (i = 0; i < parts->size(); i++) {
+            int id = lex.str2id ((*parts)[i].c_str());
+            if (id >= 0)
+                str_ids[i] = id;
+        }
+        switch (i) {
+        case 0:
+            delete[] str_ids;
+            ids = new EmptyGenerator<int>();
+        case 1: {
+            delete[] str_ids;
+            ids = new SequenceGenerator<int> (str_ids[0], str_ids[0]);
+        }
+        default:
+            ids = new ArrayGenerator<int> (str_ids, i);
+        }
     } else {
         if (pat->compile()) {
             delete pat;

@@ -520,6 +520,22 @@ void QOrVNode::add_labels (Labels &lab)
         (*src) [i].second->add_labels(lab);
 }
 
+FastStream * QOrVNode::create (std::vector<FastStream*> *fsv,
+                               bool skip_duplicates)
+{
+    switch (fsv->size()) {
+    case 0:
+        delete fsv;
+        return new EmptyStream();
+    case 1: {
+        FastStream *f = fsv->front();
+        delete fsv;
+        return f;
+    }
+    default:
+        return new QOrVNode (fsv, skip_duplicates);
+    }
+}
 
 // -------------------- QMoveNode --------------------
 

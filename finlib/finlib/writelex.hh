@@ -40,7 +40,9 @@ class write_lexicon
     FILE *lexf;
     ToFile<lexpos> *lidxf;
     ToFile<lexpos> *lsrtf;
-    lexpos lexftell;
+    ToFile<lexpos> *lovff;
+    off_t lexftell;
+    off_t last_lexf_ovf;
     int nextid;
     map_lexicon *lex;
     bool append;
@@ -60,7 +62,9 @@ class write_unique_lexicon
     const std::string filename;
     FILE *lexf;
     ToFile<lexpos> *lidxf;
-    lexpos lexftell;
+    ToFile<lexpos> *lovff;
+    off_t lexftell;
+    off_t last_lexf_ovf;
     int nextid;
 public:
     write_unique_lexicon (const std::string &filename);

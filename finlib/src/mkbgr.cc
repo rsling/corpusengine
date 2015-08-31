@@ -217,7 +217,7 @@ static void usage (const char *progname) {
         "    -b BUFF_SIZE    use BUFF_SIZE items buffer during sort phase\n" 
         "    -s              sort phase only\n"
         "    -j NUM_OF_FILES join phase only\n"
-        "    -m MINBGR       store only bigrams grater or equal to MINBGR\n" 
+        "    -m MINBGR       store only bigrams greater or equal to MINBGR\n"
         "    -a              append to existing files\n"
         "    -d              no sum of duplicates\n"
         "    -p MAX_PARTS    maximum number of temporary parts\n"

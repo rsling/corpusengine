@@ -1,10 +1,11 @@
-// Copyright (c) 1999-2014  Pavel Rychly, Milos Jakubicek
+// Copyright (c) 1999-2015  Pavel Rychly, Milos Jakubicek
 
 #ifndef FINLIB_LEXICON_HH
 #define FINLIB_LEXICON_HH
 
 #include <finlib/generator.hh>
 #include <finlib/binfile.hh>
+#include <limits>
 
 typedef uint32_t lexpos;
 
@@ -59,13 +60,27 @@ public:
     };
     gen_map_lexicon (const std::string &filename);
     int size()  {return lidxf.size();}
-    const char *id2str (int id) {return id < 0 ? "" : lexf.at (lidxf [id]);}
+    const char *id2str (int id) {
+        if (id < 0)
+            return "";
+        off_t lex_off = lidxf [id];
+        if (!lovff)
+            return lexf.at (lex_off);
+        for (int i = 0; i < lovff->size(); i++) {
+            if (id < (signed) (*lovff)[i])
+                break;
+            lex_off += std::numeric_limits<lexpos>::max();
+            lex_off += 1;
+        }
+        return lexf.at (lex_off);
+    }
     int str2id (const char *str);
     Generator<int> *pref2ids (const char *str);
     int srtidx2id (int sort_index_pos) {return lsrtf [sort_index_pos];}
 protected:
     MapBinFile<char> lexf;
     MapBinFile<lexpos> lidxf;
+    MapBinFile<lexpos> *lovff;
     intStore lsrtf;
 };
 
@@ -75,8 +90,10 @@ typedef gen_map_lexicon<MapNetIntFile> net_map_lexicon;
 template <class intStore>
 gen_map_lexicon<intStore>::gen_map_lexicon (const std::string &filename)
     : lexf (filename + ".lex"), lidxf (filename + ".lex.idx"),
-      lsrtf (filename + ".lex.srt")
+      lovff (NULL), lsrtf (filename + ".lex.srt")
 {
+    try { lovff = new MapBinFile<lexpos> (filename + ".lex.ovf"); }
+    catch (FileAccessError) {}
 }
 
 template <class intStore>

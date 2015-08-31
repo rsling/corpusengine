@@ -1,14 +1,16 @@
-// Copyright (c) 2014  Milos Jakubicek
+// Copyright (c) 2015  Milos Jakubicek
 
 #include <finlib/writelex.hh>
 #include <iostream>
 
 using namespace std;
 
-void usage (const char *progname)
+void usage (const char *progname, int buff)
 {
-    cerr << "usage: " << progname <<" LEX_FILE_PATH" << endl
+    cerr << "usage: " << progname <<" [-b BUFF_SIZE] LEX_FILE_PATH" << endl
          << "Adds items to lexicon, appends if lexicon exists" << endl
+         << "BUFF_SIZE is in-memory buffer and defaults to " << buff
+         << " items" << endl
         ;
 }
 
@@ -16,31 +18,35 @@ int main(int argc, char **argv)
 {
     const char *progname = argv[0];
     string lexname;
+    int buff_size = 50000;
     {
         // process options
         int c;
-        while ((c = getopt (argc, argv, "?h")) != -1)
+        while ((c = getopt (argc, argv, "?hb:")) != -1)
             switch (c) {
             case '?':
             case 'h':
-                usage (progname);
+                usage (progname, buff_size);
                 return 2;
+            case 'b':
+                buff_size = atol (optarg);
+                break;
             default:
                 cerr << "unknown option (" << c << ")\n";
-                usage (progname);
+                usage (progname, buff_size);
                 return 2;
             }
 
         if (optind < argc) {
             lexname = argv [optind++];
         } else {
-            usage (progname);
+            usage (progname, buff_size);
             return 2;
         }
     }
 
     try {
-		write_lexicon lex (lexname, 50000);
+		write_lexicon lex (lexname, buff_size);
         string str;
         while (getline (cin, str))
             lex.str2id (str.c_str());

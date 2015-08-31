@@ -2,7 +2,7 @@
 # Copyright (c) 2003-2015 Pavel Rychly, Milos Jakubicek
 
 AC_COPYRIGHT([Copyright (c) 1999-2015, Pavel Rychly, Milos Jakubicek])
-AC_INIT(finlib, 2.31, pary@fi.muni.cz)
+AC_INIT(finlib, 2.33, pary@fi.muni.cz)
 AC_CONFIG_AUX_DIR(config)
 AX_PREFIX_CONFIG_H(finlib/config.hh, FINLIB, finlib/config.hh)
 AC_CONFIG_SRCDIR(finlib/fstream.hh)

@@ -357,6 +357,8 @@ public:
     virtual NumOfPos rest_max ();
     virtual Position final ();
     virtual void add_labels (Labels &lab);
+    static FastStream *create (std::vector<FastStream*> *source,
+                               bool skip_duplicates = true);
 };
     
 class QMoveNode: public FastStream {

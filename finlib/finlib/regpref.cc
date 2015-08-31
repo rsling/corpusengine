@@ -16,7 +16,8 @@ using namespace std;
 #endif
 
 
-#define METACHARS "\\^$.[|(?*+{"
+#define META_NOPIPE "\\^$.[(?*+{"
+#define METACHARS META_NOPIPE"|"
 
 #if defined FINLIB_USE_REGEX
     #define REGPAT_OPTS 0
@@ -126,57 +127,76 @@ regexp_pattern::regexp_pattern (const char *pattern, const char *loc,
     pat = strdup (pattern);
 #endif
 
-    char anylang[] = ".*";
-    const char *p = pattern;
+    // remove unnecessary parentheses
+    char *str_orig = strdup (pattern);
+    if (!str_orig)
+        throw std::bad_alloc();
+    char *str = str_orig;
+    char *end = str + strlen (str);
+    if (*str == '(' && *(end - 1) == ')') {
+        str++;
+        *(end - 1) = '\0';
+    }
 
-    if (pattern[0] != '\0') {
+    // check whether pattern matches anything
+    char anylang[] = ".*";
+    const char *p = str;
+    if (str[0] != '\0') {
         while (!strncmp(anylang, p, 2))
             p += 2;
         if (*p == '\0')
             anything = true;
     }
 
-    if (strchr (pattern, '|'))
-        pref = strdup("");
-    else {
-        p = pattern;
-        while (1) {
-            p = strpbrk (p, METACHARS);
-#if defined FINLIB_USE_PCRE || defined FINLIB_USE_ICU
-            if (p && *p == '\\' && strchr (METACHARS, *(p+1)))
-                p += 2; // skip escaped metacharacters
-            else
-                break;
-#else
-                break;
-#endif
+    // does pattern contain OR?
+    const char *pipe = pattern;
+    while ((pipe = strchr (pipe, '|'))) {
+        if (pipe > pattern && *(pipe-1) == '\\') {
+            pipe++;
+            continue;
         }
+        pref = strdup("");
+        break;
+    }
+
+    if (pref) { // is it disjunctive form - "word1|word2|..."?
+        if (!find_meta (str, META_NOPIPE)) {
+            char *part = strchr (str, '|');
+            while (part) {
+                if (part > str && *(part-1) == '\\') {
+                    part = strchr (part + 1, '|');
+                    continue;
+                }
+                char *s = strndup (str, part - str);
+                if (!s)
+                    throw std::bad_alloc();
+                unescape (s);
+                disparts.push_back (s);
+                free (s);
+                str = part + 1;
+                part = strchr (str, '|');
+            }
+            unescape (str);
+            disparts.push_back (str);
+        }
+    } else {
+        p = find_meta (str, METACHARS);
         if (p == NULL) {
-            pref = strdup(pattern);
+            pref = strdup(str);
             no_meta = true;
         } else {
             if (p && (*p == '?' || *p == '*' || *p == '{'))
                 p--;
-            if (p <= pattern)
+            if (p <= str)
                 pref = strdup("");
             else
-                pref = strndup (pattern, p - pattern);
+                pref = strndup (str, p - str);
         }
     }
+    free (str_orig);
     if (!pref)
         throw std::bad_alloc();
-    int pref_len = strlen (pref);
-#if defined FINLIB_USE_PCRE || defined FINLIB_USE_ICU
-    int i, j;
-    for (i = 0, j = 0; j < pref_len; i++, j++) {
-        if (pref[j] == '\\')
-            pref[i] = pref[++j];
-        else
-            pref[i] = pref[j];
-    }
-    pref[i] = '\0';
-#endif
-
+    unescape (pref);
 #if defined FINLIB_USE_ICU
     {
         UErrorCode err = U_ZERO_ERROR;
@@ -186,6 +206,37 @@ regexp_pattern::regexp_pattern (const char *pattern, const char *loc,
                  << u_errorName(err) << endl;
     }
 #endif
+}
+
+void regexp_pattern::unescape (char *str)
+{
+#if defined FINLIB_USE_PCRE || defined FINLIB_USE_ICU
+    size_t len = strlen (str);
+    size_t i, j;
+    for (i = 0, j = 0; j < len; i++, j++) {
+        if (str[j] == '\\')
+            str[i] = str[++j];
+        else
+            str[i] = str[j];
+    }
+    str[i] = '\0';
+#endif
+}
+
+const char * regexp_pattern::find_meta (const char *p, const char *meta)
+{
+    while (1) {
+        p = strpbrk (p, meta);
+#if defined FINLIB_USE_PCRE || defined FINLIB_USE_ICU
+        if (p && *p == '\\' && strchr (METACHARS, *(p+1)))
+            p += 2; // skip escaped metacharacters
+        else
+            break;
+#else
+            break;
+#endif
+    }
+    return p;
 }
 
 bool regexp_pattern::compile()
