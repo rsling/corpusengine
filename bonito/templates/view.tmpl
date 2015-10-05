@@ -14,16 +14,16 @@ $_("Concordance")#slurp
 #end def
 
 #def headers
-<link rel="stylesheet" type="text/css" href="$files_path/css/view.css" />
+<link rel="stylesheet" type="text/css" href="$files_path/css/view.css?version=$_bonito_version" />
 <link rel="stylesheet" type="text/css" href="$files_path/css/jquery-ui.min.css" />
 #if $css_prefix
-    <link rel="stylesheet" type="text/css" href="$files_path/css/${css_prefix}view.css" />
+    <link rel="stylesheet" type="text/css" href="$files_path/css/${css_prefix}view.css?version=$_bonito_version" />
 #end if
 #if not $use_noflash
 <script type="text/javascript" src="$files_path/js/jquery.zclip.js"></script>
 #end if
 <script src="$files_path/js/jquery-ui.min.js" type="text/javascript"></script>
-<script src="$files_path/js/tblex.js" type="text/javascript"></script>
+<script src="$files_path/js/tblex.js?version=$_bonito_version" type="text/javascript"></script>
 <script type="text/javascript">
 jQuery(document).ready(function () {
 #if $attr_tooltip == 'attr_tooltip'
@@ -72,7 +72,7 @@ jQuery(document).ready(function () {
 #end if
 #if $select_lines
   jQuery('.select_lines_checkbox').change(function () {
-    if (jQuery('.select_lines_checkbox:checked').length > 0) {
+    if (sessionStorage.getItem('selected_lines').length > 1) {
       jQuery('#filter_select_lines').show();
       jQuery('#filter_unselect_lines').show();
     }
@@ -80,28 +80,41 @@ jQuery(document).ready(function () {
       jQuery('#filter_select_lines').hide();
       jQuery('#filter_unselect_lines').hide();
     }
-    jQuery(this).closest('tr').toggleClass('selected');
+    var this_tr = jQuery(this).closest('tr');
+    if (jQuery(this).is(':checked')) {
+        this_tr.addClass('selected');
+        add_selected_line(this_tr.attr('toknum'), this_tr.attr('hitlen'));
+    }
+    else {
+        this_tr.removeClass('selected');
+        remove_selected_line(this_tr.attr('toknum'), this_tr.attr('hitlen'));
+    }
   });
   jQuery('#filter_select_lines, #filter_unselect_lines').click(function (event) {
     var checked = [];
-    jQuery('.select_lines_checkbox:checked').each(function () {
-      var tn = jQuery(this).val().split(':')[0];
-      var hl = jQuery(this).val().split(':')[1];
+    var sl = sessionStorage.getItem('selected_lines').split(',');
+    for (var i=0; i<sl.length; i++) {
+      if (sl[i] == '') {
+        continue;
+      }
+      var tn = sl[i].split(':')[0];
+      var hl = sl[i].split(':')[1];
       var inner = "";
       if (isNaN(tn) || isNaN(hl)) {
         return true;
       }
-      for (var i=0; i<parseInt(hl); i++) {
-        inner += '%5B%23' + (parseInt(tn) + i) + '%5D';
+      for (var j=0; j<parseInt(hl); j++) {
+        inner += '%5B%23' + (parseInt(tn) + j) + '%5D';
       }
       checked.push(inner);
-    });
+    }
     var pn = 'p';
     if (jQuery(this).attr('id') == 'filter_unselect_lines') {
       var pn = 'n';
     }
     jQuery(this).attr('href', jQuery(this).attr('href') + 'q=' + pn + '+0+0+0+'
             + checked.join('%7C'));
+    sessionStorage.setItem('selected_lines', '');
   });
 #end if
 #if $annotconc
@@ -127,7 +140,7 @@ jQuery(document).ready(function () {
 </script>
 <script src="$files_path/js/jquery.periodic.js" type="text/javascript"></script>
 #if $can_annotate and $annotconc
-<script src="$files_path/js/annotconc.js" type="text/javascript"></script>
+<script src="$files_path/js/annotconc.js?version=$_bonito_version" type="text/javascript"></script>
 #end if
 #if $righttoleft
 <style>
@@ -141,37 +154,65 @@ jQuery(document).ready(function () {
 
 #def left_submenu_save
 #filter WebSafe
-  <li><a title="$_("Save concordance to a text file or xml")" href="saveconc_form?$q;$globals&amp;fromp=$fromp&amp;pagesize=$pagesize&amp;leftctx=$urlquote($leftctx)&amp;rightctx=$urlquote($rightctx)">$_("Save")</a></li>
-  <ul class="submenu"><li>
-  <div id="subcorpus_dialog" title="Save concordance as subcorpus">
-  Subcorpus name: <input type="text" id="subcname"/>
-  <div id="subcmsg"></div>
-  </div>
-  <a title="$_("Save concordance as a subcorpus")" onclick="save_subcorpus('$q', '$corpname')">$_("as subcorpus")</a></li>
+  <li><a title="$_("Save concordance to a text file or xml")"
+      href="saveconc_form?$q;$globals&amp;fromp=$fromp&amp;pagesize=$pagesize&amp;leftctx=$urlquote($leftctx)&amp;rightctx=$urlquote($rightctx)">$_("Save")</a>
+  <ul class="submenu">
+    <li>
+      <div id="subcorpus_dialog" title="Save concordance as subcorpus">
+        $_("Subcorpus name"): <input type="text" id="subcname" />
+        #if $getVar('sc_strcts', False)
+        <p class="compact">
+          $_("Save")
+          <select name="sc_strct">
+            <option value="" selected>$_("KWIC")</option>
+            #for $sl in $sc_strcts
+            <option value="$sl[0]">$sl[1]</option>
+            #end for
+          </select>
+          $_("structures")
+        </p>
+        #end if
+        <div id="subcmsg"></div>
+      </div>
+      <a title="$_("Save concordance as a subcorpus")" onclick="save_subcorpus('$q', '$corpname')">$_("as subcorpus")</a>
+    </li>
   </ul>
+  </li>
 #end filter
 <script type="text/javascript">
 function save_subcorpus (q, corp) {
   jQuery("#subcorpus_dialog").dialog({
-    close: function() {jQuery("#subcmsg").text(""); jQuery("#subcname").prop('disabled', false).text("");},
+    close: function() {
+      jQuery("#subcmsg").text("");
+      jQuery("#subcname").prop('disabled', false).text("");
+    },
     buttons : {
       "Save" : function() {
+        if (jQuery('#subcname').val() == '') {
+          jQuery("#subcmsg").text("$_("Enter subcorpus name")");
+          return;
+        }
         jQuery.ajax({
           type: "GET",
-          url: "subcorp?" + q + ";corpname=" + corp + ";create=True;subcname=" + jQuery("#subcname").val(),
+          url: "subcorp?" + q + ";corpname=" + corp
+              + ";create=True;subcname=" + jQuery("#subcname").val()
+              + ';struct=' + jQuery('[name="sc_strct"]').val() || '',
           beforeSend: function(msg) {
-           jQuery('#subcname').prop('disabled', true);
-           jQuery('#subcmsg').html("<p><img src='../img/loading.gif'/> Saving.<p/> You can safely close this dialog. Once the subcorpus is ready it will be shown in the list of your subcorpora.");
-           var dia = jQuery("#subcorpus_dialog").dialog();
-           buttons = { "Close": function () { jQuery(this).dialog("close");}};
-           dia.dialog("option", "buttons", buttons);
-           }
-        })
-        .done(function(msg) {
-           jQuery("#subcmsg").text("Saved.");
-        })
-        .fail(function() {
-           jQuery("#subcmsg").text("Failed to save the subcorpus.");
+            jQuery('#subcname').prop('disabled', true);
+            jQuery('#subcmsg').html("<p><img src='../img/loading.gif'/>"
+                + "Saving.</p><p>You can safely close this dialog. "
+                + "Once the subcorpus is ready it will be shown "
+                + "in the list of your subcorpora.</p>");
+            var dia = jQuery("#subcorpus_dialog").dialog();
+            buttons = { "Close": function () { jQuery(this).dialog("close");}};
+            dia.dialog("option", "buttons", buttons);
+          },
+          success: function () {
+            jQuery('#subcmsg').text('$_("Saved")');
+          },
+          error: function () {
+            jQuery('#subcmsg').text('$_("Failed to save the subcorpus")');
+          }
         });
       },
       "Cancel" : function() {
@@ -192,7 +233,7 @@ jQuery("#subcorpus_dialog").dialog({
 #def left_submenu_options
   <li><a title="$_("Concordance view settings")" href="viewattrs?$q;$globals;fromp=$fromp">$_("View options")</a>
     <ul class="submenu">
-        <li><a title="$_("Key Words In Context")" href="view?$q;${url_sub($globals,'viewmode','kwic')};fromp=$fromp">$_("KWIC")</a></li>
+        <li><a title="$_("Key words in context")" href="view?$q;${url_sub($globals,'viewmode','kwic')};fromp=$fromp">$_("KWIC")</a></li>
         <li><a title="$_("Show sentences")" href="view?$q;${url_sub($globals,'viewmode','sen')};fromp=$fromp">$_("Sentence")</a></li>
       #if $align
         <li><a title="$_("Show aligned segments")" href="view?$q;${url_sub($globals,'viewmode','align')};fromp=$fromp">$_("Alignment")</a></li>
@@ -204,9 +245,12 @@ jQuery("#subcorpus_dialog").dialog({
 #def viewblock
   <li><a title="$_("Complex sorting options")" href="sort?$q;$globals">$_("Sort")</a>
     <ul class="submenu">
-      <li><a title="$_("Sort to left")" href="sortx?$q;$globals;skey=lc;sicase=i">$_("Left")</a></li>
-      <li><a title="$_("Sort to right")" href="sortx?$q;$globals;skey=rc;sicase=i">$_("Right")</a></li>
-      <li><a title="$_("Sort by node word")" href="sortx?$q;$globals;skey=kw;sicase=i">$_("Node")</a></li>
+      <li><a title="$_("Sort to left")" class="long_process_warning"
+          href="sortx?$q;$globals;skey=lc;sicase=i">$_("Left")</a></li>
+      <li><a title="$_("Sort to right")" class="long_process_warning"
+          href="sortx?$q;$globals;skey=rc;sicase=i">$_("Right")</a></li>
+      <li><a title="$_("Sort by node word")" class="long_process_warning"
+          href="sortx?$q;$globals;skey=kw;sicase=i">$_("Node")</a></li>
       #set $mlsortref = ''
       #set $i = 0
       #for $r in $refs.split(',')
@@ -219,7 +263,8 @@ jQuery("#subcorpus_dialog").dialog({
       #end for
       #if $mlsortref
         #set $mlsortref = $mlsortref + 'sortlevel=%d' % $i
-        <li><a title="$_("Sort according to the 'References' field")" href="mlsortx?$q;$globals;$mlsortref">$_("References")</a></li>
+        <li><a title="$_("Sort according to the 'References' field")" class="long_process_warning"
+            href="mlsortx?$q;$globals;$mlsortref">$_("References")</a></li>
       #end if
       <li><a title="$_("Randomize ordering of lines")" href="view?$q;q=f;$globals">$_("Shuffle")</a></li>
     </ul>
@@ -255,6 +300,10 @@ id="bodytag"#slurp
 #end def
 
 #def display_conc_line($l, $basecorpname, $viewmode, $KWICCorps, $longcorpname)
+  #set $not_translated = False
+  #if not $l.Kwic and $basecorpname != $corpname
+    #set $not_translated = True
+  #end if
   #if $viewmode == 'kwic' and $basecorpname in $KWICCorps
     <td class="lc #if $basecorpname == $maincorp#maincorp#end if#" >
   #else
@@ -269,11 +318,11 @@ id="bodytag"#slurp
     <span class="rtl">
   #end if
   #for $ll in $l.Left
-    #if $ll.has_key('class') and $ll.class
+    #if $ll.has_key('class') and $ll.class and not $not_translated
       <i class='$ll.class $attr_tooltip'>
         $ll.str
       </i>
-    #else
+    #elif not $not_translated
     <span class="$attr_tooltip">$ll.str</span>
     #end if
   #end for
@@ -284,7 +333,7 @@ id="bodytag"#slurp
     </td><td class="kw #if $basecorpname == $maincorp#maincorp#end if#"
              onclick="show_detail('widectx', 'pos=$l.toknum&hitlen=$l.hitlen&corpname=$longcorpname', '$_("Loading...")', true, $l.toknum);">
   #else
-    #if not $l.Kwic and $basecorpname != $corpname
+    #if $not_translated
       <i class="note">$_('<--not translated-->')</i>
     #end if
     <span onclick="show_detail('widectx', 'pos=$l.toknum&hitlen=$l.hitlen&corpname=$longcorpname', '$_("Loading...")', true, $l.toknum);"
@@ -319,11 +368,11 @@ id="bodytag"#slurp
     <span class="rtl">
   #end if
   #for $rr in $l.Right
-    #if $rr.has_key('class') and $rr.class
+    #if $rr.has_key('class') and $rr.class and not $not_translated
       <i class='$rr.class $attr_tooltip'>
         $rr.str
       </i>
-    #else
+    #elif not $not_translated
       <span class="$attr_tooltip">$rr.str</span>
     #end if
   #end for
@@ -422,7 +471,8 @@ $word.str#slurp
   #if $can_annotate
 &nbsp;&nbsp;
     <i>$_("New pattern"):</i>
-    <input id="newlabel" type="text" size="10" class="check_input empty" />
+    <input id="newlabel" type="text" size="10" class="check_input empty"
+        data-errtext="$_("Enter a new label")" />
     <input type="submit" value="Add" onclick="add_new_annotation_label()" />
     <span id="number_globally">$_("Number globally"):
       <span class="groupbox" onclick="show_groupmenu(event, this, 'select')">X</span>
@@ -479,7 +529,7 @@ jQuery(document).ready(function () {
 #for $i, $d in $enumerate($Desc)
   #set $last = $i == $len($Desc)-1
   <li
-  #if $d.size
+  #if $d.size > 0
     title="$d.size $_('hits') #if $d.rel# ($d.rel $_('per million')) #end if#"
   #end if
   >
@@ -514,14 +564,14 @@ jQuery(document).ready(function () {
   #end if
   #set $online_sample = ($d.tourl[2] == "R")
   #if $i == 0 and $last
-    &nbsp;<strong id="fullsize" data-num="$fullsize">$c($fullsize)</strong>
+    &nbsp;<strong id="fullsize" data-num="$fullsize" class="add_commas">$fullsize</strong>
     #if not $finished and not $online_sample
       <strong id="counting1">($_('counting') ...)</strong>
     #end if
     #if $samplesize < $fullsize or not $finished
       #set $nodisplayrel = not $finished and not $online_sample
       <span id="relconcsize" #if $nodisplayrel# style="display:none" #end if#>
-      ($c($relsize)
+      (<span class="add_commas">$relsize</span>
       </span>
       <span id="permillnote" #if $nodisplayrel# style="display:none" #end if#>
       $_("per million"))
@@ -529,7 +579,7 @@ jQuery(document).ready(function () {
       </a>
       #if $online_sample
         | $_('using random')
-        <span id="concsize" data-num="$concsize">$c($concsize)</span>
+        <span id="concsize" data-num="$concsize" class="add_commas">$concsize</span>
         #if not $finished
           <span id="counting2">($_('counting') ...)</span>
         #end if
@@ -537,25 +587,23 @@ jQuery(document).ready(function () {
       #else
         <span id="hardcut_msg" #if not $finished# style="display:none" #end if#>
         | $_('using first')
-        $c($samplesize) $_('lines only')
+        <span class="add_commas">$samplesize</span> $_('lines only')
         (<a href="view?q=R$q[2:];$globals" class="random">$_('use random')</a>).
         </span>
       #end if
     #end if
     </span>
   #elif $last
-    <strong>&nbsp;$c($concsize)</strong>
+    &nbsp;<strong class="add_commas">$concsize</strong>
   #else ## display cached value
-    <strong>&nbsp;$c($d.size)</strong>
-  #end if
-  #if not $last and not (i == 0 and $samplesize < $fullsize)
-    </a>
+    &nbsp;<strong class="add_commas">$d.size</strong>
   #end if
   #if not $last
+    </a>
     <b>&nbsp;&gt;&nbsp;</b>
   #end if
   #if $last and str($d.rel) and $samplesize > $fullsize and $finished
-    ($c($d.rel) $_("per million"))
+    (<span class="add_commas">$d.rel</span> $_("per million"))
   #end if
   </li>
 #end for
@@ -579,10 +627,11 @@ jQuery(document).ready(function () {
   #end filter
   $_("Page")
   <input type="text" name="fromp" value="$fromp" size="4"
-      class="check_input pos_integer" />
+      class="check_input pos_integer"
+      data-errtext="$_("Page must be a positive number")" />
   <input type="hidden" name="fromc" value="$fromc" />
   $_("of")
-  <span class="numofpages" data-num="$numofpages">$c($numofpages)</span>
+  <span class="numofpages add_commas" data-num="$numofpages">$numofpages</span>
   <input type="submit" value="$_("Go")" />
 </div>
 
@@ -629,6 +678,13 @@ $align_heading($viewmode, $KWICCorps)
         '$_("Loading...")', true, $l.toknum);"><u class="note">$l.ref</u></td>
     #if $copy_icon# <td></td> #end if#
     #if $select_lines# <td></td> #end if#
+    #if $show_gdex_scores 
+      <td>
+      #if $gdex_scores and $l.toknum in $gdex_scores
+        $gdex_scores[$l.toknum]
+      #end if
+      </td>
+    #end if
     #for $ii,$ll in $enumerate($l.get('Align', []))
       #set $bcname = $Par_conc_corpnames[$ii+1].n
       #if $ll.ref
@@ -651,6 +707,13 @@ $align_heading($viewmode, $KWICCorps)
     $display_conc_line($l, $basecorpname, $viewmode, $KWICCorps, $corpname)
     $oneclick_line($l, $i)
     $select_lines_checkbox($l.toknum, $l.hitlen)
+    #if $show_gdex_scores 
+      <td>
+      #if $gdex_scores and $l.toknum in $gdex_scores
+        $gdex_scores[$l.toknum]
+      #end if
+      </td>
+    #end if
     #for $ii,$ll in $enumerate($l.get('Align', [])) ## aligned lines
       #set $bcname = $Par_conc_corpnames[$ii+1].n
       #if $ll.ref
@@ -690,12 +753,26 @@ jQuery(document).ready(function () {
   });
   #for $pcorp in $Par_conc_corpnames[1:]
   jQuery.ajax({
-    url: 'translate_kwic?corpname=$corpname;bim_corpname=$pcorp.n;data=' + encodeURIComponent(toknums.join('\t')),
+    url: 'translate_kwic?corpname=$corpname;bim_corpname=$pcorp.n;ajax=1;data=' + encodeURIComponent(toknums.join('\t')),
+    beforeSend: function () {
+      var notif = jQuery('<div/>');
+      notif.text('$_("Loading translation candidates for KWIC, please wait.")');
+      notif.attr('id', 'notification');
+      notif.css('display', 'block');
+      if (!jQuery('#notification').length) {
+        jQuery('#content').prepend(notif);
+      }
+    },
     success: function (data) {
       if (data.hasOwnProperty('error') && data.error !== '') {
-          return;
+        jQuery('#content #notification').remove();
+        return;
       }
       highlight_aligned_kwics(data, "$pcorp.n");
+      jQuery('#content #notification').remove();
+    },
+    error: function () {
+      jQuery('#content #notification').remove();
     }
   });
   #end for

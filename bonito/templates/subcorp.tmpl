@@ -4,7 +4,7 @@
 #extends document
 
 #def title
-$_("Subcorpus Info")#slurp
+$_("Subcorpus information")#slurp
 #end def
 
 #def bodyonload
@@ -21,6 +21,7 @@ show_subcorpinfo();#slurp
 </script>
 #filter WebSafe
 <form id="subcorpform" action="subcorp">
+<input type="hidden" name="ajax" value="1" />
 <table class="form">
 #filter None
 $corp_sel_node
@@ -65,7 +66,7 @@ $_("Subcorpora"):<br/>
 
 #if $SubcorpList and not $_anonymous
 <div class="buttons">
-  <input type="submit" value="$_("Delete Selected")" />
+  <input type="submit" value="$_("Delete selected")" />
 </div>
 #end if
 </form>

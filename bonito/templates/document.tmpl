@@ -1,10 +1,7 @@
 ## Copyright (c) 2003-2010  Vojtech Kovar, Milos Jakubicek, Milos Husak, Vit Baisa
-
 #import urllib
 #import cgi
 #import re
-#import locale
-
 #if $format == 'text'
 $text
 #else:
@@ -14,27 +11,61 @@ $text
 <head><title>$title</title>
 #end filter
 <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
-<link rel="stylesheet" type="text/css" href="$files_path/css/bonito.css" />
-<link rel="stylesheet" type="text/css" href="$files_path/css/print_bonito.css" media="print" />
-<link rel="stylesheet" type="text/css" href="$files_path/css/jquery-ui.min.css" />
+<link rel="icon" href="$files_path/img/${getVar('logo_prefix', $getVar('css_prefix', ''))}favicon.ico" />
+<link rel="stylesheet" type="text/css" href="$files_path/css/bonito.css?version=$_bonito_version" />
+<link rel="stylesheet" type="text/css" href="$files_path/css/print_bonito.css?version=$_bonito_version" media="print" />
+##<link rel="stylesheet" type="text/css" href="$files_path/css/jquery-ui.min.css" />
 #if $css_prefix
-    <link rel="stylesheet" type="text/css" href="$files_path/css/${css_prefix}bonito.css" />
+    <link rel="stylesheet" type="text/css" href="$files_path/css/${css_prefix}bonito.css?version=$_bonito_version" />
 #end if
 #if $getVar('css_ext_file', '')
-    <link rel="stylesheet" type="text/css" href="$css_ext_file" />
+    <link rel="stylesheet" type="text/css" href="$css_ext_file?version=$_bonito_version" />
 #end if
 <script src="$files_path/js/jquery-1.7.2.js" type="text/javascript"></script>
 <script type="text/javascript">jQuery.noConflict();</script>
 <script src="$files_path/js/jquery.autocomplete.js" type="text/javascript"></script>
 <script src="$files_path/js/jquery.cookies.js" type="text/javascript"></script>
-<script src="$files_path/js/misc.js" type="text/javascript"></script>
+<script src="$files_path/js/misc.js?version=$_bonito_version" type="text/javascript"></script>
 <script src="$files_path/js/jquery-ui.min.js" type="text/javascript"></script>
+<script type="text/javascript">
+jQuery(document).ready(function () {
+  jQuery('[name="uilang"]').val("$getVar('uilang', 'en')");
+  jQuery('#a_reset_options').click(function () {
+    jQuery.cookies.del('last_sample_size');
+    jQuery.cookies.del('errstdq');
+    jQuery.cookies.del('ff_main_state');
+    jQuery.cookies.del('contextel_view');
+    jQuery.cookies.del('texttypeel_view');
+    jQuery.cookies.del('concdesc_view');
+    jQuery.ajax({
+      url: 'reset_options?ajax=1',
+      async: false,
+      complete: function () {
+        window.location.reload();
+      }
+    });
+  });
+  jQuery('#corpus-search-form').hover(function () {
+    var cc = jQuery('#corpus-search-form option:selected').text();
+    jQuery('#ssearch_info').html('$_("Search in") <b>' + cc + '</b>').show();
+  },
+  function () {
+    jQuery('#ssearch_info').hide();
+  });
+});
+</script>
+
+#if $select_lines and $methodname != 'view'
+<script type="text/javascript">
+jQuery(document).ready(function () {
+    sessionStorage.setItem('selected_lines', '');
+});
+</script>
+#end if
 
 #block headers
 #end block
-#if $getVar('ca_headers', '')
-$ca_headers.replace('$SKE_METHOD', $methodname)
-#else
+
 #if $getVar('ga_identifier', '')
 <script type="text/javascript">
   var _gaq = _gaq || [];
@@ -47,218 +78,203 @@ $ca_headers.replace('$SKE_METHOD', $methodname)
   })();
 </script>
 #end if
+
+#if $getVar('uilang', 'en') == 'ar'
+<style>
+/* optimalization for Arabic localization */
+#menu_item_ws {
+  white-space: nowrap;
+  font-size: 80%;
+}
+#feedback_link {
+  display: inline-block;
+}
+.rtl {
+  unicode-bidi: bidi-override;
+}
+#content form {
+  direction: rtl;
+}
+</style>
 #end if
+
 </head>
 
 <body onload="#block bodyonload##end block#;" #block bodyargs##end block#>
+
 #if $getVar('show_feedback', False)
-<script type="text/javascript">
-  window.fbAsyncInit = function() {
-    FB.init({
-      appId      : '861501310535602',
-      xfbml      : true,
-      version    : 'v2.1'
+<form enctype="multipart/form-data" action="feedback" id="feedback_form"
+    title="$_("Feedback form")" method="post" target="_blank">
+  <input type="hidden" name="feedback_url" id="feedback_url" value="" />
+  <input type="hidden" name="navigator" id="navigator" value="" />
+  <input type="hidden" name="feedback_user" value="$getVar('_user', 'anonymous')" />
+  <input type="hidden" name="feedback_corpname" value="$getVar('corpname', 'unknown')" />
+  <input type="hidden" name="feedback_error" value="$getVar('error', 'NO_ERROR')" />
+  <p>$_("Please, provide a detailed description of the issue.")<br />
+      $_("Corpus, settings, query and your username are sent automatically.")</p>
+  <textarea name="feedback_text" cols="50" rows="10"></textarea>
+  #if $_anonymous
+    <label>$_("Email:")&nbsp;</label><input type="text" name="feedback_email" value="" />
+    <br />
+  #end if
+  <input id="feedback_attach" type="file" name="attachment" />
+  <input id="feedback_submit" type="submit" value="Send feedback" />
+  <script type="text/javascript">
+    document.getElementById('feedback_url').value = encodeURIComponent(window.location.href);
+    document.getElementById('navigator').value = encodeURIComponent(navigator.userAgent);
+    jQuery(document).ready(function () {
+      jQuery('#feedback_link').click(function () {
+        jQuery('#feedback_form input').prop('disabled', false);
+        jQuery('#feedback_form').dialog({width: 'auto'});
+      });
+      jQuery('#feedback_submit').click(function (e) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        if (jQuery('textarea[name="feedback_text"]').val() == '') {
+          jQuery('textarea[name="feedback_text"]').focus().css('border-color', 'red');
+          return false;
+        }
+        else {
+          jQuery('textarea[name="feedback_text"]').focus().css('border-color', 'black');
+        }
+    #if $_anonymous
+        var ev = jQuery('[name="feedback_email"]').val();
+        if (ev == '' || !/^.+@.+\..+$/.test(ev)) {
+          jQuery('[name="feedback_email"]').focus().css('border-color', 'red');
+          return false;
+        }
+    #end if
+        if (jQuery('#feedback_attach').val() == '') {
+          jQuery.ajax({
+            url: 'feedback',
+            async: false,
+            data: jQuery('#feedback_form').serialize(),
+            success: function (data) {
+              jQuery('#feedback_form').dialog('close');
+              alert(data);
+            }
+          });
+          return false;
+        }
+        else {
+          jQuery('#feedback_form').dialog('close');
+          jQuery('#feedback_form').submit();
+        }
+      });
     });
-  };
-  (function(d, s, id){
-     var js, fjs = d.getElementsByTagName(s)[0];
-     if (d.getElementById(id)) {return;}
-     js = d.createElement(s); js.id = id;
-     js.src = "//connect.facebook.net/en_US/sdk.js";
-     fjs.parentNode.insertBefore(js, fjs);
-   }(document, 'script', 'facebook-jssdk'));
-</script>
-
-<div id="side_banner">
-  <div id="feedback">
-    <a id="feedback_link">Feedback</a>
-    <form enctype="multipart/form-data" action="feedback" id="feedback_form" title="$_("Feedback form")" target="_blank" method="post">
-      <input type="hidden" name="feedback_url" id="feedback_url" value="" />
-      <input type="hidden" name="navigator" id="navigator" value="" />
-      <input type="hidden" name="feedback_user" value="$getVar('_user', 'anonymous')" />
-      <input type="hidden" name="feedback_corpname" value="$getVar('corpname', 'unknown')" />
-      <textarea name="feedback_text" cols="50" rows="10">$_("Please, give a detailed description of the issue. You may also attach a file by clicking on the button below.")</textarea>
-      <br />
-      <input id="feedback_attach" type="file" name="attachment" />
-      <input id="feedback_submit" type="submit" value="Send feedback" onclick="jQuery('#feedback_form').dialog('close');" />
-      <script type="text/javascript">
-        document.getElementById('feedback_url').value = encodeURIComponent(window.location.href);
-        document.getElementById('navigator').value = encodeURIComponent(navigator.userAgent);
-        var click_timeout_handle = new Object();
-        jQuery(document).ready(function () {
-          jQuery('#feedback_link').click(function () {
-            jQuery('#feedback_form').dialog({width: 'auto'});
-          });
-          jQuery('.social_item a').click(function () {
-            jQuery(this).parent().find('div').css('right', '20px');
-            var that = jQuery(this);
-            if (!click_timeout_handle) return;
-            click_timeout_handle = setTimeout(function () {
-              that.parent().find('div').css('right', '-300px');
-            }, 1500);
-          });
-          jQuery('.social_item > div').mouseenter(function () {
-            clearTimeout(click_timeout_handle);
-          });
-          jQuery('.social_item > div').mouseleave(function () {
-            clearTimeout(click_timeout_handle);
-            var that = jQuery(this);
-            click_timeout_handle = setTimeout(function () {
-              that.css('right', '-300px');
-            }, 1500);
-          });
-        });
-      </script>
-    </form>
-  </div>
-
-  <hr />
-
-  <a href="javascript:window.print()" title="$_('Print this page')"><img
-      src="$files_path/img/printer-icon.png" alt="$_('Printer icon')" height="16" width="16" /></a>
-#if $getVar('permalink_service', '')
-  <br />
-  <a href="#" onclick="permalink('$permalink_service', '#block permalink_url##end block#', '$_user'); return false;"
-      title="$_('Get short permanent link')"><img
-      src="$files_path/img/permalink-icon.png" alt="$_('Permalink')" height="16" width="16" /></a>
-#end if
-
-  <hr />
-
-  <div class="social_item">
-    <script type="text/javascript">!function(d,s,id){var js,fjs=d.getElementsByTagName(s)[0],p=/^http:/.test(d.location)?'http':'https';if(!d.getElementById(id)){js=d.createElement(s);js.id=id;js.src=p+'://platform.twitter.com/widgets.js';fjs.parentNode.insertBefore(js,fjs);}}(document, 'script', 'twitter-wjs');</script>
-    <div>
-      <a href="https://twitter.com/SketchEngine" class="twitter-follow-button" data-show-count="false" data-show-screen-name="false">Follow @SketchEngine</a>
-      <a href="https://twitter.com/intent/tweet?button_hashtag=SketchEngine" class="twitter-hashtag-button" data-related="SketchEngine" data-url="http://www.sketchengine.co.uk">Tweet #SketchEngine</a>
-    </div>
-    <a href="#"><img class="social_click" src="$files_path/img/twitter.png" alt="Twitter" /></a>
-  </div>
-
-  <div class="social_item">
-    <div>
-      <div class="fb-follow" data-href="https://www.facebook.com/SketchEngine" data-colorscheme="light" data-layout="button" data-show-faces="false"></div>
-      <div class="fb-like" data-href="https://www.sketchengine.co.uk/" data-layout="button" data-action="like" data-show-faces="false" data-share="true"></div>
-    </div>
-    <a href="#"><img class="social_click" src="$files_path/img/facebook.png" alt="Facebook" /></a>
-  </div>
-
-  <div class="social_item">
-    <div>
-      <script type="IN/FollowCompany" data-id="2995985" data-counter="none"></script>
-    </div>
-    <a href="#"><img class="social_click" src="$files_path/img/linkedin.png" alt="LinkedIn" /></a>
-  </div>
-
-  <div class="social_item">
-    <div>
-      <div class="g-follow" data-annotation="none" data-height="20" data-href="//plus.google.com/u/0/115778706510018224686" data-align="left" data-rel="publisher"></div>
-    </div>
-    <a href="#"><img class="social_click" src="$files_path/img/google_plus.png" alt="Google+" /></a>
-  </div>
-
-</div>
+  </script>
+</form>
 #end if ## end of feedback gadget
 
 #filter WebSafe
-<table id="topbar">
-  <tr>
-    <td rowspan="2">
-    #if $getVar('_ca_url_prefix', '')
-      <a href="$_ca_url_prefix">
-    #else
-      <a href="$_home_url">
-    #end if
-        <img id="logo" alt="$_("Sketch Engine")" src="$files_path/img/${css_prefix}logo.png"
-    #if not $getVar('css_prefix', '')
-        height="60" width="180"
-    #end if
-    />
-      </a>
-    </td>
-    <td id="topbar-navigation">
-      <ul>
-        #if $getVar('_ca_topbar_extra_links', [])
-          #for $ltext, $lurl in $_ca_topbar_extra_links
-          <li><a href="$lurl" target="_blank">$ltext</a></li>
-          #end for
-        #end if
-        #if $getVar('_ca_url_prefix', '')
-          <li><a href="$_ca_url_prefix">Home</a></li>
-          #if not $_anonymous
-            <li><a href="$_ca_url_prefix/auth/edit_personal_details/">Settings</a></li>
-            <li><a href="$_ca_url_prefix/password_change/">Change password</a></li>
-          #else
-            <li><a href="$_ca_url_prefix/register/">Register</a></li>
-            <li><a href="$_ca_url_prefix/login/">Log in</a></li>
-          #end if
-          #if $_authenticated
-            <li><a href="$_ca_url_prefix/auth/logout/">Log out</a></li>
-          #end if
-        #end if
-      </ul>
-    </td>
-  </tr>
-  <tr>
-    <td id="help-search">
-      <form id="help-search-form">
-        <input type="submit" value="$_('Search')" onclick="get_help(); return false;" />
-        <input type="text" id="searchhelp" class="check_input empty" />
-        <span>$_("in")</span>
-        <a href='https://www.sketchengine.co.uk/documentation' target="_blank">$_("Help")</a>
-      </form>
-    </td>
-  #if $getVar('sitepics', '')
-    <td id="sitepics">
-    #for $pic in $sitepics
-      <a href="$pic[1]" target="_blank" title="$pic[2]"><img src="$files_path/img/$pic[0]" alt="$pic[2]" /></a>
-    #end for
-    </td>
-  #end if
-  </tr>
-</table>
 
-<table id="toolbar">
-  <tr>
-    <td id="toolbar-info">
-    <ul>
-      <li><strong>$_("user"):</strong> $getVar('_ca_full_name', $_user)</li>
-      <li><strong>$_("corpus"):</strong>
-        <a href="corp_info?corpname=$corpname" target="_blank">$corp_full_name</a>
-      </li>
-      #if $usesubcorp
-      <li><strong>$_("subcorpus"):</strong> $usesubcorp
-        #if $complement_subc# $_('-- the rest of the corpus') #end if#</li>
+<div id="ske_header">
+  <a href="$getVar('_ca_url_prefix', $getVar('_home_url', '#'))" title="$_("Sketch Engine homepage")">
+    <img id="logo" src="$files_path/img/${getVar('logo_prefix', $getVar('css_prefix', ''))}logo.png" /></a>
+  <ul id="toolbar-info">
+    <li><a id="feedback_link">$_("Send feedback")</a></li>
+    <li><strong>$_("corpus"):</strong>
+      <a href="corp_info?corpname=$corpname" target="_blank"
+          title="$_('Corpus info page for') $corp_full_name">$corp_full_name</a>
+    </li>
+    #if $usesubcorp
+    <li><strong>$_("subcorpus"):</strong> $usesubcorp
+      #if $complement_subc# $_('-- the rest of the corpus') #end if#
+    </li>
+    #end if
+    <li id="li_system_menu">
+      <b title="$_("Logged in user")">$getVar('_ca_full_name', $_user)</b>
+      <a href="#" id="a_open_ske_menu"><img src="$files_path/img/gear.png" alt="$_("System menu icon")" /></a>
+    </li>
+  </ul>
+
+  <form id="corpus-search-form" action="first">
+    <div>
+      <span id="ssearch_info"></span>
+      <input type="text" name="iquery" value="$iquery" id="ssearch_query"
+          class="check_input empty" size="16" />
+      #set $selcorp = $getVar('recently_used_corpora', $getVar('compatible_corpora', []))
+      #if not $selcorp
+        #set $selcorp = $getVar('corplist', ['$corpname'])
       #end if
-    </ul>
-        
-    </td>
-    <td id="corpus-search">
-      <form id="corpus-search-form" action="first">
-        <input type="submit" value="$_("Search")" />
-        <input type="text" name="iquery" value="$iquery" id="ssearch_query"
-            class="check_input empty" />
-        <span>$_("in")</span>
-        #set $selcorp = $getVar('recently_used_corpora', $getVar('compatible_corpora', []))
-        #if $selcorp
-          <select name="corpname">
-          #for $c in $selcorp
-            #if type([]) != type($c)
-              #set $c = ($c, $c)
-            #end if
-            #set $selected = ($c[0] == $corpname) and 'selected="selected"' or ''
-            <option value="$c[0]" $selected>$c[1]</option>
-          #end for
-          </select>
-        #else
-          #filter None
-            $corp_sel(onchange=False)
-          #end filter
-        #end if
-      </form>
-    </td>
-  </tr>
-</table>
-</form>
+      #if $selcorp
+      <select name="corpname">
+        #for $c in $selcorp
+          #if type([]) != type($c)
+            #set $c = ($c, $c)
+          #end if
+          #set $selected = ($c[0] == $corpname) and 'selected' or ''
+        <option value="$c[0]" $selected>$c[1]</option>
+        #end for
+      </select>
+      #else
+      <input type="hidden" name="corpname" value="$corpname" />
+      #end if
+      <input type="hidden" name="corpus-search-form" value="true" />
+      <input type="submit" class="long_process_warning" value="Search"
+          title="$_("Search in corpora")" />
+    </div>
+  </form>
+
+#if $getVar('sitepics', '')
+  <div id="sitepics">
+  #for $pic in $sitepics
+    <a href="$pic[1]" target="_blank" title="$pic[2]"><img src="$files_path/img/$pic[0]" alt="$pic[2]" /></a>
+  #end for
+  </div>
+#end if
+
+</div>
+
+<div id="ske_menu">
+  <ul>
+    <li><a href="javascript:window.print()" title="$_('Print this page')">$_("Print this page")</a></li>
+    #if $getVar('permalink_service', '')
+    <li><a href="#" onclick="permalink('$permalink_service', '#block permalink_url##end block#', '$_user'); return false;"
+      title="$_('Get short permanent link')">$_("Permalink")</a></li>
+    #end if
+    #if $getVar('_ca_topbar_extra_links', [])
+      #for $ltext, $lurl in $_ca_topbar_extra_links
+      <li><a href="$lurl" target="_blank">$ltext</a></li>
+      #end for
+    #end if
+    <li><a href="#" title="$_("Reset user settings and purge cookies")"
+        id="a_reset_options">$_("Reset settings")</a></li>
+    #if $getVar('_ca_url_prefix', '')
+      #if not $_anonymous
+        <li><a href="$_ca_url_prefix/auth/edit_personal_details/">$_("User profile")</a></li>
+        <li><a href="$_ca_url_prefix/password_change/">$_("Change password")</a></li>
+      #else
+        <li><a href="$_ca_url_prefix/register/">$_("Register")</a></li>
+        <li><a href="$_ca_url_prefix/login/">$_("Log in")</a></li>
+      #end if
+      #if $_authenticated
+        <li><a href="$_ca_url_prefix/auth/logout/">$_("Log out")</a></li>
+      #end if
+    #end if
+  </ul>
+  <div id="switch_language">
+    <span>$_("Interface language")</span>
+    <select name="uilang" onchange="save_uilang(this.options[this.selectedIndex].value);">
+      <option value="en">English</option>
+      <option value="cs">&#269;esky</option>
+      <option value="zh_CN">&#31616;&#20307;&#20013;&#25991;</option>
+      <option value="zh_TW">&#32321;&#39636;&#20013;&#25991;</option>
+      <option value="ga">Gaeilge</option>
+      <option value="sl">sloven&#x0161;&#269;ina</option>
+      <option value="hr">hrvatski</option>
+      <option value="ar">&#1575;&#1604;&#1593;&#1585;&#1576;&#1610;&#1577;</option>
+      <option value="es">espa&#241;ol</option>
+    </select>
+  </div>
+
+  <div id="social_links">
+    <a href="http://www.facebook.com/SketchEngine" target="_blank"><img src="$files_path/img/facebook.png" alt="Facebook" /></a>
+    <a href="http://www.twitter.com/SketchEngine" target="_blank"><img src="$files_path/img/twitter.png" alt="Twitter" /></a>
+    <a href="http://www.linkedin.com/groups/Sketch-Engine-4293299" target="_blank"><img src="$files_path/img/linkedin.png" alt="LinkedIn" /></a>
+    <a href="https://plus.google.com/115778706510018224686/posts" target="_blank"><img src="$files_path/img/google_plus.png" alt="Google+" /></a>
+  </div>
+</div>
 
 #if $getVar('_ca_new_corpus_url', '')
 <div id="obsolete_corpus">
@@ -273,42 +289,51 @@ $ca_headers.replace('$SKE_METHOD', $methodname)
 <div id="in-sidebar">
   <ul>
     <li id="menu_item_conc"><a title="$_("New query entry form")" href="first_form?$corpname_url;align=$align">$_("Concordance")</a></li>
-    <li id="menu_item_wl"><a title="$_("Various methods for creating word lists")" href="wordlist_form?$corpname_url">$_("Word List")</a></li>
+    <li id="menu_item_wl"><a title="$_("Various methods for creating word lists")" href="wordlist_form?$corpname_url">$_("Word list")</a></li>
 #if $has_wsketch
-    <li id="menu_item_ws"><a title="$_("Word Sketch query entry form")" href="wsketch_form?$corpname_url;lemma=$lemma;lpos=$lpos">$_("Word Sketch")</a></li>
+    <li id="menu_item_ws"><a title="$_("Word sketch query entry form")" href="wsketch_form?$corpname_url;lemma=$lemma;lpos=$lpos">$_("Word sketch")</a></li>
     <li id="menu_item_thes"><a title="$_("Thesaurus query entry form")" href="thes_form?$corpname_url;lemma=$lemma;lpos=$lpos">$_("Thesaurus")</a></li>
-    <li id="menu_item_findx"><a title="$_("Find X entry form")" href="findx_form?$corpname_url">$_("Find X")</a></li>
-    <li id="menu_item_wsdiff"><a title="$_("Word sketch difference")" href="wsdiff_form?$corpname_url;lemma=$lemma;lpos=$lpos">$_("Sketch-Diff")</a></li>
+    <li id="menu_item_wsdiff"><a title="$_("Word sketch difference")" href="wsdiff_form?$corpname_url;lemma=$lemma;lpos=$lpos">$_("Sketch diff")</a></li>
   #if $can_wseval
-    <li id="menu_item_wseval"><a title="$_("Word Sketch Evaluation")" href="wseval_form?$corpname_url;lemma=$lemma;lpos=$lpos">$_("Sketch-Eval")</a></li>
+    <li id="menu_item_wseval"><a title="$_("Word sketch evaluation")" href="wseval_form?$corpname_url;lemma=$lemma;lpos=$lpos">$_("Sketch eval")</a></li>
+  #end if
+  #if $has_diacran
+    <li id="menu_item_diacran"><a title="$_("Trends")" href="trends_form?$corpname_url">$_("Trends")</a></li>
   #end if
   #if $can_annotate
-    <li id="menu_item_cpa"><a title="$_("Corpus Pattern Analysis")" href="cpa_form?$corpname_url;lemma=$lemma;lpos=$lpos">$_("CPA")</a></li>
+    <li id="menu_item_cpa"><a title="$_("Corpus pattern analysis")" href="cpa_form?$corpname_url;lemma=$lemma;lpos=$lpos">$_("CPA")</a></li>
   #end if
   #if $alpha_features
-    <li><a title="$_("Word Sketch Patterns")" href="patterns_form?$corpname_url;lemma=$lemma;lpos=$lpos">$_("Word Sketch Patterns")</a></li>
-  #end if
-  #if $getVar('lg_switch_content', '')
-    <script type="text/javascript">
-    var url = window.location.toString();
-    if (url.indexOf('?') == -1) { url += '?'; }
-    document.write('<li><a href="' + url + ';uilang=$lg_switch_content[0]">$lg_switch_content[1]</a></li>')
-    </script>
+    <li><a title="$_("Word sketch patterns")" href="patterns_form?$corpname_url;lemma=$lemma;lpos=$lpos">$_("Word sketch patterns")</a></li>
   #end if
 #end if
-  <li><a title="$_('Corpus info page for') $corp_full_name" href="corp_info?corpname=$corpname">$_("Corpus Info")</a></li>
+  <li><a title="$_('Corpus info page for') $corp_full_name" href="corp_info?corpname=$corpname">$_("Corpus info")</a></li>
+  #if $getVar('corpus_manage_path', []) and $corpus_manage_path[0]
+    <li><a title="$_('Manage my corpus')" href="${corpus_manage_path[0]}">$_("Manage corpus")</a></li>
+  #end if
+  <li><a title="$_('List my currently running background jobs')" href="jobs?corpname=$corpname">$_("My jobs")</a></li>
+  #if $_superuser
+  <li><a title="$_('List all currently running background jobs')" href="all_jobs?corpname=$corpname">$_("All jobs")</a></li>
+  #end if
   #if $getVar('helpsite', '')
-    <li>
-    <a href="${helpsite}../MainLinkHelp" rel="help" target="_blank" title='$_("? Help on main menu")'>
+  <li>
+    <a href="${helpsite}main-sketch-engine-links" rel="help" target="_blank" title='$_("? Help on main menu")'>
       <img src="$files_path/img/help.png" alt='$_("? Help on main menu")' width="14" height="14" />
     </a>
-    </li>
+  </li>
   #end if
   #for $link in $getVar('sitelinks', [])
     <li class="sitelink"><a href="$link[0]" target="_blank" title="$link[2]">$link[1]</a></li>
   #end for
   </ul>
-  <hr />
+  <hr/>
+  <ul>
+  <li><a href="$getVar('_ca_url_prefix', $getVar('_home_url', '#'))">$_("Home")</a></li>
+  #if $getVar('helpsite', '')
+    <li><a href="${helpsite}">$_("User guide")</a></li>
+  #end if
+  </ul>
+  <hr/>
   <div id="submenu">
   <ul>
   #filter WebSafe
@@ -353,6 +378,56 @@ $ca_headers.replace('$SKE_METHOD', $methodname)
 </div>
 #end if
 
+#if $getVar('obsolete_subcorp', False)
+<div>
+  <div id="notification">
+    <img src="$files_path/img/error-icon.png" alt="" />
+    <span>$_("Selected subcorpus is obsolete and needs to be rebuilt.")
+  #if $getVar('obsolete_has_subcdef', False)
+    &nbsp;
+    <button data-url="rebuild_subc?corpname=$corpname;subcname=$obsolete_subcorp">$_("Rebuild")</button>
+    <img src="$files_path/img/loading.gif" style="display: none;" />
+    <div id="rebuild_done" style="display: none;">$_("Done.")
+      <a href="javascript:void(0);" onclick="location.reload();">$_("Reload this window.")</a>
+    </div>
+    <div id="rebuild_fail" style="display: none;">$_("Failed, please, send us feedback.")</div>
+    <script type="text/javascript">
+    jQuery(document).ready(function () {
+      jQuery('#notification :button').click(function () {
+        var button = jQuery(this);
+        button.hide();
+        button.next().show();
+        jQuery.ajax({
+          url: button.attr('data-url'),
+          success: function () {
+            jQuery('#rebuild_done').show();
+          },
+          error: function () {
+            jQuery('#rebuild_fail').show();
+          },
+          complete: function () {
+            button.next().hide();
+          }
+        });
+      });
+    });
+    </script>
+  #else
+    <a href="subcorp?corpname=$corpname;subcname=$obsolete_subcorp">$_("Remove it and rebuild it manually.")</a>
+  #end if
+    </span>
+    <a id="close-icon" onclick="jQuery('#notification').hide()">
+    <img src="$files_path/img/close-icon.png" /></a>
+  </div>
+</div>
+#end if
+
+<div id="long_process_warning">
+  <div>
+    <span>$_("This action may take several minutes for large corpora, please wait.")</span>
+  </div>
+</div>
+
 #filter None
 $main
 #end filter
@@ -361,24 +436,13 @@ $main
    <div id="lc_logo">
    <a href="http://www.sketchengine.co.uk"><img alt="$_('Lexical Computing logo')" src="$files_path/img/lc_logo_new.png" width="98" height="33" /></a>
    </div>
-   <div id="ske_version">Sketch Engine (ver:$_version#slurp
+   <div id="ske_version">$_version#slurp
    #if $_majorversionerr
-      &ndash; <span title='$_("You are using Manatee version %s but using version %s.X is required." % ($_majorversionerr[1], $_majorversionerr[0]))'>$_("WARNING")</span>#slurp
+      &ndash; <span title='$_("You are using Manatee version %(mv)s but using version %(rv)s.X is required." % {'mv': $_majorversionerr[1], 'rv': $_majorversionerr[0]})'>$_("WARNING")</span>#slurp
    #elif $_minorversionerr
-      &ndash; <span title='$_("You are using Manatee version %s but at least version %s is required." % ($_minorversionerr[1], $_minorversionerr[0]))'>$_("WARNING")</span>#slurp
+      &ndash; <span title='$_("You are using Manatee version %(mv)s but at least version %(rv)s is required." % {'mv': $_minorversionerr[1], 'rv': $_minorversionerr[0]})'>$_("WARNING")</span>#slurp
    #end if
-)</div>#slurp
-#unless $_anonymous
-<div id="switch_language">$_("Interface language"):
-  <a onclick="save_uilang('en')">English</a> |
-  <a onclick="save_uilang('cs')">&#269;esky</a> |
-  <a onclick="save_uilang('zh_CN')">&#31616;&#20307;&#20013;&#25991;</a> |
-  <a onclick="save_uilang('zh_TW')">&#32321;&#39636;&#20013;&#25991;</a> |
-  <a onclick="save_uilang('ga')">Gaeilge</a> |
-  <a onclick="save_uilang('sl')">sloven&#x0161;&#269;ina</a> |
-  <a onclick="save_uilang('hr')">hrvatski</a>
- </div>
-#end unless
+</div>#slurp
    </div> <!-- div footer -->
   </div> <!-- container -->
 </div> <!-- content -->
@@ -397,6 +461,7 @@ function save_uilang(value) {
     data: 'corpname=$corpname;attrs2save=uilang;uilang=' + value,
     async: false
   });
+  jQuery.cookies.set('uilang', value);
   window.location.reload();
 }
 </script>
@@ -408,17 +473,8 @@ function save_uilang(value) {
     <img src="$files_path/img/roll_down.png" alt="$_("hide detail")" width="12" height="12" />
   </a>
   <div id="detailframecontent"></div>
-  <textarea></textarea>
+  <textarea cols="30" rows="4"></textarea>
 </div>
-
-#if $getVar('show_feedback', False)
-<script src="https://apis.google.com/js/platform.js" async defer>
-  {lang: 'en-GB'}
-</script>
-<script src="//platform.linkedin.com/in.js" type="text/javascript" async>
-  lang: en_US
-</script>
-#end if
 
 </body>
 </html>
@@ -438,7 +494,7 @@ $corp_full_name</b><br>
 <select name="corpname">
   #if $onchange
      <script type="text/javascript">
-        jQuery('select[name="corpname"]').change(function () {
+        jQuery('#mainform select[name="corpname"]').change(function () {
             jQuery('input[name="reload"]').val('1');
             if (jQuery(this).closest('form').attr('usesubcorp'))
                 jQuery(this).closest('form').attr('usesubcorp', '');
@@ -492,15 +548,13 @@ $corp_sel
       >$l.n</option>
     #end for
     </select>
-    <i>
     <a href="subcorp?$corpname_url">$_("info")</a>
-    </i>
 #end if
-<i>
 #if not $_anonymous
   <a href="subcorp_form?$corpname_url">$_("create new")</a>
+  <a href="${helpsite}create-a-subcorpus" rel="help" title='$_("? Help on creating a subcorpus")' target="_blank">#slurp
+<img src="$files_path/img/help.png" alt='$_("? Help on creating a subcorpus")' width="14" height="14" /></a>
 #end if
-</i>
 #end def
 
 
@@ -571,7 +625,7 @@ $corp_sel
                 onclick="update_button('tb_sca_$l.name', 'sca_$l.name', '$_('Select All')', '$_('Deselect All')');" />
               <label for="sca_${l.name}_${id_iter}">$v.label</label>
               #if $TextTypeSel.Normslist and not $l.has_key('textboxlength')
-                ($v.get('xcnt', ''))
+                <span class="add_commas">($v.get('xcnt', ''))</span>
               #end if
             #end if
             #if not $v.display_plus
@@ -591,7 +645,7 @@ $corp_sel
                 onclick="update_button('tb_sca_$l.name', 'sca_$l.name', '$_('Select All')', '$_('Deselect All')');" />
               <label for="sca_${l.name}_${id_iter}">$v.v</label></td>
               #if $TextTypeSel.Normslist and not $l.has_key('textboxlength') and not $l.has_key('hierarchical')
-                <td align="right">$v.get('xcnt', '')</td>
+                <td align="right" class="add_commas">$v.get('xcnt', '')</td>
               #end if
               </tr>
             #end if
@@ -613,7 +667,7 @@ $corp_sel
          options = {
              serviceUrl: 'attr_vals',
              params: { corpname: '$corpname', avattr: '$l.name' },
-             nothingFound: '$_("Nothing found")'
+             nothingFound: '$_("Nothing found.")'
          }
         jQuery('#scaid_$l.name'.replace('.', '\\.')).autocomplete(options);
       });
@@ -644,7 +698,7 @@ $corp_sel
       <input type="text" name="iquery$suff" id="iquery$suff"
           value="$getVar('iquery'+$suff, '')"
           onfocus="switch_active_row(jQuery(this).closest('tr'),
-          '$suff', 'iquery');"/>
+          '$suff', 'iquery');" title="$_('You may use * and ? wildcards.')" />
     </td>
     <td>
 #if not $suff and not $filter
@@ -672,8 +726,8 @@ $corp_sel
           return false;">$_("Text types")</a>
       &nbsp;
     #if $getVar('helpsite', '')
-      <a href="${helpsite}ConcordanceQuery" rel="help" title='$_("? Help on Concordance Query")' target="_blank">
-        <img src="$files_path/img/help.png" alt='$_("? Help on Concordance Query")' width="14" height="14" />
+      <a href="${helpsite}concordance-query" rel="help" title='$_("? Help on concordance query")' target="_blank">
+        <img src="$files_path/img/help.png" alt='$_("? Help on concordance query")' width="14" height="14" />
       </a>
     #end if
     </td>
@@ -732,7 +786,7 @@ $corp_sel
     </td>
   </tr>
   <tr class="required" id="wordrow$suff" onclick="switch_active_row(this, '$suff', 'word');" >
-    <th>$_("Word Form"):</th>
+    <th>$_("Word form"):</th>
     <td>
       <input type="text" name="word$suff"
           value="$getVar('word'+$suff, '')" id="word$suff"
@@ -775,11 +829,11 @@ $corp_sel
     </td>
   </tr>
   <tr class="required" id="cqlrow$suff" onclick="switch_active_row(this, '$suff', 'cql');">
-    <th title="$_("Corpus Query Language")">$_("CQL"):</th>
+    <th title="$_("Corpus query language")">$_("CQL"):</th>
     <td>
       <input type="text" name="cql$suff" value='$getVar('cql' + $suff, '')'
           id="cql$suff" onfocus="switch_active_row(jQuery(this).closest('tr'),
-          '$suff', 'cql');" />
+          '$suff', 'cql');" title="$_('You may use regular expressions in CQL.')" />
     </td>
     <td>
 #if not $suff
@@ -821,8 +875,8 @@ $corp_sel
     <tr>
       <th>
         <select name="errcorr_switch">
-          <option value="e" #if $getVar('errcorr_switch', '') == 'e' then 'selected' else ''#>$_("Error Code")</option>
-          <option value="c" #if $getVar('errcorr_switch', '') == 'c' then 'selected' else ''#>$_("Correction Code")</option>
+          <option value="e" #if $getVar('errcorr_switch', '') == 'e' then 'selected' else ''#>$_("Error code")</option>
+          <option value="c" #if $getVar('errcorr_switch', '') == 'c' then 'selected' else ''#>$_("Correction code")</option>
         </select>:
       </th>
       <td>
@@ -917,17 +971,6 @@ $corp_sel
     #set $result = cgi.escape($word.encode('utf8'))
   #end if
   #return $result.replace('"', '&quot;').replace("'", '&#39;')
-#end def
-
-#def c($num)
-## adding commas to long numbers according to locale
-  $locale.setlocale($locale.LC_NUMERIC, $getVar('monetary_locale', 'en_US.UTF-8'))
-  #if type(1) == type($num) or type(1L) == type($num)
-    #return $locale.format("%d", $num, grouping=True)
-  #elif type(1.0) == type($num)
-    #return $locale.format("%.1f", $num, grouping=True)
-  #end if
-  #return $num
 #end def
 
 #def url_sub($url, $option_name, $new_value)

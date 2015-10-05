@@ -4,7 +4,7 @@
 #extends conc
 
 #def title
-$_("Save Collocations")#slurp
+$_("Save collocations")#slurp
 #end def
 
 #def main
@@ -12,7 +12,7 @@ $_("Save Collocations")#slurp
   jQuery(document).ready(function () { jQuery('input[type="submit"]').focus(); });
 </script>
 #filter WebSafe
-<h3>$_("Save Collocation Candidates")</h3>
+<h3>$_("Save collocation candidates")</h3>
 <form action="savecoll">
 #filter None
 $input_hidden
@@ -67,7 +67,7 @@ $input_hidden
         #end if
         /> $_("Only page"):
    <input type="text" name="collpage" value="$collpage" size="5"
-       class="check_input pos_integer" />
+       class="check_input pos_integer" data-errtext="$_("Page must be a positive integer")" />
       </label>
       </td>
     </tr>
@@ -78,12 +78,12 @@ $input_hidden
   <tr>
     <th>$_("Maximum number of lines"):</label></th>
     <td><input type="text" name="maxsavelines" value="$maxsavelines" size="7"
-        class="check_input pos_integer" /></td>
+        class="check_input pos_integer" data-errtext="$_("Maximum number must be a positive integer")" /></td>
   </tr>
 </table>
 
 <div class="buttons">
-<input type="submit" value="$_("Save Collocation candidates")" />
+<input type="submit" value="$_("Save collocation candidates")" />
 </div>
 </form>
 #end filter

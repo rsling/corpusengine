@@ -1,5 +1,5 @@
 #!/usr/bin/env python
-# Copyright (c) 2008-2013  Pavel Rychly, Milos Husak
+# Copyright (c) 2008-2015  Pavel Rychly, Milos Husak
 
 import manatee
 import random
@@ -201,6 +201,16 @@ class GDEX:
       for i in xrange(min(self.conc.size(), maxconcsize)):
         self.next_line()
         lines.append((self.weighted_score(), i))
+      lines.sort(reverse=True)
+      return lines[:k]
+
+    def best_k_with_toknum(self, k=3, maxconcsize=500):
+      """Returns a list of k best examples with KWIC position.
+         Return value: [(score, id, kw_pos)]"""
+      lines = []
+      for i in xrange(min(self.conc.size(), maxconcsize)):
+        self.next_line()
+        lines.append((self.weighted_score(), i, self.kw.get_pos()))
       lines.sort(reverse=True)
       return lines[:k]
 

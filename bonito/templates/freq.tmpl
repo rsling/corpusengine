@@ -4,7 +4,7 @@
 #extends conc
 
 #def title
-$_("Frequency form")#slurp
+$_("Frequency")#slurp
 #end def
 
 #def main
@@ -25,8 +25,8 @@ $_("Frequency form")#slurp
 
 <h3>$_("Multilevel frequency distribution")
     #if $varExists('helpsite')
-    <a href="${helpsite}FrequencyDistributions" rel="help" title='$_("? Help on Frequency form")' target="_blank" name="help_icon" id="help_icon">
-      <img src="$files_path/img/help.png" alt='$_("? Help on Frequency form")' />
+    <a href="${helpsite}frequency-page" rel="help" title='$_("? Help on frequency form")' target="_blank" name="help_icon" id="help_icon">
+      <img src="$files_path/img/help.png" alt='$_("? Help on frequency form")' />
     </a>
     #end if
 </h3>
@@ -38,7 +38,8 @@ $input_hidden
   <input type="hidden" name="ml" value="1" />
   $_("Frequency limit"):
   <input type="text" name="flimit" value="$flimit"
-    size="7" class="check_input pos_integer_zero" /><br/>
+    size="7" class="check_input pos_integer_zero"
+    data-errtext="$_("Must be a positive integer or zero")" /><br/>
   <hr/>
 <table rules="cols" cellpadding="5"><tr>
 #for i, label in enumerate([$_("first level"), $_("second level"),
@@ -71,12 +72,12 @@ $input_hidden
 #end for
 </tr></table>
 <div class="buttons">
-  <input class="submit" type="submit" value="$_("Make Frequency List")" />
+  <input class="submit" type="submit" value="$_("Make frequency list")" />
 </div>
 </form>
 
 #if $StructAttrList
-<h3>$_("Text Type frequency distribution")</h3>
+<h3>$_("Text type frequency distribution")</h3>
 <form action="freqtt">
 #filter None
 $input_hidden
@@ -85,7 +86,8 @@ $input_hidden
   <tr>
     <th>$_("Frequency limit"):</th>
     <td><input type="text" name="flimit" value="$flimit" size="7"
-        class="check_input pos_integer_zero" /></td>
+        class="check_input pos_integer_zero"
+        data-errtext="$_("Must be a positive integer or zero")" /></td>
   </tr>
   <tr>
     <th><label for="ftt_include_empty">$_("Include categories with no hits"):</label></th>
@@ -102,7 +104,7 @@ $input_hidden
 </table>
 
 <div class="buttons">
-  <input class="submit" type="submit" value="$_("Make Frequency List")" />
+  <input class="submit" type="submit" value="$_("Make frequency list")" />
 </div>
 </form>
 #end if

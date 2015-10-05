@@ -1,10 +1,11 @@
-# Copyright (c) 2003-2014  Pavel Rychly, Vojtech Kovar, Milos Jakubicek, Milos Husak, Vit Baisa
+# Copyright (c) 2003-2015  Pavel Rychly, Vojtech Kovar, Milos Jakubicek, Milos Husak, Vit Baisa
 
 import manatee, os
 from butils import escape
 
 class PyConc (manatee.Concordance):
     selected_grps = []
+    gdex_scores = []
 
     def __init__ (self, corp, action, params, sample_size=0, full_size=-1,
                   orig_corp=None):
@@ -18,7 +19,7 @@ class PyConc (manatee.Concordance):
             # query with a default attribute
             default_attr, query = params.split (',', 1)
             corp.set_default_attr (default_attr)
-            manatee.Concordance.__init__ (self, corp, query, sample_size, full_size, 1)
+            manatee.Concordance.__init__ (self, corp, query, sample_size, full_size)
         elif action == 'l':
             # load from a file
             manatee.Concordance.__init__ (self, corp, params)
@@ -31,11 +32,9 @@ class PyConc (manatee.Concordance):
         elif action == 'w':
             # word sketch
             import wmap
-            incoll = 1
             if params[0] in [',', ':']:
                 # seek list
                 slist = wmap.NumVector (map (int, params[1:].split(',')))
-                incoll += len([x for x in slist if x < 0])
                 self.ws = wmap.WMap (corp.get_conf('WSBASE'),
                                      params[0] == ":" and 1 or 2,
                                      0, 0, self.corpname)
@@ -51,7 +50,7 @@ class PyConc (manatee.Concordance):
                 self.ws = wmap.WMap (corp.get_conf('WSBASE'), 2, int (params),
                                      0, self.corpname)
                 fs = self.ws.poss() # self to prevent freeing (async conc)
-            manatee.Concordance.__init__ (self, corp, fs, incoll)
+            manatee.Concordance.__init__ (self, corp, fs)
         elif action == 't':
             import wmap
             self.ws = wmap.WMap (corp.get_conf('TERMBASE'), 2, int (params),
@@ -87,9 +86,9 @@ class PyConc (manatee.Concordance):
         cnt = int(args[0]) or 100
         best = gdex.GDEX(self.pycorp, conf)
         best.entryConc (self)
-        best_lines = manatee.IntVector([i for s,i
-                                        in best.best_k(cnt, cnt)])
-        self.set_sorted_view (best_lines)
+        score_index_toknum = best.best_k_with_toknum(cnt, cnt)
+        self.gdex_scores = dict([(toknum, score) for score, index, toknum in score_index_toknum])
+        self.set_sorted_view(manatee.IntVector([index for score, index, toknum in score_index_toknum]))
 
     def command_s (self, options):
         self.sort(options)
@@ -178,7 +177,7 @@ class PyConc (manatee.Concordance):
             return self.pycorp.get_conf (attr + '.LABEL') or attr
         head = [{'n': label (attrs[x]), 's': x/2}
                 for x in range(0, len(attrs), 2)]
-        head.append ({'n': _('Freq'), 's': 'freq'})
+        head.append ({'n': _('Frequency'), 's': 'freq'})
         
         tofbar, tonbar = compute_corrections (freqs, norms)
         if (tonbar and not(ml)):
@@ -265,7 +264,7 @@ class PyConc (manatee.Concordance):
                            'nfilter': qfilter % ('N',escape(colls.get_item()))
                            })
             colls.next()
-        head = [{'n': ''}, {'n': 'Freq', 's': 'f'}] \
+        head = [{'n': ''}, {'n': _('Frequency'), 's': 'f'}] \
                + [{'n': statdesc.get(s,s), 's': s} for s in cbgrfns]
         return {'Head': head, 'Items': items}
 

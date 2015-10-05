@@ -4,7 +4,7 @@
 #extends document
 
 #def title
-$_("Save Word List")#slurp
+$_("Save word list")#slurp
 #end def
 
 #def main
@@ -14,9 +14,9 @@ $_("Save Word List")#slurp
 #filter WebSafe
 <h3>
 #if $keywords
-  $_("Save Keywords")
+  $_("Save keywords")
 #else
-  $_("Save Word List")
+  $_("Save word list")
 #end if
 </h3>
 <form action="savewl">
@@ -86,7 +86,8 @@ $_("Save Word List")#slurp
         #end if
         /> $_("Only page"):
    <input type="text" name="wlpage" value="$wlpage" size="5"
-       class="check_input pos_integer" />
+       class="check_input pos_integer"
+       data-errtext="$_("Page must be a positive integer")" />
       </label>
       </td>
     </tr>
@@ -98,12 +99,13 @@ $_("Save Word List")#slurp
   <tr>
     <th>$_("Maximum number of lines"):</th>
     <td><input type="text" name="maxsavelines" value="$maxsavelines" size="7"
-        class="check_input pos_integer" /></td>
+        class="check_input pos_integer"
+        data-errtext="$_("Maximum number must be a positive integer")" /></td>
   </tr>
 </table>
 
 <div class="buttons">
-<input type="submit" value="$_("Save Word List")" />
+<input type="submit" value="$_("Save word list")" />
 </div>
 </form>
 #end filter

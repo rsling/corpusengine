@@ -23,18 +23,21 @@ $_("Corpus info"): $name
 #end if
 
 <div id="info_tables">
+
+#if $sizes
 <table class="corpinfo"> <!-- token sizes -->
   <thead>
     <tr><th colspan="2">$_("Counts")</th></tr>
   </thead>
   <tbody>
-    <tr><th>$_("Tokens")</th><td class="add_commas">$tokens</td></tr>
-    <tr><th>$_("Words")</th><td class="add_commas">$words</td></tr>
-    <tr><th>$_("Sentences")</th><td class="add_commas">$sents</td></tr>
-    <tr><th>$_("Paragraphs")</th><td class="add_commas">$pars</td></tr>
-    <tr><th>$_("Documents")</th><td class="add_commas">$docs</td></tr>
+    <tr><th>$_("Tokens")</th><td class="add_commas">$sizes.get('tokencount', 0)</td></tr>
+    <tr><th>$_("Words")</th><td class="add_commas">$sizes.get('wordcount', 0)</td></tr>
+    <tr><th>$_("Sentences")</th><td class="add_commas">$sizes.get('sentcount', 0)</td></tr>
+    <tr><th>$_("Paragraphs")</th><td class="add_commas">$sizes.get('parcount', 0)</td></tr>
+    <tr><th>$_("Documents")</th><td class="add_commas">$sizes.get('doccount', 0)</td></tr>
   </tbody>
 </table>
+#end if
 
 <table class="corpinfo"> <!-- general info -->
   <thead>
@@ -43,25 +46,29 @@ $_("Corpus info"): $name
     </tr>
   </thead>
   <tbody>
+    #if $infohref
+    <tr>
+      <th>$_("Corpus description")</th>
+      <td><a href="$infohref" target="_blank">$_("Document")</a></td>
+    </tr>
+    #end if
+    #if $lang
     <tr><th>$_("Language")</th><td>$lang</td></tr>
+    #end if
     <tr><th>$_("Encoding")</th><td>$encoding</td></tr>
     <tr><th>$_("Compiled")</th><td>$compiled</td></tr>
+    #if $tagsetdoc
     <tr>
-      <th>$_("Tagset doc")</th>
-      #if $tagsetdoc == ''
-      <td>$_("Not specified")</td>
-      #else
+      <th>$_("Tagset")</th>
       <td><a href="$tagsetdoc" target="_blank">$_("Description")</a></td>
-      #end if
     </tr>
+    #end if
+    #if $has_wsketch
     <tr>
-      <th>$_("Infolink")</th>
-      #if $infohref == ''
-      <td>$_("Not specified")</td>
-      #else
-      <td><a href="$infohref" target="_blank">$_("More info")</a></td>
-      #end if
+      <th>$_("Word sketch grammar")</th>
+      <td><a href="wsdef?corpname=$corpname" target="_blank">$_("Definition")</a></td>
     </tr>
+    #end if
   </tbody>
 </table>
 
@@ -112,8 +119,23 @@ $_("Corpus info"): $name
   </tbody>
 </table>
 #end if
+
+#if $alsizes
+<table class="corpinfo"> <!-- aligned parts counts -->
+  <thead>
+    <tr><th colspan="3">$_("Aligned structure counts")</th></tr>
+    <tr><th>$_("Aligned corpus")</th><th>$_("L1")</th><th>$_("L2")</th></tr>
+  </thead>
+  <tbody>
+    #for $als in $alsizes
+    <tr><th>$als[0]</th><td>$als[1]</td><td>$als[2]</td></tr>
+    #end for
+</table>
+#end if
+
 </div>
 
+#if $getVar('structs', False)
 <h3>$_('Structures and attributes')</h3>
 
 <ul id="struct_stats">
@@ -125,40 +147,50 @@ $_("Corpus info"): $name
       </div>
   #if $se
       <ul class="sas">
-    #for $a, $aa, $ae in $se
-        #if $ae
-          <li>
-            <div title="$_('Click to see examples')" class="has_examples"
-                onclick="jQuery(this).next().toggle(); return false;">
-              <span>$a</span>
-              <b class="add_commas">$aa</b>
-            </div>
-          <table class="saex">
-            <tbody>
-          #for $v, $vf in $ae
-            <tr>
-              <td title="$_('value')">$v</td>
-              <td title="$_('frequency')" class="add_commas"
-                style="text-align: right">$vf</td>
-            </tr>
-          #end for
-            </tbody>
-          </table>
+    #for $san, $a, $af in $se
+        <li>
+          <a href="wordlist?corpname=$corpname;wlmaxitems=1000;wlattr=$san;wlminfreq=1;include_nonwords=1;wlsort=f"
+              title="$_("Show full word list for this structure attribute")"
+              target="_blank">$a</a>
+          (<span title="$_("Number of distinct values of the structure attribute")">$af</span>)
         </li>
-        #else
-          <li>
-            <div>
-              <span>$a</span>
-              <b class="add_commas">$aa</b>
-            </div>
-          </li>
-        #end if
     #end for
       </ul>
   #end if
     </li>
 #end for
 </ul>
+#end if
+
+#if $getVar('$registry_dump', False)
+<h3 title="$_("Registry")">$_("Corpus definition file")</h3>
+
+<textarea disabled style="white-space: pre; font-size: 90%;" cols="80" rows="15">
+$registry_dump
+</textarea>
+#end if
+
+#if $getVar('last_corpcheck', False)
+<h3>$_("Corpus sanity report")</h3>
+
+<table class="corpcheck">
+  #for $line in $last_corpcheck
+    #if $line[0] == 'Error'
+      #set $cl = 'error'
+    #elif $line[0] == 'Fatal error'
+      #set $cl = 'fatal'
+    #elif $line[0] == 'Warning'
+      #set $cl = 'warning'
+    #else
+      #set $cl = 'normal'
+    #end if
+  <tr class="$cl">
+    <td>$line[0]</td>
+    <td>$line[1]</td>
+  </tr>
+  #end for
+<table>
+#end if
 
 #end filter
 #end block

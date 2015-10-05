@@ -1,5 +1,5 @@
 #!/bin/bash
-# Copyright (c) 2003-2011  Pavel Rychly, Vojtech Kovar, Milos Jakubicek
+# Copyright (c) 2003-2014  Pavel Rychly, Vojtech Kovar, Milos Jakubicek
 
 cgipath=$1
 datapath=$2
@@ -15,7 +15,7 @@ setupdirs='@setupdirs@'
 setupfiles='@setupfiles@'
 
 
-for d in $cgipath $datapath $datapath/cache $datapath/subcorp $datapath/options
+for d in $cgipath $datapath $datapath/cache $datapath/subcorp $datapath/options $datapath/jobs
 do
     test -d $DESTDIR$d || mkdir -p $DESTDIR$d
 done

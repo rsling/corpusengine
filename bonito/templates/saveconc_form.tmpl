@@ -4,7 +4,7 @@
 #extends conc
 
 #def title
-$_("Save Concordance Form")#slurp
+$_("Save concordance")#slurp
 #end def
 
 #def bodyonload
@@ -21,10 +21,10 @@ loadHideElementStore('${files_path}');show_hide()#slurp
   });
 </script>
 #filter WebSafe
-<h3>$_("Save Concordance")
+<h3>$_("Save concordance")
     #if $varExists('helpsite')
-    <a href="${helpsite}SaveConcordance" rel="help" title='$_("? Help on Saving Conc.")' target="_blank" name="help_icon" id="help_icon">
-      <img src="$files_path/img/help.png" alt='$_("? Help on Saving Conc.")' />
+    <a href="${helpsite}save-concordance" rel="help" title='$_("? Help on saving conc.")' target="_blank" name="help_icon" id="help_icon">
+      <img src="$files_path/img/help.png" alt='$_("? Help on saving conc.")' />
     </a>
     #end if
 </h3>
@@ -73,7 +73,8 @@ $input_hidden
         <input type="radio" name="pages" value="1"
           #if $pages == 1 then checked="checked" else ''# /> $_("Only page"):
 	<input type="text" name="fromp" value="$fromp" size="5"
-            class="check_input pos_integer" />
+            class="check_input pos_integer"
+            data-errtext="$_("Must be a positive integer")" />
       </label>
       </td>
     </tr>
@@ -91,18 +92,19 @@ $input_hidden
   </tr><tr>
       <th>$_("Maximum number of lines"):</th>
       <td><input type="text" name="maxsavelines" value="$maxsavelines" size="7"
-          class="check_input pos_integer" /> $_("(max. 100,000)")</td>
+          class="check_input pos_integer"
+          data-errtext="$_("Must be a positive integer")" /> $_("(max. 100,000)")</td>
     </tr>
   </table>
 
 <div class="buttons">
-<input class="submit" type="submit" value="$_("Save Concordance")" />
+<input class="submit" type="submit" value="$_("Save concordance")" />
 </div>
 </form>
 
 
 #if $can_annotate
-  <h3>$_("Store Concordance")</h3>
+  <h3>$_("Store concordance")</h3>
   #if $stored
     <div> $_("Concordance stored"): <b>$stored</b></div>
   #end if
@@ -112,9 +114,9 @@ $input_hidden
 #end filter
     $_("Concordance name"):
     <input type="text" name="storeconcname" value="$lemma" size="20"
-        class="check_input empty" /><br/>
+        class="check_input empty" data-errtext="$_("Enter a name")" /><br/>
 <div class="buttons">
-    <input class="submit" type="submit" value="$_("Store Concordance For Annotation")" />
+    <input class="submit" type="submit" value="$_("Store concordance for annotation")" />
 </div>
   </form>
 #end if

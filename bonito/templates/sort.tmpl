@@ -4,7 +4,7 @@
 #extends conc
 
 #def title
-$_("Sort form")#slurp
+$_("Sort")#slurp
 #end def
 
 #def main
@@ -14,10 +14,10 @@ $_("Sort form")#slurp
   });
 </script>
 #filter WebSafe
-<h3>$_("Simple Sort")
+<h3>$_("Simple sort")
     #if $varExists('helpsite')
-    <a href="${helpsite}SortConcordance" rel="help" title='$_("? Help on Sort form")' target="_blank" name="help_icon" id="help_icon">
-      <img src="$files_path/img/help.png" alt='$_("? Help on Sort form")' />
+    <a href="${helpsite}sort-concordance" rel="help" title='$_("? Help on sort form")' target="_blank" name="help_icon" id="help_icon">
+      <img src="$files_path/img/help.png" alt='$_("? Help on sort form")' />
     </a>
     #end if
 </h3>
@@ -59,7 +59,7 @@ $input_hidden
   <tr>
     <th>$_("Number of tokens to sort"):</th>
     <td><input type="text" name="spos" value="$spos" size="3"
-        class="check_input pos_integer" /></td>
+        class="check_input pos_integer" data-errtext="$_("Must be a positive integer")" /></td>
   </tr>
   <tr>
   <td colspan="2">
@@ -77,7 +77,7 @@ $input_hidden
   </tr>
 </table>
 <div class="buttons">
-  <input type="submit" value="$_("Sort Concordance")" />
+  <input type="submit" value="$_("Sort concordance")" />
 </div>
 </form>
 
@@ -232,7 +232,7 @@ $input_hidden
 </td></tr></table>
 
 <div class="buttons">
-  <input class="submit" type="submit" value="$_("Sort Concordance")" />
+  <input class="submit" type="submit" value="$_("Sort concordance")" />
 </div>
 </form>
 

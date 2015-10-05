@@ -9,9 +9,9 @@ $_("Concordance")#slurp
 
 #def headers
 #filter WebSafe
-<link rel="stylesheet" type="text/css" href="$files_path/css/view.css" />
+<link rel="stylesheet" type="text/css" href="$files_path/css/view.css?version=$_bonito_version" />
 #if $css_prefix
-    <link rel="stylesheet" type="text/css" href="$files_path/css/${css_prefix}view.css" />
+    <link rel="stylesheet" type="text/css" href="$files_path/css/${css_prefix}view.css?version=$_bonito_version" />
 #end if
 #if $righttoleft
 <style>
@@ -61,13 +61,12 @@ id="bodytag"#slurp
 >
 <h3>$_("Concordance lines")</h3>
 ## kwic lines (sentence mode)
-<table id="conclines" class="data">
+<table id="conclines" class="oddeven">
 #set $i = -1
 #for $l in $Lines
     #set $i = $i + 1
     #set $i = $Lines.index($l)
-    #set $even = ($i % 2) and 'even' or 'odd'
-    <tr class="$even">
+    <tr>
     <td class="par">
       #for $ll in $l.Left
         #if $ll.has_key('class') and $ll.class
@@ -100,7 +99,8 @@ id="bodytag"#slurp
   </tr>
 #end for
 </table>
-<a href="first?corpname=$corpname;iquery=$iquery;queryselector=iqueryrow;viewmode=sen">
+<a href="first?corpname=$corpname;iquery=$iquery;queryselector=iqueryrow;viewmode=sen"
+    class="long_process_warning">
 $_(">> More")
 </a>
 </div>
@@ -139,7 +139,7 @@ $_(">> More")
 
 
 <hr/>
-<h3>$_("Text Types")</h3>
+<h3>$_("Text types")</h3>
 ## frequencies
 
 <table>

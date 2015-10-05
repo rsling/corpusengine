@@ -4,7 +4,7 @@
 #extends document
 
 #def title
-$_("Create Subcorpus")#slurp
+$_("Create subcorpus")#slurp
 #end def
 
 #def headers
@@ -30,7 +30,8 @@ $corp_sel_node
 <tr class="required">
 <th>$_("New subcorpus name"):</th>
 <td><input type="text" name="subcname" id="subcname"
-    class="check_input empty symbols" /></td>
+    class="check_input empty symbols"
+    data-errtext="$_("Enter a name without any special symbols")" /></td>
 </tr>
 </tbody>
 </table>
@@ -40,7 +41,7 @@ $tt_sel
 #end filter
 
 <div class="buttons">
-<input type="submit" value="$_("Create Subcorpus")" />
+<input type="submit" value="$_("Create subcorpus")" />
 </div>
 </form>
 

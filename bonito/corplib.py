@@ -1,9 +1,10 @@
 #!/usr/bin/python
-# Copyright (c) 2003-2013  Pavel Rychly, Vojtech Kovar, Milos Jakubicek, Milos Husak, Vit Baisa
+# Copyright (c) 2003-2015  Pavel Rychly, Vojtech Kovar, Milos Jakubicek, Milos Husak, Vit Baisa
 
 import manatee
-import os.path, sys, glob
+import os, sys, glob
 import re
+import time
 from types import UnicodeType
 try:
     from hashlib import md5
@@ -11,15 +12,20 @@ except ImportError:
     from md5 import new as md5
 from butils import *
 
+DEFAULTMAXLISTSIZE = 22
+
 class CorpusManager:
-    def __init__ (self, corplist=['susanne'], subcpath=[], gdexpath=[]):
+    def __init__ (self, corplist=['susanne'], subcpath=[], gdexpath=[], jobclient=None):
         self.corplist = corplist
         self.subcpath = subcpath
         self.gdexdict = dict(gdexpath)
         self.missing_subc_error = u''
+        self.jobclient = jobclient
+        self.obsolete_subcorp = ''
+        self.obsolete_has_subcdef = False
 
     def default_subcpath(self, corp):
-        if type(corp) is UnicodeType: corp = self.get_Corpus (corp)
+        if type(corp) in (type(''), type(u'')): corp = self.get_Corpus (corp)
         if corp.get_conf('SUBCBASE'): return corp.get_conf('SUBCBASE')
         cpath = corp.get_conf('PATH')
         return os.path.join(cpath, 'subcorp')
@@ -41,6 +47,13 @@ class CorpusManager:
                 if type(spath) == unicode:
                     spath = spath.encode("utf-8")
                 if os.path.isfile (spath):
+                    sctime = time.gmtime(os.stat(spath).st_mtime)
+                    dafile = os.path.join(corp.get_conf('PATH'),
+                            corp.get_conf('DEFAULTATTR') + '.lex')
+                    if sctime < time.gmtime(os.stat(dafile).st_mtime):
+                        self.obsolete_subcorp = subcname
+                        if os.path.exists(spath + 'def'):
+                            self.obsolete_has_subcdef = True
                     subc = manatee.SubCorpus (corp, spath, complement)
                     subc.corp = corp
                     subc.spath = spath
@@ -192,7 +205,7 @@ def ngrams(corp, words=[], wlattr='', wlpat='', wlminfreq=5, wlmaxitems=100,
             (words and not whitelisted and not ngram in words) or
             (blacklist and ngram in blacklist)):
             continue
-        items.append((freq, ngram))
+        items.append((freq, '  '.join(ngrwords)))
         if len (items) > 5 * wlmaxitems:
             if wlsort == 'f': items.sort(reverse=True)
             else: items.sort(key=itemgetter(1))
@@ -205,7 +218,7 @@ def ngrams(corp, words=[], wlattr='', wlpat='', wlminfreq=5, wlmaxitems=100,
 
 def ws_wordlist (corp, wlmaxitems=100, wlsort='', wlattr='ws_collocations'):
     import wmap
-    wmap.setEncoding('utf-8')
+    wmap.setEncoding(corp.get_conf('ENCODING'))
     wsbasekw = 'TERMBASE' if wlattr == 'ws_terms' else 'WSBASE'
     csize = corp.search_size()
     basewsbase = os.path.basename (corp.get_conf(wsbasekw))
@@ -352,9 +365,11 @@ def texttype_values (corp, subcorpattrs, list_all=False, hidenone=True):
             try:
                 maxlistsize = int(corp.get_conf (n+'.MAXLISTSIZE'))
             except ValueError:
-                maxlistsize = 22
+                maxlistsize = DEFAULTMAXLISTSIZE
             hsep = corp.get_conf(n+'.HIERARCHICAL')
-            multisep = corp.get_conf(n+'.MULTISEP')
+            multisep = ''
+            if corp.get_conf(n+'.MULTIVALUE').startswith(('y', 'Y', '1')):
+                multisep = corp.get_conf(n+'.MULTISEP')
             if not hsep and not list_all \
                                 and (corp.get_conf (n+'.TEXTBOXLENGTH')
                                       or attr.id_range() > maxlistsize):
@@ -480,7 +495,7 @@ def frq_db (corp, attrname, nums='frq', id_range=0):
 
 
 def subc_keywords_onstr (sc, scref, wlattr='word', wlminfreq=5, wlpat='.*',
-                         wlmaxitems=100, simple_n=100, words=[], wlmaxfreq=0,
+                         wlmaxitems=100, simple_n=1, words=[], wlmaxfreq=0,
                          blacklist=[], include_nonwords=0, wlnums='frq',
                          onealpha=True, alnum=False):
     simple_n = float(simple_n)
@@ -527,7 +542,7 @@ def subc_keywords_onstr (sc, scref, wlattr='word', wlminfreq=5, wlpat='.*',
 
 
 def ngr_keywords (sc, scref, wlattr='word', wlminfreq=5, wlpat='.*',
-                  wlmaxitems=100, simple_n=100, words=[], wlmaxfreq=0,
+                  wlmaxitems=100, simple_n=1, words=[], wlmaxfreq=0,
                   blacklist=[], include_nonwords=0, ngrams_n=2):
     import re
     ngr_data_filename = str(sc.get_conf('PATH') + wlattr + '.ngr')
@@ -582,7 +597,7 @@ def ngr_keywords (sc, scref, wlattr='word', wlminfreq=5, wlpat='.*',
             rel = (freq * 1000000.0) / size
             relref = (reff * 1000000.0) / size_ref
             score = (rel + simple_n) / (relref + simple_n)
-            items.append ((score, rel, relref, freq, reff, ngram))
+            items.append ((score, rel, relref, freq, reff, '  '.join(ngrwords)))
         if len(items) > 4 * wlmaxitems:
             items.sort(reverse=True)
             del items[wlmaxitems:]
@@ -590,13 +605,16 @@ def ngr_keywords (sc, scref, wlattr='word', wlminfreq=5, wlpat='.*',
     return items[:wlmaxitems]
 
 
-def ws_keywords (sc, scref, wlminfreq=10, wlmaxitems=100, simple_n=100,
+def ws_keywords (sc, scref, wlminfreq=10, wlmaxitems=100, simple_n=1,
                  ret_count=False, wlattr='ws_collocations', onealpha=True,
-                 alnum=False, blacklist=[]):
+                 alnum=False, blacklist=[], filter_singleword=True):
     import wmap
     wsbasekw = 'WSBASE'
     if wlattr == 'ws_terms': wsbasekw = 'TERMBASE'
-    wmap.setEncoding('utf-8')
+    if sc.get_conf('ENCODING') != scref.get_conf('ENCODING'):
+        raise RuntimeError('Incompatible encodings (focus: %s, reference: %s)' %\
+                (sc.get_conf('ENCODING'), scref.get_conf('ENCODING')))
+    wmap.setEncoding(sc.get_conf('ENCODING'))
     basewsbase = os.path.basename(sc.get_conf(wsbasekw))
     ref_basewsbase = os.path.basename(scref.get_conf(wsbasekw))
     if not ref_basewsbase:
@@ -634,7 +652,7 @@ def ws_keywords (sc, scref, wlminfreq=10, wlmaxitems=100, simple_n=100,
         totalcount = ws3.size()
         freq = ws_subc_freq (ws3, sc)
         w2s = wsstrip and w2[:-wsstrip] or w2
-        if (wlattr == 'ws_terms' and '_' not in w2s)\
+        if (wlattr == 'ws_terms' and filter_singleword and '_' not in w2s)\
                 or (freq < wlminfreq)\
                 or (blacklist and (set(w2s.split('_')) & set(blacklist)))\
                 or (onealpha and not re_onealpha.match(w2s))\
@@ -671,111 +689,77 @@ def ws_keywords (sc, scref, wlminfreq=10, wlmaxitems=100, simple_n=100,
     return result_list
 
 
-def create_ws_db (corp, logfilename, wsbase):
-    import subprocess
+def create_hashws_cmd (corp, wsbase):
     basewsbase = os.path.basename(wsbase)
     freqs_file = subcorp_base_file(corp, basewsbase + '.hfrq')
     lex_file = subcorp_base_file(corp, basewsbase + '.hlex')
-    logfile = open(logfilename, 'w')
-    hashws_args = ['hashws', corp.get_conffile(), freqs_file, lex_file, wsbase]
+    hashws_args = ['hashws', corp.get_confpath(), freqs_file, lex_file, wsbase]
     if hasattr(corp, 'spath'):
         hashws_args.append(corp.spath)
-    ret = subprocess.call (hashws_args, stdout=logfile)
-    if ret:
-        open(logfilename + '.error', 'w').write(str(ret))
-    logfile.close()
-    os.rename (logfilename, logfilename + '.old')
+    return " ".join(hashws_args)
 
-def create_arf_db (corp, attrname, logfile=None, logstep=0.02):
-    outfilename = subcorp_base_file (corp, attrname)
-    if os.path.isfile (outfilename + '.arf') and os.path.isfile (outfilename
-                                                                    + '.docf'):
+def create_mkstats_cmd (corp, attrname, freqtype):
+    outfilename = subcorp_base_file (corp, attrname) + "." + freqtype
+    if os.path.isfile (outfilename):
         return
     path = ""
     if hasattr(corp, 'spath'):
         path = corp.spath
-        sys.stderr.write ('trying find_same_subcorp_file: %s\n' % outfilename)
-        same = corp.cm.find_same_subcorp_file (corp, attrname,
-                                            ('arf','frq', 'docf', 'build.old'))
-        sys.stderr.write ('find_same_subcorp_file: %s\n' % same)
+        same = corp.cm.find_same_subcorp_file (corp, attrname, (freqtype))
         if same:
             same = same[:-4] + attrname
-            complete = True
-            for suff in ('.arf','.frq','.docf'):
-                if not os.path.isfile(same + suff): complete = False
-            if complete:
-                from shutil import copyfile
-                for suff in ('.arf','.frq','.docf'):
-                    copyfile (same + suff, outfilename + suff)
-                    try: copyfile (same + '.frq64', outfilename + '.frq64')
-                    except: pass
-                return
-
-    if logfile:
-        open(logfile, 'w').write('%d\n%s\n0 %%'
-                                 % (os.getpid(), corp.search_size()))
-        log = " 2>> '%s'" % logfile
-    else:
-        log = ""
+            from shutil import copyfile
+            copyfile (same + "." + freqtype, outfilename + "." + freqtype)
+            try: copyfile (same + '.frq64', outfilename + '.frq64')
+            except: pass
+            return
     if path:
-        cmd = "mkstats '%s' '%s' %%s '%s' %s" % (corp.get_confpath(), attrname,
-                                                 path, log)
+        cmd = "mkstats %s %s %s '%s'" % (corp.get_confpath(), attrname,
+                                         freqtype, path)
     else:
-        cmd = "mkstats '%s' '%s' %%s %s" % (corp.get_confpath(), attrname, log)
-    import subprocess
-    subprocess.call (cmd % "frq", shell=True)
-    subprocess.call (cmd % "docf", shell=True)
-    subprocess.call (cmd % "arf", shell=True)
-    if logfile:
-        os.rename (logfile, logfile + '.old')
+        cmd = "mkstats %s %s %s" % (corp.get_confpath(), attrname, freqtype)
+    return cmd
 
-def build_arf_db (corp, attrname):
-    if '/' in attrname and attrname.endswith('.ngr'): # for genngr
-        logfilename = attrname + '.build'
-    else: # for others
-        logfilename = subcorp_base_file (corp, attrname) + '.build'
-    if os.path.isfile (logfilename):
-        log = open(logfilename).read().split('\n')
-        return log[0], log[-1].split('\r')[-1]
-    sys.stderr.write ('build_arf_db:%s:%s (%s)\n' % (corp, attrname, logfilename)) 
-    pid = os.fork()
-    if pid == 0:
-        import daemonize, subprocess
-        # close only std{in,out,err}
-        daemonize.createDaemon(maxfd=3)
-        if hasattr(os, 'nice'):
-            os.nice(10)
-        if attrname == 'ws_terms':
-            create_ws_db (corp, logfilename, corp.get_conf('TERMBASE'))
-        elif attrname == 'ws_collocations':
-            create_ws_db (corp, logfilename, corp.get_conf('WSBASE'))
-        elif '/' in attrname and attrname.endswith('.ngr'):
-            baseattrname = attrname[:-4].split('/')[-1]
-            logfile = open(logfilename, 'a')
-            logfile.write('%d\n%s\n0%%' % (os.getpid(), corp.search_size()))
-            logfile.flush()
-            subprocess.call(['genngr', corp.get_confpath(), baseattrname, '5',
-                             attrname],
-                           stdout=logfile, stderr=open(logfilename+'.err', 'w'))
-            os.rename (logfilename, logfilename + '.old')
-        else:
-            create_arf_db (corp, attrname, logfilename)
-        os._exit(0)
+def compute_ngrams (user, corp, attrname, url):
+    baseattrname = attrname[:-4].split('/')[-1]
+    cmd = " ".join(['genngr', corp.get_confpath(), baseattrname, '5',
+                    attrname])
+    desc = "N-grams computation ('%s' attribute)" % baseattrname
+    return run_bgjob (user, corp, cmd, desc, url)
+
+def compute_freqfile (user, corp, attrname, freqtype, freqdesc, url):
+    if attrname == 'ws_terms':
+        if not os.path.exists(corp.get_conf('TERMBASE') + '.lex'):
+            raise Exception('Terms are not compiled for ' + corp.get_conf('NAME'))
+        cmd = create_hashws_cmd (corp, corp.get_conf('TERMBASE'))
+        desc = "Terms statistics (%s)" % freqdesc
+    elif attrname == 'ws_collocations':
+        cmd = create_hashws_cmd (corp, corp.get_conf('WSBASE'))
+        desc = "Collocations statistics (%s)" % freqdesc
     else:
-        return None
+        cmd = create_mkstats_cmd (corp, attrname, freqtype)
+        desc = "(Sub)corpus statistics (%s)" % freqdesc
+    return run_bgjob (user, corp, cmd, desc, url)
 
-def build_arf_db_status (corp, attrname):
-    logfilename = subcorp_base_file (corp, attrname) + '.build'
-    if os.path.isfile (logfilename):
-        log = open(logfilename).read().split('\n')
-        return log[0], log[-1].split('\r')[-1]
-    else:
-        return 0, '100%'
+def run_bgjob (user, corp, cmd, desc, url):
+    job = corp.cm.jobclient.request ("new_job",
+            {"cmd" : cmd, "url" : url,
+             "corpus" : corp.get_conf("NAME").encode('utf-8'), "desc" : desc})
+    if job[1] == 200: # new process started:
+        return {"progress": '0', "jobid": job[0], "notifyme": False,
+                "esttime": "N/A"}
+    else: # already running
+        job = corp.cm.jobclient.request ("job_progress", {"jobid" : job[0]})
+        import json
+        job = json.loads(job[0])
+        return {"progress": job[0]["progress"], "jobid": job[0]["jobid"],
+                "notifyme": job[0].get("notifyme", False),
+                "esttime": job[0]["esttime"]}
 
-
-def get_corp_info(corpname, maxexamples=20):
-    import os, time
+def get_corp_info(corpname, registry=''):
     from string import strip
+    from butils import get_last_corpcheck
+    from subprocess import Popen, PIPE
     result = {
             'wposmap': False,
             'lposmap': False,
@@ -787,7 +771,7 @@ def get_corp_info(corpname, maxexamples=20):
     lposlist = corp.get_conf('LPOSLIST').split(',')
     attrlist = corp.get_conf('ATTRLIST').split(',')
     structlist = corp.get_conf('STRUCTLIST').split(',')
-    structs = dict([(x, [0, []]) for x in structlist])
+    structs = dict([(x, [0, []]) for x in structlist if x])
     for s in structs:
         structs[s][0] = corp.get_struct(s).size()
     for item in attrlist:
@@ -805,22 +789,19 @@ def get_corp_info(corpname, maxexamples=20):
             continue
         structs[s][0] = struct.size()
         sattr = struct.get_attr(a)
-        saex = []
-        if sattr.id_range() < maxexamples:
-            i = 0
-            while i < sattr.id_range():
-                v = sattr.id2str(i)
-                if v != '===NONE===' and v:
-                    saex.append((v, sattr.freq(i)))
-                i += 1
-            saex.sort(key=lambda x: x[1], reverse=True)
-        structs[s][1].append((l, sattr.id_range(), saex))
-    for k in structlist:
+        structs[s][1].append((sa, l, sattr.id_range()))
+    for k in structs:
         result['structs'].append((k, structs[k][0], sorted(structs[k][1],
                 key=lambda x: x[1])))
     modtime = time.gmtime(os.stat(corp.get_conf('PATH')).st_mtime)
-    sizes = dict([tuple(map(strip, i.split(' ')))
-            for i in corp.get_sizes().split('\n') if i != ''])
+    sizes = {}
+    alsizes = []
+    for sizesline in corp.get_sizes().split('\n'):
+        sls = sizesline.split(' ')
+        if len(sls) == 2:
+            sizes[sls[0].strip()] = sls[1].strip()
+        if len(sls) == 4:
+            alsizes.append((sls[2], sls[1], sls[3]))
     result.update({
             'name': corp.get_conf('NAME'),
             'lang': corp.get_conf('LANGUAGE'),
@@ -829,33 +810,136 @@ def get_corp_info(corpname, maxexamples=20):
             'encoding': corp.get_conf('ENCODING'),
             'tagsetdoc': corp.get_conf('TAGSETDOC'),
             'compiled': time.strftime("%m/%d/%Y %H:%M:%S", modtime),
-            'tokens': sizes.get('tokencount', 0),
-            'words': sizes.get('wordcount', 0),
-            'pars': sizes.get('parcount', 0),
-            'sents':sizes.get('sentcount', 0),
-            'docs': sizes.get('doccount', 0),
+            'sizes': sizes,
+            'alsizes': alsizes,
             })
     if wposlist:
         result.update({'wposmap': zip(wposlist[1::2], wposlist[2::2])})
     if lposlist:
         result.update({'lposmap': zip(lposlist[1::2], lposlist[2::2])})
+    logs = sorted(glob.glob(os.path.join(corp.get_conf('PATH'), 'log/*.log')))
+    if logs:
+        result['last_corpcheck'] = get_last_corpcheck(logs[-1])
+    if registry:
+        corpinfo_proc = Popen('corpinfo -d %s' % corpname, shell=True, stdout=PIPE)
+        registry_dump, _ = corpinfo_proc.communicate()
+        result['registry_dump'] = registry_dump.replace('\r', '\n')
     return result
 
+def get_biterms(corpname, l2_corpname='', limit=1000):
+    result = {}
+    corp = manatee.Corpus(corpname)
+    path = corp.get_conf('PATH')
+    if not l2_corpname:
+        return {'error': _('Aligned corpus not specified')}
+    fname = os.path.join(path, l2_corpname + '.biterms')
+    if not os.path.exists(fname):
+        return {'error': _('No bilingual terminology for') + ' ' + l2_corpname}
+    counter = 0
+    result = []
+    f = open(fname)
+    while counter < limit:
+        line = f.readline().strip().decode('utf-8')
+        if not line:
+            break
+        result.append(tuple(line.split('\t')))
+        counter += 1
+    return result
 
-if __name__ == '__main__':
-    import manatee
-    if sys.argv[2:] and sys.argv[1] == '--create-arf-db':
-        # ./corplib.py --create-arf-db CORPNAME [ATTRNAME]
-        corp = manatee.Corpus(sys.argv[2])
-        if sys.argv[3:]:
-            attrnames = [sys.argv[3]]
+def get_trends(corpname, sattr, attr, usesubcorp='', trends_re='', sort_by='t',
+        filter_nonwords=1, filter_capitalized=0, method='mkts_all',
+        maxp=0.01, minfreq=5):
+    import math
+    corp = manatee.Corpus(corpname)
+    path = corp.get_conf('PATH')
+    if usesubcorp:
+        path = corp.get_conf('SUBCBASE') or os.path.join(path, 'subcorp')
+    fpath = os.path.join(path, '.'.join([sattr, attr, method, 'trends']))
+    spath = os.path.join(path, '.'.join([sattr, attr, method, 'minigraphs']))
+    trends_items, samples = [], {}
+    if os.path.exists(fpath):
+        if filter_nonwords:
+            nwre = re.compile(corp.get_conf('NONWORDRE').replace('^[:alpha:]',
+                    '\d\W_'), re.UNICODE)
+        if trends_re:
+            tre = re.compile(trends_re)
+        a = corp.get_attr(attr)
+        for id, angle, p in read_trends_file(fpath):
+            w = a.id2str(id)
+            f = a.freq(id)
+            if minfreq > f or maxp < p:
+                continue
+            if filter_nonwords and nwre.match(w):
+                continue
+            if filter_capitalized and w[0].lower() != w[0]:
+                continue
+            if trends_re and not tre.match(w):
+                continue
+            trend = math.tan(angle/180.0*math.pi)
+            if trend > 1.0:
+                simple_trend = 2
+            elif trend > 0.1:
+                simple_trend = 1
+            elif trend > -0.1:
+                simple_trend = 0
+            elif trend > -1.0:
+                simple_trend = -1
+            else:
+                simple_trend = -2
+            trends_items.append([id, w, trend, p, f, simple_trend])
+        if sort_by == 't':
+            trends_items.sort(key=lambda x:x[2], reverse=True,
+                    cmp=lambda x,y: 1 if (abs(x)-abs(y)) >= 0 else -1)
+        elif sort_by == 'p':
+            trends_items.sort(key=lambda x:x[3])
         else:
-            attrnames = corp.get_conf ('ATTRLIST').split(',')
-        for attrn in attrnames:
-            print 'Creating ARF database:', sys.argv[2], attrn
-            create_arf_db (corp, attrn)
+            trends_items.sort(key=lambda x:x[4], reverse=True)
+        if os.path.exists(spath):
+            for sitem in read_trends_file(spath, True):
+                samples[sitem[0]] = ':'.join(map(str, sitem[1]))
     else:
-        cm = CorpusManager(subcpath=['/home/pary/corp/run/subcorp/GLOBAL'])
-        os.environ['MANATEE_REGISTRY'] = '/home/pary/corp/registry'
-        c=cm.get_Corpus('bnc:written')
-        sc= cm.get_Corpus('bnc:academic')
+        pass # run compilation
+    return trends_items[:1000], samples
+
+def read_trends_file(path, samples=False):
+    import struct
+    f = open(path, 'rb')
+    f.read(32) # skip header
+    result = []
+    if samples:
+        b = f.read(8)
+        while b != '':
+            id, v = struct.unpack('<II', b)
+            cols = [(v >> i & 15) for i in (0, 4, 8, 12, 16, 20, 24, 28)]
+            yield (id, cols)
+            b = f.read(8)
+    else:
+        #hexdump -s 32 -v -e '1/4 "%i" 1/1 " %5i" 1/4 " %10f" "\n"'
+        b = f.read(9)
+        while b != '':
+            id, angle, p = struct.unpack('<Ibf', b)
+            yield (id, angle, p)
+            b = f.read(9)
+
+def save_subcdef(path, subcname, structname, subquery):
+    scdf = open(path + 'def', 'w')
+    scdf.write('=%s\n\t%s\n\t' % (subcname, structname))
+    scdf.write(subquery.encode('utf-8'))
+    scdf.write('\n')
+    scdf.close()
+    return path + 'def'
+
+def parse_subcdef(subcname, path):
+    "extracts only the first (topmost) subc definition"
+    infile = open(path)
+    while 1:
+        line = infile.readline()
+        if not line:
+            break
+        if line.startswith('='):
+            subcdef_subcname = line[1:].strip()
+            struct = infile.readline().strip()
+            query = infile.readline().strip().decode('utf-8')
+            if subcdef_subcname == subcname and struct and query:
+                return (subcdef_subcname, struct, query)
+    return (False, False, False)

@@ -7,6 +7,11 @@ function endsWith(str, suffix) {
 }
 
 jQuery(document).ready(function () {
+    jQuery('.long_process_warning').click(function () {
+        setTimeout(function () {
+            jQuery('#long_process_warning').show();
+        }, 4000);
+    });
     jQuery('a[rel*=external]').click(function() {
         window.open(jQuery(this).attr('href'));
         return false;
@@ -55,6 +60,8 @@ jQuery(document).ready(function () {
         var checks = new Array("integer", "pos_integer", "pos_integer_zero",
                     "hundred", "float", "pos_integer_zero_auto", "empty",
                     "symbols");
+        jQuery('.errtext').remove();
+        jQuery('.wrong').removeClass('wrong');
         jQuery(this).find('.check_input').each(function () {
             var classes = jQuery(this).attr('class').split(/\s+/);
             for (var i=0; i<checks.length; i++) {
@@ -62,6 +69,11 @@ jQuery(document).ready(function () {
                     if (!check_value(checks[i], jQuery(this).val())
                             && !jQuery(this).prop('disabled')) {
                         jQuery(this).addClass('wrong');
+                        if (jQuery(this).attr('data-errtext')) {
+                            var ep = jQuery('<p class="errtext"></p>');
+                            ep.text(jQuery(this).attr('data-errtext'));
+                            jQuery(this).after(ep);
+                        }
                         check_status = false;
                     }
                 }
@@ -82,9 +94,30 @@ jQuery(document).ready(function () {
         }
         this.submit();
     });
-    jQuery('.oddeven tbody tr').filter(':odd').addClass('even');
     jQuery('.add_commas').each(function () {
-        jQuery(this).text(add_commas(jQuery(this).text()));
+        var dec = 2;
+        var dattr = jQuery(this).attr('data-decimals');
+        if (typeof dattr !== typeof undefined && dattr !== false) {
+            dec = parseInt(dattr);
+        }
+        jQuery(this).text(add_commas(jQuery(this).text(), dec));
+    });
+    
+    jQuery('#li_system_menu').click(function () {
+        var smenu = jQuery('#ske_menu');
+        var gear_icon = jQuery(this).find('img');
+        smenu.show();
+        smenu.offset({top: gear_icon.offset().top + 20,
+                left: gear_icon.offset().left - smenu.outerWidth() + 24});
+        return false;
+    });
+
+    jQuery(document).click(function (e) {
+        if (!jQuery('#ske_menu').is(e.target)
+                && !jQuery('#a_open_ske_menu').is(e.target)
+                && !jQuery('[name="uilang"]').is(e.target)) {
+            jQuery('#ske_menu').hide();
+        }
     });
 });
 
@@ -142,24 +175,6 @@ function clear_fileinput(id) {
         var obj = jQuery('input[name="' + id + '"]');
     }
     obj.replaceWith('<input type="file" name="' + id + '" size="30" />');
-}
-
-function get_help() { // try to search words | open trac
-    var lf = jQuery('#searchhelp').val();
-    var gl = 'http://www.google.com/#q=site%3A';
-    var tl = 'www.sketchengine.co.uk/documentation';
-    if (lf) {
-        if (jQuery.browser.msie) {
-            url = (gl.replace(/#/, '?') + tl + '+' + encodeURIComponent(lf));
-        }
-        else {
-            url = gl + tl + '+' + encodeURIComponent(lf);
-        }
-        window.open(url, '_blank');
-    }
-    else {
-        window.open('https://' + tl, '_blank');
-    }
 }
 
 function toggle_view_store(id) { // toggle show / hide and update cookie
@@ -293,18 +308,6 @@ function store_last_sample(el) {
     jQuery.cookies.set('last_sample_size', rlines, opts);
 }
 
-function addCommas(nStr) {
-    nStr += '';
-    x = nStr.split('.');
-    x1 = x[0];
-    x2 = x.length > 1 ? '.' + x[1] : '';
-    var rgx = /(\d+)(\d{3})/;
-    while (rgx.test(x1)) {
-        x1 = x1.replace(rgx, '$1' + ',' + '$2');
-    }
-    return x1 + x2;
-}
-
 function store_ff_state() {
     try {
         var old_values = jQuery.cookies.get('ff_state').split(';');
@@ -427,14 +430,14 @@ function reloadHits(conc_sett, act, pagesize, samplesize, port) {
     jQuery.periodic({ period: freq, decay: 1.2, max_period: 60000 },
     function() {
         jQuery.ajax({
-            url: 'get_conc_sizes?' + conc_sett + ';port=' + port,
+            url: 'get_conc_sizes?ajax=1;' + conc_sett + ';port=' + port,
             type: 'POST',
             periodic: this,
             dataType: 'text',
             complete: function(data) {
                 function updateNumElem(elem, newnum) {
                     elem.attr('data-num', newnum);
-                    elem.html(addCommas(newnum));
+                    elem.html(add_commas(newnum, 2));
                 }
                 function incSampleSize() { // increase random sample size
                     csizen += inc;
@@ -466,7 +469,7 @@ function reloadHits(conc_sett, act, pagesize, samplesize, port) {
                             jQuery('#permillnote').show();
                             jQuery('#relconcsize').show();
                             jQuery('#relconcsize').html('('
-                                + addCommas(relcsize.toFixed(1).toString()));
+                                + add_commas(relcsize.toFixed(1).toString(), 2));
                         }
                         return;
                     }
@@ -519,14 +522,20 @@ function reloadHits(conc_sett, act, pagesize, samplesize, port) {
 }
 
 function select_lines() {
-    var c = 0;
-    jQuery('.select_lines_checkbox:checked').each(function () {
-        jQuery(this).closest('tr').addClass('selected');
-        c += 1;
-    });
-    if (c) {
-        jQuery('#filter_select_lines').show();
-        jQuery('#filter_unselect_lines').show();
+    var sl = sessionStorage.getItem('selected_lines');
+    if (sl.length > 1) {
+        jQuery('#filter_select_lines,#filter_unselect_lines').show();
+    }
+    else {
+        jQuery('#filter_select_lines,#filter_unselect_lines').hide();
+    }
+    var sls = sl.split(',');
+    for (var i=0; i<sls.length; i++) {
+        var tn = sls[i].split(':')[0];
+        var hl = sls[i].split(':')[1];
+        jQuery('tr[toknum="' + tn + '"][hitlen="' + hl + '"]')
+                .addClass('selected')
+                .find('input[type="checkbox"]').prop('checked', true);
     }
 }
 
@@ -624,7 +633,7 @@ function check_float(value) {
 }
 
 function check_symbols(value) {
-    var re = /[\\%&@"'(){}\[\].\-\/:+^$!?#*|;,`~]/;
+    var re = /[\\%&@"'(){}\[\].\-\/:+^$!?#*|;,`~ ><]/;
     if (!re.exec(value)) {
         return true;
     }
@@ -688,19 +697,37 @@ function shorten_long_refs() {
     });
 }
 
-function check_processing_wordlist(params) {
-    jQuery.periodic({ period: 5000, decay: 1.0 },
+function check_job_processing(jobid) {
+    jQuery.periodic({ period: 2000, decay: 1.0 },
         function () {
             jQuery.ajax({
-                url: 'wordlist?' + params + ';format=json',
+                url: 'jobproxy?ajax=1;task=job_progress;jobid=' + jobid,
+                        periodic: this,
                 complete: function (data) {
-                    eval('res=' + data.responseText);
-                    if (isNaN(res.processing)) {
-                        window.location.reload();
+                    eval('data = ' + data.responseText);
+                    if (data.hasOwnProperty('signal')) {
+                        var signal = JSON.parse(data.signal);
+                        if (signal.length == 0) { // finished
+                            this.periodic.cancel();
+                            window.location.reload(true);
+                        }
+                        else {
+                            if (signal[0].status[0] == 'err') { // failed
+                                this.periodic.cancel();
+                                jQuery('#processper').text(jQuery('#processbar').data('err-msg-short'));
+                                jQuery('#esttime').text(jQuery('#processbar').data('err-msg'));
+                            }
+                            else { // in progress
+                                jQuery('#processbar').css('width', (signal[0].progress-1) + '%');
+                                jQuery('#processper').text(signal[0].progress + '%');
+                                jQuery('#esttime').text(signal[0].esttime);
+                            }
+                        }
                     }
                     else {
-                        jQuery('#processbar').css('width', res.processing + '%');
-                        jQuery('#processper').text(res.processing + '%');
+                        jQuery('#processbar').css('width', '0%');
+                        jQuery('#processper').text('0%');
+                        jQuery('#esttime').text('N/A');
                     }
                 }
             });
@@ -715,26 +742,41 @@ function change_wl_form_method() {
     }
 }
 
-function add_commas(num) {
+function add_commas(num, dec) {
     var parts = num.toString().split(".");
     parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+    if (parts.length > 1) {
+        if (parts[1].length >= dec) {
+            parts[1] = parts[1].substring(0, dec);
+        }
+        else {
+            parts[1] += Array(dec-parts[1].length+1).join('0');
+        }
+    }
     return parts.join(".");
 }
 
 function highlight_aligned_kwics(data, corp) {
+    var coll = jQuery('td.par[data-parcorp="' + corp + '"] .coll');
+    if (coll.length > 0) {
+        return;
+    }
     jQuery.each(data.toknum2words, function (toknum, lemma) {
         var ptd = jQuery('tr[toknum="' + toknum + '"] td.par[data-parcorp="' + corp + '"] span:not(.nott):not(.attr_tooltip)');
-        var ptdt = jQuery.trim(ptd.text()).split(' ');
-        var pos = [-1, -1];
-        if (!data.dict[lemma].length) {
+        var ptdt = jQuery.trim(ptd.text()).split(' '); // TODO: better tokenization
+        var poses = new Array();
+        if (!data.dict[lemma].length && !data.dict[lemma.toLowerCase()].length) {
             return true;
         }
         for (var i=0; i<data.dict[lemma].length; i++) {
             var trans = data.dict[lemma][i][1];
             var pos = subInArray(trans, ptdt);
-            if (pos[0] > -1) {
-                break;
-            }
+            poses = poses.concat(pos);
+        }
+        for (var i=0; i<data.dict[lemma.toLowerCase()].length; i++) {
+            var trans = data.dict[lemma.toLowerCase()][i][1];
+            var pos = subInArray(trans, ptdt);
+            poses = poses.concat(pos)
         }
         var new_ptd = jQuery('<span></span>');
         for (var i=0; i<ptdt.length; i++) {
@@ -744,7 +786,7 @@ function highlight_aligned_kwics(data, corp) {
                 continue;
             }
             var wspan = jQuery('<span>' + ptdti + '</span>');
-            if (pos[0] === i) {
+            if (poses.indexOf(i) > -1) {
                 wspan.addClass('transkwic');
             }
             new_ptd.append(wspan);
@@ -757,12 +799,39 @@ function highlight_aligned_kwics(data, corp) {
 
 function subInArray(item, list) {
     var litem = item.toLowerCase();
+    var retlist = new Array();
     for (var i=0; i<list.length; i++) {
         var llitem = list[i].toLowerCase();
         var lpos = llitem.indexOf(litem);
         if (lpos > -1) {
-            return [i, lpos];
+            retlist.push(i);
         }
     }
-    return [-1, -1];
+    return retlist;
+}
+
+function add_selected_line(toknum, hl) {
+    sessionStorage.setItem('selected_lines',
+            sessionStorage.getItem('selected_lines') + ',' + toknum + ':' + hl);
+    jQuery('#filter_unselect_lines,#filter_select_lines').show();
+}
+
+function remove_selected_line(toknum, hl) {
+    var old = sessionStorage.getItem('selected_lines').split(',');
+    var toknums = new Array();
+    for (var i=0; i<old.length; i++) {
+        if (old[i] == '') {
+            continue;
+        }
+        if (old[i] != (toknum + ':' + hl)) {
+            toknums.push(old[i]);
+        }
+    }
+    if (toknums.length) {
+        sessionStorage.setItem('selected_lines', toknums.join(','));
+    }
+    else {
+        sessionStorage.setItem('selected_lines', '');
+        jQuery('#filter_unselect_lines,#filter_select_lines').hide();
+    }
 }

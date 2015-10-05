@@ -1,0 +1,300 @@
+## Copyright (c) 2015 Vit Baisa
+#from cmpltmpl.document import document
+#extends document
+
+#def title
+$_("Trends")#slurp
+#end def
+
+#def headers
+#set global $curr_settings = '&corpname=%s&usesubcorp=%s&structattr=%s&trends_attr=%s&trends_method=%s&trends_maxp=%s&trends_sort_by=%s&trends_minfreq=%s&trends_re=%s&filter_nonwords=%s&filter_capitalized=%s' % ($corpname, $usesubcorp, $structattr, $trends_attr, $trends_method, $trends_maxp, $trends_sort_by, $trends_minfreq, $trends_re, $filter_nonwords, $filter_capitalized)
+#if $result
+<script src="$files_path/js/d3.v3.js" type="text/javascript"></script>
+<link rel="stylesheet" type="text/css" href="$files_path/css/jquery.dataTables.css" />
+<script src="$files_path/js/jquery.dataTables.min.js" type="text/javascript"></script>
+<script src="$files_path/js/jquery.dataTables.aux.js" type="text/javascript"></script>
+<script type="text/javascript">
+var dtable = new Object();
+jQuery(document).ready(function () {
+  dtable = jQuery('table.result').dataTable({
+    'iDisplayLength': 25,
+    'bPaginate': true,
+    'bSearchable': false,
+    'bFilter': false,
+    'bInfo': true,
+    'bSort': false,
+    'bAutoWidth': false,
+    'aoColumns': [
+      null,
+      {'fnCreatedCell': function (nTd, sData, oData, iRow, iCol) {
+          var n = parseInt(jQuery(nTd).attr('data-arrow'));
+          var span = jQuery('<span></span>');
+          switch (n) {
+            case 2:
+              jQuery(nTd).addClass('green');
+              span.text('+');
+              break;
+            case 1:
+              span.text('+');
+              break;
+            case 0:
+              span.html('&nbsp;');
+              break;
+            case -1:
+              span.html('&minus;');
+              break;
+            case -2:
+              jQuery(nTd).addClass('red');
+              span.html('&minus;');
+              break;
+          }
+          jQuery(nTd).append(span);
+        }
+      },
+      null,
+      null,
+      {'bSortable': false,
+        'fnCreatedCell': function (nTd, sData, oData, iRow, iCol) {
+          var points = new Array();
+          var content = jQuery(nTd).text();
+          jQuery(nTd).text('');
+          var items = content.split(':');
+          var max_y = -1;
+          var max_i = 0;
+          var min_y = 16;
+          var min_i = 0;
+          if (items.length > 1) {
+              for (var i=0; i<items.length; i++) {
+                  points.push({'x': i, 'y': parseInt(items[i])});
+                  if (items[i] > max_y) {
+                      max_y = items[i];
+                      max_i = i;
+                  }
+                  if (items[i] < min_y) {
+                      min_y = items[i];
+                      min_i = i;
+                  }
+              }
+              var margin = {top: 2, right: 2, bottom: 2, left: 2};
+              var width = 60 - margin.left - margin.right;
+              var height = 16 - margin.top - margin.bottom;
+              var x = d3.scale.linear().range([0, width]);
+              var y = d3.scale.linear().range([height, 0]);
+              x.domain([0, 7]);
+              y.domain([0, 15]);
+              var svg = d3.select(nTd)
+                      .append('svg')
+                      .attr('width', width + margin.left + margin.right)
+                      .attr('height', height + margin.top + margin.bottom);
+              var area = d3.svg.area()
+                      .x(function(d) { return x(d.x); })
+                      .y0(height+1)
+                      .y1(function(d) { return y(d.y); });
+              var valueline = d3.svg.line()
+                      //.interpolate('basis')
+                      .x(function (d) { return x(d.x); })
+                      .y(function (d) { return y(d.y); });
+              var g = svg.append('g').attr("transform",
+                      "translate(" + margin.left + "," + margin.top + ")");
+              g.append("path")
+                      .datum(points)
+                      .attr("class", "area")
+                      .attr("d", area);
+              g.append('path').attr('class', 'line').attr('d', valueline(points));
+              for (var i=0; i<items.length; i++) {
+                  g.append('circle')
+                      .attr('cx', x(i))
+                      .attr('cy', y(items[i]))
+                      .attr('r', 1);
+              }
+          }
+        }
+      },
+    ],
+    'oLanguage': {
+      'oPaginate': {
+        'sFirst': '$_("First")',
+        'sLast': '$_("Last")',
+        'sNext': '$_("Next")',
+        'sPrevious': '$_("Previous")',
+      },
+      'sEmptyTable': '$_("Empty result")',
+      'sInfo': '$_("Showing _START_&ndash;_END_ / _TOTAL_ items.")',
+      'sLengthMenu': '$_("Show _MENU_ items")',
+    },
+  });
+});
+</script>
+#end if
+<style>
+.green {
+  color: green;
+}
+.red {
+  color: red;
+}
+.arrows span {
+  font-size: 140%;
+  line-height: 80%;
+  padding-left: 4px;
+  display: inline-block;
+  width: 20px;
+}
+.area {
+  fill: lightsteelblue;
+  stroke-width: 0;
+}
+path {
+  stroke: steelblue;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  fill: none;
+}
+circle {
+  fill: black;
+  z-index: 100;
+}
+table.result {
+  clear: none;
+}
+table.dataTable {
+  width: auto !important;
+  margin: 0px !important;
+  border: solid 1px #BBB;
+}
+table.dataTable thead th {
+  border-bottom-color: #BBB;
+  cursor: auto;
+}
+table.dataTable thead {
+  background-color: #D9D9D9;
+}
+.dataTables_wrapper {
+  overflow: auto;
+}
+.dataTables_length {
+  float: none;
+}
+.slope2 {
+  border-width: 0 8px 14px 8px;
+  border-color: transparent transparent green transparent;
+}
+.slope1 {
+  border-width: 0 8px 13.9px 8px;
+  border-color: transparent transparent black transparent;
+}
+.slope0 {
+  border-width: 8px 0px 8px 14px;
+  border-color: transparent transparent transparent gray;
+}
+.slope-1 {
+  border-width: 14px 8px 0px 8px;
+  border-color: black transparent transparent transparent;
+}
+.slope-2 {
+  border-width: 13.9px 8px 0px 8px;
+  border-color: black transparent transparent transparent;
+}
+</style>
+#end def
+
+#def left_submenu_options
+#filter WebSafe
+  <li><a href="trends_form?$curr_settings">$_("Change options")</a></li>
+#end filter
+#end def
+
+#def main
+#filter WebSafe
+
+#if $trends_sort_by == 't'
+  #set $sb = $_("trend")
+#elif $trends_sort_by == 'f'
+  #set $sb = $_("frequency")
+#else
+  #set $sb = $_("p-value")
+#end if
+
+  <h3>$_("Top")
+      <span class="add_commas">1000</span>
+      $_("trends sorted by")
+      $sb
+  #if $getVar('helpsite', '')
+    <a href="${helpsite}trends" rel="help" target="_blank" title='$_("? Help on trends")'>
+      <img src="$files_path/img/help.png" width="14" height="14" />
+    </a>
+  #end if
+</h3>
+
+<ul class="repeat_options">
+  <li>$_("Corpus"): <em>$getVar('corp_full_name', $corpname)</em></li>
+#if $usesubcorp
+  <li>$_("Subcorpus"): <em>${usesubcorp or $_("whole corpus")}</em></li>
+#end if
+  <li>$_("Method"):
+#if $trends_method == 'mkts_all'
+    <em>$_("Mann-Kendall, Theil-Sen (all)")</em>
+#elif $trends_method == 'linreg_all'
+    <em>$_("Linear regression (non zero)")</em>
+#else
+    <em>$_("Weighted linear regression")</em>
+#end if
+  </li>
+  <li>$_("Maximum p-value") <em>$trends_maxp</em></li>
+  <li>$_("Minimum frequency") <em>$trends_minfreq</em></li>
+</ul>
+
+#if $result
+<table class="result numtab">
+  <thead>
+    <tr>
+      <th>$_("Word")</th>
+      <th
+  #if $trends_sort_by == 't'
+      class="sorting_desc">$_("Trend")#slurp
+  #else
+        ><a href="trends?$url_sub($curr_settings, 'trends_sort_by', 't')">$_("Trend")</a>
+  #end if
+      </th>
+      <th title="$_("Statistical significance")"
+  #if $trends_sort_by == 'p'
+      class="sorting_asc">$_("p-value")#slurp
+  #else
+        ><a href="trends?$url_sub($curr_settings, 'trends_sort_by', 'p')">$_("p-value")</a>
+  #end if
+      </th>
+      <th title="$_("Frequency")"
+  #if $trends_sort_by == 'f'
+      class="sorting_desc">$_("Freq")#slurp
+  #else
+        ><a href="trends?$url_sub($curr_settings, 'trends_sort_by', 'f')">$_("Freq")</a>
+  #end if
+      </th>
+      <th title="$_("Graph")">$_("Graph")</th>
+    </tr>
+  </thead>
+  <tbody>
+#for $v in $result
+    <tr>
+      <td data-id="$v[0]">
+        <a target="_blank" title="$_("Show frequency distribution on text type")"
+            href='freqs?corpname=$corpname&usesubcorp=$usesubcorp&q=q[$trends_attr="$v[1]"]&flimit=$trends_minfreq&fcrit=$structattr+0&freq_sort=0'>$v[1]</a>
+      </td>
+      <td class="arrows add_commas #if $trends_sort_by == 't' then 'sorting_1' else ''#"
+          data-decimals="4" data-arrow="$v[5]">${'%.8f' % $v[2]}</td>
+      <td class="add_commas #if $trends_sort_by == 'p' then 'sorting_1' else ''#" data-decimals="6">${'%.8f' % $v[3]}</td>
+      <td class="#if $trends_sort_by == 'f' then 'sorting_1' else ''#">
+        <a target="_blank" title="$_("Show (subcorpus) concordance")"
+            class="add_commas"
+            href='view?corpname=$corpname;usesubcorp=$usesubcorp;q=q[$trends_attr="$v[1]"]'>$v[4]</a></td>
+      <td>${samples.get($v[0], '')}</td>
+    </tr>
+#end for
+  </tbody>
+</table>
+#else
+<p>$_("Data not available.")</p>
+#end if
+#end filter
+#end def

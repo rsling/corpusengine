@@ -47,7 +47,8 @@ $_("Collocations")#slurp
 
    $_("Page")
    <input type="text" name="collpage" value="$collpage" size="4"
-       class="check_input pos_integer" />
+       class="check_input pos_integer"
+       data-errtext="$_("Page must be a positive integer")" />
    <input type="submit" value="$_("Go")" />
 </div>
 
@@ -63,6 +64,7 @@ $_("Collocations")#slurp
 #end if
 #end block
 
+#if $Items
 <table class='result numtab'>
   <tr><th></th>
   #for $h in $Head
@@ -84,13 +86,17 @@ $_("Collocations")#slurp
       #end if
       </td>
       <td class='left'>$i.str</td>
-      <td class="add_commas">$c($i.freq)</td>
+      <td class="add_commas">$i.freq</td>
       #for $s in $i.Stats
-        <td class="add_commas">$c($s.s)</td>
+        <td class="add_commas" data-decimals="3">$s.s</td>
       #end for
     </tr>
   #end for
 </table>
+#else
+<p>$_("Nothing found.")</p>
+<a href="coll?$q;$globals;cattr=$cattr;cbgrfns=$cbgrfns;cminfreq=$cminfreq;cminbgr=$cminbgr;cfromw=$cfromw;ctow=$ctow;cmaxitems=$cmaxitems;csortfn=$csortfn">$_("Change settings and try again")</a>
+#end if
 #end filter
 
 #filter None

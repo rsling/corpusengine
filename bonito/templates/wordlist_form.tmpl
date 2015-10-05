@@ -4,14 +4,14 @@
 #extends document
 
 #def title
-$_("Word List Form")#slurp
+$_("Word list")#slurp
 #end def
 
 #def left_submenu_help
 #filter WebSafe
     #if $varExists('helpsite')
-    <a href="${helpsite}WordList" rel="help" title='$_("? Help on Word Lists")' target="_blank">
-      <img src="$files_path/img/help.png" alt='$_("? Help on Word Lists")' />
+    <a href="${helpsite}word-list" rel="help" title='$_("? Help on word lists")' target="_blank">
+      <img src="$files_path/img/help.png" alt='$_("? Help on word lists")' />
     </a>
     #end if
 #end filter
@@ -22,6 +22,16 @@ $_("Word List Form")#slurp
     <li><a title="$_("Compute a list of all words")" href="wordlist?$globals;wlattr=word;wlsort=f">$_("All words")</a></li>
   #if $has_lemmaattr
     <li><a title="$_("Compute a list of all lemmas")" href="wordlist?$globals;wlattr=lemma;wlsort=f">$_("All lemmas")</a></li>
+  #end if
+    <li><a title="$_("Find x entry form")" href="findx_form?$corpname_url">$_("Find x")</a></li>
+  #if $getVar('biterm_corpora', [])
+    <li>$_("Bilingual terminology"):
+      <ul>
+      #for $acorp in $biterm_corpora
+        <li><a href="biterms?corpname=$corpname;l2_corpname=$acorp[0]">$acorp[1]</a></li>
+      #end for
+      </ul>
+    </li>
   #end if
 #end filter
 #end def
@@ -54,12 +64,12 @@ select_output_type('$wltype');#slurp
       jQuery('#slider_value').val(Math.pow(10, sval));
     });
     jQuery('#slider_value').change(function () {
-        jQuery('.noUiSlider').val(num2slider(jQuery(this).val()));
+        jQuery('[name="simple_n"]').val(jQuery(this).val());
     });
     jQuery('#help_icon').focus();
     jQuery('[name="wlattr"]').change(function () {
       if (jQuery(this).find('option:selected').closest('optgroup').attr('label')
-          == "$_("Text Types")") {
+          == "$_("Text types")") {
         jQuery('[name="include_nonwords"]').prop('checked', true);
       }
       else if (!include_nonwords_checked) {
@@ -71,8 +81,8 @@ select_output_type('$wltype');#slurp
 #filter WebSafe
 <h3>$_("Word list options")
     #if $varExists('helpsite')
-    <a href="${helpsite}WordList" rel="help" title='$_("? Help on Word Lists")' target="_blank" name="help_icon" id="help_icon">
-      <img src="$files_path/img/help.png" alt='$_("? Help on Word Lists")' />
+    <a href="${helpsite}word-list" rel="help" title='$_("? Help on word lists")' target="_blank" name="help_icon" id="help_icon">
+      <img src="$files_path/img/help.png" alt='$_("? Help on word lists")' />
     </a>
     #end if
 </h3>
@@ -99,14 +109,14 @@ $input_hidden
 <tr class="required">
 <th>$_("Search attribute"):</th>
   <td><select name="wlattr">
-  <optgroup label="$_("Positional Attributes")">
+  <optgroup label="$_("Positional attributes")">
   #for $a in $AttrList
     #set $selected = ($a.n == $wlattr) and 'selected' or ''
     <option value="$a.n" $selected>$a.label</option>
   #end for
   </optgroup>
   #if $has_wsketch
-    <optgroup label="$_("Word Sketch")">
+    <optgroup label="$_("Word sketch")">
     #if $termdef
       #set $selected = ('ws_terms' == $wlattr) and 'selected' or ''
       <option value="ws_terms" $selected>$_("terms")</option>
@@ -115,7 +125,7 @@ $input_hidden
     <option value="ws_collocations" $selected>$_("collocations")</option>
     </optgroup>
   #end if
-  <optgroup label="$_("Text Types")">
+  <optgroup label="$_("Text types")">
   #for $a in $StructAttrList
     #set $selected = ($a.n == $wlattr) and 'selected' or ''
     <option value="$a.n" $selected>$a.label</option>
@@ -135,23 +145,32 @@ $input_hidden
     <option value="$i">$i</option>
   #end for
   </select>
+  <a href="${helpsite}n-grams" rel="help" title='$_("? Help on n-grams")' target="_blank">
+    <img src="$files_path/img/help.png" alt='$_("? Help on n-grams")' />
+  </a>
 </td>
 </tr></table>
 
 <fieldset>
 <legend>$_('Filter options'):</legend>
 <table class="form"><tr>
-  <th>$_("Filter wordlist by"):</th><td title="$_('Regular expression pattern')">$_("Regular expression"):</td>
-  <td><input type="text" name="wlpat" size="50" value="$wlpat" id="wlpat" /></td>
+  <th>$_("Filter word list by"):</th><td title="$_('Regular expression pattern')">$_("Regular expression"):</td>
+  <td><input type="text" name="wlpat" size="50" value="$wlpat" id="wlpat" />
+    <a href="${helpsite}corpus-querying/#Regularexpressions" rel="help" title='$_("? Help on regular expressions")' target="_blank">
+      <img src="$files_path/img/help.png" alt='$_("? Help on regular expressions")' />
+    </a>
+  </td>
 </tr><tr>
   <td></td><td>$_("Minimum frequency"):</td>
   <td><input type="text" name="wlminfreq" size="10" value="$wlminfreq"
-      class="check_input pos_integer_zero" /></td>
+      class="check_input pos_integer_zero"
+      data-errtext="$_("Minimum frequency must be a positive integer or zero")" /></td>
 </tr><tr>
   <td></td><td>$_("Maximum frequency"):</td>
   <td><input type="text" name="wlmaxfreq" size="10" value="$wlmaxfreq"
-       class="check_input pos_integer_zero" />
-       $_('(0 = no maximum frequency)')</td>
+       class="check_input pos_integer_zero"
+       data-errtext="$_("Maximum frequency must be a positive integer or zero")" />
+       <span>$_('(0 = no maximum frequency)')</span></td>
 </tr><tr>
   <td></td><td>$_("Whitelist"):</td>
   <td><input type="file" name="wlfile" size="30" id="wlfile" />
@@ -163,7 +182,7 @@ $input_hidden
       <a href="#" onclick="jQuery('#help_format').toggleClass('inline');
           return false;">$_("format")</a>
       <div id="help_format">
-        $_("Wordlist whitelists and blacklists must be plain text (.txt), encoded in UTF-8, with one item per line.  The items must correspond to the selected attribute, so, eg, if 'lemma' is selected from the attribute menu, then the list should be a list of lemmas. We use exact matching, not regular-expression matching, for file input.")
+        $_("Word list whitelists and blacklists must be plain text (.txt), encoded in UTF-8, with one item per line.  The items must correspond to the selected attribute, so, eg, if 'lemma' is selected from the attribute menu, then the list should be a list of lemmas. We use exact matching, not regular-expression matching, for file input.")
       </div>
   </td>
 </tr><tr><td colspan="3">
@@ -199,10 +218,22 @@ $input_hidden
   #end if
   <select name="ref_corpname" id="ref_corpname"
     onchange="this.form.reload.value=1; if(this.form.ref_usesubcorp) this.form.ref_usesubcorp.value=''; this.form.submit();">
+    <optgroup label="$_("Compatible corpora")">
     #for $c in $CompatibleCorpora
       #set $selected = ($c.id == $ref_corpname) and 'selected="selected"' or ''
-      <option value="$c.id" $selected>$c.name</option>
+      #if $c.id in $TagsetCompatible
+        <option value="$c.id" $selected>$c.name</option>
+      #end if
     #end for
+    </optgroup>
+    <optgroup label="$_("Other corpora")">
+    #for $c in $CompatibleCorpora
+      #set $selected = ($c.id == $ref_corpname) and 'selected="selected"' or ''
+      #if $c.id not in $TagsetCompatible
+        <option value="$c.id" $selected>$c.name</option>
+      #end if
+    #end for
+    </optgroup>
   </select>
   <select name="ref_usesubcorp" id="ref_usesubcorp">
     <option value="">($_("whole corpus"))</option>
@@ -223,6 +254,7 @@ $input_hidden
     <div id="simple_n_slider" class="noUiSlider"></div>
     $_("common words")
     <input type="text" id="slider_value" class="check_input float"
+        data-errtext="$_("Parameter must be a real number")"
         value="$simple_n"/></td>
 </tr>
 <tr>
@@ -253,7 +285,7 @@ $input_hidden
 </fieldset>
 
 <div class="buttons">
-<input class="submit" type="submit" value="$_("Make Word List")" onclick="change_wl_form_method()" />
+<input class="submit long_process_warning" type="submit" value="$_("Make word list")" onclick="change_wl_form_method()" />
 </div>
 </form>
 #end filter

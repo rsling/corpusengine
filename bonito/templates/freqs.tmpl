@@ -1,6 +1,5 @@
 ## Copyright (c) 2003-2013  Pavel Rychly, Vojtech Kovar, Milos Jakubicek, Milos Husak, Vit Baisa
 
-#import locale
 #from cmpltmpl.conc import conc
 #extends conc
 
@@ -13,12 +12,13 @@
 #set global $arghref = '%s;%s;%s;flimit=%s;freq_sort=%s;ml=%s;fpage=%s;ftt_include_empty=%s;examples=%s' % ($q, $globals, $fcrit, $flimit, $freq_sort, $ml, $fpage, $ftt_include_empty, $examples)
 #end if
 #set global $allhref = $methodhref+ '?' +$arghref
+
 $_("Frequency list")#slurp
 #end def
 
 #def headers
 #if $examples
-<link rel="stylesheet" type="text/css" href="$files_path/css/view.css" />
+<link rel="stylesheet" type="text/css" href="$files_path/css/view.css?version=$_bonito_version" />
 <script type="text/javascript">
 function escape(s) {
   return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
@@ -64,7 +64,7 @@ jQuery(document).ready(function () {
 
 #def left_submenu_save
 #filter WebSafe
-<li><a title="$_("Save Frequency list to a text file or XML")" href="savefreq_form?$arghref">$_("Save")</a></li>
+<li><a title="$_("Save frequency list to a text file or XML")" href="savefreq_form?$arghref">$_("Save")</a></li>
 #end filter
 #end def
 
@@ -72,13 +72,14 @@ jQuery(document).ready(function () {
 #filter WebSafe
 <h3>$_("Frequency list")</h3>
 #if $concsize != $fullsize
-	#set $l=$locale.format("%d",$concsize,grouping=True)
   <p>
 	#if $q[2] == "R"
-		$_("Using random") $l $_("lines only").#slurp
+		$_("Using random") <span class="add_commas">$concsize</span> $_("lines only").#slurp
 	#else
 		#set $rallhref = $methodhref + '?' + $url_sub($arghref, "q", "R" + $q[2:])
-		$_("Using first") $l $_("lines only"). <a href="$rallhref">$_("Use random") $l $_("instead").</a>#slurp
+		$_("Using first") <span class="add_commas">$concsize</span> $_("lines only").
+                <a href="$rallhref">$_("Use random")
+                <span class="add_commas">$concsize</span> $_("instead").</a>#slurp
 	#end if
   </p>
 #end if
@@ -97,7 +98,8 @@ $input_hidden
         <input type="hidden" name="examples" value="$examples" />
   $_("Frequency limit"):
   <input type="text" name="flimit" value="$flimit" size="7"
-    class="check_input pos_integer_zero" />
+    class="check_input pos_integer_zero"
+    data-errtext="$_("Must be a positive integer or zero")" />
   <input type="submit" value="$_("Set limit")" />
 </form>
 
@@ -129,7 +131,8 @@ $input_hidden
 
     $_("Page")
     <input type="text" name="fpage" value="$fpage" size="4"
-        class="check_input pos_integer" />
+        class="check_input pos_integer"
+        data-errtext="Page must be a positive integer")" />
     <input type="submit" value="$_("Go")" /> 
 </div>
   
@@ -146,13 +149,24 @@ $input_hidden
 #end block
 
 <table class="result">
-#for $b in $Blocks
+#for $i, $b in $enumerate($Blocks)
 <thead>
   <tr>
   <th></th>
   #for $ii, $h in $enumerate($b.Head)
     #set $label = $getVar('alt_head%d' % $ii, '') or $h.n
-    <th><a href="$methodhref?$url_sub($arghref, 'freq_sort', $h.s)">$label</a></th>
+    <th>
+      <a href="$methodhref?$url_sub($arghref, 'freq_sort', $h.s)">$label</a>
+    #if $label == 'Rel [%]' and $getVar('helpsite', '') and $i == 0
+      <a href="${helpsite}rel" rel="help" target="_blank">
+        <img src="$files_path/img/help.png" alt='$_("? Help")' width="14" height="14" />
+      </a>
+    #elif $label == 'tag' and $getVar('tagsetdoc', '')
+      <a href="$tagsetdoc" target="_blank">
+        <img src="$files_path/img/help.png" alt='$_("? Help")' width="14" height="14" />
+      </a>
+    #end if
+    </th>
   #end for
     <th></th>
   </tr>
@@ -181,9 +195,9 @@ $_("N")
     #for $w in $i.Word
       <td>$w.n.replace('===NONE===', '')</td>
     #end for
-    <td align="right">$c($i.freq)</td>
+    <td align="right" class="add_commas">$i.freq</td>
     #if $i.has_key('rel')
-      <td align="right">$c($i.rel)</td>
+      <td align="right" class="add_commas">$i.rel</td>
     #end if
     #if $i.norel
       <td>
@@ -199,7 +213,7 @@ $_("N")
       </td>
     #end if
     #if $examples
-      <td colspan="${len($i.Word)+2}" class="example" data-url="view?$q$i.get('pfilter');$globals;attrs=word;ctxattrs=word;async=0;viewmode=sen;format=json;structs=g,err,corr;q=e100">...</td>
+      <td colspan="${len($i.Word)+2}" class="example" data-url="view?ajax=1;$q$i.get('pfilter');$globals;attrs=word;ctxattrs=word;async=0;viewmode=sen;format=json;structs=g,err,corr;q=e100">...</td>
     #end if
     </tr>
   #end for

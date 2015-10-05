@@ -2,10 +2,11 @@
     background-color: transparent !important;
     color: black !important;
 }
+#ske_header,
+#topbar,
+#side_banner,
+#toolbar,
 #sidebar,
-#topbar-navigation,
-#util_menu,
-#corpus-search-form,
 #switch_language,
 #ske_version
 {

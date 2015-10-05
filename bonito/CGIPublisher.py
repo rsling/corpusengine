@@ -1,4 +1,4 @@
-# Copyright (c) 2003-2011  Pavel Rychly, Vojtech Kovar, Milos Jakubicek, Vit Baisa
+# Copyright (c) 2003-2015  Pavel Rychly, Vojtech Kovar, Milos Jakubicek, Vit Baisa
 
 import os, sys, cgi, re
 from types import MethodType, TypeType, StringType, DictType, ListType, TupleType, UnicodeType
@@ -73,7 +73,7 @@ def choose_selector (args, selector):
         args [n] = v
 
 def q_help(page, lang): # html code for context help
-   return "<a onclick=\"window.open('http://www.sketchengine.co.uk/help.cgi?page=" \
+   return "<a onclick=\"window.open('https://www.sketchengine.co.uk/help.cgi?page=" \
    + page + ";lang=" + lang \
    + "','help','width=500,height=300,scrollbars=yes')\" class=\"help\">[?]</a>"
 
@@ -106,7 +106,7 @@ class CGIPublisher:
     _has_access = 1
     _anonymous = 0
     _authenticated = 0
-    _login_address = u'' # e.g. 'http://beta.sketchengine.co.uk/login'
+    _login_address = u'' # e.g. 'https://beta.sketchengine.co.uk/login'
     _sessionid = u''
     _user_ip = u''
 
@@ -166,16 +166,12 @@ class CGIPublisher:
     def call_method (self, method, args, named_args):
         na = named_args.copy()
         correct_types (na, function_defaults (method), 1, safe=0)
-        #print >> sys.stderr, 'CGIPublisher: call_method %s %s %s' % \
-        #      (method, args[1:], na)
         return apply (method, args[1:], na)
         
     def call_function (self, func, args, **named_args):
         na = self.clone_self(safe=0)
         na.update (named_args)
         correct_types (na, function_defaults (func), 1, safe=0)
-        #print >> sys.stderr, 'CGIPublisher: call_function %s %s %s %i' % \
-        #      (func, args, na, isclass(func))
         return apply (func, args, na)
 
     def clone_self (self, safe=1):
@@ -259,18 +255,27 @@ class CGIPublisher:
             path = ['methods']
         else:
             if path[0].startswith ('_'):
+                self._headers['Status'] = '403 Forbidden'
+                self.output_headers()
                 raise Exception('access denied')
-        named_args = self.parse_parameters (selectorname)
+        try:
+            named_args = self.parse_parameters (selectorname)
+        except Exception, e:
+            self._headers['Status'] = '500 Internal Server Error'
+            self.output_headers()
+            raise Exception(e)
         self.set_localisation()
-        if self._has_access:
+        if self._has_access or path[0] == 'feedback':
             methodname, tmpl, result = self.process_method (path[0], path,
                                                                     named_args)
         else: # redirect to login or raise error
             methodname = path[0]
             tmpl = self.error_template
             if not self._authenticated or self._anonymous:
+                self._headers['Status'] = '401 Unauthorized'
                 result = self.redirect_template % self._login_address
             else:
+                self._headers['Status'] = '403 Forbidden'
                 result = self.error_template \
                              % _('You are not allowed to use this corpus.')
         self.output_headers()
@@ -289,6 +294,8 @@ class CGIPublisher:
             if methodname.endswith ('_form'):
                 return (methodname[:-5], methodname + '.tmpl', {})
             else:
+                self._headers['Status'] = '400 Bad Request'
+                self.output_headers()
                 raise Exception('unknown method: "%s" dict:%s' % (methodname,
                                                         self.__dict__))
         method = getattr (self, methodname)

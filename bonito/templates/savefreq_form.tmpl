@@ -4,7 +4,7 @@
 #extends conc
 
 #def title
-$_("Save Frequency List")#slurp
+$_("Save frequency list")#slurp
 #end def
 
 #def main
@@ -12,7 +12,7 @@ $_("Save Frequency List")#slurp
   jQuery(document).ready(function () { jQuery('input[type="submit"]').focus(); });
 </script>
 #filter WebSafe
-<h3>$_("Save Frequency list")</h3>
+<h3>$_("Save frequency list")</h3>
 <form action="savefreq">
 #filter None
 $input_hidden
@@ -76,7 +76,7 @@ $input_hidden
         #end if
         /> $_("Only page"):
    <input type="text" name="fpage" value="$fpage" size="5"
-       class="check_input pos_integer" />
+       class="check_input pos_integer" data-errtext="$_("Page must be a positive integer")" />
       </label>
       </td>
     </tr>
@@ -89,13 +89,13 @@ $input_hidden
     <tr>
       <th>$_("Maximum number of lines"):</th>
       <td><input type="text" name="maxsavelines" value="$maxsavelines" size="7"
-          class="check_input pos_integer" /></td>
+          class="check_input pos_integer" data-errtext="$_("Maximum number must be a positive integer")" /></td>
     </tr>
   #end if
 </table>
 
 <div class="buttons">
-<input type="submit" value="$_("Save Frequency List")" />
+<input type="submit" value="$_("Save frequency list")" />
 </div>
 </form>
 #end filter

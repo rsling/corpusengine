@@ -1,5 +1,5 @@
 #!/usr/bin/env python
-# Copyright (c) 2003-2014  Pavel Rychly, Vojtech Kovar, Milos Jakubicek, Milos Husak, Vit Baisa
+# Copyright (c) 2003-2015  Pavel Rychly, Vojtech Kovar, Milos Jakubicek, Milos Husak, Vit Baisa
 
 import manatee
 import os, re, time, sys
@@ -267,9 +267,9 @@ def compute_conc (corp, q, _cache_dir, subchash, samplesize, fullsize, pid_dir,
 def get_sync_conc (corp, q, save, _cache_dir, pid_dir, subchash, samplesize,
                    fullsize):
     conc = None
-    if save:
+    if save: # save=0 => processes entirely independent
         cachefile, pidfile, server = add_to_map (_cache_dir, pid_dir,
-                                                 subchash, q[:1], 0)
+                                                 subchash, q[:1], -1)
         if type(server) == int: # computation got started meanwhile
             conc = get_existing_conc (corp, subchash, q[:1], _cache_dir,
                                       pid_dir, -1, server)
@@ -277,15 +277,20 @@ def get_sync_conc (corp, q, save, _cache_dir, pid_dir, subchash, samplesize,
         try:
             conc = compute_conc (corp, q, _cache_dir, subchash, samplesize,
                                  fullsize, pid_dir, save)
-            conc.sync() # wait for the computation to finish
+            if save:
+                server.timeout = 5
+                server.conc = conc
+                while True:
+                    server.handle_request()
+                    if conc.finished():
+                        conc.save (cachefile)
+                        add_to_map (_cache_dir, pid_dir, subchash, q[:1],
+                                    conc.size()) # update size in map file
+                        os.remove (pidfile)
+                        break
         except:
             del_from_map (_cache_dir, subchash, q)
             raise
-    if save:
-        conc.save (cachefile)
-        # update size in map file
-        add_to_map (_cache_dir, pid_dir, subchash, q[:1], conc.size())
-        os.remove (pidfile)
     return conc
 
 def get_async_conc (corp, q, save, _cache_dir, pid_dir, subchash, samplesize,
@@ -314,9 +319,11 @@ def get_async_conc (corp, q, save, _cache_dir, pid_dir, subchash, samplesize,
             w.close()
             server.timeout = 5
             server.conc = conc
-            while not conc.finished():
+            while True:
                 server.handle_request()
-            conc.save (cachefile)
+                if conc.finished():
+                    conc.save (cachefile)
+                    break
             # update size in map file
             add_to_map (_cache_dir, pid_dir, subchash, q, conc.size())
             os.remove (pidfile)
@@ -335,13 +342,16 @@ def get_async_conc (corp, q, save, _cache_dir, pid_dir, subchash, samplesize,
         server_port = r.read()
         try:
             server_port = int (server_port)
-        except:
-            import cPickle
-            e = cPickle.loads (server_port)
-            args = list(e[0].args)
-            args.append("".join(e[1]))
-            e[0].args = tuple(args)
-            raise e[0]
+        except ValueError, msg:
+            if not server_port:
+                raise ValueError(_('Cannot fetch result: server port missing'))
+            else:
+                import cPickle
+                e = cPickle.loads (server_port)
+                args = list(e[0].args)
+                args.append("".join(e[1]))
+                e[0].args = tuple(args)
+                raise Exception(e[0])
         r.close()
         conc = get_existing_conc (corp, subchash, q, _cache_dir, pid_dir,
                                   minsize, server_port)
@@ -475,7 +485,7 @@ def get_conc_labelmap(infopath):
         if not labels:
             raise Exception(_('Empty .info file'))
     except IOError, err:
-        raise Exception(_('Error while reading .info file'))
+        raise IOError(_('Error while reading .info file'))
     return labels
 
 number_re = re.compile ('[0-9]+$')

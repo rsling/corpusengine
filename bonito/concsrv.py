@@ -1,4 +1,4 @@
-# Copyright (c) 2014  Milos Jakubicek
+# Copyright (c) 2014-2015  Milos Jakubicek
 
 import socket, sys, re, manatee, time
 from BaseHTTPServer import HTTPServer, BaseHTTPRequestHandler
@@ -79,7 +79,7 @@ def get_server_conc (corp, server_port, minsize):
     conn = HTTPConnection (server_host, server_port, timeout=60)
     while True:
         conn.request ("GET", "/send_conc?minsize=%d" % minsize)
-        conn.sock.setblocking(1) # XXX This is bad but I could not work around it
+        conn.sock.setblocking(1)
         response = conn.getresponse()
         if response.status == 200:
             try:

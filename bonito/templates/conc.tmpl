@@ -8,8 +8,8 @@
  #if $methodname!='struct_wordlist'
   #if $getVar('helpsite', '')
   <li>
-  <a href="${helpsite}Concordance" rel="help" title='$_("? Help on Concordance")' target="_blank">
-    <img src="$files_path/img/help.png" alt='$_("? Help on Concordance")' />
+  <a href="${helpsite}concordance" rel="help" title='$_("? Help on concordance")' target="_blank">
+    <img src="$files_path/img/help.png" alt='$_("? Help on concordance")' />
   </a>
   </li>
   #end if
@@ -24,7 +24,7 @@
 #block viewblock
   <li><a title="$_("View current concordance")" href="view?$q;$globals">#slurp
   #filter None
-  $_("&lt; Concordance")</a></li>
+  $_("&lt; concordance")</a></li>
   #end filter
 #end block
 #block sampleblock
@@ -71,17 +71,19 @@
   </li>
 #end block
 #block freqblock
-  <li><a title="$_("Entry form for computing frequencies")" href="freq?$q;$globals">$_("Frequency")</a>
+  <li><a title="$_("Compute frequencies")" href="freq?$q;$globals">$_("Frequency")</a>
     <ul class="submenu">
     #if 'tag' in [x['n'] for x in $AttrList]
-      <li><a title="$_("Show frequencies of Node tags")" href="freqs?$q;$globals;fcrit=tag/e+0~0>0;ml=1">$_("Node tags")</a></li>
+      <li><a title="$_("Show frequencies of node tags")" href="freqs?$q;$globals;fcrit=tag/e+0~0>0;ml=1">$_("Node tags")</a></li>
     #end if
-      <li><a title="$_("Show frequencies of Node forms")" href="freqs?$q;$globals;fcrit=word/e+0~0>0;ml=1">$_("Node forms")</a></li>
+      <li><a title="$_("Show frequencies of node forms")" href="freqs?$q;$globals;fcrit=word/e+0~0>0;ml=1">$_("Node forms")</a></li>
       #if '.' in $fcrit_shortref.split('/')[0]
-        <li><a title="$_("Show frequencies of Doc IDs")" href="freqs?$q;$globals;fcrit=$fcrit_shortref;ml=1">$_("Doc IDs")</a></li>
+        <li><a title="$_("Show frequencies of document IDs")" href="freqs?$q;$globals;fcrit=$fcrit_shortref;ml=1">$_("Doc IDs")</a></li>
       #end if
       #if $ttcrit
-      <li><a title="$_("Show frequencies of Text Types")" href="freqs?$q;$globals;$ttcrit">$_("Text Types")</a></li>
+      <li><a title="$_("Show frequencies of text types")"
+          class="long_process_warning"
+          href="freqs?$q;$globals;$ttcrit">$_("Text types")</a></li>
       #end if
     </ul>
   </li>
@@ -96,7 +98,7 @@
 #end block
 #if $varExists('tourl')
   #set $href = 'view?' + $tourl + ';' + $globals
-  <li><a title="$_("Take me to the original concordance")" href="$href">$_("Original Conc.")</a></li>
+  <li><a title="$_("Take me to the original concordance")" href="$href">$_("Original conc.")</a></li>
 #end if
 #end if
 #end filter

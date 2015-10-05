@@ -4,7 +4,7 @@
 #extends conc
 
 #def title
-$_("Sample form")#slurp
+$_("Sample")#slurp
 #end def
 
 #def sampleblock
@@ -19,8 +19,8 @@ $_("Sample form")#slurp
 #filter WebSafe
 <h3>$_("Random sample")
     #if $varExists('helpsite')
-    <a href="${helpsite}SampleConcordance" rel="help" title='$_("? Help on Sample form")' target="_blank" name="help_icon" id="help_icon">
-      <img src="$files_path/img/help.png" alt='$_("? Help on Sample form")' />
+    <a href="${helpsite}random-sample" rel="help" title='$_("? Help on sample form")' target="_blank" name="help_icon" id="help_icon">
+      <img src="$files_path/img/help.png" alt='$_("? Help on sample form")' />
     </a>
     #end if
 </h3>
@@ -33,11 +33,11 @@ $input_hidden
   <br/>  
   $_("Number of lines in the sample"):
   <input type="text" name="rlines" value="$rlines" size="7" id="number"
-      class="check_input pos_integer" />
+      class="check_input pos_integer" data-errtext="$_("Must be a positive integer")" />
   <br/>
 
 <div class="buttons">
-  <input type="submit" value="$_("Create Sample")"
+  <input type="submit" value="$_("Create sample")"
       onclick="store_last_sample(this);" />
 </div>
 </form>

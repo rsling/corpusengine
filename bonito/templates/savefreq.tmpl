@@ -1,4 +1,4 @@
-## Copyright (c) 2003-2013  Pavel Rychly, Vojtech Kovar, Milos Husak, Vit Baisa
+## Copyright (c) 2003-2015  Pavel Rychly, Vojtech Kovar, Milos Husak, Vit Baisa
 #slurp
 #if $saveformat == 'xml'
 #filter WebSafe
@@ -9,6 +9,9 @@
 #if $heading
   <heading>
     <corpus>$corpname</corpus>
+  #if $usesubcorp
+    <subcorpus>$usesubcorp</subcorpus>
+  #end if
     <query>#slurp
     #for $d in $Desc
 $d.get('arg')#slurp
@@ -47,6 +50,9 @@ $d.get('arg')#slurp
 \# Frequency list
 
 \# Corpus: $corpname
+  #if $usesubcorp
+\# Subcorpus: $usesubcorp
+  #end if
   #for $d in $Desc
 \# $d.get('op'):  $d.get('arg') $d.get('size')
   #end for

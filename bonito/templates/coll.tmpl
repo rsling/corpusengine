@@ -4,7 +4,7 @@
 #extends conc
 
 #def title
-$_("Collocation form")#slurp
+$_("Collocations")#slurp
 #end def
 
 #def collblock
@@ -17,8 +17,8 @@ $_("Collocation form")#slurp
 #filter WebSafe
 <h3>$_("Collocation candidates")
     #if $varExists('helpsite')
-    <a href="${helpsite}ConcordanceCollocations" rel="help" title='$_("? Help on Collocations")' target="_blank" name="help_icon" id="help_icon">
-      <img src="$files_path/img/help.png" alt='$_("? Help on Collocations")' />
+    <a href="${helpsite}collocation" rel="help" title='$_("? Help on collocations")' target="_blank" name="help_icon" id="help_icon">
+      <img src="$files_path/img/help.png" alt='$_("? Help on collocations")' />
     </a>
     #end if
 </h3>
@@ -38,21 +38,23 @@ $input_hidden
 
   <span>$_("In the range from"):</span></th>
   <td><input type="text" name="cfromw" size="3" value="$cfromw"
-          class="check_input integer" />
+          class="check_input integer" data-errtext="$_("Enter an integer")" />
       <span>$_("to"):</span>
       <input type="text" name="ctow" size="3" value="$ctow"
-          class="check_input integer" />
+          class="check_input integer" data-errtext="$_("Enter an integer")" />
   </td>
 </tr>
 <tr>
   <th>$_("Minimum frequency in corpus"):</th>
   <td><input type="text" name="cminfreq" value="$cminfreq" size="4"
-      class="check_input pos_integer_zero" /></td>
+      class="check_input pos_integer_zero"
+      data-errtext="$_("Minimum frequency must be a positive integer or zero")" /></td>
 </tr>
 <tr>
   <th>$_("Minimum frequency in given range"):</th>
   <td><input type="text" name="cminbgr" value="$cminbgr" size="4"
-      class="check_input pos_integer_zero" />
+      class="check_input pos_integer_zero"
+      data-errtext="$_("Minimum frequency must be a positive integer or zero")" />
   <input type="hidden" name="cmaxitems" value="$cmaxitems" size="7" /></td>
 </tr>
 <tr>
@@ -81,9 +83,9 @@ $input_hidden
 </table>
 
 <div class="buttons">
-  <input type="submit" value="$_("Make Candidate List")" />
+  <input type="submit" value="$_("Make candidate list")" />
   #unless $_anonymous
-  <input class="button" type="button" value='$_("Save Options")'
+  <input class="button" type="button" value='$_("Save options")'
       onclick="redirect_to_func('mainform', 'save_coll_options')" />
   #end unless
 </div>

@@ -3,7 +3,7 @@
 
 pkgpython_PYTHON = CGIPublisher.py version.py butils.py \
 	corplib.py conclib.py conccgi.py usercgi.py daemonize.py gdex_old.py \
-	concsrv.py conccache.py pyconc.py
+	concsrv.py conccache.py pyconc.py jobrunner.py
 
 pkgdata_SCRIPTS = run.cgi
 bin_SCRIPTS = setupbonito
@@ -18,7 +18,8 @@ SKETEMPLATES=
 
 DIRS  = css css/images js img misc
 FILES = index.html
-FILES_CSS =	view.css bonito.css print_bonito.css jquery-ui.min.css
+FILES_CSS =	view.css bonito.css print_bonito.css jquery-ui.min.css \
+			jquery.dataTables.css
 FILES_CSS_IMAGES = ui-bg_diagonals-thick_90_eeeeee_40x40.png \
 			ui-bg_flat_15_cd0a0a_40x100.png ui-bg_glass_100_e4f1fb_1x400.png \
 			ui-bg_glass_50_3baae3_1x400.png ui-bg_glass_80_d7ebf9_1x400.png \
@@ -31,12 +32,15 @@ FILES_CSS_IMAGES = ui-bg_diagonals-thick_90_eeeeee_40x40.png \
 			ui-icons_72a7cf_256x240.png
 FILES_JS = misc.js jquery.periodic.js jquery-1.7.2.js jquery.autocomplete.js \
 			jquery.cookies.js jquery.zclip.js d3.v3.js d3.cloud.js \
-			jquery.nouislider.js d3.lib.js jquery-ui.min.js
+			jquery.nouislider.js d3.lib.js jquery-ui.min.js \
+			jquery.dataTables.min.js jquery.dataTables.aux.js
 FILES_IMG =	minus.png plus.png red.png grey.png copy.png help.png \
 			sortleft.png sortnode.png sortright.png logo.png lc_logo_new.png\
 			error-icon.png close-icon.png roll_down.png roll_up.png \
-			loading.gif ok.png printer-icon.png facebook.png \
-			linkedin.png google_plus.png twitter.png
+			loading.gif ok.png facebook.png \
+			linkedin.png google_plus.png twitter.png gear.png \
+			sort_asc.png sort_desc.png sort_both.png search-icon.png \
+			favicon.ico beta_favicon.ico search-icon-white.png
 FILES_MISC = ZeroClipboard.swf
 
 
@@ -55,11 +59,12 @@ dist_pkgdatamisc_DATA = $(patsubst %,files/misc/%,$(FILES_MISC))
 SKETEMPLATES=
 
 TEMPLATES = freq freqs fullref reduce_form first_form \
-	subcorp subcorp_form subcorp_info fcs \
+	subcorp subcorp_form subcorp_info fcs jobs \
 	sort view viewattrs widectx coll collx wordlist_form wordlist \
 	concdesc filter_form saveconc_form saveconc \
 	savecoll savefreq savewl savecoll_form savefreq_form savewl_form \
-	document conc simple_search corp_info freq_distrib $(SKETEMPLATES)
+	document conc simple_search corp_info freq_distrib \
+	trends_form trends $(SKETEMPLATES)
 
 TEMPLATE_MODULES = $(patsubst %,cmpltmpl/%.py,$(TEMPLATES))
 
@@ -75,7 +80,7 @@ cmpltmpl/%.py: templates/%.tmpl
 
 
 
-GETTEXT_LANGS = cs_CZ ga zh_CN zh_TW sl_SI hr
+GETTEXT_LANGS = cs_CZ ga zh_CN zh_TW sl_SI hr ar es
 XGETTEXT_PROCESS = $(GETTEXT_LANGS:%=xgettext --language=Python -j -o locale/%/LC_MESSAGES/ske.po *.py cmpltmpl/*.py;)
 
 nobase_dist_data_DATA = $(GETTEXT_LANGS:%=locale/%/LC_MESSAGES/ske.mo)
@@ -114,7 +119,7 @@ setupbonito: Makefile $(srcdir)/setupbonito.in
 	mv $@.tmp $@
 
 changelog:
-	wget http://www.sketchengine.co.uk/documentation/wiki/SkE/Changelog?format=txt -O - | dos2unix > ChangeLog
+	wget http://www.sketchengine.co.uk/the-sketch-engine-changelog?upm_export=text -O - | dos2unix > ChangeLog
 
 .PHONY:	changelog
 

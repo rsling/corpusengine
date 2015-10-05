@@ -1,4 +1,4 @@
-# Copyright (c) 2003-2013  Pavel Rychly, Milos Jakubicek, Jan Busta
+# Copyright (c) 2003-2015  Milos Jakubicek, Jan Busta, Vojtech Kovar, Vit Baisa
 
 import re
 
@@ -47,3 +47,49 @@ try:
 except ImportError:
     def set_proctitle(x): pass
 
+# borrowed from stackoverflow, question #2301789
+def reverse_readline(filename, buf_size=8192, maxlines=1000):
+    """a generator that returns the lines of a file in reverse order"""
+    from os import SEEK_END
+    with open(filename) as fh:
+        segment = None
+        offset = 0
+        fh.seek(0, SEEK_END)
+        total_size = remaining_size = fh.tell()
+        counter = 0
+        while remaining_size > 0 and counter < maxlines:
+            offset = min(total_size, offset + buf_size)
+            fh.seek(-offset, SEEK_END)
+            buffer = fh.read(min(remaining_size, buf_size))
+            remaining_size -= buf_size
+            lines = buffer.split('\n')
+            if segment is not None:
+                if buffer[-1] is not '\n':
+                    lines[-1] += segment
+                else:
+                    yield segment
+                counter += 1
+            segment = lines[0]
+            for index in range(len(lines) - 1, 0, -1):
+                counter += 1
+                yield lines[index]
+        if counter < maxlines:
+            yield segment
+
+def get_last_corpcheck(logfile):
+    """extracts corpcheck log from manatee log file"""
+    check_re = re.compile('(Warning|Error|Fatal error): (.*)')
+    lines = []
+    header_found = False
+    for line in reverse_readline(logfile):
+        if line.startswith('Checking corpus sanity disabled'):
+            return [('N/A', line.strip())]
+        if line.startswith('Checking corpus'):
+            header_found = True
+            break
+        s = check_re.match(line)
+        if s:
+            lines.append((s.group(1), s.group(2)))
+    if not header_found:
+        return False
+    return lines

@@ -5,7 +5,7 @@
 #extends document
 
 #def title
-$_("Concordance - First query form")#slurp
+$_("Search corpus")#slurp
 #end def
 
 #def bodyonload
@@ -39,17 +39,12 @@ jQuery(document).ready(function() {
   #end if
 });
 </script>
-<style>
-#util_menu {
-    display: none;
-}
-</style>
 #end def
 
 #def left_submenu_expert
   #if $getVar('show_cup_menu', '')
   <li>
-      <a id="switch_err_stand">$_("Std. Query")</a>
+      <a id="switch_err_stand">$_("Std. query")</a>
       <script type="text/javascript">
       jQuery(document).ready(function () {
             if (jQuery.cookies.get('errstdq') !== 'std') {
@@ -57,7 +52,7 @@ jQuery(document).ready(function() {
                 jQuery('.err_aux').show();
             }
             jQuery('#switch_err_stand').click(function () {
-                if (jQuery(this).text() == '$_("Std. Query")') {
+                if (jQuery(this).text() == '$_("Std. query")') {
                     jQuery('#qnode_simple').show();
                     var ff_main_state = jQuery.cookies.get('ff_main_state') || 'iquery';
                     if (ff_main_state != 'iquery') {
@@ -76,7 +71,7 @@ jQuery(document).ready(function() {
                     jQuery('#cup_err_code').val('');
                     jQuery('#cup_err').val('');
                     jQuery('#cup_corr').val('');
-                    jQuery(this).text('$_("Error Query")');
+                    jQuery(this).text('$_("Error query")');
                     jQuery.cookies.set("errstdq", "std", opts);
                     if (jQuery('#contextel').is(':hidden')
                             && jQuery('#texttypeel').is(':hidden')
@@ -93,7 +88,7 @@ jQuery(document).ready(function() {
                     jQuery('#wnode_simple input').val('');
                     jQuery('#wnode_adv input').val('');
                     jQuery('#cup_err_menu').show();
-                    jQuery(this).text('$_("Std. Query")');
+                    jQuery(this).text('$_("Std. query")');
                     jQuery.cookies.set("errstdq", "err", opts);
                     jQuery('.buttons').removeClass('hidden');
                     jQuery('.err_aux').show();
@@ -102,8 +97,8 @@ jQuery(document).ready(function() {
       });
       </script>
          #if $varExists('helpsite')
-           <a href="${helpsite}ConcordanceErrorQuery" rel="help" target="_blank" title='$_("? Help on Error Query")'>
-             <img src="$files_path/img/help.png" alt='$_("? Help on Error Query")' />
+           <a href="${helpsite}concordance-query-error-query" rel="help" target="_blank" title='$_("? Help on error query")'>
+             <img src="$files_path/img/help.png" alt='$_("? Help on error query")' />
             </a>
          #end if
   </li>
@@ -131,7 +126,7 @@ jQuery(document).ready(function() {
     jQuery(document).ready(function () {
         if (jQuery.cookies.get('errstdq') == 'std') {
             jQuery('#cup_err_menu').hide();
-            jQuery('#switch_err_stand').text('$_("Error Query")');
+            jQuery('#switch_err_stand').text('$_("Error query")');
         }
         else {
             jQuery('#qnode_adv').hide();
@@ -143,14 +138,14 @@ jQuery(document).ready(function() {
 </table>
 #if $Aligned
   <fieldset class="parallel">
-  <legend>$_('Parallel Query')</legend>
+  <legend>$_('Parallel query')</legend>
   <table class="form">
   #set $sel_aln = $align.split(',')
   #for $a in $Aligned
     <tr><td valign="top" colspan="2">
     <label><input type="checkbox" name="sel_aligned" value="$a.n"
             #if $a.n in $sel_aln# checked #end if# />
-    <b>$a.label</b> (<a href="corp_info?corpname=$a.n" target="_blank">$a.n</a>)</label>
+    <b>$a.label</b> ($a.n)</label>
     <select name="pcq_pos_neg_$a.n" style="display:none;">
     <option value="pos">$_('Contains')</option>
     <option value="neg">$_('Does NOT contain')</option>
@@ -275,11 +270,11 @@ jQuery(document).ready(function() {
 
 #if $TextTypeSel
   <fieldset class="advanced_options" id="texttypeel">
-  <legend>$_("Text Types")</legend>
+  <legend>$_("Text types")</legend>
 
   <table><tr>
   <th>
-  $_("Subcorpus"):
+  <span>$_("Subcorpus"):</span>
   #filter None
   $subcorp_sel
   #end filter
@@ -296,8 +291,10 @@ $tt_sel
 #end if
 
 <div class="buttons hidden">
-<input class="submit" type="submit" value="$_('Make Concordance')" />
-<input class="button" type="button" value="$_('Clear All')" onclick="clear_form('mainform');" />
+<input class="submit long_process_warning" type="submit"
+    value="$_('Make Concordance')" />
+<input class="button" type="button" value="$_('Clear All')"
+    onclick="clear_form('mainform');" />
 </div>
 </form>
 #end filter

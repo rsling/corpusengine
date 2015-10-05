@@ -51,7 +51,7 @@
 #else
 ## Text format
 #if $heading
-\# Word List
+\# Word list
 
 \# Corpus:    $corpname
   #if $usesubcorp
@@ -78,7 +78,7 @@ $i.str	$i.freq
 $wlattr	Freq	Freq/mill	Freq_ref	Freq_ref/mill	Score
 ----------------------------------------------------------------------------------
     #for $k in $Keywords
-$k.str	$k.freq	$k.rel   $k.get('freq_ref', '0')	$k.get('rel_ref', '0') $k.score
+$k.str	$k.freq	$k.rel	$k.get('freq_ref', '0')	$k.get('rel_ref', '0')	$k.score
     #end for
   #end if
 #end if

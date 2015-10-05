@@ -1,4 +1,4 @@
-## Copyright (c) 2003-2013  Pavel Rychly, Vojtech Kovar, Milos Jakubicek, Milos Husak, Vit Baisa
+## Copyright (c) 2003-2015  Pavel Rychly, Vojtech Kovar, Milos Jakubicek, Milos Husak, Vit Baisa
 #slurp
 ## XML format
 #if $saveformat == 'xml'
@@ -9,6 +9,9 @@
   #if $heading
   <heading>
     <corpus>$corpname</corpus>
+    #if $usesubcorp
+      <subcorpus>$usesubcorp</subcorpus>
+    #end if
     <query>#slurp
     #for $d in $Desc
 $d.arg#slurp
@@ -40,8 +43,10 @@ $d.arg#slurp
 ## Text format
   #if $heading
 \# $_('Collocations')
-
 \# $_('Corpus'): $corp_full_name
+    #if $usesubcorp
+\# $_('Subcorpus'): $usesubcorp
+    #end if
     #for $d in $Desc
 \# $d.op:  $d.arg $d.size
     #end for

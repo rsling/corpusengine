@@ -1,7 +1,8 @@
-# Copyright (c) 2004-2013  Pavel Rychly, Vojtech Kovar, Milos Jakubicek, Vit Baisa
+# Copyright (c) 2004-2015  Pavel Rychly, Vojtech Kovar, Milos Jakubicek, Vit Baisa
 
 import CGIPublisher
 import os
+from jobrunner import JobClient
  
 def load_opt_file (options, filepath):
     if not os.path.isfile (filepath):
@@ -19,11 +20,32 @@ class UserCGI (CGIPublisher.CGIPublisher):
     _options_dir = u''
     _email = u''
     _default_user = u'defaults'
+    _superuser = False
+    _admin_email = ''
+    _job_server = 'localhost'
+    _job_port = 8333
+    _job_dir = u''
+    _data_dir = u''
+    # list of usernames granted access to job management
+    _superusers = []
     attrs2save = []
 
     def __init__ (self, user=None):
         CGIPublisher.CGIPublisher.__init__ (self)
         self._user = user
+        if not self._admin_email:
+            self._admin_email = os.environ.get("SERVER_ADMIN", "root@localhost")
+        if not self._job_dir:
+            if self._data_dir:
+                self._job_dir = self._data_dir + "/jobs"
+            else:
+                self._job_dir = os.path.dirname (\
+                                os.path.abspath (self._cache_dir)) + "/jobs"
+        if not os.path.isdir(self._job_dir):
+            os.makedirs(self._job_dir)
+        self._job = JobClient (self._job_server, self._job_port, self._job_dir,\
+                               self._admin_email, self._email, self._user,
+                               self._superuser)
 
     def _user_defaults (self, user):
         pass
@@ -48,8 +70,12 @@ class UserCGI (CGIPublisher.CGIPublisher):
         if self._login_address:
             self._login_address += '/?next=' + urllib.quote_plus(
                                                 os.getenv ('REQUEST_URI', '-'))
-        request = urllib2.Request(self._ca_user_info
+        if corpname:
+            request = urllib2.Request(self._ca_user_info
                                   % (self._sessionid, self._user_ip, corpname))
+        else:
+            request = urllib2.Request(self._ca_user_access
+                                  % (self._sessionid, self._user_ip))
         no_tries = 0
         while True:
             try:
@@ -68,7 +94,9 @@ class UserCGI (CGIPublisher.CGIPublisher):
         for k, v in user_info.items():
             try: setattr (self, k, corr_func[type(getattr(self, k))](v))
             except: setattr (self, k, v)
-        if self._user: self._user = str(self._user)
+        if self._user: self._job.user = self._user = str(self._user)
+        if self._email: self._job.user_email = self._email
+        self._job.superuser = self._superuser
 
     def _setup_user (self, corpname=''):
         if self._ca_user_info:
@@ -80,6 +108,8 @@ class UserCGI (CGIPublisher.CGIPublisher):
             self._user = os.getenv ('REMOTE_USER','-')
             if self._user == '-':
                 self._user = self._default_user
+        if self._user in self._superusers: # not needed when CA
+            self._superuser = True
         user = self._user
         options = {}
         load_opt_file (options, os.path.join (self._options_dir,
@@ -111,6 +141,12 @@ class UserCGI (CGIPublisher.CGIPublisher):
         opt_file.write('\n'.join(opt_lines))
         opt_file.close()
 
+    def reset_options(self):
+        opt_filepath = os.path.join(self._options_dir, self._user)
+        if os.path.exists(opt_filepath):
+            open(opt_filepath, 'w').close()
+        return _('Options have been reset for %s')
+
     def save_global_attrs(self):
         options = [a for a in self.attrs2save if not a.startswith('_')]
         self._save_options(options, '')
@@ -122,11 +158,10 @@ class UserCGI (CGIPublisher.CGIPublisher):
         if not recipient:
             recipient = self._email
         if not sender:
-            sender = 'support@sketchengine.co.uk'
+            sender = self._admin_email
         server = smtplib.SMTP('localhost')
-        mhead = ("From: <%s>" + \
-                "\nTo: %s" + \
-                "\nSubject: %s\n\n") % (sender, recipient, subject)
+        mhead = ("From: <%s>\nReply-To: <%s>\nTo: %s\nSubject: %s\n\n") %\
+                ('noreply@sketchengine.co.uk', sender, recipient, subject)
         msg = urllib.unquote(msg).encode('utf-8')
         if attachment[0]:
             from email.MIMEMultipart import MIMEMultipart
@@ -135,7 +170,8 @@ class UserCGI (CGIPublisher.CGIPublisher):
             from email.Utils import formatdate
             from email import Encoders
             m = MIMEMultipart()
-            m['From'] = sender
+            m['From'] = 'noreply@sketchengine.co.uk'
+            m['Reply-To'] = sender
             m['To'] = recipient
             m['Date'] = formatdate(localtime=True)
             m['Subject'] = subject
@@ -143,7 +179,8 @@ class UserCGI (CGIPublisher.CGIPublisher):
             part = MIMEBase('application', "octet-stream")
             part.set_payload(attachment[1].read())
             Encoders.encode_base64(part)
-            part.add_header('Content-Disposition', 'attachment; filename="%s"' % attachment[0])
+            part.add_header('Content-Disposition', 'attachment; filename="%s"'%\
+                    attachment[0])
             m.attach(part)
             server.sendmail(sender, recipient, m.as_string())
         else:
@@ -151,19 +188,47 @@ class UserCGI (CGIPublisher.CGIPublisher):
         server.quit()
 
     def feedback(self, feedback_url='', navigator='', feedback_corpname='',
-            feedback_text='', attachment=('', None)):
-        msg = """
-Feedback from SkE
-=================
+            feedback_text='', attachment=('', None), feedback_fullname='',
+            feedback_error='', feedback_email=''):
+        if not navigator:
+            return ""
+        msg = "%s\n\nUSER: %s (%s)\nCORPUS: %s\nERR: %s\nURL: %s\nBROWSER: %s"%\
+                (feedback_text, self._user,
+                feedback_fullname or getattr(self, '_ca_full_name', ''),
+                feedback_corpname, feedback_error, feedback_url, navigator)
+        self.send_mail('Sketch Engine feedback from %s' % self._user, msg,
+                self._email or feedback_email or 'anonymous@anonym.com',
+                self._admin_email, attachment)
+        return _('Your feedback has been sent to %s. Thank you for your time!'\
+                 % self._admin_email)
 
-%s
+    def jobs (self, finished=False):
+        jobs = self._job.request ("list_user_jobs",
+                                  {"user" : self._user, "finished" : finished})
+        import json
+        jobs = json.loads(jobs[0])
+        out = {'jobs': jobs, 'view_type' : 'user'}
+        return out
 
-USER: %s
-CORPUS: %s
-URL: %s
-BROWSER: %s
-""" % (feedback_text, self._user, feedback_corpname, feedback_url, navigator)
-        self.send_mail('Feedback from SkE', msg, self._email or 'anonymous@anonym.com',
-                'support@sketchengine.co.uk', attachment)
-        return _('Your feedback has been sent to support@sketchengine.co.uk.' + \
-                ' Thank you for your time!')
+    def all_jobs (self, finished=False):
+        if not self._superuser:
+            raise Exception('access denied: User "%s" is not a superuser' \
+                             % self._user)
+        jobs = self._job.request ("list_all_jobs",
+                                  {"user" : self._user, "finished" : finished})
+        import json
+        jobs = json.loads(jobs[0])
+        out = {'jobs': jobs, 'view_type' : 'all'}
+        return out
+    all_jobs.template = "jobs.tmpl"
+
+    def jobproxy (self, task=""):
+        qs = self.__dict__["environ"]["QUERY_STRING"]
+        disallowed_tasks = ["new_job", "list_all_jobs", "list_user_jobs"]
+        if task in disallowed_tasks:
+            raise Exception('access denied: task not allowed for proxy')
+        import re, json
+        qs = re.sub ("task=[^;&]+[&;]?", "", qs)
+        self.format = 'json'
+        jr = self._job.request(task, qs)
+        return {'signal': jr[0], 'code': jr[1]}

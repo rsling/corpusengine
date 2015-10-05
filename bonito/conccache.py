@@ -1,8 +1,9 @@
-# Copyright (c) 2003-2014  Pavel Rychly, Vojtech Kovar, Milos Jakubicek
+# Copyright (c) 2003-2015  Pavel Rychly, Vojtech Kovar, Milos Jakubicek
 
 import cPickle, os, manatee
 from butils import flck_sh_lock, flck_ex_lock, flck_unlock
 from socket import error as socketerror
+from httplib import BadStatusLine
 from concsrv import ConcServer, get_server_conc_sizes, get_server_conc
 from pyconc import PyConc
 
@@ -111,7 +112,7 @@ def get_cached_conc (corp, subchash, q, _cache_dir, pid_dir, minsize):
                 try:
                      server_port = open(pid_dir + cache_id + ".pid").readline()[:-1]
                      return i, get_server_conc (corp, server_port, minsize)
-                except socketerror: # did we finish meanwhile?
+                except (socketerror, BadStatusLine): # did we finish meanwhile?
                     saved = load_map (_cache_dir)
                     cache_val = saved.get ((subchash, q[:i]))
                     cache_id = cache_val[0]
@@ -158,7 +159,7 @@ def get_existing_conc (corp, subchash, q, _cache_dir, pid_dir, minsize,
                       server_port):
     try:
         conc = get_server_conc (corp, server_port, minsize)
-    except socketerror: # we may have finished meanwhile
+    except (socketerror, BadStatusLine): # we may have finished meanwhile
         i, conc = get_cached_conc (corp, subchash, q, _cache_dir,
                                    pid_dir, minsize)
         if not conc or i != len (q):         
@@ -168,7 +169,7 @@ def get_existing_conc (corp, subchash, q, _cache_dir, pid_dir, minsize,
 def get_existing_conc_sizes (corp, q, _cache_dir, server_port):
     try:
         finished, concsize, fullsize = get_server_conc_sizes (server_port)
-    except socketerror: # we may have finished meanwhile
+    except (socketerror, BadStatusLine): # we may have finished meanwhile
         finished, concsize, fullsize = get_cache_conc_sizes (corp, q,_cache_dir)
     if fullsize > 0:
         relconcsize = 1000000.0 * fullsize / corp.search_size()
