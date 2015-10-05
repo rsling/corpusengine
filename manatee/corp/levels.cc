@@ -1,4 +1,4 @@
-//  Copyright (c) 2010-2013  Pavel Rychly, Milos Jakubicek
+//  Copyright (c) 2010-2015  Pavel Rychly, Milos Jakubicek
 //  Multi Level Tokenization
 
 #include "levels.hh"
@@ -184,6 +184,10 @@ protected:
 
     void locate() {
         Position speek = src->peek();
+        if (speek >= src->final()) {
+            curr = levels->newfinal();
+            return;
+        }
         Position changeend;
         levels->find_org(speek);
         while (!levels->end()) {

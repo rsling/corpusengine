@@ -258,7 +258,8 @@ protected:
         strip_options (attr_opt);
         pa = c->get_attr (attr_opt);
         locale = pa->locale; // set default attribute locale
-        if (CorpInfo::str2bool(c->get_conf(pa->name + ".MULTIVALUE")))
+        if (attr_opt.find('.') != string::npos
+            && CorpInfo::str2bool(c->get_conf(pa->name + ".MULTIVALUE")))
             multisep = c->get_conf(pa->name + ".MULTISEP").c_str();
     }
     criteria_base (): ignore_case (false), retrograde (false), locale (NULL),
@@ -384,43 +385,81 @@ public:
     }
     virtual const char *get_str (RangeStream *r) {
         static string buff;
+        ostringstream oss;
         Position b = beg->get (r);
         Position e = end->get (r);
-        TextIterator *ti;
+        TextIterator *ti = NULL;
+        IDIterator *ii = NULL;
         if (b <= e) {
-            ti = pa->textat (b);
-            for (buff = ""; b <= e; b++) {
-                buff += ti->next();
-                buff += separator;
+            if (output_ids)
+                ii = pa->posat (b);
+            else
+                ti = pa->textat (b);
+            for (; b <= e; b++) {
+                if (output_ids)
+                    oss << ii->next();
+                else
+                    oss << ti->next();
+                oss << separator;
             }
         } else {
             if (empty_endbeg) return "";
-            ti = pa->textat (e);
-            for (buff = ""; e <= b; e++) {
-                buff = ti->next() + (separator + buff);
+            if (output_ids)
+                ii = pa->posat (e);
+            else
+                ti = pa->textat (e);
+            for (; e <= b; e++) {
+                string tmp = oss.str();
+                oss.str("");
+                if (output_ids)
+                    oss << ii->next();
+                else
+                    oss << ti->next();
+                oss << separator << tmp;
             }
         }
+        buff = oss.str();
         if (!buff.empty())
             buff.replace (buff.length() -1, 1, "");
         delete ti;
+        delete ii;
         return buff.c_str();
     }
     virtual void push (RangeStream *r, vector<string> &v) {
         Position b = beg->get (r);
         Position e = end->get (r);
-        TextIterator *ti;
+        TextIterator *ti = NULL;
+        IDIterator *ii = NULL;
+        char buff[10];
         if (b <= e) {
-            ti = pa->textat (b);
-            for (; b <= e; b++)
-                v.push_back (apply_opts (ti->next()));
+            if (output_ids)
+                ii = pa->posat (b);
+            else
+                ti = pa->textat (b);
+            for (; b <= e; b++) {
+                if (output_ids) {
+                    snprintf (buff, 10, "%d", ii->next());
+                    v.push_back (buff);
+                } else
+                    v.push_back (apply_opts (ti->next()));
+            }
         } else {
-            ti = pa->textat (e);
+            if (output_ids)
+                ii = pa->posat (e);
+            else
+                ti = pa->textat (e);
             vector<string> tmp;
-            for (; e <= b; e++)
-                tmp.push_back (apply_opts (ti->next()));
+            for (; e <= b; e++) {
+                if (output_ids) {
+                    snprintf (buff, 10, "%d", ii->next());
+                    tmp.push_back (buff);
+                } else
+                    tmp.push_back (apply_opts (ti->next()));
+            }
             v.insert (v.end(), tmp.rbegin(), tmp.rend());
         }
         delete ti;
+        delete ii;
     }
 };
 

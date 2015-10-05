@@ -152,8 +152,7 @@ globcond
     ; 
 
 within_containing_part 
-	: (NOT)?
-        ( (LSTRUCT! structure RSTRUCT!) => {throw EvalQueryException (": Deprecated query syntax: use <str/> instead of <str> for matching the content of a structure. <str> will match only the beginning.");} LSTRUCT! structure RSTRUCT! // DEPRECATED. TO BE REMOVED.
+	:   ( (LSTRUCT! structure RSTRUCT!) => {throw EvalQueryException (": Deprecated query syntax: use <str/> instead of <str> for matching the content of a structure. <str> will match only the beginning.");} LSTRUCT! structure RSTRUCT! // DEPRECATED. TO BE REMOVED.
         | sequence
         | within_number
         | alignedpart
@@ -199,7 +198,7 @@ sequence
 	;
 
 seq 
-	: repetition+ -> ^(SEQ repetition+)
+	: NOT? repetition+ -> ^(SEQ NOT? repetition+)
 	;
 
 repetition 

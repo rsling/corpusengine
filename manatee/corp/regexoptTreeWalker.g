@@ -10,7 +10,7 @@ options {
 
 @includes {
     #include <finlib/fsop.hh>
-    #include "cqpeval.hh"
+    #include "regexopt.hh"
     FastStream *nodes2fs (PosAttr *a, vector<pair<const char*, bool> > *nodes);
     #define CHILDINDEX ((ANTLR3_COMMON_TREE_struct *) (pANTLR3_BASE_TREE)LT(1)->super)->childIndex
 }
@@ -20,7 +20,7 @@ options {
 }
 
 @apifuncs {
-    RECOGNIZER->displayRecognitionError = throwEvalQueryException;
+    RECOGNIZER->displayRecognitionError = throwRegexOptException;
 }
 
 
@@ -61,6 +61,13 @@ regex [PosAttr &a, bool first, bool last] returns [FastStream *f = NULL]
                {c = CHILDINDEX;}
                 n=regex[a, first && c == 0, last && c == child_count - 1]
                 {f = f ? new QAndNode (f, n) : n;}
+              | SEPARATOR {
+                if (!nodes.empty()) {
+                    FastStream *n = nodes2fs (&a, &nodes);
+                    f = f ? new QAndNode (f, n) : n;
+                    nodes.clear();
+                }
+                }
               )
               )
             | SEPARATOR {
@@ -90,13 +97,6 @@ regex [PosAttr &a, bool first, bool last] returns [FastStream *f = NULL]
              f = p;
          else
              f = new QOrNode (p, q);
-         }
-       | SEPARATOR {
-         if (!nodes.empty()) {
-             FastStream *n = nodes2fs (&a, &nodes);
-             f = f ? new QAndNode (f, n) : n;
-             nodes.clear();
-         }
          }
     ;
 

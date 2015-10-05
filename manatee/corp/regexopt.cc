@@ -1,10 +1,11 @@
-//  Copyright (c) 2014 Milos Jakubicek
+//  Copyright (c) 2015 Milos Jakubicek
 
 #include <antlr3.h>
 #include <finlib/fsop.hh>
 #include "posattr.hh"
 #include "config.hh"
 #include "cqpeval.hh"
+#include "regexopt.hh"
 #include "regexoptLexer.hh"
 #include "regexoptParser.hh"
 #include "regexoptTreeWalker.hh"
@@ -53,6 +54,8 @@ FastStream* optimize_regex (PosAttr *attr, const char *pattern, const char *enco
     if (parser->pParser->rec->getNumberOfSyntaxErrors(parser->pParser->rec) > 0) {
         throw EvalQueryException ("Internal error: couldn't recover from parser failure.");
     } else {
+        if (!regexoptAST.tree) // empty input
+            return NULL;
         pANTLR3_COMMON_TREE_NODE_STREAM nodes = antlr3CommonTreeNodeStreamNewTree((ANTLR3_BASE_TREE_struct*) regexoptAST.tree, ANTLR3_SIZE_HINT);
         if (nodes == NULL) {
             throw std::bad_alloc();
@@ -118,17 +121,7 @@ FastStream* str2fs (PosAttr *a, vector<pair<const char*, bool> > *nodes,
     fsv->reserve (32);
     while ((id = fs->next()) < fs->final())
         fsv->push_back (a->dynid2srcids (id));
-    switch (fsv->size()) {
-        case 0:
-            delete fsv;
-            return new EmptyStream();
-        case 1: {
-            FastStream *f = fsv->front();
-            delete fsv;
-            return f; }
-        default:
-            return new QOrVNode (fsv);
-    }
+    return QOrVNode::create (fsv);
 }
 
 FastStream *nodes2fs (PosAttr *a, vector< pair<const char*, bool> > *nodes)
@@ -140,6 +133,13 @@ FastStream *nodes2fs (PosAttr *a, vector< pair<const char*, bool> > *nodes)
     for (size_t i = 1; i <= len - 3; i++)
         f = new QAndNode (f, str2fs (a, nodes, i, i + 3));
     return f;
+}
+
+void throwRegexOptException (pANTLR3_BASE_RECOGNIZER recognizer, pANTLR3_UINT8 * tokenNames) {
+    ostringstream msg;
+    prepareErrorMessage (recognizer, tokenNames, msg);
+    string msg_str = msg.str();
+    throw RegexOptException (msg_str.c_str());
 }
 
 // vim: ts=4 sw=4 sta et sts=4 si cindent tw=80:

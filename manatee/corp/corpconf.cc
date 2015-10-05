@@ -353,7 +353,8 @@ string &CorpInfo::find_opt (const string &path)
                 } catch (CorpInfoNotFound &e){}
                 return opts["DEFAULTATTR"];
             } else if (path == "WSSTRIP") {
-                if (find_opt ("WSATTR") == "lempos")
+                string wsattr = find_opt ("WSATTR");
+                if (wsattr == "lempos" || wsattr == "lempos_lc")
                     return opts[path] = "2";
                 else
                     return opts[path] = "0";

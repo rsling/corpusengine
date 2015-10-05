@@ -58,7 +58,7 @@ public:
     virtual IDPosIterator *idposat (Position pos) =0;
     virtual TextIterator *textat (Position pos) =0;
     virtual FastStream *id2poss (int id) =0;
-    virtual FastStream *dynid2srcids (int id) {return new EmptyStream();}
+    virtual FastStream *dynid2srcids (int id) =0;
     virtual FastStream *regexp2poss (const char *pat, bool ignorecase) =0;
     virtual FastStream *compare2poss (const char *pat, int cmp, bool ignorecase) =0;
     virtual Generator<int> *regexp2ids (const char *pat, bool ignorecase, const char *filter_pat = NULL) =0;

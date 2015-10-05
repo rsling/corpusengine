@@ -7,6 +7,7 @@
 #include <set>
 
 class SubCorpus : public Corpus {
+    friend class SubcNums;
 private:
     NumOfPos search_size_cached;
 protected:

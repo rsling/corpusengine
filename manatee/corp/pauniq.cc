@@ -37,12 +37,12 @@ public:
     {
         try {
             normf = new  MapBinFile<int64_t> (path + ".norm");
-        } catch (FileAccessError) {}
+        } catch (FileAccessError) {errno = 0;}
         try {
             DynFun *fun = createDynFun ("", "internal", "lowercase"); // lowercase = dummy here
             regex = createDynAttr ("index", path + ".regex", n + ".regex", fun,
                                    this, locale, false);
-        } catch (FileAccessError) {}
+        } catch (FileAccessError) {errno = 0;}
     }
     virtual ~UniqPosAttr () {delete normf; delete regex;}
 
@@ -59,6 +59,7 @@ public:
     virtual TextIterator *textat (Position pos) {return new TextIter (pos, lex);}
     virtual FastStream *id2poss (int id) 
         {return new SequenceStream (id, id, lex.size());}
+    virtual FastStream *dynid2srcids (int id) {return new EmptyStream();}
     virtual FastStream *compare2poss (const char *pat, int cmp, bool ignorecase) {
         return ::compare2poss<UniqPosAttr, map_lexicon>
             (*this, lex, pat, cmp, ignorecase);

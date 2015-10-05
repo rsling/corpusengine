@@ -40,9 +40,10 @@ explicitly requested.
     --recompile-align       recompile alignments to parallel corpora
     --recompile-bidicts     recompile bilingual dictionaries to parallel corpora
     --recompile-biterms     recompile bilingual terminology from parallel corpora
+    --recompile-trends      recompile trends (diachronic analysis)
+    --recompile-lcm         recompile longest commonest match
 
-    --do-hashws             do compile word sketch hashes
-
+    --no-hashws             do not compile word sketch hashes
     --no-check              do not run corpcheck at the end
     --no-sketches           do not compile word sketches
                             (implies --no-thesaurus --no-histograms)
@@ -55,6 +56,8 @@ explicitly requested.
     --no-alignsizes         do not compile aligned part sizes
     --no-bidicts            do not compile bilingual dictionaries to parallel corpora
     --no-biterms            do not compile bilingual terminology from parallel corpora
+    --no-trends             do not compile trends (diachronic analysis)
+    --no-lcm                do not compile longest commonest match
     --no-parallel           do not parallelize processing
                             (currently only sketches are parallelized)
     --parallel=N            use maximum N jobs for parallelization
@@ -74,9 +77,10 @@ explicitly requested.
     RECOMPILE_ALIGN=0
     RECOMPILE_BIDICTS=0
     RECOMPILE_BITERMS=0
+    RECOMPILE_TRENDS=0
+    RECOMPILE_LCM=0
 
-    DO_HASHWS=0
-
+    NO_HASHWS=0
     NO_SKETCHES=0
     NO_THESAURUS=0
     NO_HISTOGRAMS=0
@@ -88,14 +92,17 @@ explicitly requested.
     NO_ALIGN=0
     NO_ALIGNSIZES=0
     NO_TERMS=0
+    NO_TRENDS=0
+    NO_LCM=0
     NO_CHECK=0
 
     OPTS=`getopt -n $THIS -o h -l help,recompile-corpus,recompile-sketches,\
 recompile-thesaurus,recompile-histograms,recompile-subcorpora,recompile-sizes,\
 recompile-align,recompile-hashws,recompile-terms,recompile-bidicts,\
-recompile-biterms,do-hashws,no-sketches,no-thesaurus,no-histograms,\
-no-subcorpora,no-sizes,no-parallel,no-align,no-alignsizes,no-bidicts,no-biterms,\
-no-terms,no-check,parallel: \
+recompile-biterms,recompile-trends,recompile-lcm,no-hashws,no-sketches,\
+no-thesaurus,no-histograms,no-subcorpora,no-sizes,no-parallel,no-align,\
+no-alignsizes,no-bidicts,no-biterms,no-terms,no-trends,no-lcm,no-check,\
+parallel: \
 -- "$@"`
     if [ $? != 0 ]; then
         echo "$USAGE"
@@ -114,7 +121,7 @@ no-terms,no-check,parallel: \
                                      RECOMPILE_HISTOGRAMS=1; 
                                      shift;;
              --recompile-terms)      RECOMPILE_TERMS=1; shift;;
-             --recompile-hashws)     RECOMPILE_HASHWS=1; DO_HASHWS=1; shift;;
+             --recompile-hashws)     RECOMPILE_HASHWS=1; shift;;
              --recompile-thesaurus)  RECOMPILE_THESAURUS=1; shift;;
              --recompile-histograms) RECOMPILE_HISTOGRAMS=1; shift;;
              --recompile-subcorpora) RECOMPILE_SUBCORPORA=1; shift;;
@@ -122,7 +129,9 @@ no-terms,no-check,parallel: \
              --recompile-align)      RECOMPILE_ALIGN=1; shift;;
              --recompile-bidicts)    RECOMPILE_BIDICTS=1; shift;;
              --recompile-biterms)    RECOMPILE_BITERMS=1; shift;;
-             --do-hashws)            DO_HASHWS=1; shift;;
+             --recompile-trends)     RECOMPILE_TRENDS=1; shift;;
+             --recompile-lcm)        RECOMPILE_LCM=1; shift;;
+             --no-hashws)     NO_HASHWS=1; shift;;
              --no-sketches)   NO_SKETCHES=1;
                               NO_THESAURUS=1;
                               NO_HISTOGRAMS=1;
@@ -138,6 +147,8 @@ no-terms,no-check,parallel: \
              --no-alignsizes) NO_ALIGNSIZES=1; shift;;
              --no-bidicts)    NO_BIDICTS=1; shift;;
              --no-biterms)    NO_BITERMS=1; shift;;
+             --no-trends)     NO_TRENDS=1; shift;;
+             --no-lcm)        NO_LCM=1; shift;;
              --no-check)      NO_CHECK=1; shift;;
              -h|--help) echo "$USAGE"; return 0;;
              --) shift; break;;
@@ -160,8 +171,8 @@ no-terms,no-check,parallel: \
     checkprogram encodevert
     checkprogram corpinfo
     checkprogram mksubc
-    if [ $DO_HASHWS = 1 ]; then
-        HINT="or remove --do-hashws"
+    if [ $NO_HASHWS = 0 ]; then
+        HINT="or use --no-hashws"
         checkprogram hashws "$HINT"
     fi
     if [ $NO_SKETCHES = 0 ]; then
@@ -193,11 +204,24 @@ no-terms,no-check,parallel: \
     if [ $NO_BIDICTS = 0 ]; then
         HINT="or use --no-bidicts"
         checkprogram par2tokens "$HINT"
+        checkprogram mkbidict "$HINT"
+        checkprogram lsbgr "$HINT"
+        checkprogram mkbgr "$HINT"
         checkprogram tokens2dict "$HINT"
     fi
     if [ $NO_BITERMS = 0 ]; then
         HINT="or use --no-biterms"
         checkprogram biterms "$HINT"
+    fi
+    if [ $NO_TRENDS = 0 ]; then
+        HINT="or use --no-biterms"
+        checkprogram mktrends "$HINT"
+    fi
+    if [ $NO_LCM = 0 ]; then
+        HINT="or use --no-lcm"
+        checkprogram mklcm "$HINT"
+        checkprogram dumpws "$HINT"
+        checkprogram mkwmrank "$HINT"
     fi
     if [ $NO_CHECK = 0 ]; then
         HINT="or use --no-check"
@@ -229,6 +253,7 @@ no-terms,no-check,parallel: \
     TERMDEF="`corpinfo -g TERMDEF "$CORPUS"`"
     TERMBASE="`corpinfo -g TERMBASE "$CORPUS"`"
     ATTRLIST="`corpinfo -g ATTRLIST "$CORPUS"`"
+    DIACHRONIC="`corpinfo -g DIACHRONIC "$CORPUS"`"
 
     # print settings
     echo "PATH=$PATH_"
@@ -245,6 +270,7 @@ no-terms,no-check,parallel: \
     echo "TERMDEF=$TERMDEF"
     echo "TERMBASE=$TERMBASE"
     echo "ATTRLIST=$ATTRLIST"
+    echo "DIACHRONIC=$DIACHRONIC"
 
     # create and store log filepath
     PATH_="`corpinfo -p "$CORPUS"`"
@@ -415,6 +441,31 @@ no-terms,no-check,parallel: \
         fi
     fi
 
+    # LCM ######################################################################
+
+    if [ $NO_LCM = 1 ]; then
+        echo "Compiling longest commonest match disabled; skipping..."
+    elif [ $SKETCHES_COMPILED = 0 ]; then
+        echo "Word sketches not compiled; skipping longest commonest match..."
+    elif [ ! -f "${WSBASE}.map0.com" ]; then
+        echo "Word sketch format does not support longest commonest match, use --recompile-sketches to be able to compile it; now skipping..."
+    else
+        LCM_COMPILED=0
+        set +o pipefail
+        if dumpws $CORPUS 2>/dev/null | head -1 | grep -q -v "LCM NOT COMPILED"; then
+            echo "Longest commonest match is compiled."
+            LCM_COMPILED=1
+        fi
+        set -o pipefail
+        if [ $LCM_COMPILED = 0 -o $RECOMPILE_LCM = 1 ]; then
+            echo "Compiling longest commonest match..."
+            mklcm -c $CORPUS > "$WSBASE".lcm
+            mkwmrank "$WSBASE" "$WSBASE".lcm
+            rm "$WSBASE".lcm
+            echo "...finished compiling longest commonest match."
+        fi
+    fi
+
     # TERMS ####################################################################
 
     TERMS_COMPILED=0
@@ -498,11 +549,13 @@ no-terms,no-check,parallel: \
         HASHWS_COMPILED=1
     fi
 
-    if [ $DO_HASHWS = 1 ]; then
+    if [ $NO_HASHWS = 1 ]; then
+        echo "Compiling word sketch hashes disabled; skipping..."
+    elif [ $SKETCHES_COMPILED = 0 ]; then
+        echo "Word sketches are not compiled; skipping word sketch hashes..."
+    else
         COMPILE_HASHWS=0
-        if [ $SKETCHES_COMPILED = 0 ]; then
-            echo "Word sketches are not compiled; skipping word sketch hashes..."
-        elif [ $HASHWS_COMPILED = 1 ]; then
+        if [ $HASHWS_COMPILED = 1 ]; then
             echo "Word sketch hashes are compiled"
             if [ $RECOMPILE_HASHWS = 1 ]; then
                 echo "Deleting existing word sketch hashes..."
@@ -685,12 +738,9 @@ no-terms,no-check,parallel: \
             if [ -f $PATH_/bidict.${ALIGNS[$I]} ]; then
                 echo " already compiled; skipping..."
             elif [ $AL_WSBASE != "none" -a -e "$AL_WSBASE.lex" ]; then
-                TMPPREFIX="$PATH_/bidict.${ALIGNS[$I]}.tmp"
                 AL_WSATTR=`corpinfo -g WSATTR ${ALIGNS[$I]}`
                 [ $AL_WSATTR = "lempos" ] && BIDICT_ATTR2=lemma || BIDICT_ATTR2=$AL_WSATTR
-                par2tokens $CORPUS ${ALIGNS[$I]} $BIDICT_ATTR1 $BIDICT_ATTR2 $TMPPREFIX
-                tokens2dict $TMPPREFIX.align $TMPPREFIX.srcfrq $TMPPREFIX.dstfrq $PATH_/bidict.${ALIGNS[$I]}
-                rm -f $TMPPREFIX.*
+                mkbidict $CORPUS ${ALIGNS[$I]} $BIDICT_ATTR1 $BIDICT_ATTR2
                 echo " done."
             else
                 echo "word sketches are not compiled, skipping this corpus..."
@@ -716,14 +766,42 @@ no-terms,no-check,parallel: \
         fi
         for I in `seq 0 ${#ALIGNS[*]} | head -n -1`; do
             AL_TERMBASE=`corpinfo -g TERMBASE ${ALIGNS[$I]}`
+            AL_TERM_HFRQ_FILE="$AL_TERMBASE".hfrq
+            AL_TERM_HLEX_FILE="$AL_TERMBASE".hlex
             AL_COMPILED_TERMS_FILE="$AL_TERMBASE.lex"
             if [ -f $PATH_/${ALIGNS[$I]}.biterms ]; then
                 echo "Bilingual terminology for ${ALIGNS[$I]} already compiled; skipping..."
-            elif [ "$AL_TERMBASE" != "none" -a -e "$AL_COMPILED_TERMS_FILE" ]; then
+            elif [ "$AL_TERMBASE" != "none" -a -e "$AL_COMPILED_TERMS_FILE"\
+                -a -e "$AL_TERM_HFRQ_FILE" -a -e "$AL_TERM_HLEX_FILE" ]; then
                 biterms $CORPUS ${ALIGNS[$I]} > $PATH_/${ALIGNS[$I]}.biterms
             else
                 echo "Aligned corpus ${ALIGNS[$I]} has not compiled terms; skipping..."
             fi
+        done
+    fi
+
+    # TRENDS ####################################################################
+
+    if [ $NO_TRENDS = 1 ]; then
+        echo "Compiling trends disabled; skipping..."
+    elif [ $CORPUS_COMPILED = 0 ]; then
+        echo "Corpus is not compiled; skipping trends"
+    elif [ -z "$DIACHRONIC" ]; then
+        echo "No diachronic structure attributes specified in DIACHRONIC; skipping trends..."
+    else
+        if [ $RECOMPILE_TRENDS = 1 ]; then
+            echo "Deleting existing trends files..."
+            rm -rf "$PATH_"/*.trends "$PATH_"/*.minigraphs
+        fi
+        for DIASTRUCT in `echo $DIACHRONIC | tr "," " "`; do
+            for ATTR in `echo $ATTRLIST | tr "," " "`; do
+                if [ -f "$PATH_"/$DIASTRUCT.$ATTR.mkts_all.trends -a -f "$PATH_"/$DIASTRUCT.$ATTR.linreg_all.trends -a \
+                     -f "$PATH_"/$DIASTRUCT.$ATTR.mkts_all.minigraphs -a -f "$PATH_"/$DIASTRUCT.$ATTR.linreg_all.minigraphs ]; then
+                    echo "Trends already compiled for $DIASTRUCT/$ATTR; skipping..."
+                else
+                    mktrends $CORPUS $DIASTRUCT $ATTR mkts_all,linreg_all 5 100
+                fi
+            done
         done
     fi
 

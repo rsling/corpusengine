@@ -62,7 +62,7 @@ RangeStream *SubCorpus::filter_query(RangeStream *s)
 {
     RangeStream *subc = subcorp->whole();
     if (complement)
-        subc = RQoutsideNode::create (subc, search_size());
+        subc = new RQoutsideNode (subc, size());
     return new RQinNode (s, subc);
 }
 
@@ -198,20 +198,20 @@ public:
         } catch (FileAccessError) {
             try {
                 freq64f = new NormClass (path + ".frq64");
-            } catch (FileAccessError) {}
+            } catch (FileAccessError) {errno = 0;}
         }
         try {
             normf = new NormClass (path + ".norm");
-        } catch (FileAccessError) {}
+        } catch (FileAccessError) {errno = 0;}
         try {
             docff = new FreqClass (path + ".docf");
-        } catch (FileAccessError) {}
+        } catch (FileAccessError) {errno = 0;}
         try {
             arff = new FloatFreqClass (path + ".arf");
-        } catch (FileAccessError) {}
+        } catch (FileAccessError) {errno = 0;}
         try {
             aldff = new FloatFreqClass (path + ".aldf");
-        } catch (FileAccessError) {}
+        } catch (FileAccessError) {errno = 0;}
     }
     virtual ~SubCorpPosAttr () {
         delete attr;
@@ -227,6 +227,7 @@ public:
     virtual IDPosIterator *idposat (Position pos) {return attr->idposat (pos);}
     virtual TextIterator *textat (Position pos) {return attr->textat (pos);}
     virtual FastStream *id2poss (int id) {return attr->id2poss(id);}
+    virtual FastStream *dynid2srcids (int id) {return attr->dynid2srcids(id);}
     virtual FastStream *regexp2poss (const char *pat, bool ignorecase)
             {return attr->regexp2poss (pat, ignorecase);}
     virtual FastStream *compare2poss (const char *pat, int cmp, bool ignorecase)

@@ -1,5 +1,5 @@
-#! /usr/bin/env python
-# Copyright 2007-2013  Pavel Rychly, Milos Jakubicek
+#! /usr/bin/python
+# Copyright 2007-2015  Pavel Rychly, Milos Jakubicek
 
 """
 """
@@ -34,7 +34,7 @@ class WordCounter:
 
     def define_nonword (self, nonword_regexp='[^[:alpha:]].*'):
         nws = set()
-        nonwords = self.wordattr.regexp2ids(nonword_regexp, 0)
+        nonwords = self.wordattr.regexp2ids(nonword_regexp, False)
         while not nonwords.end():
             nws.add(nonwords.next())
         self.nonwords = nws

@@ -1,4 +1,4 @@
-//  Copyright (c) 2004-2014  Pavel Rychly, Milos Jakubicek
+//  Copyright (c) 2004-2015  Pavel Rychly, Milos Jakubicek
 
 #include "corpus.hh"
 #include "virtcorp.hh"
@@ -134,16 +134,16 @@ public:
         }
         try {
             normf = new NormClass (path + ".norm");
-        } catch (FileAccessError) {}
+        } catch (FileAccessError) {errno = 0;}
         try {
             docff = new FreqClass (path + ".docf");
-        } catch (FileAccessError) {}
+        } catch (FileAccessError) {errno = 0;}
         try {
             arff = new FloatFreqClass (path + ".arf");
-        } catch (FileAccessError) {}
+        } catch (FileAccessError) {errno = 0;}
         try {
             aldff = new FloatFreqClass (path + ".aldf");
-        } catch (FileAccessError) {}
+        } catch (FileAccessError) {errno = 0;}
     }
     virtual ~VirtualPosAttr()
         {delete normf; delete docff; delete arff; delete aldff;}
@@ -358,6 +358,7 @@ public:
             fss.push_back(segs[s].src->id2poss((*segs[s].toorgid)[id]));
         return new CombineFS (this, fss);
     }
+    virtual FastStream *dynid2srcids (int id) {return new EmptyStream();}
     virtual FastStream *compare2poss (const char *pat, int cmp, bool icase) {
         vector<FastStream*> fss;
         for (size_t s = 0; s < segs.size(); s++)

@@ -1,4 +1,4 @@
-//  Copyright (c) 1999-2014  Pavel Rychly, Milos Jakubicek
+//  Copyright (c) 1999-2015  Pavel Rychly, Milos Jakubicek
 
 #include "config.hh"
 #include "subcorp.hh"
@@ -41,9 +41,14 @@ PosAttr *Corpus::setup_attr (const string &name)
         else
             pa = createPosAttr (ao["TYPE"], path + name, name, ao["LOCALE"], 
                                 conf->opts["ENCODING"]);
-        if (!conf->opts ["SUBCPATH"].empty())
-            pa = createSubCorpPosAttr (pa, conf->opts ["SUBCPATH"],
+        if (!conf->opts ["SUBCPATH"].empty()) {
+            string spath = conf->opts ["SUBCPATH"];
+            size_t slash = path.rfind('/');
+            if (slash != string::npos && slash != path.length() - 1)
+                spath += path.substr (slash + 1);
+            pa = createSubCorpPosAttr (pa, spath,
                                        ((SubCorpus*) this)->complement);
+        }
         attrs.push_back (pair<string,PosAttr*> (name, pa));
         return pa;
     } catch (CorpInfoNotFound) {
@@ -60,6 +65,8 @@ Structure *Corpus::setup_struct (const string &name)
             s = new Structure (ci, name, virt);
         } else {
             string path = conf->opts ["PATH"];
+            if (!conf->opts ["SUBCPATH"].empty())
+                ci->opts ["SUBCPATH"] = conf->opts ["SUBCPATH"];
             s = new Structure (ci, path + name, name);
         }
         structs.push_back (pair<string,Structure*> (name, s));

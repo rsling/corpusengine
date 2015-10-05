@@ -1,4 +1,4 @@
-// Copyright (c) 2001-2008  Pavel Rychly
+// Copyright (c) 2001-2015  Pavel Rychly
 
 #ifndef CQPEVAL_HH
 #define CQPEVAL_HH
@@ -8,6 +8,7 @@
 #include "corpus.hh"
 
 void throwEvalQueryException (pANTLR3_BASE_RECOGNIZER recognizer, pANTLR3_UINT8 * tokenNames);
+void prepareErrorMessage (pANTLR3_BASE_RECOGNIZER recognizer, pANTLR3_UINT8 * tokenNames, ostringstream &msg);
 void unescapeString (pANTLR3_COMMON_TOKEN token);
 void rangeRegexp(pANTLR3_COMMON_TOKEN token, int order);
 

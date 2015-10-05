@@ -4,7 +4,7 @@ pkglib_LTLIBRARIES =
 
 dist_bin_SCRIPTS = addwcattr concinfo corpquery decodevert freqs lslexarf \
    lsslex mksubc compilecorp mksizes devirt parencodevert mkstats corpcheck \
-   par2tokens tokens2dict dumpalign
+   par2tokens tokens2dict dumpalign mkbidict
 
 if PYTHON_API_ENABLED
 pyexec_LTLIBRARIES = _manatee.la
@@ -37,7 +37,7 @@ libmanatee_jni_la_LDFLAGS = -module -avoid-version -no-undefined $(PTHREAD_LIBS)
 
 SWIGAPI = manatee.i common.i
 manatee_py_wrap.cc: $(SWIGAPI)
-	$(SWIG) -python -c++ -shadow -o $@ $<
+	$(SWIG) -python -c++ -DSWIG_PYTHON_LEGACY_BOOL -shadow -o $@ $<
 manatee.py: manatee_py_wrap.cc
 	@if test -f $@; then \
 	  touch $@; \

@@ -1,4 +1,4 @@
-//  Copyright (c) 1999-2014  Pavel Rychly, Milos Jakubicek
+//  Copyright (c) 1999-2015  Pavel Rychly, Milos Jakubicek
 
 #include "concord.hh"
 #include "levels.hh"
@@ -12,7 +12,7 @@ class simple_context : public Concordance::context {
 public:
     class context_fun {
     public:
-        virtual Position operator() (Position pos) = 0;
+        virtual Position operator() (Position pos, NumOfPos size) = 0;
         virtual ~context_fun() {}
     };
 protected:
@@ -31,9 +31,16 @@ Position simple_context::get (RangeStream *r)
     if (collnum > 0) {
         Labels lab;
         r->add_labels (lab);
-        return begin ? (*fun)(lab[collnum]) : (*fun)(max(NumOfPos(0),lab[-collnum] -1));
-    } else
-        return begin ? (*fun)(r->peek_beg()) : (*fun)(max(NumOfPos(0), r->peek_end() -1));
+        Position beg = lab[collnum];
+        Position end = max(NumOfPos(0), lab[-collnum] -1);
+        NumOfPos size = end - beg;
+        return begin ? (*fun)(beg, size) : (*fun)(end, size);
+    } else {
+        Position beg = r->peek_beg();
+        Position end = max(NumOfPos(0), r->peek_end() -1);
+        NumOfPos size = end - beg;
+        return begin ? (*fun)(beg, size) : (*fun)(end, size);
+    }
 }
 
 //-------------------- ctx_* --------------------
@@ -41,14 +48,14 @@ Position simple_context::get (RangeStream *r)
 class ctx_identity : public simple_context::context_fun {
 public:
     ctx_identity () {}
-    virtual Position operator() (Position pos) {return pos;}
+    virtual Position operator() (Position pos, NumOfPos size) {return pos;}
 };
 
 class ctx_add_pos : public simple_context::context_fun {
     int delta;
 public:
     ctx_add_pos (int delta) : delta (delta) {}
-    virtual Position operator() (Position pos) {return pos + delta;}
+    virtual Position operator() (Position pos, NumOfPos size) {return pos + delta;}
 };
 
 class ctx_struct_beg : public simple_context::context_fun {
@@ -56,13 +63,13 @@ class ctx_struct_beg : public simple_context::context_fun {
     int delta;
 public:
     ctx_struct_beg (ranges *rng, int delta) : rng (rng), delta (delta) {}
-    virtual Position operator() (Position pos) {
+    virtual Position operator() (Position pos, NumOfPos size) {
         NumOfPos n = rng->num_at_pos (pos);
         if (n == -1)
             return pos - 15;
         Position p = rng->beg_at (min(max(NumOfPos(0), n + delta),
                                       rng->size()-1));
-        if (p == pos) {
+        if (p == pos && size == -1) {
             n = rng->num_at_pos (pos - 1);
             if (n == -1)
                 return pos - 15;
@@ -78,13 +85,13 @@ class ctx_struct_end : public simple_context::context_fun {
     int delta;
 public:
     ctx_struct_end (ranges *rng, int delta) : rng (rng), delta (delta) {}
-    virtual Position operator() (Position pos) {
+    virtual Position operator() (Position pos, NumOfPos size) {
         NumOfPos n = rng->num_at_pos (pos);
         if (n == -1)
             return pos + 15;
         Position p = rng->end_at (min(max(NumOfPos(0), n + delta),
                                       rng->size()-1)) -1;
-        if (p == pos) {
+        if (p == pos && size == -1) {
             n = rng->num_at_pos (pos + 1);
             if (n == -1)
                 return pos + 15;
@@ -110,7 +117,7 @@ public:
                               (to_corp->get_conffile()));
     }
     ~ctx_aligned() {delete map;}
-    virtual Position operator() (Position pos) {
+    virtual Position operator() (Position pos, NumOfPos size) {
         NumOfPos align_num, align_end;
         align_num = to_align->rng->num_next_pos (pos);
         if (map) {

@@ -126,7 +126,7 @@ void *eval_query_thread (void *concordance) {
     conc->nestval = src->nesting();
     Position last = src->final();
     Position p;
-    int lastcoll = conc->colls.size(), seg_num = 0;
+    int seg_num = 0;
     bool compute_full_size = false;
     if (conc->full_size == -1)
         compute_full_size = true;
@@ -178,12 +178,25 @@ void *eval_query_thread (void *concordance) {
                 cdata->coll_count.push_back (0);
             }
         }
+        Labels::iterator labc = lab.upper_bound (100);
+        if (labc != lab.begin()) {
+            labc--;
+            if (labc->first > int(conc->colls.size())) {
+                conc->lock();
+                for (int i = conc->colls.size(); i < labc->first; i++) {
+                    conc->colls.push_back (NULL);
+                    REALLOC (collocitem, conc->colls[i], conc->used);
+                    conc->coll_count.push_back (0);
+                }
+                conc->unlock();
+            }
+        }
         if (conc->used == conc->allocated) {
             size_t newsize = conc->used + 512;
             conc->lock();
             REALLOC (ConcItem, conc->rng, newsize);
             conc->allocated = newsize;
-            for (int i = 0; i < lastcoll; i++) {
+            for (int i = 0; i < int(conc->colls.size()); i++) {
                 REALLOC (collocitem, conc->colls[i], newsize);
             }
             for (unsigned c = 0; c < conc->aligned.size(); c++) {
@@ -197,17 +210,15 @@ void *eval_query_thread (void *concordance) {
         }
         conc->rng[conc->used].beg = p;
         conc->rng[conc->used].end = min (p + conc->maxkwic, src->peek_end());
-        if (lastcoll > 0) {
-            for (int i = 0; i < lastcoll && i < 100; i++) {
-                collocitem &ci = conc->colls[i][conc->used];
-                Labels::iterator labi = lab.find(i+1);
-                if (labi == lab.end())
-                    ci.beg = ci.end = Concordance::cnotdef;
-                else {
-                    ci.beg = labi->second - p;
-                    ci.end = ci.beg + 1;
-                    conc->coll_count[i]++;
-                }
+        for (int i = 0; i < int(conc->colls.size()); i++) {
+            collocitem &ci = conc->colls[i][conc->used];
+            Labels::iterator labi = lab.find(i+1);
+            if (labi == lab.end())
+                ci.beg = ci.end = Concordance::cnotdef;
+            else {
+                ci.beg = labi->second - p;
+                ci.end = ci.beg + 1;
+                conc->coll_count[i]++;
             }
         }
         for (unsigned c = 0; c < conc->aligned.size(); c++) {
@@ -261,6 +272,7 @@ void *eval_query_thread (void *concordance) {
     return NULL;
 }
 
+// inccolln is kept for backward compatibility and ignored
 Concordance::Concordance (Corpus *corp, RangeStream *q, int inccolln,
                           ConcIndex sample_size, NumOfPos full_size)
     : rng (NULL), allocated (0), used (0), 
@@ -273,10 +285,6 @@ Concordance::Concordance (Corpus *corp, RangeStream *q, int inccolln,
     maxkwic = atoll (corp->get_conf("MAXKWIC").c_str());
     if (!sample_size)
         sample_size = corp->get_hardcut();
-    for (int i=0; i < inccolln; i++) {
-        colls.push_back(NULL);
-        coll_count.push_back(0);
-    }
     thread_id = new thread_t;
     rng_mutex = new mutex_t;
     mutex_init((mutex_t *) rng_mutex, NULL);

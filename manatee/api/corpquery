@@ -121,12 +121,12 @@ def corp_query (corpname, query, refattr, ctxSize, hardcut, attrs, structs,
 if __name__ == '__main__':
     from sys import argv, path
     from distutils.sysconfig import get_python_lib;
-    args = {"-r" : None, "-c" : 15, "-h" : -1, "-a": "DEFAULTATTR, lemma, tag",
-            "-s" : "s,p,doc", "-k" : "<,>", "-g" : None, "-d": "DEFAULTATTR",
+    args = {"-r" : None, "-c" : 15, "-h" : -1, "-a": "DEFAULTATTR",
+            "-s" : "", "-k" : "<,>", "-g" : None, "-d": "DEFAULTATTR",
             "-m" : get_python_lib() + "/bonito/", "-e": "/", "-l": " "}
     if argv[2:]:
         args["-d"] = manatee.Corpus (argv[1]).get_conf ("DEFAULTATTR")
-        args["-a"] = args["-d"] + ",lemma,tag"
+        args["-a"] = args["-d"]
         import getopt
         opts, _ = getopt.getopt(argv[3:], "r:c:h:a:s:d:g:m:e:l:k:")
         args.update(dict(opts))
@@ -146,10 +146,10 @@ Options:\n
   -h LIMIT              maximum number of results
                         (default: %d)
   -a ATTR1,ATTR2,...    comma separated list of attributes to be shown
-                        default: %s)
+                        (default: %s)
   -s STR1,STR2...       comma separated list of structures to be shown
                         (use struct.attr or struct.* to show structure attributes;
-                        default: %s)
+                        (default: %s)
   -d DEFAULT_ATTR       default positional attribute
                         (default: %s)
   -g GDEX_CONF          use GDEX with a given GDEX_CONF configuration file

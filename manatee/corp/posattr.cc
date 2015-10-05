@@ -78,21 +78,21 @@ public:
     {
         try {
             normf = new NormClass (path + ".norm");
-        } catch (FileAccessError) {}
+        } catch (FileAccessError) {errno = 0;}
         try {
             docff = new FreqClass (path + ".docf");
-        } catch (FileAccessError) {}
+        } catch (FileAccessError) {errno = 0;}
         try {
             arff = new FloatFreqClass (path + ".arf");
-        } catch (FileAccessError) {}
+        } catch (FileAccessError) {errno = 0;}
         try {
             aldff = new FloatFreqClass (path + ".aldf");
-        } catch (FileAccessError) {}
+        } catch (FileAccessError) {errno = 0;}
         try {
             DynFun *fun = createDynFun ("", "internal", "lowercase"); // lowercase = dummy here
             regex = createDynAttr ("index", path + ".regex", n + ".regex", fun,
                                    this, locale, false);
-        } catch (FileAccessError) {}
+        } catch (FileAccessError) {errno = 0;}
     }
     virtual ~GenPosAttr ()
         {delete normf; delete docff; delete arff; delete aldff; delete regex;}
@@ -110,6 +110,7 @@ public:
     virtual TextIterator *textat (Position pos) 
         {return new TextIter (txt.at (pos), lex);}
     virtual FastStream *id2poss (int id) {return rev.id2poss (id);}
+    virtual FastStream *dynid2srcids (int id) {return new EmptyStream();}
     virtual FastStream *compare2poss (const char *pat, int cmp, bool ignorecase) 
         {return ::compare2poss (rev, lex, pat, cmp, ignorecase);}
     virtual FastStream *regexp2poss (const char *pat, bool ignorecase) {

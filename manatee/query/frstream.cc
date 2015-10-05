@@ -78,70 +78,6 @@ bool Pos2Range::epsilon() const
     return false;
 }
 
-//-------------------- OneRange --------------------
-
-bool OneRange::next ()
-{
-    finished = true; return false;
-}
-
-Position OneRange::peek_beg () const
-{
-    return finished ? finval : beg;
-}
-
-Position OneRange::peek_end () const
-{
-    return finished ? finval : end;
-}
-
-void OneRange::add_labels (Labels &lab) const
-{
-}
-
-Position OneRange::find_beg (Position pos)
-{
-    if (pos > beg)
-        finished = true;
-    if (finished)
-        return finval;
-    return beg;
-}
-
-Position OneRange::find_end (Position pos)
-{
-    if (pos > end)
-        finished = true;
-    if (finished)
-        return finval;
-    return beg;
-}
-
-NumOfPos OneRange::rest_min () const
-{
-    return finished ? 0 : 1;
-}
-
-NumOfPos OneRange::rest_max () const
-{
-    return finished ? 0 : 1;
-}
-
-Position OneRange::final () const
-{
-    return finval;
-}
-
-int OneRange::nesting() const
-{
-    return 0;
-}
-
-bool OneRange::epsilon() const
-{
-    return false;
-}
-
 //-------------------- RQinNode --------------------
 
 RQinNode::RQinNode (RangeStream *in, RangeStream *out, bool do_locate)
@@ -271,17 +207,10 @@ Position RQnotInNode::locate ()
 
 //-------------------- RQoutsideNode --------------------
 
-RQoutsideNode::RQoutsideNode (RangeStream *rs)
-    :src (rs), finval (src->final()), curr_beg (0), curr_end (0)
+RQoutsideNode::RQoutsideNode (RangeStream *rs, Position maxend)
+    :src (rs), finval (maxend + 1), curr_beg (0), curr_end (0)
 {
     locate();
-}
-
-RangeStream *RQoutsideNode::create (RangeStream *src, Position maxpos)
-{
-    if (src->end())
-        return new OneRange (0, maxpos, maxpos + 1);
-    return new RQoutsideNode (src);
 }
 
 void RQoutsideNode::locate ()
@@ -291,12 +220,8 @@ void RQoutsideNode::locate ()
         src->next();
     }
     if (src->end()) {
-        if (curr_end < finval - 1) {
-            curr_beg = curr_end;
-            curr_end = finval - 1;
-        } else {
-            curr_beg = curr_end = finval;
-        }
+        curr_beg = curr_end;
+        curr_end = finval - 1;
     } else {
         curr_beg = curr_end;
         curr_end = src->peek_beg();
@@ -305,6 +230,10 @@ void RQoutsideNode::locate ()
 
 bool RQoutsideNode::next ()
 {
+    if (curr_end >= finval - 1) {
+        curr_beg = curr_end = finval;
+        return false;
+    }
     curr_beg = curr_end;
     curr_end = src->peek_end();
     src->next();

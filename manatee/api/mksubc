@@ -1,5 +1,5 @@
 #! /usr/bin/python
-#  Copyright (c) 2008-2014  Pavel Rychly, Milos Jakubicek
+#  Copyright (c) 2008-2015  Pavel Rychly, Milos Jakubicek, Vit Baisa
 
 import sys
 import os
@@ -25,7 +25,8 @@ def process_def_file (corpname, subcdir, infile):
     corp = manatee.Corpus(corpname)
     if not os.path.isdir(subcdir):
         os.mkdir(subcdir)
-    frqattrs = None
+    frqattrs = []
+    attrlist = corp.get_conf("ATTRLIST")
     while 1:
         line = infile.readline()
         if not line:
@@ -34,7 +35,11 @@ def process_def_file (corpname, subcdir, infile):
             # ignore comments and empty lines
             continue
         if line.startswith('*FREQLISTATTRS'):
-            frqattrs = line.split()[1:]
+            for attr in line.split()[1:]:
+                if attr not in attrlist:
+                    print "'%s' is listed in FREQLISTATTRS but is not a valid attribute, skipping" % attr
+                else:
+                    frqattrs.append (attr)
         elif line.startswith('='):
             if not frqattrs:
                 print 'No FREQLISTATTRS given -- exiting.'
@@ -42,6 +47,8 @@ def process_def_file (corpname, subcdir, infile):
             subcname = line[1:].strip()
             structname = infile.readline().strip()
             query = infile.readline().strip()
+            if query.startswith('Q:'): # subcorpus from concordance, skip
+                continue
             path = create_subcorpus (corp, subcdir, subcname, structname, query)
             if path and compile_stats:
                 for attr in frqattrs:

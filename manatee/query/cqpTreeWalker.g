@@ -42,34 +42,27 @@ query [Corpus &c] returns [RangeStream *r = NULL]
 
 within_containing [Corpus &c] returns [RangeStream *r = NULL]
 @init{
-	bool within_containing_not = false;
 	bool not_within_containing = false;
 }
 	: ^(KW_WITHIN (NOT {not_within_containing=true;})? p=query[c]
-            (NOT {within_containing_not=true;})?
             (
 				( q=structure[c] | q=query[c] )
 			| 
 				q=alignedpart[c] 
 			)
         )
-	    {if (within_containing_not)
-            q = RQoutsideNode::create (q, c.size());
-         if (not_within_containing)
+	    {if (not_within_containing)
             r = new RQnotInNode (p, q);
          else
             r = new RQinNode (p, q);}
 	| ^(KW_CONTAINING (NOT {not_within_containing=true;})? p=query[c]
-            (NOT {within_containing_not=true;})?
             (
 				( q=structure[c] | q=query[c] )
 			| 
 				q=alignedpart[c] 
 			)
         )
-	    {if (within_containing_not)
-            q = RQoutsideNode::create (q, c.size());
-         if (not_within_containing)
+	    {if (not_within_containing)
             r = new RQnotContainNode (p, q);
          else
             r = new RQcontainNode (p, q);}
@@ -134,9 +127,11 @@ structure [Corpus &c] returns [RangeStream *r = NULL]
 bigseq [Corpus &c] returns [RangeStream *r = NULL]
 @init{
 	bool usesort=false;
+	bool complement=false;
 }	
 	:
-	  ^(SEQ (s=seqpart[c] {r = s;})? 
+	  ^(SEQ (NOT {complement = true;})?
+	  		(s=seqpart[c] {r = s;})? 
 			(
 				(
 	  			  fs=muquery[c] {p = new Pos2Range (fs, 0, 1);}
@@ -161,6 +156,7 @@ bigseq [Corpus &c] returns [RangeStream *r = NULL]
 			)*
 		)
         {if (usesort) r = new RQSortBeg (r);}
+		{if (complement) r = new RQoutsideNode (r, c.size());}
 
 	| ^(BINOR p=bigseq[c] q=bigseq[c]) {r = new RQUnionNode (p,q); }
 	;

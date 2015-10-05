@@ -6,8 +6,8 @@
 #include "regexoptLexer.hh"
 #include "regexoptParser.hh"
 #include "regexoptTreeWalker.hh"
-//#include "cqpeval.hh"
 #include "config.hh"
+#include "corpus.hh"
 #include "dynattr.hh"
 #include <iostream>
 

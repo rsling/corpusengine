@@ -56,11 +56,11 @@ tokens {
  * If you omit the 'parser::' or 'lexer::' prefix, parser is assumed, I'm rather explicit always.
  */
 @parser::includes {
-    #include "cqpeval.hh"
+    #include "regexopt.hh"
 }
 
 @lexer::includes {
-    #include "cqpeval.hh"
+    #include "regexopt.hh"
     #define _empty NULL
 }
 
@@ -73,11 +73,11 @@ tokens {
 }
 
 @lexer::apifuncs {
-    RECOGNIZER->displayRecognitionError = throwEvalQueryException;
+    RECOGNIZER->displayRecognitionError = throwRegexOptException;
 }
 
 @parser::apifuncs {
-    RECOGNIZER->displayRecognitionError = throwEvalQueryException;
+    RECOGNIZER->displayRecognitionError = throwRegexOptException;
 }
 
 WS_ :   (' '
@@ -98,29 +98,32 @@ STAR:        '*';
 PLUS:        '+';
 QUEST:       '?';
 DOT:         '.';
+CARET:       '^';
+DOLLAR:      '$';
 ZEROANDMORE: '{0' ','? '}' | '{0,' ('0'..'9')+ '}'
             |'{,' ('0'..'9')+ '}';
 ONEANDMORE:  '{1' ','? '}' | '{1,' ('0'..'9')+ '}';
 TWOANDMORE:  '{' ('2'..'9')('0'..'9')* ','? '}' | '{' ('2'..'9')('0'..'9')*',' ('0'..'9')+ '}'
             |'{1' ('0'..'9')+ ','? '}' | '{1' ('0'..'9')+ ',' ('0'..'9')+ '}';
 ESC:         '\\' (STAR | PLUS | QUEST | LBRACE | RBRACE | LBRACKET | RBRACKET
-                  | LPAREN | RPAREN | DOT | BINOR | '\\' | '^' | '$'
+                  | LPAREN | RPAREN | DOT | BINOR | '\\' | CARET | DOLLAR
                   );
 BACKREF:     '\\' ('0'..'9')+;
 SPECIAL:     '\\' .;
 NOMETA:      ~(STAR | PLUS | QUEST | LBRACE | RBRACE | LBRACKET | RBRACKET 
-              | LPAREN | RPAREN | DOT | BINOR | '\uFFFF'
+              | LPAREN | RPAREN | DOT | BINOR | '\uFFFF' | CARET | DOLLAR
               );
 ENUM: LBRACKET CHARCLASS+ RBRACKET;
-fragment CHARCLASS: ( (NOMETA|DOT) '-' (NOMETA|DOT)
+fragment CHARCLASS: ( ~RBRACKET '-' ~RBRACKET
            | ALNUM | ALPHA | BLANK | CNTRL | DIGIT | GRAPH | LOWER
            | PRINT | PUNCT | SPACE | UPPER | XDIGIT
-           | (NOMETA|DOT)
+           | ~RBRACKET
            );
 
 
 regex 
     : regalt (BINOR^ regalt)* EOF!
+    | EOF!
     ;
 
 regalt
@@ -144,7 +147,7 @@ regterm
     ;
 
 re_str
-    : (DOT|BACKREF|SPECIAL) -> SEPARATOR
+    : (DOT|BACKREF|SPECIAL|CARET|DOLLAR) -> SEPARATOR
     | NOMETA -> NOMETA
     | ESC -> ESC
     ;

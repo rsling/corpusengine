@@ -52,7 +52,7 @@ public:
 class RangeStream {
 public:
     /** Moves stream to next range */
-    virtual bool next()=0;
+    virtual bool next() throw (FileAccessError)=0;
     /** Tests whether the stream is at the end */
     virtual bool end();
     /** Gets begin of current range  */
@@ -301,9 +301,9 @@ public:
     /** Create new concordance from a RangeStream
      * @param[in] corp Corpus object
      * @param[in] rs input RangeStream (e.g. result of query)
-     * @param[in] inccoll number of collocations
+     * @param[in] inccoll Ignored, kept for backward compatibility only
      */
-    Concordance (Corpus *corp, RangeStream *rs, ConcIndex inccoll=0);
+    Concordance (Corpus *corp, RangeStream *rs, ConcIndex inccoll=0) throw (FileAccessError);
     /** Copy concordance object */
     Concordance (Concordance &x);
     /** Save corpus concordance into a file
@@ -442,9 +442,11 @@ public:
      * created from the beginning of the result), -1 is like 0 but size of the 
      * result should be computed, any positive number indicates the result size
      * and samples are created randomly from that range.
+     * @param[in] inccoll Ignored, kept for backward compatibility only
      */
     Concordance (Corpus *corp, std::string query, ConcIndex sample_size,
-                 NumOfPos full_size, ConcIndex inccoll=0) {
+                 NumOfPos full_size, ConcIndex inccoll=0)
+                 throw (FileAccessError) {
         query += ';';
         return new Concordance (corp, corp->filter_query
                                 (eval_cqpquery (query.c_str(), corp)), inccoll,
@@ -454,9 +456,10 @@ public:
      * Creates concordance from a FastStream
      * @param[in] corp Corpus object
      * @param[in] fs Source FastStream
-     * @param[in] inccoll Number of collocations
+     * @param[in] inccoll Ignored, kept for backward compatibility only
      */
-    Concordance (Corpus *corp, DisownFastStream *fs, int inccoll=0) {
+    Concordance (Corpus *corp, DisownFastStream *fs, int inccoll=0)
+        throw (FileAccessError) {
         return new Concordance (corp, corp->filter_query (new Pos2Range (fs)),
                                 inccoll);
     }
@@ -712,7 +715,7 @@ void estimate_colloc_poss(FastStream *s, std::vector<int> &collposs, int maxcoll
 /** Encapsulates corpus configuration file info */
 class CorpInfo {
 public:
-    /** Dumps the configuration to in proper format a string */
+    /** Dumps the configuration in proper format to a string */
     std::string dump (int indent=0);
     /** Adds attribute to configuration */
     CorpInfo* add_attr (const std::string &path);

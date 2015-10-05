@@ -41,16 +41,6 @@ public:
     REQUIRED_RangeStream_METHODS;
 };
 
-class OneRange: public RangeStream {
-    Position beg, end, finval;
-    bool finished;
-public:
-    OneRange (Position b = 0, Position e = 0, Position fin = 1)
-        : beg (b), end (e), finval (fin), finished (b >= fin) {}
-    virtual ~OneRange () {}
-    REQUIRED_RangeStream_METHODS;
-};
-
 class RQinNode: public RangeStream {
 protected:
     RangeStream *inside, *outside;
@@ -76,8 +66,8 @@ class RQoutsideNode: public RangeStream {
     Position finval;
     Position curr_beg, curr_end;
     void locate();
-    RQoutsideNode (RangeStream *rs);
 public:
+    RQoutsideNode (RangeStream *rs, Position maxend);
     virtual ~RQoutsideNode () {delete src;}
     REQUIRED_RangeStream_METHODS;
     static RangeStream *create (RangeStream *src, Position maxpos);

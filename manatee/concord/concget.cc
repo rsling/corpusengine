@@ -288,6 +288,9 @@ void split_references (Corpus *corp, const char *astr, ORvec &refs,
         } catch (AttrNotFound &e) {
             if (!ignore_nondef)
                 throw e;
+        } catch (CorpInfoNotFound &e) {
+            if (!ignore_nondef)
+                throw e;
         }
     }
 }

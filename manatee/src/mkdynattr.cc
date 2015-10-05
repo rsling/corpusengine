@@ -119,7 +119,7 @@ int main (int argc, char **argv)
                 delete fs;
                 frqf.put (count);
             }
-        } else if (id_range > 100 * wl.size())
+        } else if ((long long) id_range > (long long) 100 * wl.size())
             cerr << "warning: the ratio between the dynamic attribute lexicon"
                  << " and original lexicon is more than 1:100\nconsider"
                  << " changing DYNTYPE to 'freq'\n"

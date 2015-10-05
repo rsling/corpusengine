@@ -2,8 +2,8 @@
 # Copyright (c) 2003-2015  Pavel Rychly, Milos Jakubicek
 
 AC_COPYRIGHT([Copyright (c) 2003-2015, Pavel Rychly, Milos Jakubicek])
-AC_INIT(manatee, open-2.121.1, pary@fi.muni.cz)
-FINLIB_MINVERSION="2.31"
+AC_INIT(manatee, open-2.129.2, pary@fi.muni.cz)
+FINLIB_MINVERSION="2.32"
 AC_CONFIG_AUX_DIR(config)
 AC_CONFIG_MACRO_DIR(config)
 AC_CONFIG_SRCDIR(corp/corpus.hh)
@@ -232,6 +232,8 @@ fi
 AC_MSG_NOTICE([regexp from $REGEX_LDFLAG])
 
 
+AC_DEFINE_UNQUOTED(VERSION_STR, ["$PACKAGE_VERSION"], [Manatee version number])
+AC_DEFINE_UNQUOTED(VERSION_STR, ["$PACKAGE_VERSION"], [Manatee version number])
 AC_DEFINE_UNQUOTED(VERSION_STR, ["$PACKAGE_VERSION"], [Manatee version number])
 AC_DEFINE_UNQUOTED(VERSION_STR, ["$PACKAGE_VERSION"], [Manatee version number])
 

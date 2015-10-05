@@ -68,27 +68,28 @@ fi
 if [ $WORDCOUNT -ne 0 ]; then
 	: # we have wordcount from VIRTUAL corpus
 elif [ `corpinfo -g $DOCSTRUCTURE.PATH "$CORPUS" 2>/dev/null` ]; then
-	TMPDIR=`mktemp -d /tmp/addwcattr.XXXXXXXXXX`
+	TMPDIR=${TMPDIR-/tmp}
+	ADDWCTMPDIR=`mktemp -d "$TMPDIR"/addwcattr.XXXXXXXXXX`
 	ATTR=`corpinfo -g word.TYPE $CORPUS >&/dev/null && echo word || corpinfo -g DEFAULTATTR $CORPUS`
 	addwcattr "$CORPUS" "$DOCSTRUCTURE" "$NONWORDRE" "$ATTR" |
-	encodevert -p "$TMPDIR" -a x -s "$DOCSTRUCTURE" -x;
-	tr '\0' '\n' < $TMPDIR/$DOCSTRUCTURE.wordcount.lex > $TMPDIR/tmp_lex
-	od -td4 -w4 -Anone -v $TMPDIR/$DOCSTRUCTURE.wordcount.rev.cnt > $TMPDIR/tmp_revcnt
-	mv $TMPDIR/$DOCSTRUCTURE.wordcount.* "$PATH_"
+	encodevert -p "$ADDWCTMPDIR" -a x -s "$DOCSTRUCTURE" -x;
+	tr '\0' '\n' < $ADDWCTMPDIR/$DOCSTRUCTURE.wordcount.lex > $ADDWCTMPDIR/tmp_lex
+	od -td4 -w4 -Anone -v $ADDWCTMPDIR/$DOCSTRUCTURE.wordcount.rev.cnt > $ADDWCTMPDIR/tmp_revcnt
+	mv $ADDWCTMPDIR/$DOCSTRUCTURE.wordcount.* "$PATH_"
 	TMPCORP=$CORPUS
 	if [ -z "$WORDCOUNTATTR" ]; then
 		echo "warning: $DOCSTRUCTURE does not have attribute 'wordcount'; add the following line to the '$DOCSTRUCTURE' structure in your corpus configuration file."
 		echo 'ATTRIBUTE "wordcount"'
-		TMPCORP=`mktemp /tmp/mknormscorpus.XXXXXXXXX`
+		TMPCORP=`mktemp "$TMPDIR"/mknormscorpus.XXXXXXXXX`
 		echo "PATH \"$PATH_\"" > $TMPCORP
 		corpinfo -d $CORPUS | awk "/^STRUCTURE \"$DOCSTRUCTURE\"/ {p=1;} /^}$/ {if (p) exit;} {if (p) print;}" >> $TMPCORP
 		echo "ATTRIBUTE \"wordcount\"" >> $TMPCORP
 		echo "}" >> $TMPCORP
 	fi
-	WORDCOUNT=`paste $TMPDIR/tmp_lex $TMPDIR/tmp_revcnt |awk '{s+=$1*$2};END{print s}'`
+	WORDCOUNT=`paste $ADDWCTMPDIR/tmp_lex $ADDWCTMPDIR/tmp_revcnt |awk '{s+=$1*$2};END{print s}'`
 	mknorms "$TMPCORP" $DOCSTRUCTURE wordcount
 	echo "Removing $TMPDIR..."
-	rm -rf $TMPDIR
+	rm -rf $ADDWCTMPDIR
 	[ -z "$WORDCOUNTATTR" ] && { echo "Removing $TMPCORP..."; rm $TMPCORP; }
 else
 	echo "No document structure ($DOCSTRUCTURE) found"

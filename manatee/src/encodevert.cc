@@ -559,6 +559,7 @@ public:
                         CorpInfo::str2bool(strci->opts["NESTED"]) : false),
           structci (strci) {}
     virtual ~write_region_attr () {
+        flush_notstored();
         if (structci) {
             // add missing attributes present in configuration
             for (CorpInfo::VSC::iterator i = structci->attrs.begin();
@@ -579,7 +580,6 @@ public:
                 }
             }
         }
-        flush_notstored();
         for (MSW::iterator i=attrs.begin(); i != attrs.end(); i++) {
             if ((*i).second == ignored_attr)
                 continue;

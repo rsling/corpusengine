@@ -44,13 +44,13 @@ public:
     {
         try {
             docff = new FreqClass (attrpath + ".docf");
-        } catch (FileAccessError) {}
+        } catch (FileAccessError) {errno = 0;}
         try {
             arff = new FloatFreqClass (attrpath + ".arf");
-        } catch (FileAccessError) {}
+        } catch (FileAccessError) {errno = 0;}
         try {
             aldff = new FloatFreqClass (attrpath + ".aldf");
-        } catch (FileAccessError) {}
+        } catch (FileAccessError) {errno = 0;}
     }
     virtual ~DynAttr () {
         delete fun;
@@ -75,6 +75,7 @@ public:
         {return new TextIter (rattr->textat (pos), fun);}
     virtual FastStream *id2poss (int id)
         {return new EmptyStream();}
+    virtual FastStream *dynid2srcids (int id) {return new EmptyStream();}
     virtual FastStream *regexp2poss (const char *pat, bool)
         {return new EmptyStream();}
     virtual FastStream *compare2poss (const char *pat, int, bool)
@@ -137,14 +138,14 @@ public:
     {
         try {
             ridx = new MapBinFile<lexpos> (attrpath + ".lex.ridx");
-        } catch (FileAccessError) {}
+        } catch (FileAccessError) {errno = 0;}
         size_t len = n.size();
         if (len < 7 || strcmp (n.c_str() + len - 6, ".regex")) {
             try {
             DynFun *fun = createDynFun ("", "internal", "lowercase"); // lowercase = dummy here
             regex = createDynAttr ("index", attrpath + ".regex", n + ".regex",
                                    fun, this, loc, false);
-            } catch (FileAccessError) {}
+            } catch (FileAccessError) {errno = 0;}
         }
 
     }
@@ -201,6 +202,12 @@ public:
                                             transquery ? (*fun)(pat) : pat,
                                             locale, encoding, ignorecase, fs));
     }
+    virtual FastStream *compare2poss (const char *pat, int cmp, bool ignorecase)
+    {
+        return ID_list2poss (::compare2poss (rev, lex,
+                                             transquery ? (*fun)(pat) : pat,
+                                             cmp, ignorecase));
+    }
     virtual NumOfPos freq (int id);
     virtual NumOfPos norm (int id);
 };
@@ -215,12 +222,7 @@ FastStream *DynAttr_withIndex::ID_list2poss (FastStream *ids)
         fsv->push_back(s);
     }
     delete ids;
-    if (fsv->size())
-        return new QOrVNode (fsv);
-    else {
-        delete fsv;
-        return new EmptyStream();
-    }
+    return QOrVNode::create (fsv);
 }
 
 NumOfPos DynAttr_withIndex::freq (int id) {
@@ -254,7 +256,7 @@ public:
         freqf = new NormClass (attrpath + ".freq");
         try {
             normf = new NormClass (attrpath + ".norm");
-        } catch (FileAccessError) {}
+        } catch (FileAccessError) {errno = 0;}
     }
     virtual NumOfPos freq (int id) {return (*freqf)[id];}
     virtual NumOfPos norm (int id) {return normf ? (*normf)[id] : -1LL;}

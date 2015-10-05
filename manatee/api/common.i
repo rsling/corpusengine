@@ -79,7 +79,7 @@ public:
 /** Stream of positions */
 class FastStream {
 public:
-    /** Move to the next position and get it */
+    /** Get current position and move to the next one */
     virtual Position next()=0;
     /** Get current position */
     virtual Position peek()=0;
@@ -122,22 +122,24 @@ public:
 #ifdef SWIGPYTHON
 /* both str and unicode are considered to be string/char* */
 %typecheck(SWIG_TYPECHECK_UNISTRING) std::string, char *{
-    $1 = (PyString_Check($input) || PyUnicode_Check($input)) ? 1 : 0;
+    $1 = (PyString_Check($input) || PyUnicode_Check($input) || $input == Py_None) ? 1 : 0;
 }
 /* possible input conversion from Unicode */
 %fragment("UniToStr", "header") {
     char * UniToStr (PyObject *obj, PyObject **encString, const char *enc) {
         if (!obj) {
-            PyErr_SetString(PyExc_ValueError, "NULL string");
+            PyErr_SetString(PyExc_ValueError, "UniToStr: NULL pointer passed instead of str, unicode or None object");
             return NULL;
         }
+        if (obj == Py_None)
+            return NULL;
         if PyUnicode_Check(obj) {
             if (enc[0])
                 *encString = PyUnicode_AsEncodedString(obj, enc, "replace");
             else
                 *encString = PyUnicode_AsEncodedString(obj, "UTF-8", "replace");
             if (!encString)
-                return NULL;
+                PyErr_SetString(PyExc_ValueError, "UniToStr: Failed to decode Unicode string");
             return PyString_AsString(*encString);
         } else {
             return PyString_AsString(obj);
