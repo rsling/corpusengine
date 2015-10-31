@@ -16,7 +16,7 @@ AM_CPPFLAGS += -I$(top_srcdir) -I$(top_builddir)
 # CURRENT = The most recent interface number that this library implements.
 CURRENT = 11
 # REVISION = The implementation number of the current interface.
-REVISION = 0
+REVISION = 1
 # AGE = The difference between the newest and oldest interfaces that this library implements. In other words, the library implements all the interface numbers in the range from number current - age to current.
 AGE = 4
 # See http://www.gnu.org/software/libtool/manual/html_node/Updating-version-info.html#Updating-version-info

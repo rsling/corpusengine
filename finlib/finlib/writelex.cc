@@ -194,7 +194,7 @@ void write_lexicon::flush_hash()
 // ------------------ write_unique_lexicon ---------------------
 
 write_unique_lexicon::write_unique_lexicon (const string &filename)
-    : filename (filename)
+    : filename (filename), lovff (NULL)
 {
     lidxf = new ToFile<lexpos>(filename + ".lex.idx", true);
     nextid = lidxf->tell();
