@@ -1,4 +1,4 @@
-//  Copyright (c) 1999-2013 Pavel Rychly, Milos Jakubicek
+//  Copyright (c) 1999-2015 Pavel Rychly, Milos Jakubicek
 
 /*
  * Quick help
@@ -70,11 +70,11 @@ tokens {
 }
 
 @lexer::header {
-	// Copyright (c) 1999-2013  Pavel Rychly, Milos Jakubicek
+	// Copyright (c) 1999-2015  Pavel Rychly, Milos Jakubicek
 }
 
 @parser::header {
-	// Copyright (c) 1999-2013  Pavel Rychly, Milos Jakubicek
+	// Copyright (c) 1999-2015  Pavel Rychly, Milos Jakubicek
 }
 
 @lexer::apifuncs {
@@ -155,7 +155,7 @@ within_containing_part
 	:   ( (LSTRUCT! structure RSTRUCT!) => {throw EvalQueryException (": Deprecated query syntax: use <str/> instead of <str> for matching the content of a structure. <str> will match only the beginning.");} LSTRUCT! structure RSTRUCT! // DEPRECATED. TO BE REMOVED.
         | sequence
         | within_number
-        | alignedpart
+        | NOT? alignedpart
         )       
 	;
 

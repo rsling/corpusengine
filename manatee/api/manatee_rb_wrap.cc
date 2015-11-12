@@ -21317,6 +21317,48 @@ fail:
 
 
 SWIGINTERN VALUE
+_wrap_Concordance_filter_aligned(int argc, VALUE *argv, VALUE self) {
+  Concordance *arg1 = (Concordance *) 0 ;
+  char *arg2 = (char *) 0 ;
+  void *argp1 = 0 ;
+  int res1 = 0 ;
+  int res2 ;
+  char *buf2 = 0 ;
+  int alloc2 = 0 ;
+  
+  if ((argc < 1) || (argc > 1)) {
+    rb_raise(rb_eArgError, "wrong # of arguments(%d for 1)",argc); SWIG_fail;
+  }
+  res1 = SWIG_ConvertPtr(self, &argp1,SWIGTYPE_p_Concordance, 0 |  0 );
+  if (!SWIG_IsOK(res1)) {
+    SWIG_exception_fail(SWIG_ArgError(res1), Ruby_Format_TypeError( "", "Concordance *","filter_aligned", 1, self )); 
+  }
+  arg1 = reinterpret_cast< Concordance * >(argp1);
+  res2 = SWIG_AsCharPtrAndSize(argv[0], &buf2, NULL, &alloc2);
+  if (!SWIG_IsOK(res2)) {
+    SWIG_exception_fail(SWIG_ArgError(res2), Ruby_Format_TypeError( "", "char const *","filter_aligned", 2, argv[0] ));
+  }
+  arg2 = reinterpret_cast< char * >(buf2);
+  {
+    try {
+      (arg1)->filter_aligned((char const *)arg2);
+    }
+    catch (IndexError &e) {
+      SWIG_exception(SWIG_IndexError, (char *)e.what());
+    }
+    catch (std::exception &e) {
+      SWIG_exception(SWIG_RuntimeError, (char *)e.what());
+    }
+  }
+  if (alloc2 == SWIG_NEWOBJ) delete[] buf2;
+  return Qnil;
+fail:
+  if (alloc2 == SWIG_NEWOBJ) delete[] buf2;
+  return Qnil;
+}
+
+
+SWIGINTERN VALUE
 _wrap_Concordance_delete_subparts(int argc, VALUE *argv, VALUE self) {
   Concordance *arg1 = (Concordance *) 0 ;
   void *argp1 = 0 ;
@@ -25604,6 +25646,7 @@ SWIGEXPORT void Init_manatee(void) {
   rb_define_method(SwigClassConcordance.klass, "switch_aligned", VALUEFUNC(_wrap_Concordance_switch_aligned), -1);
   rb_define_method(SwigClassConcordance.klass, "get_aligned", VALUEFUNC(_wrap_Concordance_get_aligned), -1);
   rb_define_method(SwigClassConcordance.klass, "add_aligned", VALUEFUNC(_wrap_Concordance_add_aligned), -1);
+  rb_define_method(SwigClassConcordance.klass, "filter_aligned", VALUEFUNC(_wrap_Concordance_filter_aligned), -1);
   rb_define_method(SwigClassConcordance.klass, "delete_subparts", VALUEFUNC(_wrap_Concordance_delete_subparts), -1);
   rb_define_method(SwigClassConcordance.klass, "delete_struct_repeats", VALUEFUNC(_wrap_Concordance_delete_struct_repeats), -1);
   rb_define_method(SwigClassConcordance.klass, "get_linegroup_stat", VALUEFUNC(_wrap_Concordance_get_linegroup_stat), -1);

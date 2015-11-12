@@ -252,6 +252,10 @@ public class Concordance {
     manateeJNI.Concordance_add_aligned(swigCPtr, this, corpname);
   }
 
+  public void filter_aligned(String corpname) {
+    manateeJNI.Concordance_filter_aligned(swigCPtr, this, corpname);
+  }
+
   public void delete_subparts() {
     manateeJNI.Concordance_delete_subparts(swigCPtr, this);
   }

@@ -321,5 +321,14 @@ public:
     REQUIRED_RangeStream_METHODS;
 };
 
+class NonEmptyRS: public RangeStream {
+    RangeStream *src;
+    void skip_empty();
+public:
+    NonEmptyRS (RangeStream *source) : src (source) { skip_empty(); }
+    virtual ~NonEmptyRS () {delete src;}
+    REQUIRED_RangeStream_METHODS;
+};
+
 #endif
 // vim: ts=4 sw=4 sta et sts=4 si cindent tw=80:

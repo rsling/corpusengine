@@ -1,4 +1,4 @@
-//  Copyright (c) 1999-2013  Pavel Rychly, Milos Jakubicek
+//  Copyright (c) 1999-2015  Pavel Rychly, Milos Jakubicek
 
 #ifndef CONCGET_HH
 #define CONCGET_HH
@@ -38,6 +38,7 @@ public:
     bool nextcontext (); // setting {kw,ctx}{beg,end} only
     bool nextline ();  // nexcontext + setting out*
     bool skip (ConcIndex count); // skip count lines
+    bool is_defined(); // is the current line defined?
     const Position get_pos() {return kwbeg;}
     const int get_kwiclen() {return kwend - kwbeg;}
     const Position get_ctxbeg() {return ctxbeg;}

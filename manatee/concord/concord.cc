@@ -171,7 +171,8 @@ void *eval_query_thread (void *concordance) {
                 cdata->added_align = false;
                 conc->aligned.push_back (cdata);
                 REALLOC (ConcItem, cdata->rng, conc->allocated);
-                memset(cdata->rng, 0, conc->allocated * sizeof(ConcItem));
+                memset(cdata->rng, Concordance::kwicnotdef,
+                       conc->allocated * sizeof(ConcItem));
             }
             if (int(cdata->colls.size()) < labi->first % 100) {
                 cdata->colls.push_back (NULL);
@@ -209,7 +210,10 @@ void *eval_query_thread (void *concordance) {
             conc->unlock();
         }
         conc->rng[conc->used].beg = p;
-        conc->rng[conc->used].end = min (p + conc->maxkwic, src->peek_end());
+        if (conc->maxkwic)
+            conc->rng[conc->used].end = min (p + conc->maxkwic, src->peek_end());
+        else
+            conc->rng[conc->used].end = src->peek_end();
         for (int i = 0; i < int(conc->colls.size()); i++) {
             collocitem &ci = conc->colls[i][conc->used];
             Labels::iterator labi = lab.find(i+1);
@@ -228,7 +232,7 @@ void *eval_query_thread (void *concordance) {
             Labels::iterator lab_beg = lab.find(lab_num);
             Labels::iterator lab_end = lab.find(-lab_num);
             if (lab_beg == lab.end()) {
-                ci.beg = ci.end = Concordance::cnotdef;
+                ci.beg = ci.end = Concordance::kwicnotdef;
             } else {
                 ci.beg = lab_beg->second;
                 if (lab_end == lab.end())

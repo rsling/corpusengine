@@ -45,7 +45,7 @@ protected:
 
 SubCorpus::SubCorpus(const Corpus *corp, const string &sub, bool complement)
     : Corpus (corp->conf), search_size_cached (0),
-      subcorp (create_ranges (sub, "map64")), complement (complement)
+      complement (complement), subcorp (create_ranges (sub, "map64"))
 {
     conf->opts["SUBCPATH"] = sub;
     size_t dot = conf->opts["SUBCPATH"].find_last_of(".");
@@ -104,6 +104,7 @@ bool create_subcorpus (const char *subcpath, RangeStream *r, Structure *struc)
 {
     if (struc)
         r = new RQcontainNode (struc->rng->whole(), r);
+    r = new NonEmptyRS (r);
     if (r->end()) {
         delete r;
         return false;

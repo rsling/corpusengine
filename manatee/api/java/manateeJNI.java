@@ -186,6 +186,7 @@ public class manateeJNI {
   public final static native void Concordance_switch_aligned(long jarg1, Concordance jarg1_, String jarg2);
   public final static native void Concordance_get_aligned(long jarg1, Concordance jarg1_, long jarg2, StrVector jarg2_);
   public final static native void Concordance_add_aligned(long jarg1, Concordance jarg1_, String jarg2);
+  public final static native void Concordance_filter_aligned(long jarg1, Concordance jarg1_, String jarg2);
   public final static native void Concordance_delete_subparts(long jarg1, Concordance jarg1_);
   public final static native void Concordance_delete_struct_repeats(long jarg1, Concordance jarg1_, String jarg2);
   public final static native long new_Concordance__SWIG_5(long jarg1, Corpus jarg1_, String jarg2, int jarg3, long jarg4, int jarg5);

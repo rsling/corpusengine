@@ -1,4 +1,4 @@
-//  Copyright (c) 1999-2014  Pavel Rychly, Milos Jakubicek
+//  Copyright (c) 1999-2015  Pavel Rychly, Milos Jakubicek
 
 tree grammar cqpTreeWalker;
 
@@ -23,7 +23,7 @@ options {
 }
 
 @header {
-    // Copyright (c) 1999-2013  Pavel Rychly, Milos Jakubicek
+    // Copyright (c) 1999-2015  Pavel Rychly, Milos Jakubicek
 }
 
 @apifuncs {
@@ -48,7 +48,7 @@ within_containing [Corpus &c] returns [RangeStream *r = NULL]
             (
 				( q=structure[c] | q=query[c] )
 			| 
-				q=alignedpart[c] 
+				(NOT {not_within_containing=true;})? q=alignedpart[c]
 			)
         )
 	    {if (not_within_containing)
@@ -301,10 +301,9 @@ onepos [Corpus &c] returns [FastStream *r = NULL]
 		regexp_pattern re2 (pat2, locale, c.get_conf("ENCODING").c_str());
 		re2.compile();
 		do {
-			if (re1.no_meta_chars()) {
-				if (!ws0->findid (pa->str2id (pat1)))
-					break;
-			} else if (!re1.match (pa->id2str (ws0->getid())))
+			if (re1.no_meta_chars() && !ws0->findid (pa->str2id (pat1)))
+				break;
+			else if (!re1.match (pa->id2str (ws0->getid())))
 				continue;
 			WMap *ws1 = ws0->nextlevel();
 			Generator<int> *gen = ws1->regexp2ids ((const char *) $gr.text->chars);
@@ -314,18 +313,17 @@ onepos [Corpus &c] returns [FastStream *r = NULL]
 					continue;
 				WMap *ws2 = ws1->nextlevel();
 				do {
-					if (re2.no_meta_chars()) {
-						if (!ws2->findid (pa->str2id (pat2)))
-							break;
-					} else if (!re2.match (pa->id2str (ws2->getid())))
+					if (re2.no_meta_chars() && !ws2->findid (ws2->coll2id (pat2)))
+						break;
+					else if (!re2.match (ws2->id2coll (ws2->getid())))
 						continue;
 					svec->push_back (ws2->poss());
-				} while (ws2->next());
+				} while (ws2->next() && !re2.no_meta_chars());
 				delete ws2;
 			}
 			delete gen;
 			delete ws1;
-		} while (ws0->next());
+		} while (ws0->next() && !re1.no_meta_chars());
 		if (svec->empty()) {
 			delete ws0;
 			delete svec;

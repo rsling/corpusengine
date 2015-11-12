@@ -135,6 +135,17 @@ FastStream *nodes2fs (PosAttr *a, vector< pair<const char*, bool> > *nodes)
     return f;
 }
 
+FastStream *process_nodes (FastStream *f, PosAttr *a,
+                           vector< pair<const char*, bool> > *nodes)
+{
+    if (!nodes->empty()) {
+        FastStream *n = nodes2fs (a, nodes);
+        f = f ? new QAndNode (f, n) : n;
+        nodes->clear();
+    }
+    return f;
+}
+
 void throwRegexOptException (pANTLR3_BASE_RECOGNIZER recognizer, pANTLR3_UINT8 * tokenNames) {
     ostringstream msg;
     prepareErrorMessage (recognizer, tokenNames, msg);

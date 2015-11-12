@@ -1,4 +1,4 @@
-//  Copyright (c) 1999-2014  Pavel Rychly, Milos Jakubicek
+//  Copyright (c) 1999-2015  Pavel Rychly, Milos Jakubicek
 
 #ifndef CONCORD_HH
 #define CONCORD_HH
@@ -52,6 +52,7 @@ protected:
     std::vector<collocitem*> colls;
     std::vector<ConcIndex> coll_count;
     static const int cnotdef = -128;
+    static const int kwicnotdef = -1;
 
     //-------------------- private members --------------------
     ConcItem *rng;
@@ -96,6 +97,10 @@ protected:
     template <class ConcData>
     void delete_subpart_lines (ConcData *data, std::vector<ConcIndex> *view,
                                std::vector<ConcIndex> *revview);
+    template <class ConcData1, class ConcData2>
+    void filter_aligned_lines (ConcData1 *aligned, ConcData2 *data,
+                               std::vector<ConcIndex> *view,
+                               std::vector<ConcIndex> *revview, ConcIndex size);
     template <class ConcData>
     void delete_struct_repeats_lines (ConcData *data,
          std::vector<ConcIndex> *view, std::vector<ConcIndex> *revview,
@@ -218,6 +223,7 @@ public:
     void make_grouping();
     void switch_aligned (const char *corpname);
     void add_aligned (const char *corpname);
+    void filter_aligned (const char *corpname);
     void delete_subparts ();
     void delete_struct_repeats (const char *struc);
 };

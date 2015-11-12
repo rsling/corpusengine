@@ -799,7 +799,7 @@ parallel: \
                      -f "$PATH_"/$DIASTRUCT.$ATTR.mkts_all.minigraphs -a -f "$PATH_"/$DIASTRUCT.$ATTR.linreg_all.minigraphs ]; then
                     echo "Trends already compiled for $DIASTRUCT/$ATTR; skipping..."
                 else
-                    mktrends $CORPUS $DIASTRUCT $ATTR mkts_all,linreg_all 5 100
+                    mktrends $CORPUS $DIASTRUCT $ATTR mkts_all,linreg_all 5 1
                 fi
             done
         done

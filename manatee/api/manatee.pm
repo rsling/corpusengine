@@ -721,6 +721,7 @@ use vars qw(@ISA %OWNER %ITERATORS %BLESSEDMEMBERS);
 *switch_aligned = *manateec::Concordance_switch_aligned;
 *get_aligned = *manateec::Concordance_get_aligned;
 *add_aligned = *manateec::Concordance_add_aligned;
+*filter_aligned = *manateec::Concordance_filter_aligned;
 *delete_subparts = *manateec::Concordance_delete_subparts;
 *delete_struct_repeats = *manateec::Concordance_delete_struct_repeats;
 sub new {

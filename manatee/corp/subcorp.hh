@@ -10,10 +10,10 @@ class SubCorpus : public Corpus {
     friend class SubcNums;
 private:
     NumOfPos search_size_cached;
+    const bool complement;
 protected:
     ranges *subcorp;
 public:
-    const bool complement;
     SubCorpus (const Corpus *corp, const std::string &sub,
                bool complement = false);
     virtual ~SubCorpus ();
@@ -21,6 +21,7 @@ public:
     virtual IDPosIterator *filter_idpos (IDPosIterator *it);
     virtual NumOfPos search_size();
     virtual std::string get_info();
+    virtual bool is_complement() { return complement; }
 };
 
 bool create_subcorpus (const char *subcpath, RangeStream *r,

@@ -795,4 +795,22 @@ int AddRSLabel::nesting() const {return src->nesting();}
 bool AddRSLabel::epsilon() const {return src->epsilon();}
 
 
+//--------------------- NonEmptyRS --------------------
+void NonEmptyRS::skip_empty() {
+    while (src->peek_beg() == src->peek_end() && !src->end())
+        src->next();
+}
+bool NonEmptyRS::next () {src->next(); skip_empty(); return !src->end();}
+Position NonEmptyRS::peek_beg () const {return src->peek_beg();}
+Position NonEmptyRS::peek_end () const {return src->peek_end();}
+Position NonEmptyRS::find_beg (Position pos) {src->find_beg (pos); skip_empty(); return src->peek_beg();}
+Position NonEmptyRS::find_end (Position pos) {src->find_end (pos); skip_empty(); return src->peek_end();}
+NumOfPos NonEmptyRS::rest_min () const {return src->rest_min();}
+NumOfPos NonEmptyRS::rest_max () const {return src->rest_max();}
+Position NonEmptyRS::final () const {return src->final();}
+void NonEmptyRS::add_labels (Labels &lab) const {src->add_labels (lab);}
+int NonEmptyRS::nesting() const {return src->nesting();}
+bool NonEmptyRS::epsilon() const {return src->epsilon();}
+
+
 // vim: ts=4 sw=4 sta et sts=4 si cindent tw=80:

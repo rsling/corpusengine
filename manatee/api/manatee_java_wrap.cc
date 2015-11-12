@@ -6005,6 +6005,38 @@ SWIGEXPORT void JNICALL Java_com_sketchengine_manatee_manateeJNI_Concordance_1ad
 }
 
 
+SWIGEXPORT void JNICALL Java_com_sketchengine_manatee_manateeJNI_Concordance_1filter_1aligned(JNIEnv *jenv, jclass jcls, jlong jarg1, jobject jarg1_, jstring jarg2) {
+  Concordance *arg1 = (Concordance *) 0 ;
+  char *arg2 = (char *) 0 ;
+  
+  (void)jenv;
+  (void)jcls;
+  (void)jarg1_;
+  arg1 = *(Concordance **)&jarg1; 
+  arg2 = 0;
+  if (jarg2) {
+    arg2 = (char *)jenv->GetStringUTFChars(jarg2, 0);
+    if (!arg2) return ;
+  }
+  {
+    try {
+      (arg1)->filter_aligned((char const *)arg2);
+    }
+    catch (IndexError &e) {
+      {
+        SWIG_JavaException(jenv, SWIG_IndexError, (char *)e.what()); return ; 
+      };
+    }
+    catch (std::exception &e) {
+      {
+        SWIG_JavaException(jenv, SWIG_RuntimeError, (char *)e.what()); return ; 
+      };
+    }
+  }
+  if (arg2) jenv->ReleaseStringUTFChars(jarg2, (const char *)arg2);
+}
+
+
 SWIGEXPORT void JNICALL Java_com_sketchengine_manatee_manateeJNI_Concordance_1delete_1subparts(JNIEnv *jenv, jclass jcls, jlong jarg1, jobject jarg1_) {
   Concordance *arg1 = (Concordance *) 0 ;
   

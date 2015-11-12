@@ -1,4 +1,4 @@
-//  Copyright (c) 1999-2013  Pavel Rychly, Milos Jakubicek
+//  Copyright (c) 1999-2015  Pavel Rychly, Milos Jakubicek
 
 #include "concget.hh"
 #include "conccrit.hh"
@@ -498,6 +498,11 @@ bool KWICLines::skip (ConcIndex count)
     return nextcontext();
 }
 
+bool KWICLines::is_defined ()
+{
+    return kwbeg != Concordance::kwicnotdef;
+}
+
 bool KWICLines::nextline () {
     outleft.clear();
     outkwic.clear();
@@ -506,7 +511,7 @@ bool KWICLines::nextline () {
     lab.clear();
     if (! nextcontext ())
         return false;
-    if (ctxbeg >= ctxend)
+    if (ctxbeg >= ctxend || !is_defined())
         return true;
 
     vector<pos_event> events;

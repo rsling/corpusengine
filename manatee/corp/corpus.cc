@@ -46,8 +46,7 @@ PosAttr *Corpus::setup_attr (const string &name)
             size_t slash = path.rfind('/');
             if (slash != string::npos && slash != path.length() - 1)
                 spath += path.substr (slash + 1);
-            pa = createSubCorpPosAttr (pa, spath,
-                                       ((SubCorpus*) this)->complement);
+            pa = createSubCorpPosAttr (pa, spath, is_complement());
         }
         attrs.push_back (pair<string,PosAttr*> (name, pa));
         return pa;
@@ -70,6 +69,7 @@ Structure *Corpus::setup_struct (const string &name)
             s = new Structure (ci, path + name, name);
         }
         structs.push_back (pair<string,Structure*> (name, s));
+        s->complement = is_complement();
         return s;
     } catch (CorpInfoNotFound) {
         throw AttrNotFound (name);

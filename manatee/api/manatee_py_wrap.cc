@@ -20460,6 +20460,49 @@ fail:
 }
 
 
+SWIGINTERN PyObject *_wrap_Concordance_filter_aligned(PyObject *SWIGUNUSEDPARM(self), PyObject *args) {
+  PyObject *resultobj = 0;
+  Concordance *arg1 = (Concordance *) 0 ;
+  char *arg2 = (char *) 0 ;
+  void *argp1 = 0 ;
+  int res1 = 0 ;
+  PyObject *encString2 = NULL ;
+  PyObject * obj0 = 0 ;
+  PyObject * obj1 = 0 ;
+  
+  if (!PyArg_ParseTuple(args,(char *)"OO:Concordance_filter_aligned",&obj0,&obj1)) SWIG_fail;
+  res1 = SWIG_ConvertPtr(obj0, &argp1,SWIGTYPE_p_Concordance, 0 |  0 );
+  if (!SWIG_IsOK(res1)) {
+    SWIG_exception_fail(SWIG_ArgError(res1), "in method '" "Concordance_filter_aligned" "', argument " "1"" of type '" "Concordance *""'"); 
+  }
+  arg1 = reinterpret_cast< Concordance * >(argp1);
+  {
+    arg2 = UniToStr(obj1, &encString2, encoding);
+  }
+  {
+    try {
+      (arg1)->filter_aligned((char const *)arg2);
+    }
+    catch (IndexError &e) {
+      SWIG_exception(SWIG_IndexError, (char *)e.what());
+    }
+    catch (std::exception &e) {
+      SWIG_exception(SWIG_RuntimeError, (char *)e.what());
+    }
+  }
+  resultobj = SWIG_Py_Void();
+  {
+    Py_XDECREF(encString2);
+  }
+  return resultobj;
+fail:
+  {
+    Py_XDECREF(encString2);
+  }
+  return NULL;
+}
+
+
 SWIGINTERN PyObject *_wrap_Concordance_delete_subparts(PyObject *SWIGUNUSEDPARM(self), PyObject *args) {
   PyObject *resultobj = 0;
   Concordance *arg1 = (Concordance *) 0 ;
@@ -24440,6 +24483,7 @@ static PyMethodDef SwigMethods[] = {
 	 { (char *)"Concordance_switch_aligned", _wrap_Concordance_switch_aligned, METH_VARARGS, NULL},
 	 { (char *)"Concordance_get_aligned", _wrap_Concordance_get_aligned, METH_VARARGS, NULL},
 	 { (char *)"Concordance_add_aligned", _wrap_Concordance_add_aligned, METH_VARARGS, NULL},
+	 { (char *)"Concordance_filter_aligned", _wrap_Concordance_filter_aligned, METH_VARARGS, NULL},
 	 { (char *)"Concordance_delete_subparts", _wrap_Concordance_delete_subparts, METH_VARARGS, NULL},
 	 { (char *)"Concordance_delete_struct_repeats", _wrap_Concordance_delete_struct_repeats, METH_VARARGS, NULL},
 	 { (char *)"new_Concordance", _wrap_new_Concordance, METH_VARARGS, NULL},

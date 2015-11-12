@@ -425,6 +425,8 @@ public:
     void get_aligned (std::vector<std::string> &aligned);
     /** Add a new aligned corpus that was not part of the query */
     void add_aligned (const char *corpname);
+    /** Filters concordance by preserving only lines defined in the given aligned corpus */
+    void filter_aligned (const char *corpname);
     /** Deletes lines with subpart matches */
     void delete_subparts ();
     /** Deleted all except first hit in the given structure */

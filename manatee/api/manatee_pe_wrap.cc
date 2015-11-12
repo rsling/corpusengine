@@ -12742,6 +12742,54 @@ XS(_wrap_Concordance_add_aligned) {
 }
 
 
+XS(_wrap_Concordance_filter_aligned) {
+  {
+    Concordance *arg1 = (Concordance *) 0 ;
+    char *arg2 = (char *) 0 ;
+    void *argp1 = 0 ;
+    int res1 = 0 ;
+    int res2 ;
+    char *buf2 = 0 ;
+    int alloc2 = 0 ;
+    int argvi = 0;
+    dXSARGS;
+    
+    if ((items < 2) || (items > 2)) {
+      SWIG_croak("Usage: Concordance_filter_aligned(self,corpname);");
+    }
+    res1 = SWIG_ConvertPtr(ST(0), &argp1,SWIGTYPE_p_Concordance, 0 |  0 );
+    if (!SWIG_IsOK(res1)) {
+      SWIG_exception_fail(SWIG_ArgError(res1), "in method '" "Concordance_filter_aligned" "', argument " "1"" of type '" "Concordance *""'"); 
+    }
+    arg1 = reinterpret_cast< Concordance * >(argp1);
+    res2 = SWIG_AsCharPtrAndSize(ST(1), &buf2, NULL, &alloc2);
+    if (!SWIG_IsOK(res2)) {
+      SWIG_exception_fail(SWIG_ArgError(res2), "in method '" "Concordance_filter_aligned" "', argument " "2"" of type '" "char const *""'");
+    }
+    arg2 = reinterpret_cast< char * >(buf2);
+    {
+      try {
+        (arg1)->filter_aligned((char const *)arg2);
+      }
+      catch (IndexError &e) {
+        SWIG_exception(SWIG_IndexError, (char *)e.what());
+      }
+      catch (std::exception &e) {
+        SWIG_exception(SWIG_RuntimeError, (char *)e.what());
+      }
+    }
+    ST(argvi) = sv_newmortal();
+    
+    if (alloc2 == SWIG_NEWOBJ) delete[] buf2;
+    XSRETURN(argvi);
+  fail:
+    
+    if (alloc2 == SWIG_NEWOBJ) delete[] buf2;
+    SWIG_croak_null();
+  }
+}
+
+
 XS(_wrap_Concordance_delete_subparts) {
   {
     Concordance *arg1 = (Concordance *) 0 ;
@@ -17536,6 +17584,7 @@ static swig_command_info swig_commands[] = {
 {"manateec::Concordance_switch_aligned", _wrap_Concordance_switch_aligned},
 {"manateec::Concordance_get_aligned", _wrap_Concordance_get_aligned},
 {"manateec::Concordance_add_aligned", _wrap_Concordance_add_aligned},
+{"manateec::Concordance_filter_aligned", _wrap_Concordance_filter_aligned},
 {"manateec::Concordance_delete_subparts", _wrap_Concordance_delete_subparts},
 {"manateec::Concordance_delete_struct_repeats", _wrap_Concordance_delete_struct_repeats},
 {"manateec::new_Concordance", _wrap_new_Concordance},

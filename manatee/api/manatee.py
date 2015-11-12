@@ -1031,6 +1031,9 @@ class Concordance(_object):
     def add_aligned(self, corpname):
         return _manatee.Concordance_add_aligned(self, corpname)
 
+    def filter_aligned(self, corpname):
+        return _manatee.Concordance_filter_aligned(self, corpname)
+
     def delete_subparts(self):
         return _manatee.Concordance_delete_subparts(self)
 

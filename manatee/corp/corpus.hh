@@ -1,4 +1,4 @@
-//  Copyright (c) 1999-2013  Pavel Rychly, Milos Jakubicek
+//  Copyright (c) 1999-2015  Pavel Rychly, Milos Jakubicek
 
 #ifndef CORPUS_HH
 #define CORPUS_HH
@@ -88,6 +88,7 @@ public:
     void freq_dist (RangeStream *r, const char *crit, NumOfPos limit,
                     vector<string> &words, vector<NumOfPos> &freqs,
                     vector<NumOfPos> &norms);
+    virtual bool is_complement() { return false; }
 };
 
 
@@ -96,10 +97,12 @@ public:
     ranges *rng;
     const string name;
     string endtagstring;
+    bool complement;
     Structure (CorpInfo *i, const string &path, const string &n);
     Structure (CorpInfo *i, const string &n, VirtualCorpus *vc);
     virtual ~Structure() {delete rng;}
     virtual Position size () {return rng->size();}
+    virtual bool is_complement() {return complement;}
 //      RangeStream *whole();
 //      RangeStream *part (FastStream *filter);
 };

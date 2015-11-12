@@ -70,7 +70,7 @@ void Concordance::reduce_lines (const char *crit)
                 newl++;
             }
         }
-        delete *data->rng;
+        free (*data->rng);
         *data->rng = newrng;
         for (unsigned int i = 0; i < data->colls->size(); i++)
             free (data->colls->at(i));
@@ -285,7 +285,7 @@ void Concordance::add_aligned (const char *corpname)
         if (map) {
             map->find_org(align_num);
             if (map->end()) {
-                cdata->rng[i].beg = cdata->rng[i].end = cdata->corp->size();
+                cdata->rng[i].beg = cdata->rng[i].end = kwicnotdef;
                 continue;
             }
             switch (map->change_type()) {
@@ -304,13 +304,103 @@ void Concordance::add_aligned (const char *corpname)
             align_end = align_num;
         }
 
-        cdata->rng[i].beg = add_align->rng->beg_at (align_num);
         if (empty)
-            cdata->rng[i].end = cdata->rng[i].beg;
-        else
+            cdata->rng[i].beg = cdata->rng[i].end = kwicnotdef;
+        else {
+            cdata->rng[i].beg = add_align->rng->beg_at (align_num);
             cdata->rng[i].end = add_align->rng->end_at (align_end);
+        }
     }
     delete map;
+}
+
+template <class ConcData1, class ConcData2>
+void Concordance::filter_aligned_lines (ConcData1 *aligned, ConcData2 *data,
+                                        vector<ConcIndex> *view,
+                                        vector<ConcIndex> *revview,
+                                        ConcIndex size)
+{
+    ConcItem *newrng = (ConcItem *) malloc (size * sizeof (ConcItem));
+    vector<collocitem*> newcolls (data->colls.size());
+    vector<ConcIndex> newcoll_count (data->colls.size());
+    for (unsigned int i = 0; i < data->colls.size(); i++)
+        if (data->colls[i])
+            newcolls[i] = (collocitem*) malloc (size * sizeof (collocitem));
+    Position oldl, newl;
+    for (oldl = newl = 0; oldl < size && newl < size; oldl++) {
+        if (data->rng[oldl].beg != kwicnotdef
+            && aligned->rng[oldl].beg != kwicnotdef) {// aligned concordance defined
+            newrng [newl] = data->rng [oldl];
+            for (unsigned int i = 0; i < data->colls.size(); i++) {
+                if (data->colls[i]) {
+                    newcolls[i][newl] = data->colls[i][oldl];
+                    if (newcolls[i][newl].beg != cnotdef)
+                        newcoll_count[i] ++;
+                }
+            }
+            if (revview)
+                (*view)[(*revview)[oldl]] = newl;
+            newl++;
+        }
+    }
+    used = allocated = newl;
+    newrng = (ConcItem *) realloc (newrng, used * sizeof (ConcItem));
+    for (unsigned int i = 0; i < data->colls.size(); i++)
+        if (data->colls[i])
+            newcolls[i] = (collocitem*) realloc (newcolls[i],
+                                                 used * sizeof (collocitem));
+
+    free (data->rng);
+    data->rng = newrng;
+    for (unsigned int i = 0; i < data->colls.size(); i++)
+        free (data->colls[i]);
+    data->colls = newcolls;
+    data->coll_count = newcoll_count;
+}
+
+void Concordance::filter_aligned (const char *corpname)
+{
+    sync();
+    if (!corpname)
+        return;
+    CorpData *data = NULL;
+    for (unsigned i = 0; i < aligned.size(); i++) {
+        if (!strcmp(aligned[i]->corp->get_conffile(), corpname)) {
+            data = aligned[i];
+            break;
+        }
+    }
+    if (!data)
+        return;
+
+    vector<ConcIndex> *revview = NULL;
+    if (view) {
+        ConcIndex vs = view->size();
+        revview = new vector<ConcIndex>(allocated, -1);
+        for (ConcIndex i=0; i < vs; i++)
+            (*revview)[(*view)[i]] = i;
+        delete view;
+        view = new vector<ConcIndex>(vs, -1);
+    }
+
+    ConcIndex orig_size = size();
+    for (unsigned c = 0; c < aligned.size(); c++) {
+        if (data != aligned[c])
+            filter_aligned_lines (data, aligned[c], NULL, NULL, orig_size);
+    }
+    filter_aligned_lines (data, this, view, revview, orig_size);
+    filter_aligned_lines (data, data, NULL, NULL, orig_size);
+
+    if (revview) {
+        delete revview;
+        vector<ConcIndex>::iterator vi = find (view->begin(), view->end(), -1);
+        for (vector<ConcIndex>::iterator si = vi; si != view->end(); si++)
+            if (*si != -1)
+                *(vi++) = *si;
+        if (vi != view->end())
+            view->erase (vi, view->end());
+    }
+
 }
 
 template <class ConcData>
@@ -325,7 +415,7 @@ void Concordance::delete_subpart_lines (ConcData *data, vector<ConcIndex> *view,
             newcolls[i] = (collocitem*) malloc (size() * sizeof (collocitem));
     Position oldl, newl;
     for (oldl = newl = 0; oldl < size() && newl < size(); oldl++) {
-        if (data->rng[oldl].beg != -1) {
+        if (data->rng[oldl].beg != kwicnotdef) {
             if (!newl || (data->rng[oldl].beg != newrng [newl - 1].beg &&
                           data->rng[oldl].end != newrng [newl - 1].end)) {// not subpart
                 newrng [newl] = data->rng [oldl];

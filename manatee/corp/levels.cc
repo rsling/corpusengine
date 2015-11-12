@@ -239,9 +239,13 @@ public:
         return ret;
     }
     virtual Position find (Position pos) {
+        if (pos > levels->newfinal())
+            pos = levels->newfinal();
         levels->find_new (pos);
         src->find (levels->orgpos());
         locate();
+        if (curr < pos)
+            curr = pos;
         return curr;
     }
     virtual NumOfPos rest_min() {return 0;}
