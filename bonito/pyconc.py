@@ -125,6 +125,10 @@ class PyConc (manatee.Concordance):
             self.corpname = options[1:]
         else:
             self.swap_kwic_coll (int(options))
+
+    def command_X (self, options):
+        self.add_aligned (options)
+        self.filter_aligned (options)
         
     def command_n (self, options):
         self.pn_filter (options, 0)

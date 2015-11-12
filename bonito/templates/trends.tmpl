@@ -8,7 +8,8 @@ $_("Trends")#slurp
 
 #def headers
 #set global $curr_settings = '&corpname=%s&usesubcorp=%s&structattr=%s&trends_attr=%s&trends_method=%s&trends_maxp=%s&trends_sort_by=%s&trends_minfreq=%s&trends_re=%s&filter_nonwords=%s&filter_capitalized=%s' % ($corpname, $usesubcorp, $structattr, $trends_attr, $trends_method, $trends_maxp, $trends_sort_by, $trends_minfreq, $trends_re, $filter_nonwords, $filter_capitalized)
-#if $result
+
+#if $getVar('result', False)
 <script src="$files_path/js/d3.v3.js" type="text/javascript"></script>
 <link rel="stylesheet" type="text/css" href="$files_path/css/jquery.dataTables.css" />
 <script src="$files_path/js/jquery.dataTables.min.js" type="text/javascript"></script>
@@ -245,11 +246,11 @@ table.dataTable thead {
   <li>$_("Minimum frequency") <em>$trends_minfreq</em></li>
 </ul>
 
-#if $result
+#if $getVar('result', False)
 <table class="result numtab">
   <thead>
     <tr>
-      <th>$_("Word")</th>
+      <th>$trends_attr</th>
       <th
   #if $trends_sort_by == 't'
       class="sorting_desc">$_("Trend")#slurp
@@ -294,7 +295,13 @@ table.dataTable thead {
   </tbody>
 </table>
 #else
-<p>$_("Data not available.")</p>
+#if not $getVar('error', False)
+  <div id="progress_message">
+    <p>$_("The data was not available and is currently being computed. Please, wait.")</p>
+    <p>$_("You may check the status of the process on") <a href='jobs?corpname=$corpname'>job overview page</a>.</p>
+    <p>$_("Once it is computed, this page will show the results.")</p>
+  </div>
+#end if
 #end if
 #end filter
 #end def

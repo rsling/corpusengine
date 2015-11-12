@@ -45,7 +45,7 @@ jobs = json.loads(jobs[0])
 
 from BaseHTTPServer import HTTPServer, BaseHTTPRequestHandler
 from httplib import BadStatusLine
-from subprocess import Popen, PIPE, call, check_output, CalledProcessError
+from subprocess import Popen, PIPE, call, CalledProcessError
 from urllib import unquote_plus, urlencode
 from urllib2 import urlopen
 from datetime import datetime
@@ -53,8 +53,23 @@ from glob import glob
 from socket import setdefaulttimeout, getfqdn
 from email.mime.text import MIMEText
 import sys, os, re, signal, signalfd, json, hashlib, shlex, time, smtplib
-
 from version import version
+
+try:
+    from subprocess import check_output
+except ImportError:
+    def check_output(*popenargs, **kwargs): # from Python 2.7
+        if 'stdout' in kwargs:
+            raise ValueError('stdout argument not allowed, will be overridden.')
+        process = Popen(stdout=PIPE, *popenargs, **kwargs)
+        output, unused_err = process.communicate()
+        retcode = process.poll()
+        if retcode:
+            cmd = kwargs.get("args")
+            if cmd is None:
+                cmd = popenargs[0]
+            raise CalledProcessError(retcode, cmd, output=output)
+        return output
 
 server_name = 'localhost'
 server_port = 8333
@@ -391,7 +406,7 @@ class JobServer (BaseHTTPRequestHandler):
                       = d["actions"] = "N/A"
             return d
         # unfinished jobs:
-        cmd = "sed '$a\\' %s/%s.err | tr '\r' '\n' | tac | grep -m 1 '^[0-9\.]\+ *%%$' | sed 's/ *%%$//'" % (job_dir, jobid)
+        cmd = "sed '$a\\' %s/%s.err | tr '\r' '\n' | tac | grep -m 1 '^[0-9\.]\+ *%%.*$' | sed 's/ *%%.*$//'" % (job_dir, jobid)
         try:
             progress = check_output (cmd, shell=True)[:-1]
         except CalledProcessError:

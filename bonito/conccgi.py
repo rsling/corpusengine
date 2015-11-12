@@ -999,9 +999,7 @@ class ConcCGI (UserCGI):
         for al_corpname in self.sel_aligned:
             if al_corpname in nopq and getattr(self,
                                          'filter_nonempty_' + al_corpname, ''):
-                self.q.append('x-%s' % al_corpname)
-                self.q.append('p0 0 1 []')
-                self.q.append('x-%s' % os.path.basename(self.corpname))
+                self.q.append('X%s' % al_corpname)
 
     def first (self, fc_lemword_window_type='',
                      fc_lemword_wsize=0,
@@ -1719,7 +1717,8 @@ class ConcCGI (UserCGI):
                       subcmiss.args[0], self.wlattr, self.wlnums, frtp, url)
             return { 'processing': out["progress"] == '100' and '99' or out["progress"],
                      'bgjob_notification': out['notifyme'] and 'checked' or '',
-                     'jobid': out["jobid"], 'esttime': out["esttime"]}
+                     'jobid': out["jobid"], 'esttime': out["esttime"],
+                     'new_maxitems': self.wlmaxitems}
 
     wlstruct_attr1 = ''
     wlstruct_attr2 = ''
@@ -2704,10 +2703,7 @@ class ConcCGI (UserCGI):
     save_biterms.template = 'export_terms.tmpl'
 
     def trends_form(self):
-        periods = []
-        diattrs = []
-        avail_methods = []
-        mdict = {
+        methods = {
                 'mkts_all': _('Mann-Kendall, Theil-Sen (all)'),
                 'mkts_nonzero': _('Mann-Kendall, Theil-Sen (non zero)'),
                 'linreg_all': _('Linear regression (all)'),
@@ -2715,30 +2711,47 @@ class ConcCGI (UserCGI):
         }
         c = self._corp()
         path = c.get_conf('PATH')
-        for p in c.get_conf('DIACHRONIC').split(','):
-            if p:
-                periods.append((p, c.get_conf(p + '.LABEL') or p))
-                for at in c.get_conf('ATTRLIST').split(','):
-                    fpath = os.path.join(path, '.'.join([p, at, '*', 'trends']))
-                    if glob.glob(fpath):
-                        diattrs.append({'n': at,
-                                'label': c.get_conf(at+'.LABEL') or at})
-                for m in mdict:
-                    fpath = os.path.join(path, '.'.join([p, '*', m, 'trends']))
-                    if glob.glob(fpath):
-                        avail_methods.append({'name': m, 'label': mdict[m]})
-        return {'periods': periods, 'diattrs': diattrs,
-                'avail_methods': avail_methods}
+        periods = [(p, c.get_conf(p + '.LABEL') or p)\
+                for p in c.get_conf('DIACHRONIC').split(',') if p]
+        diattrs = [{'n': at, 'label': c.get_conf(at + '.LABEL') or at}\
+                for at in c.get_conf('ATTRLIST').split(',') if at]
+        return {'periods': periods, 'diattrs': diattrs, 'methods': methods}
     add_vars['trends_form'] = ['LastSubcorp']
 
     def trends(self, structattr='', trends_attr='word', usesubcorp='',
             trends_method='mkts_all', trends_re='', trends_sort_by='t',
             filter_capitalized=0, trends_maxp=0.01, filter_nonwords=1,
             trends_minfreq=5):
+        subcpath = getattr(self._corp(), 'spath', '')
         result, samples = corplib.get_trends(self.corpname, structattr,
-                trends_attr, usesubcorp, trends_re, trends_sort_by,
+                trends_attr, subcpath, trends_re, trends_sort_by,
                 filter_nonwords, filter_capitalized, trends_method, trends_maxp,
                 trends_minfreq)
+        if result is None: # trends not computed
+            scheme = self.environ.get ("REQUEST_SCHEME")
+            if not scheme:
+                scheme = self.environ.get ("HTTPS") and "https" or "http"
+            url = "%s://%s%s" % (scheme,
+                                 self.environ["SERVER_NAME"],
+                                 self.environ["REQUEST_URI"])
+            missing_norms = False
+            if usesubcorp:
+                if not os.path.exists(subcpath[:-5] + '.' + structattr+'.norm'):
+                    missing_norms = True
+            else:
+                if not os.path.exists(os.path.join(self._corp().get_conf('PATH'),\
+                        structattr + '.norm')):
+                    missing_norms = True
+            if missing_norms:
+                return corplib.compute_norms(self._corp(), self._user,\
+                        structattr.split('.')[0], subcpath, url)
+            return corplib.compute_trends(self._corp(), self._user,
+                    structattr, trends_attr, trends_method, subcpath, url)
+        if result is False: # computing
+            return {'processing': 1, 'result': []}
+        if not result: # empty result
+            return {'error': _("No data available for these parameters")}
+        attr_label = self._corp().get_conf(trends_attr + '.LABEL') or trends_attr
         return {'result': result, 'samples': samples, 'structattr': structattr,
-                'trends_attr': trends_attr, 'usesubcorp': usesubcorp,
+                'trends_attr': attr_label, 'usesubcorp': usesubcorp,
                 'trends_method': trends_method, 'trends_sort_by':trends_sort_by}

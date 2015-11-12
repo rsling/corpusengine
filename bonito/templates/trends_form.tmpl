@@ -91,18 +91,13 @@ show_hide();
         <tr>
           <th>$_("Method")</th>
           <td>
-     #if len($avail_methods) > 1
             <select name="trends_method">
-        #for $m in $avail_methods
-              <option value="$m.name"
-                  #if $trends_method == $m.name then 'selected' else ''#
-                  >$m.label</option>
-        #end for
+            #for $m in $methods
+              <option value="$m"
+                  #if $trends_method == $m then 'selected' else ''#
+                  >$methods[$m]</option>
+            #end for
             </select>
-     #else
-        <input type="hidden" name="trends_method" value="$avail_methods[0].name" />
-        <b>${avail_methods[0].label}</b>
-     #end if
           </td>
         </tr>
         <tr>

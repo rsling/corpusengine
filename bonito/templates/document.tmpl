@@ -195,12 +195,14 @@ jQuery(document).ready(function () {
           class="check_input empty" size="16" />
       #set $selcorp = $getVar('recently_used_corpora', $getVar('compatible_corpora', []))
       #if not $selcorp
-        #set $selcorp = $getVar('corplist', ['$corpname'])
+        #set $selcorp = $getVar('Corplist', ['$corpname'])
       #end if
       #if $selcorp
       <select name="corpname">
         #for $c in $selcorp
-          #if type([]) != type($c)
+          #if type({}) == type($c)
+            #set $c = ($c['id'], $c['name'])
+          #elif type([]) != type($c)
             #set $c = ($c, $c)
           #end if
           #set $selected = ($c[0] == $corpname) and 'selected' or ''

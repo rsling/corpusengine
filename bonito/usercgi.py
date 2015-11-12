@@ -105,11 +105,11 @@ class UserCGI (CGIPublisher.CGIPublisher):
         if hasattr(self, '_ca_lang_info'):
             self._get_ca_languages()
         if not self._user:
-            self._user = os.getenv ('REMOTE_USER','-')
+            self._job.user = self._user = os.getenv ('REMOTE_USER','-')
             if self._user == '-':
                 self._user = self._default_user
         if self._user in self._superusers: # not needed when CA
-            self._superuser = True
+            self._job.superuser = self._superuser = True
         user = self._user
         options = {}
         load_opt_file (options, os.path.join (self._options_dir,
@@ -229,6 +229,7 @@ class UserCGI (CGIPublisher.CGIPublisher):
             raise Exception('access denied: task not allowed for proxy')
         import re, json
         qs = re.sub ("task=[^;&]+[&;]?", "", qs)
+        qs = re.sub ("ajax=[^;&]+[&;]?", "", qs)
         self.format = 'json'
         jr = self._job.request(task, qs)
         return {'signal': jr[0], 'code': jr[1]}

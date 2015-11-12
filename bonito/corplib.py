@@ -630,8 +630,7 @@ def ws_keywords (sc, scref, wlminfreq=10, wlmaxitems=100, simple_n=1,
         raise MissingSubCorpFreqFile(scref)
 
     result_str = wmap.StrVector()
-    # TODO: get all terms, not just 10**6
-    wmap.extrms(freqs_file, ref_freqs_file, lex_file, result_str, 10**6,
+    wmap.extrms(freqs_file, ref_freqs_file, lex_file, result_str, wlmaxitems*10,
             simple_n)
 
     # find out seek and cnt -- firstly for sc ...
@@ -719,6 +718,25 @@ def create_mkstats_cmd (corp, attrname, freqtype):
     else:
         cmd = "mkstats %s %s %s" % (corp.get_confpath(), attrname, freqtype)
     return cmd
+
+def compute_trends(corp, user, sattr, tattr, method, subcpath, url):
+    cmd = 'mktrends %s %s %s %s 5 1 %s' % (corp.get_confpath(), sattr, tattr,
+            method, subcpath)
+    cmd_desc = corp.get_conf('NAME')
+    if subcpath:
+        cmd_desc += ':' + os.path.basename(subcpath)[:-5]
+    desc = _('Trends computation (%s)') % cmd_desc
+    return run_bgjob(user, corp, cmd, desc, url)
+
+def compute_norms(corp, user, struct, subcpath, url):
+    subcmd = ''
+    cmd_desc = ''
+    if subcpath:
+        subcmd = 'wordcount %s' % subcpath
+        cmd_desc += ':' + os.path.basename(subcpath)[:-5]
+    cmd = 'mknorms %s %s %s' % (corp.get_confpath(), struct, subcmd)
+    desc = _("Norms computation (%s)") % cmd_desc
+    return run_bgjob(user, corp, cmd, desc, url)
 
 def compute_ngrams (user, corp, attrname, url):
     baseattrname = attrname[:-4].split('/')[-1]
@@ -846,16 +864,19 @@ def get_biterms(corpname, l2_corpname='', limit=1000):
         counter += 1
     return result
 
-def get_trends(corpname, sattr, attr, usesubcorp='', trends_re='', sort_by='t',
+def get_trends(corpname, sattr, attr, subcpath='', trends_re='', sort_by='t',
         filter_nonwords=1, filter_capitalized=0, method='mkts_all',
         maxp=0.01, minfreq=5):
     import math
     corp = manatee.Corpus(corpname)
     path = corp.get_conf('PATH')
-    if usesubcorp:
-        path = corp.get_conf('SUBCBASE') or os.path.join(path, 'subcorp')
-    fpath = os.path.join(path, '.'.join([sattr, attr, method, 'trends']))
-    spath = os.path.join(path, '.'.join([sattr, attr, method, 'minigraphs']))
+    if subcpath:
+        subcpath = subcpath[:-5]
+        fpath = subcpath + '.' + '.'.join([sattr, attr, method, 'trends'])
+        spath = subcpath + '.' + '.'.join([sattr, attr, method, 'minigraphs'])
+    else:
+        fpath = os.path.join(path, '.'.join([sattr, attr, method, 'trends']))
+        spath = os.path.join(path, '.'.join([sattr, attr, method, 'minigraphs']))
     trends_items, samples = [], {}
     if os.path.exists(fpath):
         if filter_nonwords:
@@ -865,6 +886,10 @@ def get_trends(corpname, sattr, attr, usesubcorp='', trends_re='', sort_by='t',
             tre = re.compile(trends_re)
         a = corp.get_attr(attr)
         for id, angle, p in read_trends_file(fpath):
+            if id == -1:
+                return False, []
+            if id == -2:
+                return [], []
             w = a.id2str(id)
             f = a.freq(id)
             if minfreq > f or maxp < p:
@@ -898,27 +923,39 @@ def get_trends(corpname, sattr, attr, usesubcorp='', trends_re='', sort_by='t',
             for sitem in read_trends_file(spath, True):
                 samples[sitem[0]] = ':'.join(map(str, sitem[1]))
     else:
-        pass # run compilation
+        return None, None
     return trends_items[:1000], samples
 
 def read_trends_file(path, samples=False):
     import struct
     f = open(path, 'rb')
-    f.read(32) # skip header
+    h = f.read(32)
+    if not h: # header empty => computing
+        yield samples and (-1, -1) or (-1, -1, -1)
     result = []
     if samples:
         b = f.read(8)
+        if b == '':
+            yield (-2, -1) # empty file after header
         while b != '':
-            id, v = struct.unpack('<II', b)
+            try:
+                id, v = struct.unpack('<II', b)
+            except:
+                yield (-1, [])
             cols = [(v >> i & 15) for i in (0, 4, 8, 12, 16, 20, 24, 28)]
             yield (id, cols)
             b = f.read(8)
     else:
         #hexdump -s 32 -v -e '1/4 "%i" 1/1 " %5i" 1/4 " %10f" "\n"'
         b = f.read(9)
+        if b == '':
+            yield (-2, -1, -1) # empty file after header
         while b != '':
-            id, angle, p = struct.unpack('<Ibf', b)
-            yield (id, angle, p)
+            try:
+                id, angle, p = struct.unpack('<Ibf', b)
+                yield (id, angle, p)
+            except:
+                yield (-1, -1, -1)
             b = f.read(9)
 
 def save_subcdef(path, subcname, structname, subquery):
