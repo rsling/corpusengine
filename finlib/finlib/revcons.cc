@@ -1,4 +1,4 @@
-// Copyright (c) 1999-2014  Pavel Rychly, Milos Jakubicek
+// Copyright (c) 1999-2016  Pavel Rychly, Milos Jakubicek
 
 #include <finlib/config.hh>
 #include <finlib/consumer.hh>
@@ -359,12 +359,14 @@ void finish_rev_files (const string &outname, int num_of_files, int align,
         }
         UNRESERVE_REVS (outname);
         joinrevfiles (r, outname, align, part_sorted);
-        for (int i = 0; i < num_of_files; i++) {
-            string s = numbered_name (outname, i);
-            unlink ((s + ".rev").c_str());
-            unlink ((s + ".rev.cnt").c_str());
-            unlink ((s + ".rev.cnt64").c_str());
-            unlink ((s + ".rev.idx").c_str());
+        if (getenv ("FINLIB_DEBUG") == NULL) {
+            for (int i = 0; i < num_of_files; i++) {
+                string s = numbered_name (outname, i);
+                unlink ((s + ".rev").c_str());
+                unlink ((s + ".rev.cnt").c_str());
+                unlink ((s + ".rev.cnt64").c_str());
+                unlink ((s + ".rev.idx").c_str());
+            }
         }
     } else {
         // rename the only part

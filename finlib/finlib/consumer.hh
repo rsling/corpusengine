@@ -1,4 +1,4 @@
-// Copyright (c) 2003-2013  Pavel Rychly, Milos Jakubicek
+// Copyright (c) 2003-2016  Pavel Rychly, Milos Jakubicek
 
 #ifndef FINLIB_CONSUMER_HH
 #define FINLIB_CONSUMER_HH
@@ -14,10 +14,12 @@ public:
     void operator() (int id) {this->put (id);}
     virtual void put (int id) =0;
     virtual Position curr_size() =0;
-
     typedef enum {tdelta, tdeltabig, tint, tdeltagiga} TextType;
+    virtual TextType get_type() {return type;}
     static TextConsumer* create (TextType tt, const std::string &path, 
                                  bool append=false);
+private:
+    TextType type;
 };
 
 

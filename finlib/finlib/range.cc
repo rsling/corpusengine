@@ -285,6 +285,7 @@ bool part_range<IntRanges>::next ()
 template <class IntRanges>
 Position part_range<IntRanges>::find_end (Position pos)
 {
+    NumOfPos prev = curr;
     int incr = 1;
     while ((curr + incr) < last && abs(rng->rngf [curr + incr].end) <= pos) {
         curr += incr;
@@ -298,7 +299,7 @@ Position part_range<IntRanges>::find_end (Position pos)
     }
 
     // go back out of nested ranges (end < 0)
-    while (rng->rngf [curr].end < 0)
+    while (prev < curr && rng->rngf [curr].end < 0)
         --curr;
     // go forward to locate the matching end
     while (abs(rng->rngf [curr].end) < pos)
@@ -309,6 +310,7 @@ Position part_range<IntRanges>::find_end (Position pos)
 template <class IntRanges>
 Position part_range<IntRanges>::find_beg (Position pos)
 {
+    NumOfPos prev = curr;
     int incr = 1;
     while ((curr + incr) < last && rng->rngf [curr + incr].beg <= pos) {
         curr += incr;
@@ -320,7 +322,16 @@ Position part_range<IntRanges>::find_beg (Position pos)
         }
         incr /= 2;
     }
-    if (rng->rngf [curr].beg < pos) curr ++;
+    if (rng->rngf [curr].beg < pos)
+        ++curr;
+    else if (prev < curr){
+        NumOfPos curr_1 = curr;
+        --curr_1;
+        while (prev < curr && rng->rngf [curr_1].beg == pos) {
+            --curr;
+            --curr_1;
+        }
+    }
     return locate() ? rng->rngf [curr].beg : finval;
 }
 

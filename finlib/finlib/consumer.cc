@@ -1,4 +1,4 @@
-// Copyright (c) 2003-2011  Pavel Rychly, Milos Jakubicek
+// Copyright (c) 2003-2016  Pavel Rychly, Milos Jakubicek
 
 #include <finlib/seek.hh>
 #include <finlib/excep.hh>
@@ -246,6 +246,7 @@ TextConsumer* TextConsumer::create (TextConsumer::TextType tt,
                                     const string &path, bool append)
 {
     write_segfile *seg;
+    TextConsumer *tc;
     int segsize = 128;
     switch (tt) {
     case tdeltagiga:
@@ -259,11 +260,15 @@ TextConsumer* TextConsumer::create (TextConsumer::TextType tt,
         seg = new write_oneseg (path + ".text", append);
         break;
     case tint:
-        return new IntTextConsumer (path + ".text", append);
+        tc = new IntTextConsumer (path + ".text", append);
+        tc->type = tt;
+        return tc;
     default:
         return NULL;
     }
-    return new DeltaTextConsumer (path + ".text", segsize, seg, append);
+    tc = new DeltaTextConsumer (path + ".text", segsize, seg, append);
+    tc->type = tt;
+    return tc;
 }
 
 // vim: ts=4 sw=4 sta et sts=4 si cindent tw=80:

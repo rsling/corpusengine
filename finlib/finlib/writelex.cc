@@ -1,4 +1,4 @@
-// Copyright (c) 2001-2015  Pavel Rychly, Milos Jakubicek
+// Copyright (c) 2001-2016  Pavel Rychly, Milos Jakubicek
 
 #ifdef FINLIB_USE_CREATEFILE
 #undef FINLIB_USE_CREATEFILE
@@ -20,11 +20,11 @@ using namespace std;
 // -------------------- write_lexicon ------------------------
 
 write_lexicon::write_lexicon (const string &filename, int maxitems, bool app)
-    : filename (filename), maxitems (maxitems), cache(maxitems), 
-      added(maxitems), lovff (NULL), lex (NULL), append (app)
+    : filename (filename), cache(maxitems), added(maxitems),
+      lovff (NULL), lex (NULL), append (app), cache_was_cleared (false),
+      added_was_cleared (false), max_added_items (maxitems * 0.8),
+      max_cache_items (maxitems * 0.8)
 {
-    // keep hash tables at most 80% full
-    maxitems = (unsigned int)(maxitems * 0.8); 
     lidxf = new ToFile<lexpos>(filename + ".lex.idx", append);
     lsrtf = new ToFile<lexpos>(filename + ".lex.srt", append);
     nextid = lidxf->tell();
@@ -64,14 +64,15 @@ write_lexicon::~write_lexicon ()
 
 int write_lexicon::str2id(const char *str)
 {
-    if (cache.size() > maxitems) {
-        CERR << "lexicon (" << filename
-                << ") str2id-clear cache\n";
+    if (cache.size() > max_cache_items) {
         cache.clear();
+        cache_was_cleared = true;
     }
+    cache_queries++;
     int_1 &idref = cache [str];
     if (idref.i == -1) {
         int id;
+        cache_miss++;
         HASH_NAMESPACE hash_map<std::string,int,string_hash>::const_iterator i;
         i = added.find(str);
         if (i != added.end()) {
@@ -99,7 +100,8 @@ int write_lexicon::new_item (const char *str)
     lsrtf->put (id);
     fwrite (str, len +1, 1, lexf);
     lexftell += len +1;
-    if (added.size() > maxitems) {
+    if (added.size() > max_added_items) {
+        added_was_cleared = true;
         flush_hash();
         lex = new map_lexicon(filename);
         lexf = fopen ((filename + ".lex").c_str(), "ab");
@@ -109,7 +111,30 @@ int write_lexicon::new_item (const char *str)
     return id;
 }
 
+int write_lexicon::avg_str_size ()
+{
+    return ceil(float(lexftell) / nextid) + sizeof(std::string);
+}
 
+float write_lexicon::pop_cache_miss_ratio()
+{
+    if (!cache_queries || !cache_was_cleared)
+        return 0.5; // = do nothing
+    float ret = float(cache_miss) / cache_queries;
+    cache_miss = cache_queries = cache_was_cleared = 0;
+    return ret;
+}
+
+int write_lexicon::pop_added_load()
+{
+    if (added_was_cleared || added.size() > 0.8 * max_added_items) {
+        added_was_cleared = false;
+        return 1;
+    }
+    if (added.size() < 0.2 * max_added_items)
+        return -1;
+    return 0;
+}
 
 struct compare_lex_items {
     map_lexicon *lex;
