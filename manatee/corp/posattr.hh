@@ -80,10 +80,6 @@ PosAttr *createPosAttr (std::string &typecode, const std::string &path,
 PosAttr *createSubCorpPosAttr (PosAttr *pa, const std::string& subpath,
                                bool complement);
 
-PosAttr *findPosAttr (const std::string &corpus_name, 
-                      const std::string &attr_name);
-PosAttr *findPosAttr (CorpInfo *ci, const std::string &attr_name);
-
 #endif
 
 // vim: ts=4 sw=4 sta et sts=4 si cindent tw=80:

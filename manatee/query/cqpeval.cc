@@ -59,7 +59,7 @@ RangeStream *eval_cqpquery (const char *query, Corpus *corp)
         if (treeWalker == NULL) {
             throw std::bad_alloc();
         }
-        r = treeWalker->query (treeWalker, *corp);
+        r = treeWalker->query (treeWalker, *corp).r;
         nodes->free(nodes);
         treeWalker->free(treeWalker);
         nodes = NULL;
@@ -132,7 +132,7 @@ FastStream *eval_cqponepos (const char *query, Corpus *corp)
         if (treeWalker == NULL) {
             throw std::bad_alloc();
         }
-        r = treeWalker->onepos (treeWalker, *corp);
+        r = treeWalker->onepos (treeWalker, *corp).r;
         nodes->free(nodes);
         treeWalker->free(treeWalker);
         nodes = NULL;

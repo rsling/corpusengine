@@ -17,11 +17,6 @@ public class manatee {
     manateeJNI.languages(StrVector.getCPtr(out), out);
   }
 
-  public static PosAttr findPosAttr(String corpus_name, String attr_name) {
-    long cPtr = manateeJNI.findPosAttr(corpus_name, attr_name);
-    return (cPtr == 0) ? null : new PosAttr(cPtr, true);
-  }
-
   public static boolean create_subcorpus(String subcpath, RangeStream r, Structure s) {
     return manateeJNI.create_subcorpus__SWIG_0(subcpath, RangeStream.getCPtr(r), r, Structure.getCPtr(s), s);
   }

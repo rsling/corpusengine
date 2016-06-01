@@ -1,4 +1,4 @@
-//  Copyright (c) 1999-2015  Pavel Rychly, Milos Jakubicek
+//  Copyright (c) 1999-2016  Pavel Rychly, Milos Jakubicek
 
 #include "concord.hh"
 
@@ -100,8 +100,12 @@ Position ConcStream::find_end (Position pos)
 void ConcStream::add_labels (Labels &lab) const
 {
     for (int i = 0; i < conc->numofcolls(); i++) {
-        lab[i + 1] = conc->coll_beg_at (i + 1, get_curr());
-        lab[-i - 1] = conc->coll_end_at (i + 1, get_curr());
+        Position pos = conc->coll_beg_at (i + 1, get_curr());
+        if (pos != -1)
+            lab[i + 1] = pos;
+        pos = conc->coll_end_at (i + 1, get_curr());
+        if (pos != -1)
+            lab[-i - 1] = pos;
     }
     if (conc->linegroup)
         lab[Concordance::lngroup_labidx] = conc->get_linegroup (get_curr());

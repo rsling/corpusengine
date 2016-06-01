@@ -69,6 +69,7 @@ void Concordance::load_file (Corpus *corpus, FILE *f, const string fname) {
     label = 0;
     corp_size = corp->size();
     added_align = false;
+    maxkwic = atoll (corp->get_conf("MAXKWIC").c_str());
 
     if (!f)
         throw FileAccessError (filename, "Concordance::Concordance");

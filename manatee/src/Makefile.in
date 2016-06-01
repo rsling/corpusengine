@@ -14,7 +14,7 @@
 
 @SET_MAKE@
 
-# Copyright (c) 2003-2015  Pavel Rychly, Milos Jakubicek
+# Copyright (c) 2003-2016  Pavel Rychly, Milos Jakubicek
 
 
 VPATH = @srcdir@
@@ -95,7 +95,8 @@ bin_PROGRAMS = manateesrv$(EXEEXT) corpinfo$(EXEEXT) \
 	encodevert$(EXEEXT) mkdynattr$(EXEEXT) lscbgr$(EXEEXT) \
 	lsclex$(EXEEXT) mknorms$(EXEEXT) mkvirt$(EXEEXT) \
 	mkalign$(EXEEXT) dumpattrtext$(EXEEXT) dumpattrrev$(EXEEXT) \
-	dumpstructrng$(EXEEXT) mkregexattr$(EXEEXT) lsalsize$(EXEEXT)
+	dumpstructrng$(EXEEXT) mkregexattr$(EXEEXT) lsalsize$(EXEEXT) \
+	mknormattr$(EXEEXT)
 noinst_PROGRAMS = tstcqpgr$(EXEEXT) tstcqpgr2$(EXEEXT) \
 	dumplevel$(EXEEXT) dumpvirt$(EXEEXT) tstregexopt$(EXEEXT)
 subdir = src
@@ -237,6 +238,11 @@ mkdynattr_OBJECTS = $(am_mkdynattr_OBJECTS)
 mkdynattr_LDADD = $(LDADD)
 mkdynattr_DEPENDENCIES = libbuiltinmanatee.la $(am__DEPENDENCIES_1) \
 	$(am__DEPENDENCIES_1) $(am__DEPENDENCIES_1)
+am_mknormattr_OBJECTS = mknormattr.$(OBJEXT)
+mknormattr_OBJECTS = $(am_mknormattr_OBJECTS)
+mknormattr_LDADD = $(LDADD)
+mknormattr_DEPENDENCIES = libbuiltinmanatee.la $(am__DEPENDENCIES_1) \
+	$(am__DEPENDENCIES_1) $(am__DEPENDENCIES_1)
 am_mknorms_OBJECTS = mknorms.$(OBJEXT)
 mknorms_OBJECTS = $(am_mknorms_OBJECTS)
 mknorms_LDADD = $(LDADD)
@@ -325,18 +331,19 @@ SOURCES = $(libbuiltinmanatee_la_SOURCES) $(libmanatee_la_SOURCES) \
 	$(dumpstructrng_SOURCES) $(dumpvirt_SOURCES) \
 	$(encodevert_SOURCES) $(lsalsize_SOURCES) $(lscbgr_SOURCES) \
 	$(lsclex_SOURCES) $(manateesrv_SOURCES) $(mkalign_SOURCES) \
-	$(mkdynattr_SOURCES) $(mknorms_SOURCES) $(mkregexattr_SOURCES) \
-	$(mkvirt_SOURCES) $(tstcqpgr_SOURCES) $(tstcqpgr2_SOURCES) \
-	$(tstregexopt_SOURCES)
+	$(mkdynattr_SOURCES) $(mknormattr_SOURCES) $(mknorms_SOURCES) \
+	$(mkregexattr_SOURCES) $(mkvirt_SOURCES) $(tstcqpgr_SOURCES) \
+	$(tstcqpgr2_SOURCES) $(tstregexopt_SOURCES)
 DIST_SOURCES = $(libbuiltinmanatee_la_SOURCES) \
 	$(libmanatee_la_SOURCES) $(corpinfo_SOURCES) \
 	$(dumpattrrev_SOURCES) $(dumpattrtext_SOURCES) \
 	$(dumplevel_SOURCES) $(dumpstructrng_SOURCES) \
 	$(dumpvirt_SOURCES) $(encodevert_SOURCES) $(lsalsize_SOURCES) \
 	$(lscbgr_SOURCES) $(lsclex_SOURCES) $(manateesrv_SOURCES) \
-	$(mkalign_SOURCES) $(mkdynattr_SOURCES) $(mknorms_SOURCES) \
-	$(mkregexattr_SOURCES) $(mkvirt_SOURCES) $(tstcqpgr_SOURCES) \
-	$(tstcqpgr2_SOURCES) $(tstregexopt_SOURCES)
+	$(mkalign_SOURCES) $(mkdynattr_SOURCES) $(mknormattr_SOURCES) \
+	$(mknorms_SOURCES) $(mkregexattr_SOURCES) $(mkvirt_SOURCES) \
+	$(tstcqpgr_SOURCES) $(tstcqpgr2_SOURCES) \
+	$(tstregexopt_SOURCES)
 am__can_run_installinfo = \
   case $$AM_UPDATE_INFO_DIR in \
     n|no|NO) false;; \
@@ -415,6 +422,7 @@ LIBTOOL = @LIBTOOL@
 LIPO = @LIPO@
 LN_S = @LN_S@
 LTLIBOBJS = @LTLIBOBJS@
+LT_SYS_LIBRARY_PATH = @LT_SYS_LIBRARY_PATH@
 MAKEINFO = @MAKEINFO@
 MANATEE_REGISTRY = @MANATEE_REGISTRY@
 MANIFEST_TOOL = @MANIFEST_TOOL@
@@ -527,6 +535,7 @@ lscbgr_SOURCES = lscbgr.cc
 lsclex_SOURCES = lsclex.cc
 manateesrv_SOURCES = manateesrv.cc
 mknorms_SOURCES = mknorms.cc
+mknormattr_SOURCES = mknormattr.cc
 mkvirt_SOURCES = mkvirt.cc
 mkalign_SOURCES = mkalign.cc
 dumpattrtext_SOURCES = dumpattrtext.cc
@@ -762,6 +771,10 @@ mkdynattr$(EXEEXT): $(mkdynattr_OBJECTS) $(mkdynattr_DEPENDENCIES) $(EXTRA_mkdyn
 	@rm -f mkdynattr$(EXEEXT)
 	$(AM_V_CXXLD)$(CXXLINK) $(mkdynattr_OBJECTS) $(mkdynattr_LDADD) $(LIBS)
 
+mknormattr$(EXEEXT): $(mknormattr_OBJECTS) $(mknormattr_DEPENDENCIES) $(EXTRA_mknormattr_DEPENDENCIES) 
+	@rm -f mknormattr$(EXEEXT)
+	$(AM_V_CXXLD)$(CXXLINK) $(mknormattr_OBJECTS) $(mknormattr_LDADD) $(LIBS)
+
 mknorms$(EXEEXT): $(mknorms_OBJECTS) $(mknorms_DEPENDENCIES) $(EXTRA_mknorms_DEPENDENCIES) 
 	@rm -f mknorms$(EXEEXT)
 	$(AM_V_CXXLD)$(CXXLINK) $(mknorms_OBJECTS) $(mknorms_LDADD) $(LIBS)
@@ -805,6 +818,7 @@ distclean-compile:
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/manateesrv.Po@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/mkalign.Po@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/mkdynattr.Po@am__quote@
+@AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/mknormattr.Po@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/mknorms.Po@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/mkregexattr.Po@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/mkvirt.Po@am__quote@
@@ -1053,6 +1067,11 @@ uninstall-am: uninstall-binPROGRAMS uninstall-libLTLIBRARIES
 
 .PRECIOUS: Makefile
 
+
+test:
+	./tstquery.sh testsuite_susanne
+	./tstquery.sh testsuite_dcep_cs_1to1 testsuite_dcep_en_1to1
+	./tstquery.sh testsuite_dcep_cs_n2m testsuite_dcep_en_n2m
 
 # Tell versions [3.59,3.63) of GNU make to not export all variables.
 # Otherwise a system limit (for SysV at least) may be exceeded.

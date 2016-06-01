@@ -534,7 +534,7 @@ void CorpusManager::run (istream &in, ostream &out)
                 args >> attrname >> minfreq >> maxlines >> ignorecase;
                 getline (args, regpat);
                 trimspaces (regpat);
-                PosAttr *a = findPosAttr (c->conf, attrname);
+                PosAttr *a = c->get_attr (attrname, true);
                 Generator<int> *ids = a->regexp2ids (regpat.c_str(), 
                                                      ignorecase);
                 while (!ids->end() && maxlines > 0) {

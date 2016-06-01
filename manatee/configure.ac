@@ -1,9 +1,9 @@
 # Process this file with autoconf to produce a configure script.
-# Copyright (c) 2003-2015  Pavel Rychly, Milos Jakubicek
+# Copyright (c) 2003-2016  Pavel Rychly, Milos Jakubicek
 
-AC_COPYRIGHT([Copyright (c) 2003-2015, Pavel Rychly, Milos Jakubicek])
-AC_INIT(manatee, open-2.130.6, pary@fi.muni.cz)
-FINLIB_MINVERSION="2.32"
+AC_COPYRIGHT([Copyright (c) 2003-2016, Pavel Rychly, Milos Jakubicek])
+AC_INIT(manatee, open-2.137.2, pary@fi.muni.cz)
+FINLIB_MINVERSION="2.35"
 AC_CONFIG_AUX_DIR(config)
 AC_CONFIG_MACRO_DIR(config)
 AC_CONFIG_SRCDIR(corp/corpus.hh)

@@ -1,4 +1,4 @@
-//  Copyright (c) 2010-2015  Pavel Rychly, Milos Jakubicek
+//  Copyright (c) 2010-2016  Pavel Rychly, Milos Jakubicek
 //  Multi Level Tokenization
 
 #include "levels.hh"
@@ -242,9 +242,14 @@ public:
         if (pos > levels->newfinal())
             pos = levels->newfinal();
         levels->find_new (pos);
-        src->find (levels->orgpos());
+        if (levels->orgpos() < src->final()) {
+            if (levels->change_type() == MLTStream::KEEP)
+                src->find (pos - levels->newpos() + levels->orgpos());
+            else
+                src->find (levels->orgpos());
+        }
         locate();
-        if (curr < pos)
+        if (curr < pos) // for the case when there are multiple hits in the same single segment
             curr = pos;
         return curr;
     }

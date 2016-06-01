@@ -3042,59 +3042,6 @@ SWIGEXPORT void JNICALL Java_com_sketchengine_manatee_manateeJNI_delete_1PosAttr
 }
 
 
-SWIGEXPORT jlong JNICALL Java_com_sketchengine_manatee_manateeJNI_findPosAttr(JNIEnv *jenv, jclass jcls, jstring jarg1, jstring jarg2) {
-  jlong jresult = 0 ;
-  char *arg1 = (char *) 0 ;
-  char *arg2 = (char *) 0 ;
-  PosAttr *result = 0 ;
-  
-  (void)jenv;
-  (void)jcls;
-  arg1 = 0;
-  if (jarg1) {
-    arg1 = (char *)jenv->GetStringUTFChars(jarg1, 0);
-    if (!arg1) return 0;
-  }
-  arg2 = 0;
-  if (jarg2) {
-    arg2 = (char *)jenv->GetStringUTFChars(jarg2, 0);
-    if (!arg2) return 0;
-  }
-  {
-    try {
-      try {
-        result = (PosAttr *)findPosAttr((char const *)arg1,(char const *)arg2);
-      }
-      catch(AttrNotFound &_e) {
-        (void)_e;
-        SWIG_JavaThrowException(jenv, SWIG_JavaRuntimeException, "C++ AttrNotFound exception thrown");
-        return 0; 
-      }
-      catch(CorpInfoNotFound &_e) {
-        (void)_e;
-        SWIG_JavaThrowException(jenv, SWIG_JavaRuntimeException, "C++ CorpInfoNotFound exception thrown");
-        return 0; 
-      }
-      
-    }
-    catch (IndexError &e) {
-      {
-        SWIG_JavaException(jenv, SWIG_IndexError, (char *)e.what()); return 0; 
-      };
-    }
-    catch (std::exception &e) {
-      {
-        SWIG_JavaException(jenv, SWIG_RuntimeError, (char *)e.what()); return 0; 
-      };
-    }
-  }
-  *(PosAttr **)&jresult = result; 
-  if (arg1) jenv->ReleaseStringUTFChars(jarg1, (const char *)arg1);
-  if (arg2) jenv->ReleaseStringUTFChars(jarg2, (const char *)arg2);
-  return jresult;
-}
-
-
 SWIGEXPORT jlong JNICALL Java_com_sketchengine_manatee_manateeJNI_Structure_1size(JNIEnv *jenv, jclass jcls, jlong jarg1, jobject jarg1_) {
   jlong jresult = 0 ;
   Structure *arg1 = (Structure *) 0 ;
@@ -3505,7 +3452,53 @@ SWIGEXPORT jlong JNICALL Java_com_sketchengine_manatee_manateeJNI_Corpus_1search
 }
 
 
-SWIGEXPORT jlong JNICALL Java_com_sketchengine_manatee_manateeJNI_Corpus_1get_1attr(JNIEnv *jenv, jclass jcls, jlong jarg1, jobject jarg1_, jstring jarg2) {
+SWIGEXPORT jlong JNICALL Java_com_sketchengine_manatee_manateeJNI_Corpus_1get_1attr_1_1SWIG_10(JNIEnv *jenv, jclass jcls, jlong jarg1, jobject jarg1_, jstring jarg2, jboolean jarg3) {
+  jlong jresult = 0 ;
+  Corpus *arg1 = (Corpus *) 0 ;
+  char *arg2 = (char *) 0 ;
+  bool arg3 ;
+  PosAttr *result = 0 ;
+  
+  (void)jenv;
+  (void)jcls;
+  (void)jarg1_;
+  arg1 = *(Corpus **)&jarg1; 
+  arg2 = 0;
+  if (jarg2) {
+    arg2 = (char *)jenv->GetStringUTFChars(jarg2, 0);
+    if (!arg2) return 0;
+  }
+  arg3 = jarg3 ? true : false; 
+  {
+    try {
+      try {
+        result = (PosAttr *)(arg1)->get_attr((char const *)arg2,arg3);
+      }
+      catch(AttrNotFound &_e) {
+        (void)_e;
+        SWIG_JavaThrowException(jenv, SWIG_JavaRuntimeException, "C++ AttrNotFound exception thrown");
+        return 0; 
+      }
+      
+    }
+    catch (IndexError &e) {
+      {
+        SWIG_JavaException(jenv, SWIG_IndexError, (char *)e.what()); return 0; 
+      };
+    }
+    catch (std::exception &e) {
+      {
+        SWIG_JavaException(jenv, SWIG_RuntimeError, (char *)e.what()); return 0; 
+      };
+    }
+  }
+  *(PosAttr **)&jresult = result; 
+  if (arg2) jenv->ReleaseStringUTFChars(jarg2, (const char *)arg2);
+  return jresult;
+}
+
+
+SWIGEXPORT jlong JNICALL Java_com_sketchengine_manatee_manateeJNI_Corpus_1get_1attr_1_1SWIG_11(JNIEnv *jenv, jclass jcls, jlong jarg1, jobject jarg1_, jstring jarg2) {
   jlong jresult = 0 ;
   Corpus *arg1 = (Corpus *) 0 ;
   char *arg2 = (char *) 0 ;
@@ -4320,7 +4313,7 @@ SWIGEXPORT jlong JNICALL Java_com_sketchengine_manatee_manateeJNI_new_1Concordan
 SWIGEXPORT jlong JNICALL Java_com_sketchengine_manatee_manateeJNI_new_1Concordance_1_1SWIG_12(JNIEnv *jenv, jclass jcls, jlong jarg1, jobject jarg1_, jlong jarg2, jobject jarg2_, jint jarg3) {
   jlong jresult = 0 ;
   Corpus *arg1 = (Corpus *) 0 ;
-  RangeStream *arg2 = (RangeStream *) 0 ;
+  DisownRangeStream *arg2 = (DisownRangeStream *) 0 ;
   ConcIndex arg3 ;
   Concordance *result = 0 ;
   
@@ -4329,7 +4322,7 @@ SWIGEXPORT jlong JNICALL Java_com_sketchengine_manatee_manateeJNI_new_1Concordan
   (void)jarg1_;
   (void)jarg2_;
   arg1 = *(Corpus **)&jarg1; 
-  arg2 = *(RangeStream **)&jarg2; 
+  arg2 = *(DisownRangeStream **)&jarg2; 
   arg3 = (ConcIndex)jarg3; 
   {
     try {
@@ -4362,7 +4355,7 @@ SWIGEXPORT jlong JNICALL Java_com_sketchengine_manatee_manateeJNI_new_1Concordan
 SWIGEXPORT jlong JNICALL Java_com_sketchengine_manatee_manateeJNI_new_1Concordance_1_1SWIG_13(JNIEnv *jenv, jclass jcls, jlong jarg1, jobject jarg1_, jlong jarg2, jobject jarg2_) {
   jlong jresult = 0 ;
   Corpus *arg1 = (Corpus *) 0 ;
-  RangeStream *arg2 = (RangeStream *) 0 ;
+  DisownRangeStream *arg2 = (DisownRangeStream *) 0 ;
   Concordance *result = 0 ;
   
   (void)jenv;
@@ -4370,7 +4363,7 @@ SWIGEXPORT jlong JNICALL Java_com_sketchengine_manatee_manateeJNI_new_1Concordan
   (void)jarg1_;
   (void)jarg2_;
   arg1 = *(Corpus **)&jarg1; 
-  arg2 = *(RangeStream **)&jarg2; 
+  arg2 = *(DisownRangeStream **)&jarg2; 
   {
     try {
       try {

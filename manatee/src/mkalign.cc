@@ -65,19 +65,27 @@ void stripend (string &str)
         str.erase (i);
 }
 
-void splitpair (const string &str, int &first, int &diff)
+bool splitpair (const string &str, int &first, int &diff)
 {
     size_t c = str.find(',');
     if (c == string::npos) {
-        first = atol(str.c_str());
-        if (first == -1)
-            diff = 0;
-        else
-            diff = 1;
+        c = str.find(':');
+        if (c == string::npos) {
+            first = atol(str.c_str());
+            if (first == -1)
+                diff = 0;
+            else
+                diff = 1;
+        } else {
+            first = atol(str.substr(0,c).c_str());
+            diff = atol(str.substr(c+1).c_str()) - first+1;
+            return true;
+        }
     } else {
         first = atol(str.substr(0,c).c_str());
         diff = atol(str.substr(c+1).c_str()) - first+1;
     }
+    return false;
 }
 
 
@@ -104,8 +112,12 @@ void processfile (istream &in_file, const string &outfilename,
             continue;
         }
         int fi,fid, se,sed;
-        splitpair (line.substr(0,tab), fi, fid);
-        splitpair (line.substr(tab+1), se, sed);
+        bool one_seq1 = splitpair (line.substr(0,tab), fi, fid);
+        bool one_seq2 = splitpair (line.substr(tab+1), se, sed);
+        if (one_seq1 != one_seq2) {
+            CERR << "inconsistent 1:1 range mapping: " << line << endl;
+            return;
+        }
         if ((fid > 0 && fi != currorg) || fid < 0
             || (sed > 0 && se != currnew) || sed < 0) {
             CERR << "not in the sequence: " << line << endl;
@@ -122,9 +134,14 @@ void processfile (istream &in_file, const string &outfilename,
 
         if (sizeof1to1 > 0) {
             // inside 1-1 region
-            if (fid == 1 && sed == 1) {
+            if (one_seq1) {
+                // continue 1-1 region with range
+                currorg += fid; currnew += fid;
+                sizeof1to1 += fid;
+                continue;
+            } else if (fid == 1 && sed == 1) {
                 // continue 1-1 region
-                currorg++; currnew++; 
+                currorg++; currnew++;
                 sizeof1to1++;
                 continue;
             } else {
@@ -140,6 +157,10 @@ void processfile (istream &in_file, const string &outfilename,
             // 0-n
             alchnf.gamma(MLTStream::INSERT);
             alchnf.delta(sed);
+        } else if (one_seq1) {
+            // 1-1 range
+            sizeof1to1 = fid;
+            numofchng++;
         } else if (fid == 1 && sed == 1) {
             // 1-1
             sizeof1to1 = 1;
@@ -154,8 +175,13 @@ void processfile (istream &in_file, const string &outfilename,
             alchnf.delta(fid);
             alchnf.gamma(sed);
         }
-        currorg += fid;
-        currnew += sed;
+        if (one_seq1) {
+            currorg += fid;
+            currnew += fid;
+        } else {
+            currorg += fid;
+            currnew += sed;
+        }
         numofchng--;
     }
 

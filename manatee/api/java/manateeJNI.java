@@ -99,7 +99,6 @@ public class manateeJNI {
   public final static native long PosAttr_size(long jarg1, PosAttr jarg1_);
   public final static native String PosAttr_name_get(long jarg1, PosAttr jarg1_);
   public final static native void delete_PosAttr(long jarg1);
-  public final static native long findPosAttr(String jarg1, String jarg2);
   public final static native long Structure_size(long jarg1, Structure jarg1_);
   public final static native long Structure_get_attr(long jarg1, Structure jarg1_, String jarg2);
   public final static native String Structure_name_get(long jarg1, Structure jarg1_);
@@ -113,7 +112,8 @@ public class manateeJNI {
   public final static native long new_Corpus(String jarg1);
   public final static native long Corpus_size(long jarg1, Corpus jarg1_);
   public final static native long Corpus_search_size(long jarg1, Corpus jarg1_);
-  public final static native long Corpus_get_attr(long jarg1, Corpus jarg1_, String jarg2);
+  public final static native long Corpus_get_attr__SWIG_0(long jarg1, Corpus jarg1_, String jarg2, boolean jarg3);
+  public final static native long Corpus_get_attr__SWIG_1(long jarg1, Corpus jarg1_, String jarg2);
   public final static native long Corpus_get_struct(long jarg1, Corpus jarg1_, String jarg2);
   public final static native String Corpus_get_info(long jarg1, Corpus jarg1_);
   public final static native String Corpus_get_conf(long jarg1, Corpus jarg1_, String jarg2);

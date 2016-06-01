@@ -1,4 +1,4 @@
-//  Copyright (c) 1999-2015 Pavel Rychly, Milos Jakubicek
+//  Copyright (c) 1999-2016 Pavel Rychly, Milos Jakubicek
 
 /*
  * Quick help
@@ -49,6 +49,7 @@ tokens {
 	KW_MU='MU';
 	KW_FREQ='f';
 	KW_WS='ws';
+	KW_TERM='term';
 	KW_SWAP='swap';
 	KW_CCOLL='ccoll';
 }
@@ -95,7 +96,7 @@ WS_ :   (' '
 NUMBER:   ('0'..'9')+ ;
 NNUMBER:   '-' ('0'..'9')+ ;
 
-ATTR :     ('a'..'z'|'A'..'Z'|'_') ('a'..'z'|'A'..'Z'|'_'|'0'..'9')* ;
+ATTR :     ('a'..'z'|'A'..'Z'|'_') ('a'..'z'|'A'..'Z'|'_'|'0'..'9'|'@')* ;
 REGEXP: '"' ('\\' . |~('"'|'\\'))* '"'
 		{ 
 			//remove surrounding quotes
@@ -235,9 +236,9 @@ attval
 					  )
 	| NOT^ attval
 	| LPAREN! attvallist RPAREN!
-	| KW_WS LPAREN
-		( l=NUMBER COMMA s=NUMBER -> ^(KW_WS $l $s)
-		| w1=REGEXP COMMA r=REGEXP COMMA w2=REGEXP -> ^(KW_WS $w1 $r $w2)
+	| (kw=KW_WS|kw=KW_TERM) LPAREN
+		( l=NUMBER COMMA s=NUMBER -> ^($kw $l $s)
+		| w1=REGEXP COMMA r=REGEXP COMMA w2=REGEXP -> ^($kw $w1 $r $w2)
 		) RPAREN
 	| KW_SWAP^ LPAREN! NUMBER COMMA! attvallist RPAREN!
 	| KW_CCOLL^ LPAREN! NUMBER COMMA! NUMBER COMMA! attvallist RPAREN!

@@ -24,6 +24,8 @@ def warning(msg):
 
 def accessible(url):
     url = url.strip()
+    if not (url.startswith('http') or url.startswith('ftp')):
+        return True # local path
     try:
         response = urllib2.urlopen(url)
         return True
@@ -72,11 +74,6 @@ for attr in attrs + structattrs:
     else:
         nondynattrs.append(attr)
 
-# If there is a new version, exit now!
-if C.get_conf('NEWVERSION'):
-    print "Newer version found, skipping."
-    sys.exit(0)
-
 # Check if the file name contains only alphanumeric characters + underscore and does not begin with a digit
 basename = os.path.basename(corpname)
 if not re.match('^[_a-zA-Z][_a-zA-Z0-9]*$', basename):
@@ -122,6 +119,10 @@ if 'tag' in attrs:
     # Check if WPOSLIST is set
     if not C.get_conf('WPOSLIST'):
         warning("WPOSLIST not specified")
+
+# it there is 'tag' and 'lemma', there should also be 'lempos'
+if 'tag' in attrs and 'lemma' in attrs and 'lempos' not in attrs:
+    warning("lempos could be created from tag and lemma")
 
 # if there is a 'lempos' attribute, check if LPOSLIST is set
 if 'lempos' in attrs and not C.get_conf('LPOSLIST'):
@@ -181,17 +182,21 @@ if gdexconf and not os.path.isfile(gdexconf):
 # For languages with letter case
 if '1' != C.get_conf('NOLETTERCASE'):
     print " * lowercase attributes"
-    # Check if the corpus contains lc (if it contains word) and lemma_lc (if it contains lemma) attributes
+    # Check if the corpus contains _lc attributes
     if 'word' in attrs and 'lc' not in attrs:
         warning("Attribute 'word' is present but 'lc' is not!")
     if 'lemma' in attrs and 'lemma_lc' not in attrs:
         warning("Attribute 'lemma' is present but 'lemma_lc' is not!")
+    if 'lempos' in attrs and 'lempos_lc' not in attrs:
+        warning("Attribute 'lempos' is present but 'lempos_lc' is not!")
     # Check if the dynamic functions are utf8
     if 'UTF-8' == C.get_conf('ENCODING'):
         if 'lc' in attrs and C.get_conf('lc.DYNAMIC') == 'lowercase':
             error("lc.DYNAMIC should be utf8lowercase, not lowercase")
         if 'lemma_lc' in attrs and C.get_conf('lemma_lc.DYNAMIC') == 'lowercase':
             error("lemma_lc.DYNAMIC should be utf8lowercase, not lowercase")
+        if 'lempos_lc' in attrs and C.get_conf('lempos_lc.DYNAMIC') == 'lowercase':
+            error("lempos_lc.DYNAMIC should be utf8lowercase, not lowercase")
 
 
 print " * URL stuff"
@@ -282,13 +287,23 @@ for attr in dynattrs:
 
         
     
-print " * gramrels"
-# Verify lexicon
+print " * word sketches"
 wsdef = C.get_conf('WSDEF')
 if wsdef:
+    import wmap
     wsbase = C.get_conf('WSBASE')
     if not works('parws "%s" "%s" "%s" -1 | tail -n 1 | grep "with 0 errors"' % (corpname, wsdef, wsbase)):
         error("Gramrel lexicon verification ended with errors")
+    elif not os.path.isfile('%s.map0.com' % wsbase):
+        warning("old word sketch format")
+    else:
+        comvec = wmap.IntVector()
+        wmap1 = wmap.WMap(wsbase, 0, 0, 0, corpname)
+        wmap2 = wmap1.nextlevel()
+        wmap3 = wmap2.nextlevel()
+        wmap3.getcommonest(comvec)
+        if comvec and comvec[0] == -1:
+            warning("LCM not compiled")
 
 
 

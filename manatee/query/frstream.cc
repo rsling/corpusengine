@@ -102,8 +102,7 @@ Position RQinNode::locate ()
             continue;
         }
         if (inside->peek_end() > outside->peek_end()) {
-            //outside->find_end (inside->peek_end())
-            outside->next();
+            outside->find_end (inside->peek_end());
             continue;
         } else
             return inside->peek_beg();
@@ -318,8 +317,7 @@ Position RQcontainNode::locate ()
             continue;
         }
         if (inside->peek_end() > outside->peek_end()) {
-            //outside->find_end (inside->peek_end())
-            outside->next();
+            outside->find_end (inside->peek_end());
             continue;
         } else
             return outside->peek_beg();

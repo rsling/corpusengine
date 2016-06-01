@@ -1,8 +1,9 @@
-//  Copyright (c) 1999-2015  Pavel Rychly, Milos Jakubicek
+//  Copyright (c) 1999-2016  Pavel Rychly, Milos Jakubicek
 
 #include "config.hh"
 #include "subcorp.hh"
 #include "dynattr.hh"
+#include "normattr.hh"
 #include <finlib/binfile.hh>
 #include <finlib/fromtof.hh>
 #include <finlib/fsop.hh>
@@ -26,13 +27,21 @@ inline PosAttr *createDynAttr (CorpInfo::MSS &ao, const string &apath,
 }
 
 
-PosAttr *Corpus::setup_attr (const string &name)
+PosAttr *Corpus::setup_attr (const string &attr_name)
 {
     try {
         PosAttr* pa;
+        string name, norm, path = conf->opts ["PATH"];
+        size_t at = attr_name.find ('@');
+        if (at != string::npos) {
+            name = string (attr_name, 0, at);
+            norm = string (attr_name, at + 1);
+        } else
+            name = attr_name;
         CorpInfo::MSS &ao = conf->find_attr (name);
-        string path = conf->opts ["PATH"];
-        if (ao["DYNAMIC"] != "")
+        if (at != string::npos)
+            pa = createNormPosAttr (get_attr (name), get_attr (norm));
+        else if (ao["DYNAMIC"] != "")
             pa = createDynAttr (ao, path + name, name,
                                 get_attr (ao["FROMATTR"]));
         else if (virt)
@@ -51,7 +60,7 @@ PosAttr *Corpus::setup_attr (const string &name)
         attrs.push_back (pair<string,PosAttr*> (name, pa));
         return pa;
     } catch (CorpInfoNotFound) {
-        throw AttrNotFound (name);
+        throw AttrNotFound (attr_name);
     }
 }
 
@@ -123,7 +132,7 @@ Corpus::~Corpus ()
     }
 }
 
-PosAttr* Corpus::get_attr (const string &name)
+PosAttr* Corpus::get_attr (const string &name, bool struct_attr)
 {
     if (name == "-")
         return get_default_attr();
@@ -139,7 +148,11 @@ PosAttr* Corpus::get_attr (const string &name)
     if ((j = name.find ('.')) >= 0) {
         string strucname (name, 0, j);
         string attrname (name, j+1);
-        return get_struct_pos_attr (strucname, attrname);
+        if (struct_attr) {
+            Structure *s = get_struct (strucname);
+            return s->get_attr (attrname);
+        } else
+            return get_struct_pos_attr (strucname, attrname);
     }
     return setup_attr (name);
 }
@@ -181,45 +194,6 @@ string Corpus::get_info()
     return s;
 }
 
-
-PosAttr *findPosAttr (CorpInfo *ci, const string &attr_name)
-{
-    string aname =  attr_name != "-" ? attr_name : ci->opts ["DEFAULTATTR"];
-    string orig_aname = aname;
-    string &virt = ci->opts["VIRTUAL"];
-
-    int dotidx = aname.find ('.');
-    if (dotidx >= 0) {
-        // struct_name.attr_name
-        string struct_name (aname, 0, dotidx);
-        aname = string (aname, dotidx +1);
-        ci = ci->find_struct (struct_name);
-    }
-
-    CorpInfo::MSS ao = ci->find_attr (aname);
-    string path_aname = ci->opts ["PATH"] + aname;
-    if (ao["DYNAMIC"] != "")
-        return createDynAttr (ao, path_aname, aname,
-                              findPosAttr (ci, ao["FROMATTR"]), false);
-    else if (virt != "")
-        return setup_virtposattr (setup_virtcorp (virt),
-                                  path_aname, orig_aname, ao["LOCALE"],
-                                  ci->opts["ENCODING"], false);
-    else
-        return createPosAttr (ao["TYPE"], path_aname,
-                              aname, ao["LOCALE"], ci->opts["ENCODING"]);
-}
-
-PosAttr *findPosAttr (const string &corpus_name, const string &attr_name)
-{
-    CorpInfo *ci = loadCorpInfo (corpus_name);
-    PosAttr *pa = NULL;
-    if (ci) {
-        pa = findPosAttr (ci, attr_name);
-        delete ci;
-    }
-    return pa;
-}
 
 const string Corpus::get_sizes()
 {

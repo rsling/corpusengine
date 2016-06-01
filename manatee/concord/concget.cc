@@ -525,7 +525,8 @@ bool KWICLines::nextline () {
         (*i)->add_struct_events (prior * 15, ctxbeg, ctxend, events);
 
     Labels::iterator end = lab.find (Concordance::lngroup_labidx);
-    for (Labels::iterator i = lab.upper_bound(0); i != end; ++i) {
+    for (Labels::const_iterator i = lab.upper_bound(0);
+         i != lab.lower_bound(100); ++i) {
         Position p = i->second;
         if (p == -1) continue;
         Position pe = lab[-(i->first)];

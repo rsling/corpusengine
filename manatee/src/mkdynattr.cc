@@ -1,11 +1,11 @@
-// Copyright (c) 2001-2015  Pavel Rychly, Milos Jakubicek
+// Copyright (c) 2001-2016  Pavel Rychly, Milos Jakubicek
 
 #include <finlib/writelex.hh>
 #include <finlib/consumer.hh>
 #include <finlib/revidx.hh>
 #include "dynfun.hh"
 #include "posattr.hh"
-#include "corpconf.hh"
+#include "corpus.hh"
 #include <iostream>
 
 
@@ -58,7 +58,8 @@ int main (int argc, char **argv)
         return 2;
     }
     try {
-        CorpInfo *ci = loadCorpInfo (argv[1]);
+        Corpus c (argv[1]);
+        CorpInfo *ci = c.conf;
         string attr = argv[2];
         string path = ci->opts["PATH"];
         int dotidx = attr.find ('.');
@@ -76,12 +77,11 @@ int main (int argc, char **argv)
                     ao["DYNLIB"].c_str(), ao["DYNAMIC"].c_str(),
                     ao["ARG1"].c_str(), ao["ARG2"].c_str());
         path += attr_name;
-        PosAttr *at = findPosAttr (ci, struct_name + ao["FROMATTR"]);
+        PosAttr *at = c.get_attr (struct_name + ao["FROMATTR"], true);
         bool multival = ci->str2bool (ao["MULTIVALUE"]);
         char *multisep = NULL;
         if (multival)
             multisep = strdup (ao["MULTISEP"].c_str());
-        delete ci;
 
         long lexicon_size = 500000;
         if (!ao["LEXICONSIZE"].empty())
@@ -125,7 +125,6 @@ int main (int argc, char **argv)
                  << " changing DYNTYPE to 'freq'\n"
                  << "Source attribute lexicon size: " << id_range << "\n"
                  << "Dynamic attribute lexicon size: " << wl.size() << "\n";
-        delete at;
     } catch (exception &e) {
         cerr << "error: " << e.what() << '\n';
         return 1;

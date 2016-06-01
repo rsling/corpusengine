@@ -51,7 +51,6 @@ package manatee;
 
 *version = *manateec::version;
 *languages = *manateec::languages;
-*findPosAttr = *manateec::findPosAttr;
 *create_subcorpus = *manateec::create_subcorpus;
 *find_subcorpora = *manateec::find_subcorpora;
 *compute_ARF = *manateec::compute_ARF;

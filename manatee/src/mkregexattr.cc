@@ -1,9 +1,9 @@
-// Copyright (c) 2014 Milos Jakubicek
+// Copyright (c) 2014-2016  Milos Jakubicek
 
 #include <finlib/writelex.hh>
 #include <finlib/consumer.hh>
 #include "posattr.hh"
-#include "corpconf.hh"
+#include "corpus.hh"
 #include "utf8.hh"
 #include <iostream>
 
@@ -23,7 +23,8 @@ int main (int argc, char **argv)
         return 2;
     }
     try {
-        CorpInfo *ci = loadCorpInfo (argv[1]);
+        Corpus c (argv[1]);
+        CorpInfo *ci = c.conf;
         string attr = argv[2];
         string path = ci->opts["PATH"];
         int dotidx = attr.find ('.');
@@ -33,9 +34,8 @@ int main (int argc, char **argv)
             path = ci->find_struct (string (attr, 0, dotidx))->opts["PATH"];
             attr_name = string (attr, dotidx +1);
         }
-        PosAttr *at = findPosAttr (ci, attr);
+        PosAttr *at = c.get_attr (attr, true);
         path += attr_name + ".regex";
-        delete ci;
 
         { // delete existing lexicons
         ToFile<int> lex (path + ".lex");
@@ -85,7 +85,6 @@ int main (int argc, char **argv)
             }
         }
         delete rev;
-        delete at;
     } catch (exception &e) {
         cerr << "error: " << e.what() << '\n';
         return 1;

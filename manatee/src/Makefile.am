@@ -1,7 +1,8 @@
-# Copyright (c) 2003-2015  Pavel Rychly, Milos Jakubicek
+# Copyright (c) 2003-2016  Pavel Rychly, Milos Jakubicek
 
 bin_PROGRAMS = manateesrv corpinfo encodevert mkdynattr lscbgr lsclex mknorms \
-	mkvirt mkalign dumpattrtext dumpattrrev dumpstructrng mkregexattr lsalsize
+	mkvirt mkalign dumpattrtext dumpattrrev dumpstructrng mkregexattr lsalsize\
+	mknormattr
 noinst_PROGRAMS = tstcqpgr tstcqpgr2 dumplevel dumpvirt tstregexopt
 corpinfo_SOURCES = corpinfo.cc
 encodevert_SOURCES = encodevert.cc
@@ -12,6 +13,7 @@ lscbgr_SOURCES = lscbgr.cc
 lsclex_SOURCES = lsclex.cc
 manateesrv_SOURCES = manateesrv.cc
 mknorms_SOURCES = mknorms.cc
+mknormattr_SOURCES = mknormattr.cc
 mkvirt_SOURCES = mkvirt.cc
 mkalign_SOURCES = mkalign.cc
 dumpattrtext_SOURCES = dumpattrtext.cc
@@ -60,3 +62,8 @@ encodevert_LDADD = $(LDADD) -lpcreposix $(PCRE_LDFLAG)
 else
 encodevert_LDADD = $(LDADD)
 endif
+
+test:
+	./tstquery.sh testsuite_susanne
+	./tstquery.sh testsuite_dcep_cs_1to1 testsuite_dcep_en_1to1
+	./tstquery.sh testsuite_dcep_cs_n2m testsuite_dcep_en_n2m

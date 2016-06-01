@@ -179,7 +179,7 @@ void *eval_query_thread (void *concordance) {
                 cdata->coll_count.push_back (0);
             }
         }
-        Labels::iterator labc = lab.upper_bound (100);
+        Labels::iterator labc = lab.upper_bound (99);
         if (labc != lab.begin()) {
             labc--;
             if (labc->first > int(conc->colls.size())) {
@@ -393,6 +393,19 @@ struct Concordance::set_collocation_data {
     {}
 };
 
+#define PEEK_END (conc->maxkwic ? (min(src->peek_beg() + conc->maxkwic, src->peek_end())) : (src->peek_end()))
+
+inline void set_ci (Position b, Position e, Position cbeg, int *coll_count,
+                    collocitem *ci, int def) {
+    Position beg = b - cbeg, end = e - cbeg;
+    if (abs(beg) <= 127 && abs(end) <= 127) {
+        ci->beg = beg;
+        ci->end = end;
+        (*coll_count)++;
+    } else
+        ci->beg = ci->end = def;
+}
+
 void *evaluate_colloc (Concordance::set_collocation_data *data)
 {
     Concordance *conc = data->conc;
@@ -401,6 +414,7 @@ void *evaluate_colloc (Concordance::set_collocation_data *data)
     collocitem *cis = (collocitem*) malloc (sizeof (collocitem) * conc->size());
     //XXX conc->nestval = src->nesting();
     int coll_count = 0;
+    int cnotdef = Concordance::cnotdef;
     RangeStream *concrs = conc->RS();
     for (ConcIndex idx=0; idx < conc->size(); idx++) {
         if (conc->beg_at (idx) == -1) {
@@ -415,35 +429,30 @@ void *evaluate_colloc (Concordance::set_collocation_data *data)
         int r = data->rank;
         if (r == 0) { // exact match
             Position b,e;
-            while ((b = src->peek_beg()) == ctxbeg &&
-                   (e = src->peek_end()) < ctxend)
+            while (b = src->peek_beg(), e = PEEK_END, b == ctxbeg && e < ctxend)
                 src->next();
-            if (b == ctxbeg && e == ctxend && !src->end()) {
-                cis[idx].beg = b - conc->beg_at (idx);
-                cis[idx].end = e - conc->beg_at (idx);
-                coll_count++;
-            } else {
-                cis[idx].beg = cis[idx].end = Concordance::cnotdef;
-            }
+            if (b == ctxbeg && e == ctxend && !src->end())
+                set_ci (b, e, conc->beg_at(idx), &coll_count, cis+idx, cnotdef);
+            else
+                cis[idx].beg = cis[idx].end = cnotdef;
         } else if (r > 0) {
             // r-ty
+            if (conc->beg_at(idx) == 20441676)
+                cerr << "XXX\n";
             Position b,e;
             while ((b = src->peek_beg()) >= ctxbeg && 
-                   (e = src->peek_end()) <= ctxend && r) {
+                   (e = PEEK_END) <= ctxend && r) {
                 if (!data->exclude_kwic
                     || (e <= conc->beg_at (idx) || b >= conc->end_at (idx)))
                     r--;
                 if (r)
                     src->next();
             }
-            e = src->peek_end();
-            if (b >= ctxbeg && e <= ctxend && !r && !src->end()) {
-                cis[idx].beg = b - conc->beg_at (idx);
-                cis[idx].end = e - conc->beg_at (idx);
-                coll_count++;
-            } else {
-                cis[idx].beg = cis[idx].end = Concordance::cnotdef;
-            }
+            e = PEEK_END;
+            if (b >= ctxbeg && e <= ctxend && !r && !src->end())
+                set_ci (b, e, conc->beg_at (idx), &coll_count, cis+idx, cnotdef);
+            else
+                cis[idx].beg = cis[idx].end = cnotdef;
         } else {
             // posledni
             r = -r;
@@ -451,14 +460,14 @@ void *evaluate_colloc (Concordance::set_collocation_data *data)
             buff.reserve (r);
             Position b,e;
             while ((b = src->peek_beg()) >= ctxbeg && 
-                   (e = src->peek_end()) <= ctxend && int (buff.size()) < r) {
+                   (e = PEEK_END) <= ctxend && int (buff.size()) < r) {
                 if (!data->exclude_kwic
                     || (e <= conc->beg_at (idx) || b >= conc->end_at (idx)))
                     buff.push_back (make_pair(b,e));
                 src->next();
             }
             while ((b = src->peek_beg()) >= ctxbeg && 
-                   (e = src->peek_end()) <= ctxend) {
+                   (e = PEEK_END) <= ctxend) {
                 if (!data->exclude_kwic
                     || (e <= conc->beg_at (idx) || b >= conc->end_at (idx))) {
                     buff.erase (buff.begin());
@@ -468,11 +477,10 @@ void *evaluate_colloc (Concordance::set_collocation_data *data)
             }
             
             if (int (buff.size()) == r && !src->end()) {
-                cis[idx].beg = buff[0].first - conc->beg_at (idx);
-                cis[idx].end = buff[0].second - conc->beg_at (idx);
-                coll_count++;
+                set_ci (buff[0].first, buff[0].second, conc->beg_at (idx),
+                        &coll_count, cis+idx, cnotdef);
             } else {
-                cis[idx].beg = cis[idx].end = Concordance::cnotdef;
+                cis[idx].beg = cis[idx].end = cnotdef;
             }
         }
     }

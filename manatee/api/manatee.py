@@ -799,10 +799,6 @@ class PosAttr(_object):
 PosAttr_swigregister = _manatee.PosAttr_swigregister
 PosAttr_swigregister(PosAttr)
 
-
-def findPosAttr(corpus_name, attr_name):
-    return _manatee.findPosAttr(corpus_name, attr_name)
-findPosAttr = _manatee.findPosAttr
 class Structure(_object):
     __swig_setmethods__ = {}
     __setattr__ = lambda self, name, value: _swig_setattr(self, Structure, name, value)
@@ -864,8 +860,8 @@ class Corpus(_object):
     def search_size(self):
         return _manatee.Corpus_search_size(self)
 
-    def get_attr(self, name):
-        return _manatee.Corpus_get_attr(self, name)
+    def get_attr(self, name, struct_attr=False):
+        return _manatee.Corpus_get_attr(self, name, struct_attr)
 
     def get_struct(self, name):
         return _manatee.Corpus_get_struct(self, name)

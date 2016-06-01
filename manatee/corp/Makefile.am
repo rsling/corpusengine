@@ -1,4 +1,4 @@
-# Copyright (c) 2003-2014  Pavel Rychly, Milos Jakubicek
+# Copyright (c) 2003-2016  Pavel Rychly, Milos Jakubicek
 
 ANTLR_CORPCONF_GENERATED = corpconfLexer.hh corpconfLexer.cc corpconfParser.hh corpconfParser.cc corpconf.tokens
 ANTLR_REGEXOPT_GENERATED = regexoptLexer.hh regexoptLexer.cc regexoptParser.hh regexoptParser.cc regexopt.tokens regexoptTreeWalker.cc regexoptTreeWalker.hh
@@ -7,7 +7,8 @@ noinst_LTLIBRARIES = libcorp.la libantlrgen.la
 libcorp_la_SOURCES = corpconf.cc corpus.cc dynattr.cc dynfun.cc \
 	loadconf.cc posattr.cc struct.cc subcorp.cc bgrstat.cc calign.cc \
 	dynattr.hh dynfun.hh virtcorp.cc utf8.cc corpstat.cc \
-	pauniq.cc pauniq.hh levels.cc virtstruc.cc regexopt.cc regexopt.hh
+	pauniq.cc pauniq.hh levels.cc virtstruc.cc regexopt.cc regexopt.hh \
+	normattr.cc normattr.hh
 libcorp_la_LIBADD = $(LIBLTDL) libantlrgen.la
 libantlrgen_la_SOURCES = $(ANTLR_CORPCONF_GENERATED) $(ANTLR_REGEXOPT_GENERATED)
 libantlrgen_la_CPPFLAGS = $(AM_CPPFLAGS) -Wno-unused-but-set-variable \

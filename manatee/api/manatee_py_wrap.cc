@@ -15713,62 +15713,6 @@ SWIGINTERN PyObject *PosAttr_swigregister(PyObject *SWIGUNUSEDPARM(self), PyObje
   return SWIG_Py_Void();
 }
 
-SWIGINTERN PyObject *_wrap_findPosAttr(PyObject *SWIGUNUSEDPARM(self), PyObject *args) {
-  PyObject *resultobj = 0;
-  char *arg1 = (char *) 0 ;
-  char *arg2 = (char *) 0 ;
-  PyObject *encString1 = NULL ;
-  PyObject *encString2 = NULL ;
-  PyObject * obj0 = 0 ;
-  PyObject * obj1 = 0 ;
-  PosAttr *result = 0 ;
-  
-  if (!PyArg_ParseTuple(args,(char *)"OO:findPosAttr",&obj0,&obj1)) SWIG_fail;
-  {
-    arg1 = UniToStr(obj0, &encString1, encoding);
-  }
-  {
-    arg2 = UniToStr(obj1, &encString2, encoding);
-  }
-  {
-    try {
-      try {
-        result = (PosAttr *)findPosAttr((char const *)arg1,(char const *)arg2);
-      }
-      catch(AttrNotFound &_e) {
-        SWIG_Python_Raise(SWIG_NewPointerObj((new AttrNotFound(static_cast< const AttrNotFound& >(_e))),SWIGTYPE_p_AttrNotFound,SWIG_POINTER_OWN), "AttrNotFound", SWIGTYPE_p_AttrNotFound); SWIG_fail;
-      }
-      catch(CorpInfoNotFound &_e) {
-        SWIG_Python_Raise(SWIG_NewPointerObj((new CorpInfoNotFound(static_cast< const CorpInfoNotFound& >(_e))),SWIGTYPE_p_CorpInfoNotFound,SWIG_POINTER_OWN), "CorpInfoNotFound", SWIGTYPE_p_CorpInfoNotFound); SWIG_fail;
-      }
-      
-    }
-    catch (IndexError &e) {
-      SWIG_exception(SWIG_IndexError, (char *)e.what());
-    }
-    catch (std::exception &e) {
-      SWIG_exception(SWIG_RuntimeError, (char *)e.what());
-    }
-  }
-  resultobj = SWIG_NewPointerObj(SWIG_as_voidptr(result), SWIGTYPE_p_PosAttr, SWIG_POINTER_OWN |  0 );
-  {
-    Py_XDECREF(encString1);
-  }
-  {
-    Py_XDECREF(encString2);
-  }
-  return resultobj;
-fail:
-  {
-    Py_XDECREF(encString1);
-  }
-  {
-    Py_XDECREF(encString2);
-  }
-  return NULL;
-}
-
-
 SWIGINTERN PyObject *_wrap_Structure_size(PyObject *SWIGUNUSEDPARM(self), PyObject *args) {
   PyObject *resultobj = 0;
   Structure *arg1 = (Structure *) 0 ;
@@ -16271,7 +16215,66 @@ fail:
 }
 
 
-SWIGINTERN PyObject *_wrap_Corpus_get_attr(PyObject *SWIGUNUSEDPARM(self), PyObject *args) {
+SWIGINTERN PyObject *_wrap_Corpus_get_attr__SWIG_0(PyObject *SWIGUNUSEDPARM(self), PyObject *args) {
+  PyObject *resultobj = 0;
+  Corpus *arg1 = (Corpus *) 0 ;
+  char *arg2 = (char *) 0 ;
+  bool arg3 ;
+  void *argp1 = 0 ;
+  int res1 = 0 ;
+  PyObject *encString2 = NULL ;
+  bool val3 ;
+  int ecode3 = 0 ;
+  PyObject * obj0 = 0 ;
+  PyObject * obj1 = 0 ;
+  PyObject * obj2 = 0 ;
+  PosAttr *result = 0 ;
+  
+  if (!PyArg_ParseTuple(args,(char *)"OOO:Corpus_get_attr",&obj0,&obj1,&obj2)) SWIG_fail;
+  res1 = SWIG_ConvertPtr(obj0, &argp1,SWIGTYPE_p_Corpus, 0 |  0 );
+  if (!SWIG_IsOK(res1)) {
+    SWIG_exception_fail(SWIG_ArgError(res1), "in method '" "Corpus_get_attr" "', argument " "1"" of type '" "Corpus *""'"); 
+  }
+  arg1 = reinterpret_cast< Corpus * >(argp1);
+  {
+    arg2 = UniToStr(obj1, &encString2, encoding);
+  }
+  ecode3 = SWIG_AsVal_bool(obj2, &val3);
+  if (!SWIG_IsOK(ecode3)) {
+    SWIG_exception_fail(SWIG_ArgError(ecode3), "in method '" "Corpus_get_attr" "', argument " "3"" of type '" "bool""'");
+  } 
+  arg3 = static_cast< bool >(val3);
+  {
+    try {
+      try {
+        result = (PosAttr *)(arg1)->get_attr((char const *)arg2,arg3);
+      }
+      catch(AttrNotFound &_e) {
+        SWIG_Python_Raise(SWIG_NewPointerObj((new AttrNotFound(static_cast< const AttrNotFound& >(_e))),SWIGTYPE_p_AttrNotFound,SWIG_POINTER_OWN), "AttrNotFound", SWIGTYPE_p_AttrNotFound); SWIG_fail;
+      }
+      
+    }
+    catch (IndexError &e) {
+      SWIG_exception(SWIG_IndexError, (char *)e.what());
+    }
+    catch (std::exception &e) {
+      SWIG_exception(SWIG_RuntimeError, (char *)e.what());
+    }
+  }
+  resultobj = SWIG_NewPointerObj(SWIG_as_voidptr(result), SWIGTYPE_p_PosAttr, 0 |  0 );
+  {
+    Py_XDECREF(encString2);
+  }
+  return resultobj;
+fail:
+  {
+    Py_XDECREF(encString2);
+  }
+  return NULL;
+}
+
+
+SWIGINTERN PyObject *_wrap_Corpus_get_attr__SWIG_1(PyObject *SWIGUNUSEDPARM(self), PyObject *args) {
   PyObject *resultobj = 0;
   Corpus *arg1 = (Corpus *) 0 ;
   char *arg2 = (char *) 0 ;
@@ -16318,6 +16321,62 @@ fail:
     Py_XDECREF(encString2);
   }
   return NULL;
+}
+
+
+SWIGINTERN PyObject *_wrap_Corpus_get_attr(PyObject *self, PyObject *args) {
+  int argc;
+  PyObject *argv[4] = {
+    0
+  };
+  int ii;
+  
+  if (!PyTuple_Check(args)) SWIG_fail;
+  argc = args ? (int)PyObject_Length(args) : 0;
+  for (ii = 0; (ii < 3) && (ii < argc); ii++) {
+    argv[ii] = PyTuple_GET_ITEM(args,ii);
+  }
+  if (argc == 2) {
+    int _v;
+    void *vptr = 0;
+    int res = SWIG_ConvertPtr(argv[0], &vptr, SWIGTYPE_p_Corpus, 0);
+    _v = SWIG_CheckState(res);
+    if (_v) {
+      {
+        _v = (PyString_Check(argv[1]) || PyUnicode_Check(argv[1]) || argv[1] == Py_None) ? 1 : 0;
+      }
+      if (_v) {
+        return _wrap_Corpus_get_attr__SWIG_1(self, args);
+      }
+    }
+  }
+  if (argc == 3) {
+    int _v;
+    void *vptr = 0;
+    int res = SWIG_ConvertPtr(argv[0], &vptr, SWIGTYPE_p_Corpus, 0);
+    _v = SWIG_CheckState(res);
+    if (_v) {
+      {
+        _v = (PyString_Check(argv[1]) || PyUnicode_Check(argv[1]) || argv[1] == Py_None) ? 1 : 0;
+      }
+      if (_v) {
+        {
+          int res = SWIG_AsVal_bool(argv[2], NULL);
+          _v = SWIG_CheckState(res);
+        }
+        if (_v) {
+          return _wrap_Corpus_get_attr__SWIG_0(self, args);
+        }
+      }
+    }
+  }
+  
+fail:
+  SWIG_SetErrorMsg(PyExc_NotImplementedError,"Wrong number or type of arguments for overloaded function 'Corpus_get_attr'.\n"
+    "  Possible C/C++ prototypes are:\n"
+    "    Corpus::get_attr(char const *,bool)\n"
+    "    Corpus::get_attr(char const *)\n");
+  return 0;
 }
 
 
@@ -17437,11 +17496,10 @@ fail:
 SWIGINTERN PyObject *_wrap_new_Concordance__SWIG_2(PyObject *SWIGUNUSEDPARM(self), PyObject *args) {
   PyObject *resultobj = 0;
   Corpus *arg1 = (Corpus *) 0 ;
-  RangeStream *arg2 = (RangeStream *) 0 ;
+  DisownRangeStream *arg2 = (DisownRangeStream *) 0 ;
   ConcIndex arg3 ;
   void *argp1 = 0 ;
   int res1 = 0 ;
-  void *argp2 = 0 ;
   int res2 = 0 ;
   int val3 ;
   int ecode3 = 0 ;
@@ -17456,11 +17514,10 @@ SWIGINTERN PyObject *_wrap_new_Concordance__SWIG_2(PyObject *SWIGUNUSEDPARM(self
     SWIG_exception_fail(SWIG_ArgError(res1), "in method '" "new_Concordance" "', argument " "1"" of type '" "Corpus *""'"); 
   }
   arg1 = reinterpret_cast< Corpus * >(argp1);
-  res2 = SWIG_ConvertPtr(obj1, &argp2,SWIGTYPE_p_RangeStream, 0 |  0 );
+  res2 = SWIG_ConvertPtr(obj1, SWIG_as_voidptrptr(&arg2), SWIGTYPE_p_RangeStream, SWIG_POINTER_DISOWN |  0 );
   if (!SWIG_IsOK(res2)) {
-    SWIG_exception_fail(SWIG_ArgError(res2), "in method '" "new_Concordance" "', argument " "2"" of type '" "RangeStream *""'"); 
+    SWIG_exception_fail(SWIG_ArgError(res2), "in method '" "new_Concordance" "', argument " "2"" of type '" "DisownRangeStream *""'");
   }
-  arg2 = reinterpret_cast< RangeStream * >(argp2);
   ecode3 = SWIG_AsVal_int(obj2, &val3);
   if (!SWIG_IsOK(ecode3)) {
     SWIG_exception_fail(SWIG_ArgError(ecode3), "in method '" "new_Concordance" "', argument " "3"" of type '" "ConcIndex""'");
@@ -17493,10 +17550,9 @@ fail:
 SWIGINTERN PyObject *_wrap_new_Concordance__SWIG_3(PyObject *SWIGUNUSEDPARM(self), PyObject *args) {
   PyObject *resultobj = 0;
   Corpus *arg1 = (Corpus *) 0 ;
-  RangeStream *arg2 = (RangeStream *) 0 ;
+  DisownRangeStream *arg2 = (DisownRangeStream *) 0 ;
   void *argp1 = 0 ;
   int res1 = 0 ;
-  void *argp2 = 0 ;
   int res2 = 0 ;
   PyObject * obj0 = 0 ;
   PyObject * obj1 = 0 ;
@@ -17508,11 +17564,10 @@ SWIGINTERN PyObject *_wrap_new_Concordance__SWIG_3(PyObject *SWIGUNUSEDPARM(self
     SWIG_exception_fail(SWIG_ArgError(res1), "in method '" "new_Concordance" "', argument " "1"" of type '" "Corpus *""'"); 
   }
   arg1 = reinterpret_cast< Corpus * >(argp1);
-  res2 = SWIG_ConvertPtr(obj1, &argp2,SWIGTYPE_p_RangeStream, 0 |  0 );
+  res2 = SWIG_ConvertPtr(obj1, SWIG_as_voidptrptr(&arg2), SWIGTYPE_p_RangeStream, SWIG_POINTER_DISOWN |  0 );
   if (!SWIG_IsOK(res2)) {
-    SWIG_exception_fail(SWIG_ArgError(res2), "in method '" "new_Concordance" "', argument " "2"" of type '" "RangeStream *""'"); 
+    SWIG_exception_fail(SWIG_ArgError(res2), "in method '" "new_Concordance" "', argument " "2"" of type '" "DisownRangeStream *""'");
   }
-  arg2 = reinterpret_cast< RangeStream * >(argp2);
   {
     try {
       try {
@@ -21003,8 +21058,8 @@ fail:
     "  Possible C/C++ prototypes are:\n"
     "    Concordance::Concordance(Corpus *,char const *)\n"
     "    Concordance::Concordance(Corpus *,int)\n"
-    "    Concordance::Concordance(Corpus *,RangeStream *,ConcIndex)\n"
-    "    Concordance::Concordance(Corpus *,RangeStream *)\n"
+    "    Concordance::Concordance(Corpus *,DisownRangeStream *,ConcIndex)\n"
+    "    Concordance::Concordance(Corpus *,DisownRangeStream *)\n"
     "    Concordance::Concordance(Concordance &)\n"
     "    Concordance::Concordance(Corpus *,std::string,ConcIndex,NumOfPos,ConcIndex)\n"
     "    Concordance::Concordance(Corpus *,std::string,ConcIndex,NumOfPos)\n"
@@ -24414,7 +24469,6 @@ static PyMethodDef SwigMethods[] = {
 	 { (char *)"PosAttr_name_get", _wrap_PosAttr_name_get, METH_VARARGS, NULL},
 	 { (char *)"delete_PosAttr", _wrap_delete_PosAttr, METH_VARARGS, NULL},
 	 { (char *)"PosAttr_swigregister", PosAttr_swigregister, METH_VARARGS, NULL},
-	 { (char *)"findPosAttr", _wrap_findPosAttr, METH_VARARGS, NULL},
 	 { (char *)"Structure_size", _wrap_Structure_size, METH_VARARGS, NULL},
 	 { (char *)"Structure_get_attr", _wrap_Structure_get_attr, METH_VARARGS, NULL},
 	 { (char *)"Structure_name_get", _wrap_Structure_name_get, METH_VARARGS, NULL},

@@ -47,8 +47,13 @@ public class Corpus {
     return manateeJNI.Corpus_search_size(swigCPtr, this);
   }
 
+  public PosAttr get_attr(String name, boolean struct_attr) {
+    long cPtr = manateeJNI.Corpus_get_attr__SWIG_0(swigCPtr, this, name, struct_attr);
+    return (cPtr == 0) ? null : new PosAttr(cPtr, false);
+  }
+
   public PosAttr get_attr(String name) {
-    long cPtr = manateeJNI.Corpus_get_attr(swigCPtr, this, name);
+    long cPtr = manateeJNI.Corpus_get_attr__SWIG_1(swigCPtr, this, name);
     return (cPtr == 0) ? null : new PosAttr(cPtr, false);
   }
 

@@ -80,13 +80,6 @@ tokens {
     RECOGNIZER->displayRecognitionError = throwRegexOptException;
 }
 
-WS_ :   (' '
-    |   '\t'
-    |   '\n'
-    |   '\r')
-        { SKIP(); }
-    ;
-
 LPAREN:      '(';
 RPAREN:      ')';
 LBRACKET:    '[';

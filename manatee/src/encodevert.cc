@@ -1,4 +1,4 @@
-// Copyright (c) 1999-2014  Pavel Rychly, Milos Jakubicek
+// Copyright (c) 1999-2016  Pavel Rychly, Milos Jakubicek
 
 #include <finlib/fstream.hh>
 #include <finlib/writelex.hh>
@@ -11,6 +11,7 @@
 #include <sstream>
 #include <iostream>
 #include <fstream>
+#include <stdarg.h>
 #if defined __MINGW32__
 #include <pcreposix.h>
 #else
@@ -22,8 +23,12 @@
 #endif
 #include <limits>
 #include <stdexcept>
+#include <signal.h>
 
 #define MAX_NESTING 100
+#define STR(x) #x
+#define XSTR(x) STR(x)
+#define MEMORY_STEP (250*1024*1024)
 
 using namespace std;
 
@@ -35,10 +40,58 @@ const char *infilename;
 MWR *show_structs = NULL;
 bool append_opt = false;
 long int bucket_size = 10000;
-long int max_memory = 0;
+long long int max_memory = 0;
+long long int free_mem;
+long long int use_mem;
 vector<string> dynattrs;
+typedef vector<pair <string, vector<string> > > VNA;
+VNA normattrs;
 bool skip_regexopt = false;
+bool skip_normattr = false;
+bool skip_dynamic=false;
+bool verbose=false;
 string corpname = "";
+int enc_err_max = 100;
+volatile sig_atomic_t sig_received = 0;
+int reset_mem = 0;
+
+static void signal_handler (int signum) {
+    sig_received = signum;
+}
+
+long long int scale_bucket_size (long long int use, long long int max)
+{
+    if (use > max) {
+        float scale = float(max) / use;
+        bucket_size = (long int) (bucket_size * scale);
+        CERR << "   limiting memory: bucket_size=" << bucket_size << "\n";
+        return 0;
+    }
+    return max - use;
+}
+
+void process_signal (int signum)
+{
+    if (signum == SIGUSR1) {// increase available memory
+        max_memory += MEMORY_STEP;
+        free_mem += MEMORY_STEP;
+        CERR << "SIGUSR1 received: memory limit increased by "
+             << MEMORY_STEP / (1024*1024) << " MB, now at "
+             << max_memory / (1024*1024) << " MB\n";
+    } else if (signum == SIGUSR2) { // decrease available memory
+        max_memory -= MEMORY_STEP;
+        CERR << "SIGUSR2 received: memory limit decreased by "
+             << MEMORY_STEP / (1024*1024) << " MB, now at "
+             << max_memory / (1024*1024) << " MB\n";
+        if (free_mem > MEMORY_STEP) {
+            free_mem -= MEMORY_STEP;
+        } else {
+            free_mem = scale_bucket_size (use_mem, max_memory);
+            reset_mem++;
+        }
+    }
+    sig_received = 0;
+}
 
 const char *fileline();
 
@@ -102,7 +155,7 @@ type2consumer (const string &typestr, TextConsumer::TextType default_type)
 
 
 long int tt_scaling (TextConsumer::TextType tt, long int *base_sizes,
-                     const char *force_size="")
+                     int force_size = 0)
 {
     long int base;
     switch (tt) {
@@ -115,8 +168,8 @@ long int tt_scaling (TextConsumer::TextType tt, long int *base_sizes,
     default:
         base = base_sizes[1];
     }
-    if (force_size[0] != '\0') {
-        long int fsize = atol (force_size) * 2;
+    if (force_size) {
+        long int fsize = force_size * 2;
         if (fsize < 100)
             fsize = 100;
         return fsize;
@@ -129,30 +182,38 @@ long int lex_mem[3] = {1, 10, 40};
 // index sorting buffer (item=12B): 100.000, 4.000.000, 20.000.000
 long int rev_mem[3] = {10, 400, 2000};
 
-long int attr_mem_usage (CorpInfo::MSS &aopts, TextConsumer::TextType deftt)
+inline long int attr_mem_usage (TextConsumer::TextType tt,
+                                int lexitemsize, int lexiconsize)
 {
-    if (aopts["DYNAMIC"] != "")
-        return 0;
-    TextConsumer::TextType tt = type2consumer (aopts["TYPE"], deftt);
-    // 20B per lexicon item of attribute, 40B in structures
-    int lexitemsize = (deftt == TextConsumer::tint ? 40 : 20);
-    return lexitemsize * tt_scaling (tt, lex_mem, aopts["LEXICONSIZE"].c_str())
+    return lexitemsize * tt_scaling (tt, lex_mem, lexiconsize)
         + tt_scaling (tt, rev_mem) * 12; // 12 B per buffer item
 }
 
+// 20B per lexicon item of attribute, 40B in structures by default
 long long int estimate_mem_usage (CorpInfo *ci)
 {
     long long int mem_usage = 0;
     // attributes
-    for (CorpInfo::VSC::iterator i=ci->attrs.begin(); i != ci->attrs.end(); i++)
-        mem_usage += attr_mem_usage((*i).second->opts, TextConsumer::tdelta);
-
+    for (CorpInfo::VSC::iterator i=ci->attrs.begin(); i != ci->attrs.end(); i++) {
+        CorpInfo::MSS &aopts = (*i).second->opts;
+        if (aopts["DYNAMIC"] == "") {
+            TextConsumer::TextType tt = type2consumer (aopts["TYPE"],
+                                                       TextConsumer::tdelta);
+            mem_usage += attr_mem_usage(tt, 20, atol(aopts["LEXICONSIZE"].c_str()));
+        }
+    }
     // attributes of structures
-    for (CorpInfo::VSC::iterator s=ci->structs.begin(); 
+    for (CorpInfo::VSC::iterator s=ci->structs.begin();
          s != ci->structs.end(); s++) {
         CorpInfo::VSC &at = (*s).second->attrs;
-        for (CorpInfo::VSC::iterator i=at.begin(); i != at.end(); i++)
-            mem_usage += attr_mem_usage((*i).second->opts, TextConsumer::tint);
+        for (CorpInfo::VSC::iterator i=at.begin(); i != at.end(); i++) {
+            CorpInfo::MSS &aopts = (*i).second->opts;
+            if (aopts["DYNAMIC"] == "") {
+                TextConsumer::TextType tt = type2consumer (aopts["TYPE"],
+                                                           TextConsumer::tint);
+                mem_usage += attr_mem_usage(tt, 40, atol(aopts["LEXICONSIZE"].c_str()));
+            }
+        }
     }
     return mem_usage;
 }
@@ -179,7 +240,36 @@ long long int available_memory ()
         x = malloc(mem);
     }
     free (x);
-    return mem / (1024*1024);
+    return mem;
+}
+
+int make_bigger_cache (int cache_size, const char *cache, const char *name,
+                       int lexitem_size, TextConsumer::TextType type)
+{
+    long int new_mem = attr_mem_usage (type, lexitem_size, 2 * cache_size)
+                     - attr_mem_usage (type, lexitem_size, cache_size);
+    if (free_mem > new_mem) {
+        int new_size = cache_size * 2;
+        if (verbose)
+            CERR << "Increasing lexicon " << cache << " cache for " << name
+                 << " to " << new_size << "\n";
+        free_mem -= new_mem;
+        return new_size;
+    }
+    CERR << "Not enough memory to increase lexicon " << cache << " cache for "
+         << name << " (free memory = " << free_mem << " bytes, required = "
+         << new_mem << " bytes)\n";
+    return cache_size;
+}
+
+int make_smaller_cache (int cache_size, const char *cache, const char *name)
+{
+    int new_size = cache_size /= 2;
+    free_mem += cache_size;
+    if (verbose)
+        CERR << "Decreasing lexicon " << cache << " cache for " << name
+             << " to " << new_size << "\n";
+    return new_size;
 }
 
 class write_attr {
@@ -188,10 +278,11 @@ public:
 protected:
     Position currpos;
     char *default_val;
+    bool noregopt;
 public:
-    write_attr (const string &filename, const char *def)
-        : name (filename), 
-          default_val (strdup(def)) {}
+    write_attr (const string &filename, const char *def, bool noregexopt)
+        : name (filename), default_val (strdup(def)),
+          noregopt (noregexopt || skip_regexopt) {}
     virtual ~write_attr () {
         free(default_val);
     }
@@ -200,7 +291,7 @@ public:
     virtual void write (const char *str, Position pos, const char *curr_fileline=0) = 0;
     Position get_pos() {return currpos;}
     virtual void compile_regexopt () {
-        if (!skip_regexopt && !corpname.empty()) {
+        if (!noregopt && !corpname.empty()) {
             size_t slash = name.rfind('/');
             if (slash != name.npos)
                 name = string (name, slash + 1);
@@ -213,7 +304,58 @@ public:
     }
 };
 
+class enc_err {
+    string name;
+    string msg;
+    NumOfPos count;
+public:
+    enc_err (const char *name, const char *msg)
+        : name (name), msg (msg), count (0) {}
+    void emit_err (const char *line, ...) {
+        if (count++ < enc_err_max || enc_err_max == -1) {
+            va_list args;
+            va_start (args, line);
+            CERR << line << "warning: ";
+            vfprintf(stderr, msg.c_str(), args);
+            va_end (args);
+            fputc('\n', stderr);
+        }
+        if (count == enc_err_max && enc_err_max != -1) {
+            CERR << "There were already 100 similar errors in the input\n";
+            CERR << "further errors will be suppressed and a summary will be\n";
+            CERR << "provided at the end of the compilation.\n";
+            CERR << "Use -v to emit all occurrences.\n";
+        }
+    }
+    void emit_summary () {
+        if (verbose || count)
+            CERR << count << " times: warning type '" << name << "'\n";
+    }
+};
+
+enc_err err_strip_space ("space in attribute value",
+                         "stripping space in attribute value");
+enc_err err_open_same_str ("structure opened multiple times on same position",
+                           "opening structure (%s) on the same "
+                           "position, ignoring the previous empty one");
+enc_err err_too_nested ("structure nested too many times",
+                        "closing too many nested structures (%s), "
+                        "first open structure starts here, maximum allowed "
+                        "nesting is "XSTR(MAX_NESTING));
+enc_err err_closing_str ("closing non opened structure",
+                         "closing non opened structure (%s)");
+enc_err err_auto_close ("closing structure automatically",
+                        "auto-closing structure (%s) opened at line %s");
+enc_err err_empty_attr ("empty attribute name", "empty attribute name");
+enc_err err_missing_eq ("missing equal sign", "expecting '=', got '%c'");
+enc_err err_attr_undef ("undefined structure",
+                        "structure attribute (%s) not defined, ignoring");
+enc_err err_empty_line ("empty line", "empty line, ignoring");
+enc_err err_many_attr ("too many attributes", "too many attributes");
+
 class write_full_attr: public write_attr {
+    int reset_mem_counter;
+    bool force_mem;
 protected:
     write_lexicon *lex;
     RevFileConsumer *rev;
@@ -224,8 +366,9 @@ public:
     write_full_attr (const string &filename,
                 TextConsumer::TextType tt=TextConsumer::tdelta,
                 const char *def="", bool multiv=false, const char multis=',',
-                const char *lexiconsize="")
-        : write_attr (filename, def),
+                int lexiconsize=0, bool noregexopt=false)
+        : write_attr (filename, def, noregexopt), reset_mem_counter (0),
+        force_mem (lexiconsize != 0),
         lex (new write_lexicon(filename, tt_scaling(tt, lex_mem, lexiconsize))),
         rev (RevFileConsumer::create (name, tt_scaling(tt, rev_mem), 1, append_opt)),
         corp (TextConsumer::create (tt, name, append_opt)),
@@ -250,7 +393,7 @@ public:
             if (!curr_fileline) {
                 curr_fileline = fileline();
             }
-            CERR << curr_fileline << "stripping space in attribute value\n";
+            err_strip_space.emit_err (curr_fileline);
         }
         int id = lex->str2id (str);
         corp->put (id);
@@ -278,6 +421,43 @@ public:
                      !endofval; 
                      s = my_strtok (save_ptr, multisep, endofval)) {
                     rev->put (lex->str2id (s), currpos);
+                }
+            }
+        }
+        // check lexicon cache size at each 1k for structattrs, 10M for posattrs
+        if (!force_mem && currpos %
+                (corp->get_type() == TextConsumer::tint ? 1000 : 10000000)==0) {
+            if (!force_mem && reset_mem_counter != reset_mem) {
+                int new_size = tt_scaling(corp->get_type(), lex_mem, 0);
+                CERR << "Decreasing lexicon cache sizes for " << name
+                     << " to " << new_size << " to scale down memory usage\n";
+                lex->max_added_items = new_size;
+                lex->max_cache_items = new_size;
+                reset_mem_counter = reset_mem;
+            } else {
+                // added hashmap (=new items)
+                int added_load = lex->pop_added_load();
+                if (added_load > 0) {
+                    lex->max_added_items =
+                        make_bigger_cache (lex->max_added_items, "new items",
+                                           name.c_str(), lex->avg_str_size(),
+                                           corp->get_type());
+                } else if (lex->max_added_items > 5000 && added_load < 0) {
+                    lex->max_added_items =
+                        make_smaller_cache (lex->max_added_items, "new items",
+                                            name.c_str());
+                }
+                // cache hashmap (=recent items)
+                float cmr = lex->pop_cache_miss_ratio();
+                if (lex->max_cache_items > 5000 && cmr > 0.8) {
+                    lex->max_cache_items =
+                        make_smaller_cache (lex->max_cache_items, "recent items",
+                                            name.c_str());
+                } else if (cmr < 0.2) {
+                    lex->max_cache_items =
+                        make_bigger_cache (lex->max_cache_items, "recent items",
+                                           name.c_str(), lex->avg_str_size(),
+                                           corp->get_type());
                 }
             }
         }
@@ -312,8 +492,10 @@ class write_unique_attr: public write_attr {
 protected:
     write_unique_lexicon *lex;
 public:
-    write_unique_attr (const string &filename, const char *def="")
-        : write_attr(filename, def), lex (new write_unique_lexicon(filename)) {
+    write_unique_attr (const string &filename, const char *def="",
+                       bool noregexopt=false)
+        : write_attr(filename, def, noregexopt),
+          lex (new write_unique_lexicon(filename)) {
         currpos = append_opt ? lex->size() : 0;
     }
     ~write_unique_attr () {
@@ -335,7 +517,7 @@ public:
             if (!curr_fileline) {
                 curr_fileline = fileline();
             }
-            CERR << curr_fileline << "stripping space in attribute value\n";
+            err_strip_space.emit_err (curr_fileline);
         }
         lex->str2id (str);
         currpos++;
@@ -365,12 +547,14 @@ write_attr *new_write_attr (const string &filename, CorpInfo::MSS &aopts,
 {
     if (aopts["TYPE"] == "UNIQUE") return
         new write_unique_attr (filename,
-            aopts["DEFAULTVALUE"].empty() ? "===NONE===" : aopts["DEFAULTVALUE"].c_str());
+            aopts["DEFAULTVALUE"].empty() ? "===NONE===" : aopts["DEFAULTVALUE"].c_str(),
+            CorpInfo::str2bool (aopts["NOREGEXOPT"]));
     else return
         new write_full_attr (filename, type2consumer (aopts["TYPE"], deftt),
             aopts["DEFAULTVALUE"].empty() ? "===NONE===" : aopts["DEFAULTVALUE"].c_str(),
             CorpInfo::str2bool (aopts["MULTIVALUE"]),
-            aopts["MULTISEP"][0], aopts["LEXICONSIZE"].c_str());
+            aopts["MULTISEP"][0], atol(aopts["LEXICONSIZE"].c_str()),
+            CorpInfo::str2bool (aopts["NOREGEXOPT"]));
 }
 
 class int_writer {
@@ -472,9 +656,7 @@ public:
             if (is_open())
                 notstored[0].end = pos;
             if (lastpos == pos) {
-                CERR << fileline() << "warning: opening structure (" << base
-                     << ") on the same position, ignoring "
-                    "the previous empty one\n";
+                err_open_same_str.emit_err (fileline(), base);
                 notstored.pop_back();
             } else {
                 flush_notstored();
@@ -482,10 +664,7 @@ public:
             }
         }
         if (notstored.size() >= MAX_NESTING) {
-            CERR << notstored[0].val_fileline
-                 << "warning: closing too many nested structures (" << base
-                 << "), first open structure starts here, maximum allowed nesting is "
-                 << MAX_NESTING << "\n";
+            err_too_nested.emit_err (notstored[0].val_fileline.c_str(), base);
             while (is_open()) {
                 close(pos);
             }
@@ -498,18 +677,15 @@ public:
     }
     virtual void close (Position pos, int warn = 0) {
         if (!is_open()) {
-            CERR << fileline() << "warning: closing non opened structure ("
-                 << base << ")\n";
+            err_closing_str.emit_err (fileline(), base);
             return;
         }
         for (int i = notstored.size() -1; i >= 0; i--)
             if (notstored[i].end == -1) {
                 notstored[i].end = pos;
-                if (warn) {
-                    CERR << fileline()
-                         << "warning: auto-closing structure '" << base << "'\n"
-                         << notstored[i].val_fileline << "   ... opened here\n";
-                }
+                if (warn)
+                    err_auto_close.emit_err (fileline(), base,
+                                             notstored[i].val_fileline.c_str());
                 break;
             }
         if (allownested && !is_open())
@@ -597,12 +773,12 @@ public:
         while (*s) {
             s = read_literal (s, attr_name, sizeof (attr_name));
             if (attr_name[0] == 0) {
-                CERR << val_fileline << "empty attribute name\n";
+                err_empty_attr.emit_err (val_fileline.c_str());
                 break;
             }
             s = skip_white (s);
             if (*s != '=') {
-                CERR << val_fileline << "expecting `=', got `" << *s << "'\n";
+                err_missing_eq.emit_err (val_fileline.c_str(), *s);
                 break;
             }
             s++;
@@ -619,8 +795,8 @@ public:
                                             structci->find_attr (attr_name),
                                             TextConsumer::tint);
                     } catch (CorpInfoNotFound &err) {
-                        CERR << val_fileline << "structure attribute ("
-                             << err.name << ") not defined, ignoring\n";
+                        err_attr_undef.emit_err (val_fileline.c_str(),
+                                                 err.name.c_str());
                         a = ignored_attr;                       
                     }
                 } else {
@@ -689,27 +865,32 @@ int encode (const string &corp_name, const string &corp_path,
             const char *attr_names, const char *struct_names, 
             const char *in_name, 
             TextConsumer::TextType text_type=TextConsumer::tdelta,
-            bool use_xml=false, bool verbose=false, bool skip_dynamic=false)
+            bool use_xml=false)
 {
     CorpInfo *ci = NULL;
+    long long int avail_mem = available_memory();
     if (!corp_name.empty()) {
         corpname = corp_name;
         ci = loadCorpInfo (corp_name);
-
         // set memory limits to process input without running out of memory
-        long long int mem = available_memory();
-        if (max_memory == 0 || mem * 2 < max_memory) 
+        if (max_memory == 0 || avail_mem * 2 < max_memory)
             // allow at most 2-times more memory than available
-            max_memory = mem;
-        mem = estimate_mem_usage(ci);
-        CERR << "Available memory " << available_memory()
-             << "MB, estimated usage " << mem / (1024 * 1024) << "MB\n";
-        if (mem > max_memory * 1024 * 1024) {
-            float scale = float(max_memory) * 1024 * 1024 / mem;
-            bucket_size = (long int) (bucket_size * scale);
-            CERR << "   limiting memory: bucket_size=" << bucket_size << "\n";
-        }
-    }
+            max_memory = avail_mem;
+        use_mem = estimate_mem_usage(ci);
+        CERR << "Available memory " << avail_mem / (1024 * 1024)
+             << "MB, estimated usage " << use_mem / (1024 * 1024) << "MB\n";
+        free_mem = scale_bucket_size (use_mem, max_memory);
+    } else
+        free_mem = avail_mem * 0.8;
+
+    struct sigaction sa;
+    sa.sa_handler = signal_handler;
+    sigemptyset(&sa.sa_mask);
+    sa.sa_flags = SA_RESTART; /* Restart functions if interrupted by handler */
+    if (sigaction(SIGUSR1, &sa, NULL) == -1)
+        CERR << "Could not set up signal handler for SIGUSR1\n";
+    if (sigaction(SIGUSR2, &sa, NULL) == -1)
+        CERR << "Could not set up signal handler for SIGUSR2\n";
 
     string path = corp_path.empty() ? ci->opts ["PATH"] : corp_path;
     if (*(path.end() -1) == '/')
@@ -752,6 +933,14 @@ int encode (const string &corp_name, const string &corp_path,
         for (CorpInfo::VSC::iterator i=ci->attrs.begin(); i != ci->attrs.end();
              i++) {
             CorpInfo::MSS &ao = (*i).second->opts;
+            if (ao["MAPTO"] != "") {
+                istringstream map_as (ao["MAPTO"]);
+                string map_a;
+                vector<string> map_to;
+                while (getline (map_as, map_a, ','))
+                    map_to.push_back (map_a);
+                normattrs.push_back (make_pair((*i).first, map_to));
+            }
             if (ao["DYNAMIC"] != "") {
                 // store dynamic attributes for postprocessing
                 if (ao["DYNTYPE"] != "plain")
@@ -767,8 +956,10 @@ int encode (const string &corp_name, const string &corp_path,
     }
 
     MWR structs;
-    if (verbose)
+    if (verbose) {
         show_structs = &structs;
+        enc_err_max = -1;
+    }
     regex_t *regpat = NULL;
     
     if ((struct_names && struct_names[0]) || (ci && !ci->structs.empty())) {
@@ -820,6 +1011,8 @@ int encode (const string &corp_name, const string &corp_path,
     regmatch_t regmatch[NUM_OF_SUBEXPR];
     linenum = 0;
     while ((line = getline (in_file, line, line_alloc, &line_alloc))) {
+        if (sig_received)
+            process_signal (sig_received);
         linenum++;
         if (linenum % 1000000 == 0)
             CERR << "Processed " << linenum << " lines, "
@@ -833,7 +1026,7 @@ int encode (const string &corp_name, const string &corp_path,
 
         // ignore empty lines
         if (len == 0) {
-            CERR << fileline() << "warning: empty line, ignoring\n";
+            err_empty_line.emit_err (fileline());
             continue;
         }
         // ignore <! and <?
@@ -874,7 +1067,7 @@ int encode (const string &corp_name, const string &corp_path,
                 (*i)->write (s);
             }
             if (val[0] != '\0')
-                CERR << fileline() << "too many attributes\n";
+                err_many_attr.emit_err (fileline());
         }
     }
 
@@ -904,7 +1097,7 @@ int encode (const string &corp_name, const string &corp_path,
 
     // create dynamic attributes
     if (!skip_dynamic) {
-        for (vector<string>::iterator i=dynattrs.begin();
+        for (vector<string>::const_iterator i=dynattrs.begin();
              i != dynattrs.end(); i++) {
             CERR << "Creating dynamic attribute " << *i << endl;
             if (system (("mkdynattr " + corp_name + " " + *i).c_str()) != 0)
@@ -912,6 +1105,37 @@ int encode (const string &corp_name, const string &corp_path,
                      << *i << endl;
         }
     }
+
+    // create mapping to normalization attributes
+    if (!skip_normattr) {
+        for (VNA::const_iterator i=normattrs.begin();
+             i != normattrs.end(); i++) {
+            for (vector<string>::const_iterator ii=(*i).second.begin();
+                 ii != (*i).second.end(); ii++) {
+                CERR << "Creating mapping from " << (*i).first
+                     << " to normalization attribute " << *ii << endl;
+                CERR << "mknormattr " + corp_name + " " + (*i).first + " " + *ii << endl;
+                if (system (("mknormattr " + corp_name + " " + (*i).first
+                                           + " " + *ii).c_str()) != 0)
+                    CERR << "ERROR: failed to create mapping" << endl;
+            }
+        }
+    }
+
+    CERR << "Summary of errors encountered in the input file:\n";
+    err_strip_space.emit_summary();
+    err_open_same_str.emit_summary();
+    err_too_nested.emit_summary();
+    err_closing_str.emit_summary();
+    err_auto_close.emit_summary();
+    err_empty_attr.emit_summary();
+    err_missing_eq.emit_summary();
+    err_attr_undef.emit_summary();
+    err_empty_line.emit_summary();
+    err_many_attr.emit_summary();
+    if (!verbose)
+        CERR << "Only first 100 occurrencies emitted, use -v to emit each occurrence.\n";
+
     return 0;
 }
 
@@ -924,6 +1148,7 @@ void usage (const char *progname) {
          << "    -e            append data to the end of an existing corpus\n"
          << "    -m MEM        use at most MEM MB of memory\n"
          << "    -d            do NOT compile dynamic attributes\n"
+         << "    -n            do NOT compile mapping to normalization attributes\n"
          << "    -r            do NOT compile regular expression optimization attributes\n"
          << "Options below apply only if configuration file is not supplied via -c option\n"
          << "    -b            use `FD_FGD' attribute type\n"
@@ -949,8 +1174,6 @@ int main (int argc, char **argv)
     string ostructs = "";
     bool ob = false;
     bool ox = false;
-    bool ov = false;
-    bool od = false;
     {
         // process options
         int c;
@@ -975,7 +1198,7 @@ int main (int argc, char **argv)
                 ox = true;
                 break;
             case 'v':
-                ov = true;
+                verbose = true;
                 break;
             case 'e':
                 append_opt = true;
@@ -984,12 +1207,16 @@ int main (int argc, char **argv)
                 max_memory = atol(optarg);
                 if (max_memory < 10)
                     max_memory = 10;
+                max_memory *= 1024 * 1024;
                 break;
             case 'd':
-                od = true;
+                skip_dynamic = true;
                 break;
             case 'r':
                 skip_regexopt = true;
+                break;
+            case 'n':
+                skip_normattr = true;
                 break;
             case '?':
             case 'h':
@@ -1024,7 +1251,7 @@ int main (int argc, char **argv)
         return encode (corpname, corpdir, oattrs.c_str(), ostructs.c_str(), 
                        input_name, 
                        (ob ? TextConsumer::tdeltagiga : TextConsumer::tdelta), 
-                       ox, ov, od);
+                       ox);
     } catch (exception &ex) {
         CERR << "encodevert error: " << ex.what() << '\n';
         return 1;

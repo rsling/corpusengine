@@ -106,27 +106,5 @@ Programming
 -----------
   * C++ sources
   * swig
-  * loadable modules into Perl, Python
+  * loadable modules into Perl, Python, Ruby, Java
 
-* Perl
-  use manatee;
-  ...
-
-* Perl -- command line
-
-  perl -Mmanatee -e '$a=manatee::findPosAttr("bnc","word"); \
-		print $a->freq($a->str2id("only")),"\n"'
-
-
-* Python
-
-
-* Command line
-  - encodevert, mkdynattr, mkbgr, gencbgr
-  - lsclex, lscbgr
-
-
-
-
-Future development:
-* binary versions for more platforms

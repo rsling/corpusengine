@@ -6988,65 +6988,6 @@ XS(_wrap_delete_PosAttr) {
 }
 
 
-XS(_wrap_findPosAttr) {
-  {
-    char *arg1 = (char *) 0 ;
-    char *arg2 = (char *) 0 ;
-    int res1 ;
-    char *buf1 = 0 ;
-    int alloc1 = 0 ;
-    int res2 ;
-    char *buf2 = 0 ;
-    int alloc2 = 0 ;
-    int argvi = 0;
-    PosAttr *result = 0 ;
-    dXSARGS;
-    
-    if ((items < 2) || (items > 2)) {
-      SWIG_croak("Usage: findPosAttr(corpus_name,attr_name);");
-    }
-    res1 = SWIG_AsCharPtrAndSize(ST(0), &buf1, NULL, &alloc1);
-    if (!SWIG_IsOK(res1)) {
-      SWIG_exception_fail(SWIG_ArgError(res1), "in method '" "findPosAttr" "', argument " "1"" of type '" "char const *""'");
-    }
-    arg1 = reinterpret_cast< char * >(buf1);
-    res2 = SWIG_AsCharPtrAndSize(ST(1), &buf2, NULL, &alloc2);
-    if (!SWIG_IsOK(res2)) {
-      SWIG_exception_fail(SWIG_ArgError(res2), "in method '" "findPosAttr" "', argument " "2"" of type '" "char const *""'");
-    }
-    arg2 = reinterpret_cast< char * >(buf2);
-    {
-      try {
-        try {
-          result = (PosAttr *)findPosAttr((char const *)arg1,(char const *)arg2);
-        }
-        catch(AttrNotFound &_e) {
-          sv_setsv(get_sv("@", GV_ADD), SWIG_NewPointerObj((new AttrNotFound(static_cast< const AttrNotFound& >(_e))),SWIGTYPE_p_AttrNotFound,SWIG_POINTER_OWN)); SWIG_fail ;
-        }
-        catch(CorpInfoNotFound &_e) {
-          sv_setsv(get_sv("@", GV_ADD), SWIG_NewPointerObj((new CorpInfoNotFound(static_cast< const CorpInfoNotFound& >(_e))),SWIGTYPE_p_CorpInfoNotFound,SWIG_POINTER_OWN)); SWIG_fail ;
-        }
-        
-      }
-      catch (IndexError &e) {
-        SWIG_exception(SWIG_IndexError, (char *)e.what());
-      }
-      catch (std::exception &e) {
-        SWIG_exception(SWIG_RuntimeError, (char *)e.what());
-      }
-    }
-    ST(argvi) = SWIG_NewPointerObj(SWIG_as_voidptr(result), SWIGTYPE_p_PosAttr, SWIG_OWNER | SWIG_SHADOW); argvi++ ;
-    if (alloc1 == SWIG_NEWOBJ) delete[] buf1;
-    if (alloc2 == SWIG_NEWOBJ) delete[] buf2;
-    XSRETURN(argvi);
-  fail:
-    if (alloc1 == SWIG_NEWOBJ) delete[] buf1;
-    if (alloc2 == SWIG_NEWOBJ) delete[] buf2;
-    SWIG_croak_null();
-  }
-}
-
-
 XS(_wrap_Structure_size) {
   {
     Structure *arg1 = (Structure *) 0 ;
@@ -7621,7 +7562,72 @@ XS(_wrap_Corpus_search_size) {
 }
 
 
-XS(_wrap_Corpus_get_attr) {
+XS(_wrap_Corpus_get_attr__SWIG_0) {
+  {
+    Corpus *arg1 = (Corpus *) 0 ;
+    char *arg2 = (char *) 0 ;
+    bool arg3 ;
+    void *argp1 = 0 ;
+    int res1 = 0 ;
+    int res2 ;
+    char *buf2 = 0 ;
+    int alloc2 = 0 ;
+    bool val3 ;
+    int ecode3 = 0 ;
+    int argvi = 0;
+    PosAttr *result = 0 ;
+    dXSARGS;
+    
+    if ((items < 3) || (items > 3)) {
+      SWIG_croak("Usage: Corpus_get_attr(self,name,struct_attr);");
+    }
+    res1 = SWIG_ConvertPtr(ST(0), &argp1,SWIGTYPE_p_Corpus, 0 |  0 );
+    if (!SWIG_IsOK(res1)) {
+      SWIG_exception_fail(SWIG_ArgError(res1), "in method '" "Corpus_get_attr" "', argument " "1"" of type '" "Corpus *""'"); 
+    }
+    arg1 = reinterpret_cast< Corpus * >(argp1);
+    res2 = SWIG_AsCharPtrAndSize(ST(1), &buf2, NULL, &alloc2);
+    if (!SWIG_IsOK(res2)) {
+      SWIG_exception_fail(SWIG_ArgError(res2), "in method '" "Corpus_get_attr" "', argument " "2"" of type '" "char const *""'");
+    }
+    arg2 = reinterpret_cast< char * >(buf2);
+    ecode3 = SWIG_AsVal_bool SWIG_PERL_CALL_ARGS_2(ST(2), &val3);
+    if (!SWIG_IsOK(ecode3)) {
+      SWIG_exception_fail(SWIG_ArgError(ecode3), "in method '" "Corpus_get_attr" "', argument " "3"" of type '" "bool""'");
+    } 
+    arg3 = static_cast< bool >(val3);
+    {
+      try {
+        try {
+          result = (PosAttr *)(arg1)->get_attr((char const *)arg2,arg3);
+        }
+        catch(AttrNotFound &_e) {
+          sv_setsv(get_sv("@", GV_ADD), SWIG_NewPointerObj((new AttrNotFound(static_cast< const AttrNotFound& >(_e))),SWIGTYPE_p_AttrNotFound,SWIG_POINTER_OWN)); SWIG_fail ;
+        }
+        
+      }
+      catch (IndexError &e) {
+        SWIG_exception(SWIG_IndexError, (char *)e.what());
+      }
+      catch (std::exception &e) {
+        SWIG_exception(SWIG_RuntimeError, (char *)e.what());
+      }
+    }
+    ST(argvi) = SWIG_NewPointerObj(SWIG_as_voidptr(result), SWIGTYPE_p_PosAttr, 0 | SWIG_SHADOW); argvi++ ;
+    
+    if (alloc2 == SWIG_NEWOBJ) delete[] buf2;
+    
+    XSRETURN(argvi);
+  fail:
+    
+    if (alloc2 == SWIG_NEWOBJ) delete[] buf2;
+    
+    SWIG_croak_null();
+  }
+}
+
+
+XS(_wrap_Corpus_get_attr__SWIG_1) {
   {
     Corpus *arg1 = (Corpus *) 0 ;
     char *arg2 = (char *) 0 ;
@@ -7673,6 +7679,94 @@ XS(_wrap_Corpus_get_attr) {
     if (alloc2 == SWIG_NEWOBJ) delete[] buf2;
     SWIG_croak_null();
   }
+}
+
+
+XS(_wrap_Corpus_get_attr) {
+  dXSARGS;
+  
+  {
+    unsigned long _index = 0;
+    SWIG_TypeRank _rank = 0; 
+    if (items == 2) {
+      SWIG_TypeRank _ranki = 0;
+      SWIG_TypeRank _rankm = 0;
+      SWIG_TypeRank _pi = 1;
+      int _v = 0;
+      {
+        void *vptr = 0;
+        int res = SWIG_ConvertPtr(ST(0), &vptr, SWIGTYPE_p_Corpus, 0);
+        _v = SWIG_CheckState(res);
+      }
+      if (!_v) goto check_1;
+      _ranki += _v*_pi;
+      _rankm += _pi;
+      _pi *= SWIG_MAXCASTRANK;
+      {
+        int res = SWIG_AsCharPtrAndSize(ST(1), 0, NULL, 0);
+        _v = SWIG_CheckState(res);
+      }
+      if (!_v) goto check_1;
+      _ranki += _v*_pi;
+      _rankm += _pi;
+      _pi *= SWIG_MAXCASTRANK;
+      if (!_index || (_ranki < _rank)) {
+        _rank = _ranki; _index = 1;
+        if (_rank == _rankm) goto dispatch;
+      }
+    }
+  check_1:
+    
+    if (items == 3) {
+      SWIG_TypeRank _ranki = 0;
+      SWIG_TypeRank _rankm = 0;
+      SWIG_TypeRank _pi = 1;
+      int _v = 0;
+      {
+        void *vptr = 0;
+        int res = SWIG_ConvertPtr(ST(0), &vptr, SWIGTYPE_p_Corpus, 0);
+        _v = SWIG_CheckState(res);
+      }
+      if (!_v) goto check_2;
+      _ranki += _v*_pi;
+      _rankm += _pi;
+      _pi *= SWIG_MAXCASTRANK;
+      {
+        int res = SWIG_AsCharPtrAndSize(ST(1), 0, NULL, 0);
+        _v = SWIG_CheckState(res);
+      }
+      if (!_v) goto check_2;
+      _ranki += _v*_pi;
+      _rankm += _pi;
+      _pi *= SWIG_MAXCASTRANK;
+      {
+        {
+          int res = SWIG_AsVal_bool SWIG_PERL_CALL_ARGS_2(ST(2), NULL);
+          _v = SWIG_CheckState(res);
+        }
+      }
+      if (!_v) goto check_2;
+      _ranki += _v*_pi;
+      _rankm += _pi;
+      _pi *= SWIG_MAXCASTRANK;
+      if (!_index || (_ranki < _rank)) {
+        _rank = _ranki; _index = 2;
+        if (_rank == _rankm) goto dispatch;
+      }
+    }
+  check_2:
+    
+  dispatch:
+    switch(_index) {
+    case 1:
+      PUSHMARK(MARK); SWIG_CALLXS(_wrap_Corpus_get_attr__SWIG_1); return;
+    case 2:
+      PUSHMARK(MARK); SWIG_CALLXS(_wrap_Corpus_get_attr__SWIG_0); return;
+    }
+  }
+  
+  croak("No matching function for overloaded 'Corpus_get_attr'");
+  XSRETURN(0);
 }
 
 
@@ -8957,11 +9051,10 @@ XS(_wrap_new_Concordance__SWIG_1) {
 XS(_wrap_new_Concordance__SWIG_2) {
   {
     Corpus *arg1 = (Corpus *) 0 ;
-    RangeStream *arg2 = (RangeStream *) 0 ;
+    DisownRangeStream *arg2 = (DisownRangeStream *) 0 ;
     ConcIndex arg3 ;
     void *argp1 = 0 ;
     int res1 = 0 ;
-    void *argp2 = 0 ;
     int res2 = 0 ;
     int val3 ;
     int ecode3 = 0 ;
@@ -8977,11 +9070,10 @@ XS(_wrap_new_Concordance__SWIG_2) {
       SWIG_exception_fail(SWIG_ArgError(res1), "in method '" "new_Concordance" "', argument " "1"" of type '" "Corpus *""'"); 
     }
     arg1 = reinterpret_cast< Corpus * >(argp1);
-    res2 = SWIG_ConvertPtr(ST(1), &argp2,SWIGTYPE_p_RangeStream, 0 |  0 );
+    res2 = SWIG_ConvertPtr(ST(1), SWIG_as_voidptrptr(&arg2), SWIGTYPE_p_RangeStream, SWIG_POINTER_DISOWN |  0 );
     if (!SWIG_IsOK(res2)) {
-      SWIG_exception_fail(SWIG_ArgError(res2), "in method '" "new_Concordance" "', argument " "2"" of type '" "RangeStream *""'"); 
+      SWIG_exception_fail(SWIG_ArgError(res2), "in method '" "new_Concordance" "', argument " "2"" of type '" "DisownRangeStream *""'");
     }
-    arg2 = reinterpret_cast< RangeStream * >(argp2);
     ecode3 = SWIG_AsVal_int SWIG_PERL_CALL_ARGS_2(ST(2), &val3);
     if (!SWIG_IsOK(ecode3)) {
       SWIG_exception_fail(SWIG_ArgError(ecode3), "in method '" "new_Concordance" "', argument " "3"" of type '" "ConcIndex""'");
@@ -9021,10 +9113,9 @@ XS(_wrap_new_Concordance__SWIG_2) {
 XS(_wrap_new_Concordance__SWIG_3) {
   {
     Corpus *arg1 = (Corpus *) 0 ;
-    RangeStream *arg2 = (RangeStream *) 0 ;
+    DisownRangeStream *arg2 = (DisownRangeStream *) 0 ;
     void *argp1 = 0 ;
     int res1 = 0 ;
-    void *argp2 = 0 ;
     int res2 = 0 ;
     int argvi = 0;
     Concordance *result = 0 ;
@@ -9038,11 +9129,10 @@ XS(_wrap_new_Concordance__SWIG_3) {
       SWIG_exception_fail(SWIG_ArgError(res1), "in method '" "new_Concordance" "', argument " "1"" of type '" "Corpus *""'"); 
     }
     arg1 = reinterpret_cast< Corpus * >(argp1);
-    res2 = SWIG_ConvertPtr(ST(1), &argp2,SWIGTYPE_p_RangeStream, 0 |  0 );
+    res2 = SWIG_ConvertPtr(ST(1), SWIG_as_voidptrptr(&arg2), SWIGTYPE_p_RangeStream, SWIG_POINTER_DISOWN |  0 );
     if (!SWIG_IsOK(res2)) {
-      SWIG_exception_fail(SWIG_ArgError(res2), "in method '" "new_Concordance" "', argument " "2"" of type '" "RangeStream *""'"); 
+      SWIG_exception_fail(SWIG_ArgError(res2), "in method '" "new_Concordance" "', argument " "2"" of type '" "DisownRangeStream *""'");
     }
-    arg2 = reinterpret_cast< RangeStream * >(argp2);
     {
       try {
         try {
@@ -17517,7 +17607,6 @@ static swig_command_info swig_commands[] = {
 {"manateec::PosAttr_size", _wrap_PosAttr_size},
 {"manateec::PosAttr_name_get", _wrap_PosAttr_name_get},
 {"manateec::delete_PosAttr", _wrap_delete_PosAttr},
-{"manateec::findPosAttr", _wrap_findPosAttr},
 {"manateec::Structure_size", _wrap_Structure_size},
 {"manateec::Structure_get_attr", _wrap_Structure_get_attr},
 {"manateec::Structure_name_get", _wrap_Structure_name_get},

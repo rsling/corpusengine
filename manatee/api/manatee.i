@@ -157,10 +157,6 @@ public:
     const std::string name;
 };
 
-%newobject findPosAttr;
-/** Creates new PosAttr object for a given corpus and attribute name */
-PosAttr *findPosAttr (const char *corpus_name, const char *attr_name) throw (AttrNotFound, CorpInfoNotFound);
-
 /** Corpus structure */
 class Structure {
 public:
@@ -200,7 +196,7 @@ public:
     /** Gets corpus search size (differs from size() for subcorpora) */
     NumOfPos search_size();
     /** Creates PosAttr for the given corpus positional attribute name */
-    PosAttr* get_attr (const char *name) throw (AttrNotFound);
+    PosAttr* get_attr (const char *name, bool struct_attr = false) throw (AttrNotFound);
     /** Creates Structure for the given corpus structure name */
     Structure* get_struct (const char *name) throw (AttrNotFound);
     /** Gets the INFO attribute of this corpus */
@@ -303,7 +299,7 @@ public:
      * @param[in] rs input RangeStream (e.g. result of query)
      * @param[in] inccoll Ignored, kept for backward compatibility only
      */
-    Concordance (Corpus *corp, RangeStream *rs, ConcIndex inccoll=0) throw (FileAccessError);
+    Concordance (Corpus *corp, DisownRangeStream *rs, ConcIndex inccoll=0) throw (FileAccessError);
     /** Copy concordance object */
     Concordance (Concordance &x);
     /** Save corpus concordance into a file

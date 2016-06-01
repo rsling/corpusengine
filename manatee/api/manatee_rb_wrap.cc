@@ -16654,63 +16654,6 @@ free_PosAttr(PosAttr *arg1) {
     delete arg1;
 }
 
-SWIGINTERN VALUE
-_wrap_findPosAttr(int argc, VALUE *argv, VALUE self) {
-  char *arg1 = (char *) 0 ;
-  char *arg2 = (char *) 0 ;
-  int res1 ;
-  char *buf1 = 0 ;
-  int alloc1 = 0 ;
-  int res2 ;
-  char *buf2 = 0 ;
-  int alloc2 = 0 ;
-  PosAttr *result = 0 ;
-  VALUE vresult = Qnil;
-  
-  if ((argc < 2) || (argc > 2)) {
-    rb_raise(rb_eArgError, "wrong # of arguments(%d for 2)",argc); SWIG_fail;
-  }
-  res1 = SWIG_AsCharPtrAndSize(argv[0], &buf1, NULL, &alloc1);
-  if (!SWIG_IsOK(res1)) {
-    SWIG_exception_fail(SWIG_ArgError(res1), Ruby_Format_TypeError( "", "char const *","findPosAttr", 1, argv[0] ));
-  }
-  arg1 = reinterpret_cast< char * >(buf1);
-  res2 = SWIG_AsCharPtrAndSize(argv[1], &buf2, NULL, &alloc2);
-  if (!SWIG_IsOK(res2)) {
-    SWIG_exception_fail(SWIG_ArgError(res2), Ruby_Format_TypeError( "", "char const *","findPosAttr", 2, argv[1] ));
-  }
-  arg2 = reinterpret_cast< char * >(buf2);
-  {
-    try {
-      try {
-        result = (PosAttr *)findPosAttr((char const *)arg1,(char const *)arg2);
-      }
-      catch(AttrNotFound &_e) {
-        rb_exc_raise(SWIG_Ruby_ExceptionType(SWIGTYPE_p_AttrNotFound, SWIG_NewPointerObj((new AttrNotFound(static_cast< const AttrNotFound& >(_e))),SWIGTYPE_p_AttrNotFound,SWIG_POINTER_OWN))); SWIG_fail;
-      }
-      catch(CorpInfoNotFound &_e) {
-        rb_exc_raise(SWIG_Ruby_ExceptionType(SWIGTYPE_p_CorpInfoNotFound, SWIG_NewPointerObj((new CorpInfoNotFound(static_cast< const CorpInfoNotFound& >(_e))),SWIGTYPE_p_CorpInfoNotFound,SWIG_POINTER_OWN))); SWIG_fail;
-      }
-      
-    }
-    catch (IndexError &e) {
-      SWIG_exception(SWIG_IndexError, (char *)e.what());
-    }
-    catch (std::exception &e) {
-      SWIG_exception(SWIG_RuntimeError, (char *)e.what());
-    }
-  }
-  vresult = SWIG_NewPointerObj(SWIG_as_voidptr(result), SWIGTYPE_p_PosAttr, SWIG_POINTER_OWN |  0 );
-  if (alloc1 == SWIG_NEWOBJ) delete[] buf1;
-  if (alloc2 == SWIG_NEWOBJ) delete[] buf2;
-  return vresult;
-fail:
-  if (alloc1 == SWIG_NEWOBJ) delete[] buf1;
-  if (alloc2 == SWIG_NEWOBJ) delete[] buf2;
-  return Qnil;
-}
-
-
 static swig_class SwigClassStructure;
 
 
@@ -17245,7 +17188,66 @@ fail:
 
 
 SWIGINTERN VALUE
-_wrap_Corpus_get_attr(int argc, VALUE *argv, VALUE self) {
+_wrap_Corpus_get_attr__SWIG_0(int argc, VALUE *argv, VALUE self) {
+  Corpus *arg1 = (Corpus *) 0 ;
+  char *arg2 = (char *) 0 ;
+  bool arg3 ;
+  void *argp1 = 0 ;
+  int res1 = 0 ;
+  int res2 ;
+  char *buf2 = 0 ;
+  int alloc2 = 0 ;
+  bool val3 ;
+  int ecode3 = 0 ;
+  PosAttr *result = 0 ;
+  VALUE vresult = Qnil;
+  
+  if ((argc < 2) || (argc > 2)) {
+    rb_raise(rb_eArgError, "wrong # of arguments(%d for 2)",argc); SWIG_fail;
+  }
+  res1 = SWIG_ConvertPtr(self, &argp1,SWIGTYPE_p_Corpus, 0 |  0 );
+  if (!SWIG_IsOK(res1)) {
+    SWIG_exception_fail(SWIG_ArgError(res1), Ruby_Format_TypeError( "", "Corpus *","get_attr", 1, self )); 
+  }
+  arg1 = reinterpret_cast< Corpus * >(argp1);
+  res2 = SWIG_AsCharPtrAndSize(argv[0], &buf2, NULL, &alloc2);
+  if (!SWIG_IsOK(res2)) {
+    SWIG_exception_fail(SWIG_ArgError(res2), Ruby_Format_TypeError( "", "char const *","get_attr", 2, argv[0] ));
+  }
+  arg2 = reinterpret_cast< char * >(buf2);
+  ecode3 = SWIG_AsVal_bool(argv[1], &val3);
+  if (!SWIG_IsOK(ecode3)) {
+    SWIG_exception_fail(SWIG_ArgError(ecode3), Ruby_Format_TypeError( "", "bool","get_attr", 3, argv[1] ));
+  } 
+  arg3 = static_cast< bool >(val3);
+  {
+    try {
+      try {
+        result = (PosAttr *)(arg1)->get_attr((char const *)arg2,arg3);
+      }
+      catch(AttrNotFound &_e) {
+        rb_exc_raise(SWIG_Ruby_ExceptionType(SWIGTYPE_p_AttrNotFound, SWIG_NewPointerObj((new AttrNotFound(static_cast< const AttrNotFound& >(_e))),SWIGTYPE_p_AttrNotFound,SWIG_POINTER_OWN))); SWIG_fail;
+      }
+      
+    }
+    catch (IndexError &e) {
+      SWIG_exception(SWIG_IndexError, (char *)e.what());
+    }
+    catch (std::exception &e) {
+      SWIG_exception(SWIG_RuntimeError, (char *)e.what());
+    }
+  }
+  vresult = SWIG_NewPointerObj(SWIG_as_voidptr(result), SWIGTYPE_p_PosAttr, 0 |  0 );
+  if (alloc2 == SWIG_NEWOBJ) delete[] buf2;
+  return vresult;
+fail:
+  if (alloc2 == SWIG_NEWOBJ) delete[] buf2;
+  return Qnil;
+}
+
+
+SWIGINTERN VALUE
+_wrap_Corpus_get_attr__SWIG_1(int argc, VALUE *argv, VALUE self) {
   Corpus *arg1 = (Corpus *) 0 ;
   char *arg2 = (char *) 0 ;
   void *argp1 = 0 ;
@@ -17291,6 +17293,59 @@ _wrap_Corpus_get_attr(int argc, VALUE *argv, VALUE self) {
   return vresult;
 fail:
   if (alloc2 == SWIG_NEWOBJ) delete[] buf2;
+  return Qnil;
+}
+
+
+SWIGINTERN VALUE _wrap_Corpus_get_attr(int nargs, VALUE *args, VALUE self) {
+  int argc;
+  VALUE argv[4];
+  int ii;
+  
+  argc = nargs + 1;
+  argv[0] = self;
+  if (argc > 4) SWIG_fail;
+  for (ii = 1; (ii < argc); ++ii) {
+    argv[ii] = args[ii-1];
+  }
+  if (argc == 2) {
+    int _v;
+    void *vptr = 0;
+    int res = SWIG_ConvertPtr(argv[0], &vptr, SWIGTYPE_p_Corpus, 0);
+    _v = SWIG_CheckState(res);
+    if (_v) {
+      int res = SWIG_AsCharPtrAndSize(argv[1], 0, NULL, 0);
+      _v = SWIG_CheckState(res);
+      if (_v) {
+        return _wrap_Corpus_get_attr__SWIG_1(nargs, args, self);
+      }
+    }
+  }
+  if (argc == 3) {
+    int _v;
+    void *vptr = 0;
+    int res = SWIG_ConvertPtr(argv[0], &vptr, SWIGTYPE_p_Corpus, 0);
+    _v = SWIG_CheckState(res);
+    if (_v) {
+      int res = SWIG_AsCharPtrAndSize(argv[1], 0, NULL, 0);
+      _v = SWIG_CheckState(res);
+      if (_v) {
+        {
+          int res = SWIG_AsVal_bool(argv[2], NULL);
+          _v = SWIG_CheckState(res);
+        }
+        if (_v) {
+          return _wrap_Corpus_get_attr__SWIG_0(nargs, args, self);
+        }
+      }
+    }
+  }
+  
+fail:
+  Ruby_Format_OverloadedError( argc, 4, "Corpus.get_attr", 
+    "    PosAttr * Corpus.get_attr(char const *name, bool struct_attr)\n"
+    "    PosAttr * Corpus.get_attr(char const *name)\n");
+  
   return Qnil;
 }
 
@@ -18349,11 +18404,10 @@ fail:
 SWIGINTERN VALUE
 _wrap_new_Concordance__SWIG_2(int argc, VALUE *argv, VALUE self) {
   Corpus *arg1 = (Corpus *) 0 ;
-  RangeStream *arg2 = (RangeStream *) 0 ;
+  DisownRangeStream *arg2 = (DisownRangeStream *) 0 ;
   ConcIndex arg3 ;
   void *argp1 = 0 ;
   int res1 = 0 ;
-  void *argp2 = 0 ;
   int res2 = 0 ;
   int val3 ;
   int ecode3 = 0 ;
@@ -18367,11 +18421,10 @@ _wrap_new_Concordance__SWIG_2(int argc, VALUE *argv, VALUE self) {
     SWIG_exception_fail(SWIG_ArgError(res1), Ruby_Format_TypeError( "", "Corpus *","Concordance", 1, argv[0] )); 
   }
   arg1 = reinterpret_cast< Corpus * >(argp1);
-  res2 = SWIG_ConvertPtr(argv[1], &argp2,SWIGTYPE_p_RangeStream, 0 |  0 );
+  res2 = SWIG_ConvertPtr(argv[1], SWIG_as_voidptrptr(&arg2), SWIGTYPE_p_RangeStream, SWIG_POINTER_DISOWN |  0 );
   if (!SWIG_IsOK(res2)) {
-    SWIG_exception_fail(SWIG_ArgError(res2), Ruby_Format_TypeError( "", "RangeStream *","Concordance", 2, argv[1] )); 
+    SWIG_exception_fail(SWIG_ArgError(res2), Ruby_Format_TypeError( "", "DisownRangeStream *","Concordance", 2, argv[1] ));
   }
-  arg2 = reinterpret_cast< RangeStream * >(argp2);
   ecode3 = SWIG_AsVal_int(argv[2], &val3);
   if (!SWIG_IsOK(ecode3)) {
     SWIG_exception_fail(SWIG_ArgError(ecode3), Ruby_Format_TypeError( "", "ConcIndex","Concordance", 3, argv[2] ));
@@ -18404,10 +18457,9 @@ fail:
 SWIGINTERN VALUE
 _wrap_new_Concordance__SWIG_3(int argc, VALUE *argv, VALUE self) {
   Corpus *arg1 = (Corpus *) 0 ;
-  RangeStream *arg2 = (RangeStream *) 0 ;
+  DisownRangeStream *arg2 = (DisownRangeStream *) 0 ;
   void *argp1 = 0 ;
   int res1 = 0 ;
-  void *argp2 = 0 ;
   int res2 = 0 ;
   Concordance *result = 0 ;
   
@@ -18419,11 +18471,10 @@ _wrap_new_Concordance__SWIG_3(int argc, VALUE *argv, VALUE self) {
     SWIG_exception_fail(SWIG_ArgError(res1), Ruby_Format_TypeError( "", "Corpus *","Concordance", 1, argv[0] )); 
   }
   arg1 = reinterpret_cast< Corpus * >(argp1);
-  res2 = SWIG_ConvertPtr(argv[1], &argp2,SWIGTYPE_p_RangeStream, 0 |  0 );
+  res2 = SWIG_ConvertPtr(argv[1], SWIG_as_voidptrptr(&arg2), SWIGTYPE_p_RangeStream, SWIG_POINTER_DISOWN |  0 );
   if (!SWIG_IsOK(res2)) {
-    SWIG_exception_fail(SWIG_ArgError(res2), Ruby_Format_TypeError( "", "RangeStream *","Concordance", 2, argv[1] )); 
+    SWIG_exception_fail(SWIG_ArgError(res2), Ruby_Format_TypeError( "", "DisownRangeStream *","Concordance", 2, argv[1] ));
   }
-  arg2 = reinterpret_cast< RangeStream * >(argp2);
   {
     try {
       try {
@@ -21860,8 +21911,8 @@ fail:
   Ruby_Format_OverloadedError( argc, 5, "Concordance.new", 
     "    Concordance.new(Corpus *corp, char const *filename)\n"
     "    Concordance.new(Corpus *corp, int fileno)\n"
-    "    Concordance.new(Corpus *corp, RangeStream *rs, ConcIndex inccoll)\n"
-    "    Concordance.new(Corpus *corp, RangeStream *rs)\n"
+    "    Concordance.new(Corpus *corp, DisownRangeStream *rs, ConcIndex inccoll)\n"
+    "    Concordance.new(Corpus *corp, DisownRangeStream *rs)\n"
     "    Concordance.new(Concordance &x)\n"
     "    Concordance.new(Corpus *corp, std::string query, ConcIndex sample_size, NumOfPos full_size, ConcIndex inccoll)\n"
     "    Concordance.new(Corpus *corp, std::string query, ConcIndex sample_size, NumOfPos full_size)\n"
@@ -25562,7 +25613,6 @@ SWIGEXPORT void Init_manatee(void) {
   SwigClassPosAttr.mark = 0;
   SwigClassPosAttr.destroy = (void (*)(void *)) free_PosAttr;
   SwigClassPosAttr.trackObjects = 0;
-  rb_define_module_function(mManatee, "findPosAttr", VALUEFUNC(_wrap_findPosAttr), -1);
   
   SwigClassStructure.klass = rb_define_class_under(mManatee, "Structure", rb_cObject);
   SWIG_TypeClientData(SWIGTYPE_p_Structure, (void *) &SwigClassStructure);

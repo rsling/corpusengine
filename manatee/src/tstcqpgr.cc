@@ -90,7 +90,9 @@ int main(int argc, char ** argv)
                 exit(ANTLR3_ERR_NOMEM);
             }
             // Traverse the tree created by the parser
-            r = treeWalker->query (treeWalker, *corp);
+            cqpTreeWalker_query_return_struct res = treeWalker->query (treeWalker, *corp);
+            r = res.r;
+            printf("Description: %s\n", res.desc.c_str());
             puts ("Stream gained.");
             if (r == NULL || r->peek_beg() >= r->final()) {
                 puts ("Nothing found!");

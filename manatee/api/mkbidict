@@ -10,7 +10,7 @@ CORPUS1=$1
 CORPUS2=$2
 ATTR1=$3
 ATTR2=$4
-BIDICTPATH="`corpinfo -p $CORPUS1`/bidict.$CORPUS2"
+BIDICTPATH="`corpinfo -p $CORPUS1`/bidict.$CORPUS2.$ATTR1.$ATTR2"
 BGRPATH="$BIDICTPATH".bgr
 
 echo "Computing alignment bigrams..."

@@ -1,4 +1,4 @@
-//  Copyright (c) 2007-2012  Pavel Rychly, Milos Jakubicek
+//  Copyright (c) 2007-2016  Pavel Rychly, Milos Jakubicek
 
 #include "corpus.hh"
 #include "frsop.hh"
@@ -69,7 +69,7 @@ TokenLevel *Corpus::get_aligned_level (const string &corp_name)
     throw CorpInfoNotFound (corp_name + " not aligned");
 }
 
-RangeStream *Corpus::map_aligned (Corpus *al_corp, RangeStream *src)
+RangeStream *Corpus::map_aligned (Corpus *al_corp, RangeStream *src, bool add_labels)
 {
     int corp_num = -1;
     for (unsigned i = 0; i < aligned.size(); i++)
@@ -80,7 +80,8 @@ RangeStream *Corpus::map_aligned (Corpus *al_corp, RangeStream *src)
 
     if (corp_num == -1)
         throw CorpInfoNotFound (al_corp->get_confpath() + " not aligned");
-    src = new AddRSLabel (src, (corp_num + 1) * 100);
+    if (add_labels)
+        src = new AddRSLabel (src, (corp_num + 1) * 100);
     
     Structure *als = al_corp->get_struct(al_corp->get_conf("ALIGNSTRUCT"));
     FastStream *snums = new StructNums(als->rng, src);

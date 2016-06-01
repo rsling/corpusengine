@@ -16,9 +16,13 @@ using namespace std;
 int main(int argc, char ** argv)
 {
     const char *corpname = "susanne";
+    const char *attr = "word";
     
     if (argc > 1) {
         corpname = argv[1];
+        if (argc > 2) {
+            attr = argv[2];
+        }
     }
 
     string inputQuery;
@@ -73,7 +77,7 @@ int main(int argc, char ** argv)
         }
 
         Corpus *corp = new Corpus (corpname);
-        PosAttr *src = corp->get_attr ("word");
+        PosAttr *src = corp->get_attr (attr);
         DynFun *fun = createDynFun ("", "internal", "lowercase"); // lowercase = dummy
         PosAttr *a = createDynAttr ("index", src->attr_path + ".regex",
                                     src->name + ".regex", fun, src, src->locale,

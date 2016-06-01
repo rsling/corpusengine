@@ -1,4 +1,4 @@
-//  Copyright (c) 1999-2015  Pavel Rychly, Milos Jakubicek
+//  Copyright (c) 1999-2016  Pavel Rychly, Milos Jakubicek
 
 #ifndef CORPUS_HH
 #define CORPUS_HH
@@ -51,7 +51,7 @@ public:
     virtual ~Corpus ();
     virtual RangeStream *filter_query (RangeStream *s) {return s;}
     virtual IDPosIterator *filter_idpos (IDPosIterator *it) {return it;}
-    PosAttr *get_attr (const string &name);
+    PosAttr *get_attr (const string &name, bool struct_attr = false);
     PosAttr *get_default_attr();
     void set_default_attr (const string &attname);
     Structure *get_struct (const string &name);
@@ -77,7 +77,8 @@ public:
     int get_maxctx() {return maxctx;}
     Corpus *get_aligned (const string &corp_name);
     TokenLevel *get_aligned_level (const string &corp_name);
-    virtual RangeStream *map_aligned (Corpus *al_corp, RangeStream *src);
+    virtual RangeStream *map_aligned (Corpus *al_corp, RangeStream *src,
+                                      bool add_labels = true);
     const string get_sizes();
     void compile_docf (const char *attr, const char *docstruc);
     void compile_frq (const char *attr);

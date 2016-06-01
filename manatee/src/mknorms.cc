@@ -1,55 +1,21 @@
-// Copyright (c) 2004-2015  Pavel Rychly, Milos Jakubicek
+// Copyright (c) 2004-2016  Pavel Rychly, Milos Jakubicek
 
 #include <finlib/fromtof.hh>
+#include "config.hh"
 #include "subcorp.hh"
 #include <iostream>
 #include <cstdlib>
 
+#if defined MANATEE_HAVE_EXT_HASH_MAP
+#include <ext/hash_map>
+#    if defined MANATEE_HAVE_GNU_CXX_NS
+         namespace std {using namespace __gnu_cxx;}
+#    endif
+#else
+#include <hash_map>
+#endif
+
 using namespace std;
-
-// based on RQinNode
-class SubcNums: public FastStream {
-protected:
-    FastStream *inside;
-    RangeStream *outside;
-    Position infin, outfin;
-    bool finished;
-    ranges *rng;
-    virtual Position locate ()
-    {
-        if (finished)
-            return infin;
-        while (true) {
-            if (inside->peek() >= infin || outside->peek_beg() >= outfin) {
-                finished = true;
-                return infin;
-            }
-            if (rng->beg_at (inside->peek()) < outside->peek_beg()) {
-                inside->find (outside->peek_beg());
-                continue;
-            }
-            if (rng->end_at (inside->peek()) > outside->peek_end()) {
-                //outside->find_end (inside->peek_end())
-                outside->next();
-                continue;
-            } else
-                return inside->peek();
-        }
-    }
-public:
-    SubcNums (FastStream *in, ranges *struc, SubCorpus *subc)
-    : inside (in), outside (subc->subcorp->whole()), infin (in->final()),
-      outfin (outside->final()), finished (false), rng (struc) {locate();}
-    virtual ~SubcNums () {delete inside; delete outside;}
-    virtual Position next () {inside->next(); return locate();}
-    virtual Position peek () {return finished ? infin : inside->peek();}
-    virtual void add_labels (Labels &lab) const {NOTIMPLEMENTED}
-    virtual Position find (Position pos) {NOTIMPLEMENTED}
-    virtual NumOfPos rest_min () {return 0;}
-    virtual NumOfPos rest_max ()  {return inside->rest_max();}
-    virtual Position final () {return infin;}
-};
-
 
 int main (int argc, char **argv) 
 {
@@ -62,21 +28,27 @@ int main (int argc, char **argv)
     try {
         Corpus corp (argv[1]);
         Structure *st = corp.get_struct (argv[2]);
-        NumOfPos *norms = new NumOfPos[st->size()];
+        if (CorpInfo::str2bool(st->conf->opts["NESTED"])) {
+            cerr << "Norm structure must not be NESTED, exiting.\n";
+            return 3;
+        }
+        hash_map<uint64_t,uint64_t> norms;
         string normattrname;
         
-        // init norms array
+        // init norms hash
         cerr << "preparing norm counts ..." << endl;
         if (argc >= 4 && argv[3][0] != '-') {
             normattrname = argv[3];
             PosAttr *na = st->get_attr (normattrname);
             TextIterator *it = na->textat (0);
             for (NumOfPos i = 0; i < st->size(); i++)
-                norms[i] = atoi (it->next());
+                norms[st->rng->beg_at(i)] = atoi (it->next());
             delete it;
         } else {
-            for (NumOfPos i = 0; i < st->size(); i++)
-                norms[i] = st->rng->end_at(i) - st->rng->beg_at(i);
+            for (NumOfPos i = 0; i < st->size(); i++) {
+                Position beg = st->rng->beg_at(i);
+                norms[beg] = st->rng->end_at(i) - beg;
+            }
         }
         SubCorpus *subc = NULL;
         string path = st->conf->opts["PATH"];
@@ -98,11 +70,13 @@ int main (int argc, char **argv)
             for (id = 0; id < id_range; id++) {
                 NumOfPos ntotal = 0;
                 FastStream *pos = at->id2poss (id);
+                RangeStream *rs = st->rng->part (pos);
                 if (subc)
-                    pos = new SubcNums (pos, st->rng, subc);
-                Position p, finval = pos->final();
-                while ((p=pos->next()) < finval)
-                    ntotal += norms[p];
+                    rs = subc->filter_query (rs);
+                while (!rs->end()) {
+                    ntotal += norms[rs->peek_beg()];
+                    rs->next();
+                }
                 delete pos;
                 normf.put (ntotal);
             }
