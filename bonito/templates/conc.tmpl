@@ -9,7 +9,7 @@
   #if $getVar('helpsite', '')
   <li>
   <a href="${helpsite}concordance" rel="help" title='$_("? Help on concordance")' target="_blank">
-    <img src="$files_path/img/help.png" alt='$_("? Help on concordance")' />
+    <i class="fa fa-question-circle"></i>
   </a>
   </li>
   #end if
@@ -20,13 +20,14 @@
 #def left_submenu
 #filter WebSafe
 ## view menu
-#if $methodname!='struct_wordlist'
+#if $q and $methodname!='struct_wordlist'
 #block viewblock
   <li><a title="$_("View current concordance")" href="view?$q;$globals">#slurp
   #filter None
-  $_("&lt; concordance")</a></li>
+  <i class="fa fa-arrow-circle-left back-conc"></i>$_("concordance")</a></li>
   #end filter
 #end block
+#if $methodname in ('view', 'viewattrsx', 'first', 'freqs', 'sortx', 'mlsortx', 'filter', 'reduce')
 #block sampleblock
   <li><a title="$_("Make a random sample from the concordance.")"
       href="reduce_form?$q;$globals">$_("Sample")</a>
@@ -70,6 +71,7 @@
     </ul>
   </li>
 #end block
+#end if
 #block freqblock
   <li><a title="$_("Compute frequencies")" href="freq?$q;$globals">$_("Frequency")</a>
     <ul class="submenu">
@@ -88,14 +90,15 @@
     </ul>
   </li>
 #end block
+#if $methodname in ['view', 'first']
 #block collblock
   <li><a title="$_("Collocation candidates")" href="coll?$q;$globals">$_("Collocations")</a></li>
 #end block
-  <li><a title="$_('Concordance description')" onclick='show_detail("concdesc", "$corpname_url;usesubcorp=$usesubcorp;$q;complement_subc=$complement_subc", "$_('Loading...')", true)' id="concdesclink">$_("ConcDesc")</a></li>
 #block freq_distrib
   <li><a title="$_('Concordance distribution overview')"
-         href="freq_distrib?$q;$globals">$_("Visualize")</a>
+         href="freq_distrib?$q;$globals">$_("Visualize")</a></li>
 #end block
+#end if
 #if $varExists('tourl')
   #set $href = 'view?' + $tourl + ';' + $globals
   <li><a title="$_("Take me to the original concordance")" href="$href">$_("Original conc.")</a></li>

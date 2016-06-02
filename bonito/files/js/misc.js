@@ -105,7 +105,7 @@ jQuery(document).ready(function () {
     
     jQuery('#li_system_menu').click(function () {
         var smenu = jQuery('#ske_menu');
-        var gear_icon = jQuery(this).find('img');
+        var gear_icon = jQuery(this).find('.fa-cog');
         smenu.show();
         smenu.offset({top: gear_icon.offset().top + 20,
                 left: gear_icon.offset().left - smenu.outerWidth() + 24});
@@ -216,16 +216,6 @@ function show_hide() { // show or hide elements according to cookies
                 }
             }
         }
-    }
-}
-
-function switch_plus_minus(id) {
-    var filename = jQuery('#' + id).attr('src');
-    if (filename.match(/plus.png$/)) {
-        jQuery('#'+id).attr('src', filename.replace('plus.png', 'minus.png'));
-    }
-    else {
-        jQuery('#'+id).attr('src', filename.replace('minus.png', 'plus.png'));
     }
 }
 
@@ -380,38 +370,38 @@ function redirect_to_func(formid, savefunc) {
     jQuery('#'+formid).submit();
 }
 
-function cmdHideElementStore(id, path) {
+function cmdHideElementStore(id) {
     var el = jQuery(id).parent().children('ul');
     var divid = el.attr('id');
-    var img = jQuery(id);
+    var icon = jQuery(id);
     var cookie = jQuery.cookies.get('showhidden') || '';
     cookie = cookie.replace(new RegExp('\\.'+divid+'\\.', 'g'), '.');
     if (el.hasClass('hidden')) {
         el.removeClass('hidden');
-        img.attr('src', path+'/img/minus.png');
+        icon.removeClass('fa-plus-square-o').addClass('fa-minus-square-o');
         cookie += divid+'.';
     }
     else {
         el.addClass('hidden');
-        img.attr('src', path+'/img/plus.png');
+        icon.remove('fa-minus-square-o').addClass('fa-plus-square-o');
     }
     jQuery.cookies.set('showhidden', cookie, opts);
 }
 
-function loadHideElementStore(path) {
+function loadHideElementStore() {
     var cookie = jQuery.cookies.get('showhidden') || '';
     var ids = cookie.split('.');
     jQuery('.plusminus').each(function () {
         var el = jQuery(this).parent().children('ul');
         var id = el.attr('id');
-        var img = jQuery(this).parent().children('img');
+        var icon = jQuery(this).parent().children('i');
         if (jQuery.inArray(id, ids) !== -1) {
             el.removeClass('hidden');
-            img.attr('src', path+'/img/minus.png');
+            icon.removeClass('fa-plus-square-o').addClass('fa-minus-square-o');
         }
         else {
             el.addClass('hidden');
-            img.attr('src', path+'/img/plus.png');
+            icon.removeClass('fa-minus-square-o').addClass('fa-plus-square-o');
         }
     });
 }
@@ -496,7 +486,7 @@ function reloadHits(conc_sett, act, pagesize, samplesize, port) {
                 if (finished) { freq = 5; }
                 fsize_el = jQuery('#fullsize');
                 npages_el = jQuery('.numofpages');
-                lpage_el = jQuery('#lastpage');
+                lpage_el = jQuery('.lastpage');
                 newnpages = Math.ceil(newcsize / pagesize);
                 npagesn = parseInt(npages_el.attr('data-num'));
                 pginc = Math.round((newnpages - npagesn)
@@ -834,4 +824,20 @@ function remove_selected_line(toknum, hl) {
         sessionStorage.setItem('selected_lines', '');
         jQuery('#filter_unselect_lines,#filter_select_lines').hide();
     }
+}
+
+function do_ajax_notification (jobid, key) {
+  jQuery.ajax({
+    url: 'jobproxy?ajax=1&task=job_change&jobid=' + jobid + '&key=' + key
+  });
+}
+
+function add_notification (jobid, email) {
+  if (!email.length) { return undefined; }
+  if (jQuery("#notify").prop("checked")) {
+    do_ajax_notification (jobid, 'notify');
+  }
+  else {
+    do_ajax_notification (jobid, 'notifyrm');
+  }
 }

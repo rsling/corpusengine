@@ -17,7 +17,12 @@ $_("Corpus info"): $name
 
 #block main
 #filter WebSafe
-<h3>$_("Corpus") <i>$name</i> &ndash; $_("statistics and info")</h3>
+<h3>$name
+  <a href="${helpsite}corpus-info" rel="help" target="_blank" title='$_("? Help on corpus info page")'>
+    <i class="fa fa-question-circle"></i>
+  </a>
+</h3>
+
 #if $info
 <p>$info</p>
 #end if
@@ -30,11 +35,11 @@ $_("Corpus info"): $name
     <tr><th colspan="2">$_("Counts")</th></tr>
   </thead>
   <tbody>
-    <tr><th>$_("Tokens")</th><td class="add_commas">$sizes.get('tokencount', 0)</td></tr>
-    <tr><th>$_("Words")</th><td class="add_commas">$sizes.get('wordcount', 0)</td></tr>
-    <tr><th>$_("Sentences")</th><td class="add_commas">$sizes.get('sentcount', 0)</td></tr>
-    <tr><th>$_("Paragraphs")</th><td class="add_commas">$sizes.get('parcount', 0)</td></tr>
-    <tr><th>$_("Documents")</th><td class="add_commas">$sizes.get('doccount', 0)</td></tr>
+    <tr><td>$_("Tokens")</td><td class="add_commas">$sizes.get('tokencount', 0)</td></tr>
+    <tr><td>$_("Words")</td><td class="add_commas">$sizes.get('wordcount', 0)</td></tr>
+    <tr><td>$_("Sentences")</td><td class="add_commas">$sizes.get('sentcount', 0)</td></tr>
+    <tr><td>$_("Paragraphs")</td><td class="add_commas">$sizes.get('parcount', 0)</td></tr>
+    <tr><td>$_("Documents")</td><td class="add_commas">$sizes.get('doccount', 0)</td></tr>
   </tbody>
 </table>
 #end if
@@ -48,24 +53,24 @@ $_("Corpus info"): $name
   <tbody>
     #if $infohref
     <tr>
-      <th>$_("Corpus description")</th>
+      <td>$_("Corpus description")</td>
       <td><a href="$infohref" target="_blank">$_("Document")</a></td>
     </tr>
     #end if
     #if $lang
-    <tr><th>$_("Language")</th><td>$lang</td></tr>
+    <tr><td>$_("Language")</td><td>$lang</td></tr>
     #end if
-    <tr><th>$_("Encoding")</th><td>$encoding</td></tr>
-    <tr><th>$_("Compiled")</th><td>$compiled</td></tr>
+    <tr><td>$_("Encoding")</td><td>$encoding</td></tr>
+    <tr><td>$_("Compiled")</td><td>$compiled</td></tr>
     #if $tagsetdoc
     <tr>
-      <th>$_("Tagset")</th>
+      <td>$_("Tagset")</td>
       <td><a href="$tagsetdoc" target="_blank">$_("Description")</a></td>
     </tr>
     #end if
     #if $has_wsketch
     <tr>
-      <th>$_("Word sketch grammar")</th>
+      <td>$_("Word sketch grammar")</td>
       <td><a href="wsdef?corpname=$corpname" target="_blank">$_("Definition")</a></td>
     </tr>
     #end if
@@ -81,7 +86,11 @@ $_("Corpus info"): $name
   </thead>
   <tbody>
     #for $at in $attrs
-    <tr><th>$at[0]</th><td class="add_commas">$at[1]</td></tr>
+    <tr><td>$at[0]#slurp
+      #if $at[2]
+        <i class="fa fa-question-circle" title="$at[2]"></i>
+      #end if
+</td><td class="add_commas">$at[1]</td></tr>
     #end for
   </tbody>
 </table>
@@ -91,17 +100,12 @@ $_("Corpus info"): $name
 <table class="corpinfo"> <!-- WPOS mapping -->
   <thead>
     <tr>
-      <th colspan="2">
-        $_("Tags legend")#slurp
-        #if $tagsetdoc != ''
-          (<a href="$tagsetdoc" target="_blank">$_("tagset")</a>)
-        #end if
-      </th>
+      <th colspan="2">$_("Tags legend")#slurp</th>
     </tr>
   </thead>
   <tbody>
     #for $pair in $wposmap
-      <tr><th>$pair[0]</th><td>$pair[1]</td></tr>
+      <tr><td>$pair[0]</td><td>$pair[1]</td></tr>
     #end for
   </tbody>
 </table>
@@ -114,7 +118,7 @@ $_("Corpus info"): $name
   </thead>
   <tbody>
     #for $pair in $lposmap
-      <tr><th>$pair[0]</th><td>$pair[1]</td></tr>
+      <tr><td>$pair[0]</td><td>$pair[1]</td></tr>
     #end for
   </tbody>
 </table>
@@ -128,7 +132,7 @@ $_("Corpus info"): $name
   </thead>
   <tbody>
     #for $als in $alsizes
-    <tr><th>$als[0]</th><td>$als[1]</td><td>$als[2]</td></tr>
+    <tr><td>$als[0]</td><td>$als[1]</td><td>$als[2]</td></tr>
     #end for
 </table>
 #end if
@@ -140,10 +144,17 @@ $_("Corpus info"): $name
 
 <ul id="struct_stats">
 #for $s, $ss, $se in $structs
-    <li><div onclick="jQuery(this).next('.sas').toggle(); return false;"
-        title="$_('Click to see attributes')">
+    <li>
+      <div
+        #if $se
+        class="se"
+        #end if
+        onclick="jQuery(this).next('.sas').toggle(); return false;">
         <b>$s</b>
-        <span class="add_commas">$ss</span>
+        <span class="add_commas" title="$_("The number of structures")">$ss</span>
+        #if $se
+          <i class="fa fa-angle-double-down"></i>
+        #end if
       </div>
   #if $se
       <ul class="sas">
@@ -151,8 +162,11 @@ $_("Corpus info"): $name
         <li>
           <a href="wordlist?corpname=$corpname;wlmaxitems=1000;wlattr=$san;wlminfreq=1;include_nonwords=1;wlsort=f"
               title="$_("Show full word list for this structure attribute")"
-              target="_blank">$a</a>
-          (<span title="$_("Number of distinct values of the structure attribute")">$af</span>)
+              target="_blank">${san.split('.')[-1]}</a>
+          #if $san.split('.')[-1] != $a
+            <span>$a</span>
+          #end if
+          <strong title="$_("Number of distinct values of the structure attribute")">$af</strong>
         </li>
     #end for
       </ul>
@@ -160,6 +174,26 @@ $_("Corpus info"): $name
     </li>
 #end for
 </ul>
+#end if
+
+#if $gramrels
+<h3>$_("Grammar relations")</h3>
+<table class="corpinfo">
+  <thead>
+    <tr>
+      <th>$_("Name")</th>
+      <th>$_("Count")</th>
+    </tr>
+  </thead>
+  <tbody>
+  #for $gc, $gn in $gramrels
+    <tr>
+      <td>$gn</td>
+      <td>$gc</td>
+    </tr>
+  #end for
+  </tbody>
+</table>
 #end if
 
 #if $getVar('$registry_dump', False)

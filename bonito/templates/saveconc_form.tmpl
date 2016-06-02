@@ -8,7 +8,7 @@ $_("Save concordance")#slurp
 #end def
 
 #def bodyonload
-loadHideElementStore('${files_path}');show_hide()#slurp
+loadHideElementStore();show_hide()#slurp
 #end def
 
 #def main
@@ -24,7 +24,7 @@ loadHideElementStore('${files_path}');show_hide()#slurp
 <h3>$_("Save concordance")
     #if $varExists('helpsite')
     <a href="${helpsite}save-concordance" rel="help" title='$_("? Help on saving conc.")' target="_blank" name="help_icon" id="help_icon">
-      <img src="$files_path/img/help.png" alt='$_("? Help on saving conc.")' />
+      <i class="fa fa-question-circle"></i>
     </a>
     #end if
 </h3>
@@ -72,7 +72,7 @@ $input_hidden
       <label>
         <input type="radio" name="pages" value="1"
           #if $pages == 1 then checked="checked" else ''# /> $_("Only page"):
-	<input type="text" name="fromp" value="$fromp" size="5"
+	<input type="number" name="fromp" value="$fromp" min="1" max="10000"
             class="check_input pos_integer"
             data-errtext="$_("Must be a positive integer")" />
       </label>
@@ -91,7 +91,8 @@ $input_hidden
       <td><input type="checkbox" name="align_kwic" id="align_kwic" value="1" checked="checked" /></td>
   </tr><tr>
       <th>$_("Maximum number of lines"):</th>
-      <td><input type="text" name="maxsavelines" value="$maxsavelines" size="7"
+      <td><input type="number" name="maxsavelines" value="$maxsavelines"
+          min="1" max="100000"
           class="check_input pos_integer"
           data-errtext="$_("Must be a positive integer")" /> $_("(max. 100,000)")</td>
     </tr>

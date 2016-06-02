@@ -19,8 +19,8 @@ $_("Sample")#slurp
 #filter WebSafe
 <h3>$_("Random sample")
     #if $varExists('helpsite')
-    <a href="${helpsite}random-sample" rel="help" title='$_("? Help on sample form")' target="_blank" name="help_icon" id="help_icon">
-      <img src="$files_path/img/help.png" alt='$_("? Help on sample form")' />
+    <a href="${helpsite}random-sample" rel="help" title='$_("? Help on sample form")' target="_blank">
+      <i class="fa fa-question-circle"></i><S-F12>
     </a>
     #end if
 </h3>

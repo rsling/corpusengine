@@ -1,4 +1,4 @@
-## Copyright (c) 2003-2013  Pavel Rychly, Vojtech Kovar, Milos Jakubicek, Milos Husak, Vit Baisa
+## Copyright (c) 2003-2016  Pavel Rychly, Vojtech Kovar, Milos Jakubicek, Milos Husak, Vit Baisa
 
 #from cmpltmpl.conc import conc
 #extends conc
@@ -87,6 +87,7 @@ $_("Collocations")#slurp
       </td>
       <td class='left'>$i.str</td>
       <td class="add_commas">$i.freq</td>
+      <td class="add_commas">$i.coll_freq</td>
       #for $s in $i.Stats
         <td class="add_commas" data-decimals="3">$s.s</td>
       #end for

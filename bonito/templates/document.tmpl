@@ -12,6 +12,7 @@ $text
 #end filter
 <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
 <link rel="icon" href="$files_path/img/${getVar('logo_prefix', $getVar('css_prefix', ''))}favicon.ico" />
+<link rel="stylesheet" type="text/css" href="$files_path/css/font-awesome.min.css" />
 <link rel="stylesheet" type="text/css" href="$files_path/css/bonito.css?version=$_bonito_version" />
 <link rel="stylesheet" type="text/css" href="$files_path/css/print_bonito.css?version=$_bonito_version" media="print" />
 ##<link rel="stylesheet" type="text/css" href="$files_path/css/jquery-ui.min.css" />
@@ -109,11 +110,13 @@ jQuery(document).ready(function () {
   <input type="hidden" name="navigator" id="navigator" value="" />
   <input type="hidden" name="feedback_user" value="$getVar('_user', 'anonymous')" />
   <input type="hidden" name="feedback_corpname" value="$getVar('corpname', 'unknown')" />
-  <input type="hidden" name="feedback_error" value="$getVar('error', 'NO_ERROR')" />
+  <textarea style="display: none;" name="feedback_error" cols="20" rows="5">
+  $getVar('error', 'NO_ERROR')"
+  </textarea>
   <p>$_("Please, provide a detailed description of the issue.")<br />
       $_("Corpus, settings, query and your username are sent automatically.")</p>
   <textarea name="feedback_text" cols="50" rows="10"></textarea>
-  #if $_anonymous
+  #if not $_email
     <label>$_("Email:")&nbsp;</label><input type="text" name="feedback_email" value="" />
     <br />
   #end if
@@ -137,7 +140,7 @@ jQuery(document).ready(function () {
         else {
           jQuery('textarea[name="feedback_text"]').focus().css('border-color', 'black');
         }
-    #if $_anonymous
+    #if not $_email
         var ev = jQuery('[name="feedback_email"]').val();
         if (ev == '' || !/^.+@.+\..+$/.test(ev)) {
           jQuery('[name="feedback_email"]').focus().css('border-color', 'red');
@@ -169,25 +172,10 @@ jQuery(document).ready(function () {
 #filter WebSafe
 
 <div id="ske_header">
-  <a href="$getVar('_ca_url_prefix', $getVar('_home_url', '#'))" title="$_("Sketch Engine homepage")">
-    <img id="logo" src="$files_path/img/${getVar('logo_prefix', $getVar('css_prefix', ''))}logo.png" /></a>
-  <ul id="toolbar-info">
-    <li><a id="feedback_link">$_("Send feedback")</a></li>
-    <li><strong>$_("corpus"):</strong>
-      <a href="corp_info?corpname=$corpname" target="_blank"
-          title="$_('Corpus info page for') $corp_full_name">$corp_full_name</a>
-    </li>
-    #if $usesubcorp
-    <li><strong>$_("subcorpus"):</strong> $usesubcorp
-      #if $complement_subc# $_('-- the rest of the corpus') #end if#
-    </li>
-    #end if
-    <li id="li_system_menu">
-      <b title="$_("Logged in user")">$getVar('_ca_full_name', $_user)</b>
-      <a href="#" id="a_open_ske_menu"><img src="$files_path/img/gear.png" alt="$_("System menu icon")" /></a>
-    </li>
-  </ul>
+  <a href="$getVar('_home_url', $getVar('_ca_url_prefix', '#'))" title="$_("Sketch Engine homepage")">
+    <img id="logo" src="$files_path/img/${getVar('logo_prefix', $getVar('css_prefix', ''))}logo.png" alt="$_('Sketch Engine logo')"/></a>
 
+  #if not $getVar('no_corpus_show', '')
   <form id="corpus-search-form" action="first">
     <div>
       <span id="ssearch_info"></span>
@@ -205,7 +193,7 @@ jQuery(document).ready(function () {
           #elif type([]) != type($c)
             #set $c = ($c, $c)
           #end if
-          #set $selected = ($c[0] == $corpname) and 'selected' or ''
+          #set $selected = ($c[0] == $corpname) and 'selected="selected"' or ''
         <option value="$c[0]" $selected>$c[1]</option>
         #end for
       </select>
@@ -217,6 +205,37 @@ jQuery(document).ready(function () {
           title="$_("Search in corpora")" />
     </div>
   </form>
+
+  <div id="current_corpus">
+    <i class="fa fa-database fa-lg"></i>
+      <a href="corp_info?corpname=$corpname" target="_blank"
+          title="$_('Information about') $corp_full_name">$corp_full_name</a>
+    #if $usesubcorp
+    &#47; $usesubcorp
+      #if $complement_subc# $_('-- the rest of the corpus') #end if#
+    #end if
+  </div>
+  #end if
+
+  <ul id="toolbar-info">
+    #if $getVar('_ca_topbar_extra_links', [])
+      #for $ltext, $lurl in $_ca_topbar_extra_links
+      <li><a href="$lurl" target="_blank">$ltext</a></li>
+      #end for
+    #end if
+    #if $getVar('show_feedback', False)
+    <li><a id="feedback_link" title="$_("Send us feedback")"><i class="fa fa-commenting-o fa-lg"></i></a></li>
+    #end if
+    <li><a href="javascript:window.print()" title="$_('Print this page')"><i class="fa fa-print fa-lg"></i></a></li>
+    #if $getVar('permalink_service', '')
+    <li><a href="#" onclick="permalink('$permalink_service', '#block permalink_url##end block#', '$_user'); return false;"
+      title="$_('Get short permanent link')"><i class="fa fa-link fa-lg"></i></a></li>
+    #end if
+    <li>$getVar('_ca_full_name', $_user)</li>
+    <li id="li_system_menu">
+      <a href="#" id="a_open_ske_menu" title="$_('System menu')"><i class="fa fa-cog fa-lg"></i></a>
+    </li>
+  </ul>
 
 #if $getVar('sitepics', '')
   <div id="sitepics">
@@ -230,16 +249,6 @@ jQuery(document).ready(function () {
 
 <div id="ske_menu">
   <ul>
-    <li><a href="javascript:window.print()" title="$_('Print this page')">$_("Print this page")</a></li>
-    #if $getVar('permalink_service', '')
-    <li><a href="#" onclick="permalink('$permalink_service', '#block permalink_url##end block#', '$_user'); return false;"
-      title="$_('Get short permanent link')">$_("Permalink")</a></li>
-    #end if
-    #if $getVar('_ca_topbar_extra_links', [])
-      #for $ltext, $lurl in $_ca_topbar_extra_links
-      <li><a href="$lurl" target="_blank">$ltext</a></li>
-      #end for
-    #end if
     <li><a href="#" title="$_("Reset user settings and purge cookies")"
         id="a_reset_options">$_("Reset settings")</a></li>
     #if $getVar('_ca_url_prefix', '')
@@ -256,7 +265,7 @@ jQuery(document).ready(function () {
     #end if
   </ul>
   <div id="switch_language">
-    <span>$_("Interface language")</span>
+    <i class="fa fa-language" title="$_('Change interface language')"></i>
     <select name="uilang" onchange="save_uilang(this.options[this.selectedIndex].value);">
       <option value="en">English</option>
       <option value="cs">&#269;esky</option>
@@ -267,14 +276,15 @@ jQuery(document).ready(function () {
       <option value="hr">hrvatski</option>
       <option value="ar">&#1575;&#1604;&#1593;&#1585;&#1576;&#1610;&#1577;</option>
       <option value="es">espa&#241;ol</option>
+      <option value="fr">fran&ccedil;ais</option>
     </select>
   </div>
 
   <div id="social_links">
-    <a href="http://www.facebook.com/SketchEngine" target="_blank"><img src="$files_path/img/facebook.png" alt="Facebook" /></a>
-    <a href="http://www.twitter.com/SketchEngine" target="_blank"><img src="$files_path/img/twitter.png" alt="Twitter" /></a>
-    <a href="http://www.linkedin.com/groups/Sketch-Engine-4293299" target="_blank"><img src="$files_path/img/linkedin.png" alt="LinkedIn" /></a>
-    <a href="https://plus.google.com/115778706510018224686/posts" target="_blank"><img src="$files_path/img/google_plus.png" alt="Google+" /></a>
+    <a href="http://www.facebook.com/SketchEngine" target="_blank"><i class="fa fa-facebook fa-lg"></i></a>
+    <a href="http://www.twitter.com/SketchEngine" target="_blank"><i class="fa fa-twitter fa-lg"></i></a>
+    <a href="http://www.linkedin.com/groups/Sketch-Engine-4293299" target="_blank"><i class="fa fa-linkedin fa-lg"></i></a>
+    <a href="https://plus.google.com/115778706510018224686/posts" target="_blank"><i class="fa fa-google-plus fa-lg"></i></a>
   </div>
 </div>
 
@@ -289,51 +299,57 @@ jQuery(document).ready(function () {
 <div id="container">
 <div id="sidebar">
 <div id="in-sidebar">
-  <ul>
-    <li id="menu_item_conc"><a title="$_("New query entry form")" href="first_form?$corpname_url;align=$align">$_("Concordance")</a></li>
-    <li id="menu_item_wl"><a title="$_("Various methods for creating word lists")" href="wordlist_form?$corpname_url">$_("Word list")</a></li>
+  <ul id="main-menu">
+    <li id="menu_item_home"><a href="$getVar('_home_url', $getVar('_ca_url_prefix', '#'))">$_("Home")</a></li>
+    <li id="menu_item_conc"
+      #if $methodname in ['view', 'first_form', 'conc', 'first', 'freqs', 'freqml']
+        class="in"
+      #end if
+        ><a title="$_("Search this corpus")" href="first_form?$corpname_url;align=$align">$_("Search")</a></li>
+    <li id="menu_item_wl" #if $methodname.startswith('wordlist') then 'class="in"' else ''#
+        ><a title="$_("Various methods for creating lists of words, lemmas etc.")" href="wordlist_form?$corpname_url">$_("Word list")</a></li>
 #if $has_wsketch
-    <li id="menu_item_ws"><a title="$_("Word sketch query entry form")" href="wsketch_form?$corpname_url;lemma=$lemma;lpos=$lpos">$_("Word sketch")</a></li>
-    <li id="menu_item_thes"><a title="$_("Thesaurus query entry form")" href="thes_form?$corpname_url;lemma=$lemma;lpos=$lpos">$_("Thesaurus")</a></li>
-    <li id="menu_item_wsdiff"><a title="$_("Word sketch difference")" href="wsdiff_form?$corpname_url;lemma=$lemma;lpos=$lpos">$_("Sketch diff")</a></li>
+    <li id="menu_item_ws" #if $methodname.startswith('wsketch') then 'class="in"' else ''#
+        ><a title="$_("Important co-occurring words")" href="wsketch_form?$corpname_url;lemma=$lemma;lpos=$lpos">$_("Word sketch")</a></li>
+    <li id="menu_item_thes" #if $methodname.startswith('thes') then 'class="in"' else ''#
+        ><a title="$_("Similar words")" href="thes_form?$corpname_url;lemma=$lemma;lpos=$lpos">$_("Thesaurus")</a></li>
+    <li id="menu_item_wsdiff" #if $methodname.startswith('wsdiff') then 'class="in"' else ''#
+        ><a title="$_("How words differ in their contexts and behaviour")" href="wsdiff_form?$corpname_url;lemma=$lemma;lpos=$lpos">$_("Sketch diff")</a></li>
   #if $can_wseval
     <li id="menu_item_wseval"><a title="$_("Word sketch evaluation")" href="wseval_form?$corpname_url;lemma=$lemma;lpos=$lpos">$_("Sketch eval")</a></li>
   #end if
-  #if $has_diacran
-    <li id="menu_item_diacran"><a title="$_("Trends")" href="trends_form?$corpname_url">$_("Trends")</a></li>
-  #end if
   #if $can_annotate
-    <li id="menu_item_cpa"><a title="$_("Corpus pattern analysis")" href="cpa_form?$corpname_url;lemma=$lemma;lpos=$lpos">$_("CPA")</a></li>
+    <li id="menu_item_cpa" #if $methodname.startswith('cpa') then 'class="in"' else ''#
+        ><a title="$_("Corpus pattern analysis")" href="cpa_form?$corpname_url;lemma=$lemma;lpos=$lpos">$_("CPA")</a></li>
   #end if
   #if $alpha_features
-    <li><a title="$_("Word sketch patterns")" href="patterns_form?$corpname_url;lemma=$lemma;lpos=$lpos">$_("Word sketch patterns")</a></li>
+    <li #if $methodname.startswith('patterns') then 'class="in"' else ''#
+        ><a title="$_("Word sketch patterns")" href="patterns_form?$corpname_url;lemma=$lemma;lpos=$lpos">$_("Word sketch patterns")</a></li>
   #end if
 #end if
-  <li><a title="$_('Corpus info page for') $corp_full_name" href="corp_info?corpname=$corpname">$_("Corpus info")</a></li>
+#if $has_diacran
+  <li id="menu_item_diacran" #if $methodname.startswith('trends') then 'class="in"' else ''#
+      ><a title="$_("Trending words")" href="trends_form?$corpname_url">$_("Trends")</a></li>
+#end if
+
+  <li #if $methodname.startswith('corp_info') then 'class="in"' else ''#
+      id="menu_item_corp_info"
+      ><a title="$_('Information about') $corp_full_name" href="corp_info?corpname=$corpname">$_("Corpus info")</a></li>
   #if $getVar('corpus_manage_path', []) and $corpus_manage_path[0]
-    <li><a title="$_('Manage my corpus')" href="${corpus_manage_path[0]}">$_("Manage corpus")</a></li>
+    <li id="menu_item_manage"><a title="$_('Manage my corpus')" href="${corpus_manage_path[0]}">$_("Manage corpus")</a></li>
   #end if
-  <li><a title="$_('List my currently running background jobs')" href="jobs?corpname=$corpname">$_("My jobs")</a></li>
+  <li #if $methodname.startswith('jobs') then 'class="in"' else ''#
+      id="menu_item_my_jobs"
+      ><a title="$_('My currently running background jobs')" href="jobs?corpname=$corpname">$_("My jobs")</a></li>
   #if $_superuser
-  <li><a title="$_('List all currently running background jobs')" href="all_jobs?corpname=$corpname">$_("All jobs")</a></li>
+  <li #if $methodname.startswith('all_jobs') then 'class="in"' else ''#
+      ><a title="$_('All currently running background jobs')" href="all_jobs?corpname=$corpname">$_("All jobs")</a></li>
   #end if
-  #if $getVar('helpsite', '')
-  <li>
-    <a href="${helpsite}main-sketch-engine-links" rel="help" target="_blank" title='$_("? Help on main menu")'>
-      <img src="$files_path/img/help.png" alt='$_("? Help on main menu")' width="14" height="14" />
-    </a>
-  </li>
-  #end if
+  <li id="menu_item_user_guide"><a href="${user_guide_url}"
+      target="_blank" title="$_('Documentation')">$_("User guide")</a> <i class="fa fa-external-link"></i></li>
   #for $link in $getVar('sitelinks', [])
     <li class="sitelink"><a href="$link[0]" target="_blank" title="$link[2]">$link[1]</a></li>
   #end for
-  </ul>
-  <hr/>
-  <ul>
-  <li><a href="$getVar('_ca_url_prefix', $getVar('_home_url', '#'))">$_("Home")</a></li>
-  #if $getVar('helpsite', '')
-    <li><a href="${helpsite}">$_("User guide")</a></li>
-  #end if
   </ul>
   <hr/>
   <div id="submenu">
@@ -359,12 +375,24 @@ jQuery(document).ready(function () {
 
 <div id="content">
 
+#if $display_adsense and not $_authenticated or $getVar('_usertype', 'X') == 'trial'
+<script async src="//pagead2.googlesyndication.com/pagead/js/adsbygoogle.js"></script>
+<!-- bonito_trial_open -->
+<ins class="adsbygoogle"
+     style="display:inline-block;width:728px;height:90px"
+     data-ad-client="ca-pub-3858964969364249"
+     data-ad-slot="4531300010"></ins>
+<script>
+(adsbygoogle = window.adsbygoogle || []).push({});
+</script>
+#end if
+
 #if $error
 <div>
   <div id="error">
-    <img src="$files_path/img/error-icon.png" alt="" />
+    <i class="fa fa-exclamation-circle fa-lg"></i>
     <span>$error</span>
-    <a id="close-icon" onclick="jQuery('#error').hide()"><img src="$files_path/img/close-icon.png" /></a>
+    <a onclick="jQuery('#error').hide()" id="close-icon"><i class="fa fa-times fa-lg"></i></a>
   </div>
 </div>
 #end if
@@ -372,10 +400,9 @@ jQuery(document).ready(function () {
 #if $saved_attrs
 <div>
   <div id="notification">
-    <img src="$files_path/img/ok.png" alt="" />
+    <i class="fa fa-check fa-lg"></i>
     <span>$_("Selected options successfully saved")</span>
-    <a id="close-icon" onclick="jQuery('#notification').hide()">
-    <img src="$files_path/img/close-icon.png" /></a>
+    <a onclick="jQuery('#notification').hide()" id="close-icon"><i class="fa fa-times fa-lg"></i></a>
   </div>
 </div>
 #end if
@@ -383,12 +410,12 @@ jQuery(document).ready(function () {
 #if $getVar('obsolete_subcorp', False)
 <div>
   <div id="notification">
-    <img src="$files_path/img/error-icon.png" alt="" />
+    <i class="fa fa-exclamation-circle fa-lg"></i>
     <span>$_("Selected subcorpus is obsolete and needs to be rebuilt.")
   #if $getVar('obsolete_has_subcdef', False)
     &nbsp;
     <button data-url="rebuild_subc?corpname=$corpname;subcname=$obsolete_subcorp">$_("Rebuild")</button>
-    <img src="$files_path/img/loading.gif" style="display: none;" />
+    <i class="fa fa-spinner fa-spin"></i>
     <div id="rebuild_done" style="display: none;">$_("Done.")
       <a href="javascript:void(0);" onclick="location.reload();">$_("Reload this window.")</a>
     </div>
@@ -418,8 +445,7 @@ jQuery(document).ready(function () {
     <a href="subcorp?corpname=$corpname;subcname=$obsolete_subcorp">$_("Remove it and rebuild it manually.")</a>
   #end if
     </span>
-    <a id="close-icon" onclick="jQuery('#notification').hide()">
-    <img src="$files_path/img/close-icon.png" /></a>
+    <a onclick="jQuery('#notification').hide()" id="close-icon"><i class="fa fa-times fa-lg"></i></a>
   </div>
 </div>
 #end if
@@ -472,7 +498,7 @@ function save_uilang(value) {
 
 <div id="detailframe">
   <a href="#" id="hideel" onclick="close_detail(); return false;">
-    <img src="$files_path/img/roll_down.png" alt="$_("hide detail")" width="12" height="12" />
+    <i class="fa fa-angle-double-down fa-2x"></i>
   </a>
   <div id="detailframecontent"></div>
   <textarea cols="30" rows="4"></textarea>
@@ -555,7 +581,7 @@ $corp_sel
 #if not $_anonymous
   <a href="subcorp_form?$corpname_url">$_("create new")</a>
   <a href="${helpsite}create-a-subcorpus" rel="help" title='$_("? Help on creating a subcorpus")' target="_blank">#slurp
-<img src="$files_path/img/help.png" alt='$_("? Help on creating a subcorpus")' width="14" height="14" /></a>
+<i class="fa fa-question-circle"></i></a>
 #end if
 #end def
 
@@ -616,11 +642,11 @@ $corp_sel
             <li>
             #if $v.display_plus
               #set $icon = ("div_"+$v.key+$hsep+$v.label in $showhiddenlist) and 'minus' or 'plus'
-              <img src="$files_path/img/${icon}.png" id="div_$v.key$hsep${v.label}img"
-                  alt="$_("hide/show")" onclick="cmdHideElementStore(this, '${files_path}');"
-                  class="plusminus" />
+              <i id="div_$v.key$hsep${v.label}img" alt="$_("hide/show")"
+                  onclick="cmdHideElementStore(this);"
+                  class="fa fa-${icon}-square-o plusminus"></i>
             #else
-              <img src="$files_path/img/grey.png" alt="$_("leaf")" class="plusminusgrey" />
+              <i class="leaf"></i>
             #end if
             #if $v.v
               <input type="checkbox" name="sca_$l.name" value="$v.v" id="sca_${l.name}_${id_iter}"
@@ -668,7 +694,7 @@ $corp_sel
          var options;
          options = {
              serviceUrl: 'attr_vals',
-             params: { corpname: '$corpname', avattr: '$l.name' },
+             params: { corpname: '$corpname', avattr: '$l.name', ajax: '1' },
              nothingFound: '$_("Nothing found.")'
          }
         jQuery('#scaid_$l.name'.replace('.', '\\.')).autocomplete(options);
@@ -728,8 +754,8 @@ $corp_sel
           return false;">$_("Text types")</a>
       &nbsp;
     #if $getVar('helpsite', '')
-      <a href="${helpsite}concordance-query" rel="help" title='$_("? Help on concordance query")' target="_blank">
-        <img src="$files_path/img/help.png" alt='$_("? Help on concordance query")' width="14" height="14" />
+      <a href="${helpsite}concordance-query" rel="help" title='$_("How to search in corpus")' target="_blank">
+        <i class="fa fa-question-circle"></i>
       </a>
     #end if
     </td>
@@ -835,7 +861,7 @@ $corp_sel
     <td>
       <input type="text" name="cql$suff" value='$getVar('cql' + $suff, '')'
           id="cql$suff" onfocus="switch_active_row(jQuery(this).closest('tr'),
-          '$suff', 'cql');" title="$_('You may use regular expressions in CQL.')" />
+          '$suff', 'cql');" title="$_('You may use special symbols and regular expressions in CQL.')" />
     </td>
     <td>
 #if not $suff
@@ -997,3 +1023,23 @@ $corp_sel
         #end for
     </select>
 #end def
+
+#def display_nested_ngram($ngram, $link, $level=0)
+  #if $level
+    <tr><td style="text-align: left; font-weight: normal">
+  #end if
+  #for $i in $range($level)
+    ...
+  #end for
+  #if $level
+    $ngram.str</td>
+    <td><a href="${link % ngram['q']}" class="add_commas" style="text-align: right; font-weight: normal">
+        $ngram.freq</a></td></tr>
+  #end if
+  #for $ch in $ngram.children
+    #filter None
+      $display_nested_ngram($ch, $link, level+1)
+    #end filter
+  #end for
+#end def
+

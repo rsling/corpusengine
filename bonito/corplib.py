@@ -15,7 +15,8 @@ from butils import *
 DEFAULTMAXLISTSIZE = 22
 
 class CorpusManager:
-    def __init__ (self, corplist=['susanne'], subcpath=[], gdexpath=[], jobclient=None):
+    def __init__ (self, corplist=['susanne'], subcpath=[], gdexpath=[],
+                  jobclient=None, abs_corpname=None):
         self.corplist = corplist
         self.subcpath = subcpath
         self.gdexdict = dict(gdexpath)
@@ -23,6 +24,7 @@ class CorpusManager:
         self.jobclient = jobclient
         self.obsolete_subcorp = ''
         self.obsolete_has_subcdef = False
+        self.abs_corpname = abs_corpname
 
     def default_subcpath(self, corp):
         if type(corp) in (type(''), type(u'')): corp = self.get_Corpus (corp)
@@ -33,7 +35,7 @@ class CorpusManager:
     def get_Corpus (self, corpname, subcname='', complement=False):
         if ':' in corpname:
             corpname, subcname = corpname.split(':',1)
-        corp = manatee.Corpus (corpname)
+        corp = manatee.Corpus (self.abs_corpname(corpname))
         manatee.setEncoding(corp.get_conf('ENCODING'))
         corp.corpname = str(corpname) # never unicode (paths)
         corp.cm = self
@@ -70,9 +72,6 @@ class CorpusManager:
         else:
             return corp
 
-    def findPosAttr (self, corpname, attrname):
-        return manatee.findPosAttr (corpname.split(':',1)[0], attrname)
-            
     def corpconf_pairs (self, corp, label):
         if type(corp) is UnicodeType:
             corp = self.get_Corpus (corp)
@@ -95,7 +94,7 @@ class CorpusManager:
         cl = []
         for c in self.corplist:
             try:
-                mc = manatee.Corpus(c)
+                mc = manatee.Corpus(self.abs_corpname(c))
                 cinf = {'id': c,
                         'name': mc.get_conf('NAME') or c}
                 cinf.update([(o.lower(), mc.get_conf(o)) for o in conf_options])
@@ -168,48 +167,68 @@ def ws_find_triple (wmap1, id1, id2, id3):
 
 
 def ngrams(corp, words=[], wlattr='', wlpat='', wlminfreq=5, wlmaxitems=100,
-          wlsort='', blacklist=[], include_nonwords=0, wlmaxfreq=0, ngrams_n=2):
+          wlsort='', blacklist=[], include_nonwords=0, wlmaxfreq=0, ngrams_n=2,
+          ngrams_max_n=2):
     import re
     from operator import itemgetter
+    tmpcache_size = 1000000
     ngr_data_filename = str(corp.get_conf('PATH') + wlattr + '.ngr')
     try: ngr = manatee.NGram(ngr_data_filename)
     except: raise MissingSubCorpFreqFile(ngr_data_filename)
     attr = corp.get_attr(wlattr)
+    is_subcorp, tmpminfreq = False, 0 # optimization
     if hasattr(corp, 'spath'):
         freqs = frq_db (corp, wlattr+'.ngr', id_range=ngr.size())
+        is_subcorp = True
     items = []
     words, blacklist = set(words), set(blacklist)
     nwre = re.compile(corp.get_conf('NONWORDRE').replace('^[:alpha:]', '\d\W_'),
                       re.UNICODE)
     if wlpat and wlpat != '.*': wlpatre = re.compile(wlpat, re.UNICODE)
     else: wlpatre = None
+    id2strmap = [attr.id2str(i)
+                 for i in range(min(tmpcache_size, attr.id_range()))]
     for i in xrange(ngr.size()):
-        if hasattr(corp, 'spath'): freq = freqs[i]
+        if is_subcorp: freq = freqs[i]
         else: freq = ngr.freq(i)
-        if freq < wlminfreq or (wlmaxfreq and freq > wlmaxfreq): continue
-        if ngrams_n < ngr.min(i) or ngr.max(i) < ngrams_n:
-            continue # n-gram too big or too small
+        if freq < wlminfreq or freq < tmpminfreq \
+                or (wlmaxfreq and freq > wlmaxfreq):
+            continue
         ngrwords = []
         lids = ngr.lids(i)
         whitelisted = False
-        for n in xrange(ngrams_n): # "unzip" n-gram and filter
-            word = attr.id2str(lids.next())
-            if not include_nonwords and nwre.match(word): break
-            if blacklist and word in blacklist: break
-            if words and word in words: whitelisted = True
-            ngrwords.append(word)
-        if len(ngrwords) < ngrams_n:
-            continue
-        ngram = ' '.join(ngrwords)
-        if ((wlpatre and not wlpatre.search(ngram)) or
-            (words and not whitelisted and not ngram in words) or
-            (blacklist and ngram in blacklist)):
-            continue
-        items.append((freq, '  '.join(ngrwords)))
+        for ii in range(ngr.max(i)):
+            lid = lids.next()
+            ngrwords.append(lid < tmpcache_size and id2strmap[lid]
+                            or attr.id2str(lid))
+            if ii+1 >= ngrams_max_n:
+                break
+        for ii, word in enumerate(ngrwords):
+            n = ii + 1
+            if not include_nonwords and nwre.match(word):
+                break
+            if blacklist and word in blacklist:
+                break
+            if words and word in words:
+                whitelisted = True
+            if n < ngrams_n or n > ngrams_max_n:
+                continue
+            if n < ngr.min(i) or n > ngr.max(i):
+                continue
+            ngram = ' '.join(ngrwords[:n])
+            if ((wlpatre and not wlpatre.search(ngram)) or
+                    (words and not whitelisted and not ngram in words) or
+                    (blacklist and ngram in blacklist)):
+                continue
+            items.append((freq, '  '.join(ngrwords[:n])))
         if len (items) > 5 * wlmaxitems:
-            if wlsort == 'f': items.sort(reverse=True)
-            else: items.sort(key=itemgetter(1))
-            del items [wlmaxitems:]
+            if wlsort == 'f':
+                items.sort(reverse=True)
+                del items [wlmaxitems:]
+                tmpminfreq = items[-1][0]
+            else:
+                items.sort(key=itemgetter(1))
+                del items [wlmaxitems:]
     if wlsort == 'f': items.sort(reverse=True)
     else: items.sort(key=itemgetter(1))
     del items [wlmaxitems:]
@@ -337,7 +356,8 @@ def doc_sizes(corp, struct, attrname, i, normvals):
     return cnt
 
 def attr_vals (corpname, avattr, avpattern, avmaxitems=20):
-    attr = manatee.findPosAttr (corpname, avattr)
+    c = manatee.Corpus (corpname)
+    attr = c.get_attr (avattr, True)
     gen = attr.regexp2ids ('.*%s.*' % avpattern.strip(), True)
     items = []
     while not gen.end() and avmaxitems > 0:
@@ -692,10 +712,11 @@ def create_hashws_cmd (corp, wsbase):
     basewsbase = os.path.basename(wsbase)
     freqs_file = subcorp_base_file(corp, basewsbase + '.hfrq')
     lex_file = subcorp_base_file(corp, basewsbase + '.hlex')
-    hashws_args = ['hashws', corp.get_confpath(), freqs_file, lex_file, wsbase]
+    out = "hashws %s '%s' '%s' %s" % (corp.get_confpath(), freqs_file, lex_file,
+                                      wsbase)
     if hasattr(corp, 'spath'):
-        hashws_args.append(corp.spath)
-    return " ".join(hashws_args)
+        out += " '%s'" % corp.spath
+    return out
 
 def create_mkstats_cmd (corp, attrname, freqtype):
     outfilename = subcorp_base_file (corp, attrname) + "." + freqtype
@@ -703,7 +724,7 @@ def create_mkstats_cmd (corp, attrname, freqtype):
         return
     path = ""
     if hasattr(corp, 'spath'):
-        path = corp.spath
+        path = "'%s'" % corp.spath
         same = corp.cm.find_same_subcorp_file (corp, attrname, (freqtype))
         if same:
             same = same[:-4] + attrname
@@ -712,15 +733,11 @@ def create_mkstats_cmd (corp, attrname, freqtype):
             try: copyfile (same + '.frq64', outfilename + '.frq64')
             except: pass
             return
-    if path:
-        cmd = "mkstats %s %s %s '%s'" % (corp.get_confpath(), attrname,
-                                         freqtype, path)
-    else:
-        cmd = "mkstats %s %s %s" % (corp.get_confpath(), attrname, freqtype)
-    return cmd
+    return "mkstats %s %s %s %s" % (corp.get_confpath(), attrname, freqtype,
+                                    path)
 
 def compute_trends(corp, user, sattr, tattr, method, subcpath, url):
-    cmd = 'mktrends %s %s %s %s 5 1 %s' % (corp.get_confpath(), sattr, tattr,
+    cmd = "mktrends %s %s %s %s 5 1 '%s'" % (corp.get_confpath(), sattr, tattr,
             method, subcpath)
     cmd_desc = corp.get_conf('NAME')
     if subcpath:
@@ -730,11 +747,11 @@ def compute_trends(corp, user, sattr, tattr, method, subcpath, url):
 
 def compute_norms(corp, user, struct, subcpath, url):
     subcmd = ''
-    cmd_desc = ''
+    cmd_desc = corp.get_conf('NAME')
     if subcpath:
-        subcmd = 'wordcount %s' % subcpath
+        subcmd = "wordcount '%s'" % subcpath
         cmd_desc += ':' + os.path.basename(subcpath)[:-5]
-    cmd = 'mknorms %s %s %s' % (corp.get_confpath(), struct, subcmd)
+    cmd = "mknorms %s %s %s" % (corp.get_confpath(), struct, subcmd)
     desc = _("Norms computation (%s)") % cmd_desc
     return run_bgjob(user, corp, cmd, desc, url)
 
@@ -783,18 +800,29 @@ def get_corp_info(corpname, registry=''):
             'lposmap': False,
             'attrs': [],
             'structs': [],
+            'gramrels': [],
             }
     corp = manatee.Corpus(corpname)
     wposlist = corp.get_conf('WPOSLIST').split(',')
     lposlist = corp.get_conf('LPOSLIST').split(',')
     attrlist = corp.get_conf('ATTRLIST').split(',')
+    wsbase = corp.get_conf('WSBASE')
+    if wsbase and wsbase != "none":
+        import wmap
+        ws = wmap.WMap(wsbase, 0, 0, 0, corpname)
+        cat = ws.nextlevel()
+        toread = ws.getcnt()
+        while toread:
+            result['gramrels'].append((cat.getcnt(), ws.id2str(cat.getid())))
+            toread = cat.next()
+        result['gramrels'].sort(reverse=True)
     structlist = corp.get_conf('STRUCTLIST').split(',')
     structs = dict([(x, [0, []]) for x in structlist if x])
     for s in structs:
         structs[s][0] = corp.get_struct(s).size()
     for item in attrlist:
         attr = corp.get_attr(item)
-        result['attrs'].append((item, attr.id_range()))
+        result['attrs'].append((item, attr.id_range(), corp.get_conf(item + '.LABEL')))
     for sa in corp.get_conf('STRUCTATTRLIST').split(','):
         if len(sa.split('.')) != 2:
             continue
@@ -864,14 +892,12 @@ def get_biterms(corpname, l2_corpname='', limit=1000):
         counter += 1
     return result
 
-def get_trends(corpname, sattr, attr, subcpath='', trends_re='', sort_by='t',
+def get_trends(corp, sattr, attr, subcpath='', trends_re='', sort_by='t',
         filter_nonwords=1, filter_capitalized=0, method='mkts_all',
         maxp=0.01, minfreq=5):
     import math
-    corp = manatee.Corpus(corpname)
     path = corp.get_conf('PATH')
     if subcpath:
-        subcpath = subcpath[:-5]
         fpath = subcpath + '.' + '.'.join([sattr, attr, method, 'trends'])
         spath = subcpath + '.' + '.'.join([sattr, attr, method, 'minigraphs'])
     else:
@@ -892,6 +918,8 @@ def get_trends(corpname, sattr, attr, subcpath='', trends_re='', sort_by='t',
                 return [], []
             w = a.id2str(id)
             f = a.freq(id)
+            if not w:
+                continue
             if minfreq > f or maxp < p:
                 continue
             if filter_nonwords and nwre.match(w):

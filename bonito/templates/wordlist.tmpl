@@ -12,7 +12,7 @@ $_("Word list")#slurp
 #set global $url_wlpat = $urlquote($wlpat)
 #set global $url_usesubcorp = $urlquote($usesubcorp)
 #set global $url_ref_usesubcorp = $urlquote($ref_usesubcorp)
-#set global $curr_settings = '%s;usesubcorp=%s;wlattr=%s;wlminfreq=%s;wlmaxfreq=%s;wlpat=%s;wlicase=%s;wlmaxitems=%s;wlsort=%s;ref_corpname=%s;ref_usesubcorp=%s;wlcache=%s;simple_n=%s;wltype=%s;wlnums=%s;include_nonwords=%s;blcache=%s;wlpage=%s;usengrams=%s;ngrams_n=%s;complement_subc=%s' % ($corpname_url, $url_usesubcorp, $wlattr, $wlminfreq, $wlmaxfreq, $url_wlpat, $wlicase, $new_maxitems, $wlsort, $ref_corpname, $url_ref_usesubcorp, $wlcache, $simple_n, $wltype, $wlnums, $include_nonwords, $blcache, $wlpage, $usengrams, $ngrams_n, $complement_subc)
+#set global $curr_settings = '%s;usesubcorp=%s;wlattr=%s;wlminfreq=%s;wlmaxfreq=%s;wlpat=%s;wlicase=%s;wlmaxitems=%s;wlsort=%s;ref_corpname=%s;ref_usesubcorp=%s;wlcache=%s;simple_n=%s;wltype=%s;wlnums=%s;include_nonwords=%s;blcache=%s;wlpage=%s;usengrams=%s;ngrams_n=%s;ngrams_max_n=%s;nest_ngrams=%s;complement_subc=%s' % ($corpname_url, $url_usesubcorp, $wlattr, $wlminfreq, $wlmaxfreq, $url_wlpat, $wlicase, $new_maxitems, $wlsort, $ref_corpname, $url_ref_usesubcorp, $wlcache, $simple_n, $wltype, $wlnums, $include_nonwords, $blcache, $wlpage, $usengrams, $ngrams_n, $ngrams_max_n, $nest_ngrams, $complement_subc)
 #set global $valid_url = 'url' in $wlattr
 #end filter
 #if $processing
@@ -38,7 +38,7 @@ jQuery(document).ready(function () {
         null,
         null,
         {'sType': 'numeric'},
-        {'sType': 'numeric'},
+        {'sType': 'numeric-html'},
         {'sType': 'numeric-html'},
         {'sType': 'numeric-html'}
       ],
@@ -86,9 +86,13 @@ check_job_processing('$jobid');
 #def main
 #filter WebSafe
   #if $getVar('Biterms', False)
-  <h3>$_("Bilingual terminology candidates")</h3>
-  <p>$_("Please, be aware of the fact that the precision of the extraction "\
-          "procedure strongly depends on the size of the aligned data.")</p>
+  <h3>$_("Bilingual terminology candidates")
+    #if $getVar('helpsite', False)
+      <a href="${helpsite}bilingual-terminology-extraction" rel="help" target="_blank" title='$_("? Help on bilingual terminology extraction")'>
+        <i class="fa fa-question-circle"></i>
+      </a>
+    #end if
+  </h3>
   <p>$_("Corpus"): <b>${corpname.split('/')[-1]}</b>,
   $_("aligned corpus"): <b>$l2_corpname</b></p>
   #else
@@ -124,9 +128,9 @@ check_job_processing('$jobid');
 
 #if $processing
 <div id="progress_message">
-  <p>$_("Subcorpora operations need more preprocessing. It will take a while, please wait.")</p>
+  <p>$_("Some corpora and subcorpora operations need more preprocessing. It will take a while, please wait.")</p>
   <p>$_("Once the list has been computed, it will be stored, so will be immediately available next time.")</p>
-  <p>$_("You can close this window. Repeating word list or keywords queries on the same subcorpus will show you progress of the computation.")</p>
+  <p>$_("You can close this window. Repeating word list or keywords queries on the same (sub)corpus will show you progress of the computation.")</p>
   <p>$_("You can also get back to this computation through your") <a href='jobs?corpname=$corpname'>job overview page</a>.</p>
   #if $_email
     <p><input id="notify" type="checkbox" onclick="add_notification('$jobid', '$_email')" $bgjob_notification>$_("Notify me by e-mail upon completion")</p>
@@ -140,26 +144,10 @@ check_job_processing('$jobid');
     </div>
   </div>
 </div>
-<script type="text/javascript">
-function do_ajax_notification (jobid, key) {
-  jQuery.ajax({
-    url: 'jobproxy?ajax=1&task=job_change&jobid=' + jobid + '&key=' + key
-  });
-}
-function add_notification (jobid, email) {
-  if (!email.length) { return undefined; }
-  if (jQuery("#notify").prop("checked")) {
-    do_ajax_notification (jobid, 'notify');
-  }
-  else {
-    do_ajax_notification (jobid, 'notifyrm');
-  }
-}
-</script>
 #end if
 
 #block navigation($navid="next")
-#if ($getVar('Items', '') or $getVar('Keywords', '')) and not ($wlpage == 1 and $lastpage)
+#if ($getVar('Items', '') or $getVar('Keywords', '')) and not ($wlpage == 1 and $lastpage) and not ($usengrams and $nest_ngrams)
 <div class="bonito-pagination">
 <form action="wordlist">
   #if $wlpage > 1
@@ -191,6 +179,8 @@ function add_notification (jobid, email) {
     <input type="hidden" name="wlmaxfreq" value='$wlmaxfreq' />
     <input type="hidden" name="usengrams" value='$usengrams' />
     <input type="hidden" name="ngrams_n" value='$ngrams_n' />
+    <input type="hidden" name="ngrams_max_n" value='$ngrams_max_n' />
+    <input type="hidden" name="nest_ngrams" value='$nest_ngrams' />
     <input type="hidden" name="complement_subc" value='$complement_subc' />
 
   $_("Page")
@@ -229,12 +219,15 @@ function add_notification (jobid, email) {
     #set $attrsort_sett = $url_sub($curr_settings, 'wlsort', '')
     #set $freqsort_sett = $url_sub($curr_settings, 'wlsort', 'f')
     <thead><tr>
-    <th><a href="wordlist?$attrsort_sett">$wlattr_label #if $usengrams# ($ngrams_n$_("-grams")) #end if #</a></th>
+    <th><a href="wordlist?$attrsort_sett">$wlattr_label #if $usengrams# ($_("n-grams")) #end if #</a></th>
     <th><a href="wordlist?$freqsort_sett">$frtp</a></th>
     </tr></thead>
   #end if
   <tbody>
-  #for $i in $Items
+  #for $num, $i in $enumerate($Items)
+    #if $usengrams and $nest_ngrams and $i.get('nested', '')
+      #continue
+    #end if
     <tr class="$i.get('class')" >
     #if $wlattr == 'ws_collocations'
       <td class="left">$i.w1 <sub><span class="note">$i.gramrel</span></sub> $i.w2</td>
@@ -251,6 +244,15 @@ function add_notification (jobid, email) {
             <a href="http://$i.str"
           #end if
           target="_blank">$i.str</a>
+        #elif $usengrams and $nest_ngrams and $i.get('children', [])
+          <a onclick="jQuery('#ngr$num').toggle()">
+          $i.str
+          </a>
+          <div id="ngr$num" style="display: none"><table>
+          #filter None
+            $display_nested_ngram($i, 'view?%s;usesubcorp=%s;q=q%%s%s' % ($corpname_url, $url_usesubcorp, $qF))
+          #end filter
+          </table></div>
         #else
           $i.str
         #end if
@@ -267,6 +269,14 @@ function add_notification (jobid, email) {
   #end for
   </tbody>
 </table>
+#if $usengrams and $nest_ngrams and $len($Items)+1 >= $wlpage * 1000
+  <br/>
+  $_('Displaying first') ${len($Items)+1} $_('items').
+  #set $nextlink_sett = $url_sub($curr_settings, 'wlpage', int($wlpage) + 1)
+  #if not $_wordlist_max_size or $_wordlist_max_size > $wlpage * 1000
+    <a href="wordlist?$nextlink_sett">$_('Show more')</a>
+  #end if
+#end if
 
 ## keywords
 #elif $Keywords
@@ -295,7 +305,7 @@ function add_notification (jobid, email) {
       <th>$frtp$_("/mill")
       #if $getVar('helpsite', False)
         <a href="${helpsite}glossary-of-terms#freq/mill" rel="help" target="_blank" title='$_("? Normalized frequency per million")'>
-          <img src="$files_path/img/help.png" alt='$_("? Normalized frequency per million")' width="14" height="14" />
+          <i class="fa fa-question-circle"></i>
         </a>
       #end if
       </th>
@@ -363,7 +373,7 @@ function add_notification (jobid, email) {
     <tr>
       <th>$_("L1 term")</th>
       <th>$_("L2 term")</th>
-      <th>$_("Logdice")</th>
+      <th>$_("LogDice")</th>
       <th>$_("Co-freq")</th>
       <th>$_("L1 freq")</th>
       <th>$_("L2 freq")</th>
@@ -374,8 +384,8 @@ function add_notification (jobid, email) {
   <tr>
     <td style="text-align: left;">$item[0]</td>
     <td style="text-align: left;">$item[1]</td>
-    <td style="text-align: right;">$item[7]</td>
-    <td style="text-align: right;">$item[2]</a></td>
+    <td style="text-align: right;">${float($item[7]) + 14}</td>
+    <td style="text-align: right;"><a href="view?corpname=$corpname;q=q[term(2,$item[5])] within $l2_corpname:[term(2,$item[6])];maincorp=$corpname;align=$l2_corpname">$item[2]</a></td>
     <td style="text-align: right;"><a href="view?corpname=$corpname;q=t$item[5]">$item[3]</a></td>
     <td style="text-align: right;"><a href="view?corpname=$aligned_corpname;q=t$item[6]">$item[4]</a></td>
   </tr>
@@ -389,7 +399,12 @@ function add_notification (jobid, email) {
   #end if
 #end if
 
-#if $getVar('note', '')#  <br/><i>$note</i> #end if#
+#if $getVar('note', '')
+  <br/><i>$note</i>
+  #if $getVar('wordlist_limit_url', '')
+    <a href="$wordlist_limit_url" target="_blank">$_("More details")</a>
+  #end if
+#end if
 #end filter
 
 #filter none

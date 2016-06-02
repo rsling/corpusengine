@@ -1,4 +1,4 @@
-# Copyright (c) 2003-2015  Pavel Rychly, Vojtech Kovar, Milos Jakubicek, Milos Husak, Vit Baisa
+# Copyright (c) 2003-2016  Pavel Rychly, Vojtech Kovar, Milos Jakubicek, Milos Husak, Vit Baisa
 
 import manatee, os
 from butils import escape
@@ -262,13 +262,18 @@ class PyConc (manatee.Concordance):
         qfilter = '%%s%i %i 1 [%s="%%s"]' % (cfromw, ctow, cattr)
         while not colls.eos():
             items.append ({'str': colls.get_item(), 'freq': colls.get_cnt(),
+                           'coll_freq' : colls.get_freq(),
                            'Stats': [{'s': '%.3f' % colls.get_bgr(s)}
                                      for s in  cbgrfns],
                            'pfilter': qfilter % ('P',escape(colls.get_item())),
                            'nfilter': qfilter % ('N',escape(colls.get_item()))
                            })
             colls.next()
-        head = [{'n': ''}, {'n': _('Frequency'), 's': 'f'}] \
+        head = [{'n': ''},
+                {'n': _('Cooccurrence count'), 's': 'f',
+                 'style': ' style="word-wrap: break-word; width: 5em;"'},
+                {'n': _('Candidate count'), 's': 'F',
+                 'style': ' style="word-wrap: break-word; width: 5em;"'}] \
                + [{'n': statdesc.get(s,s), 's': s} for s in cbgrfns]
         return {'Head': head, 'Items': items}
 

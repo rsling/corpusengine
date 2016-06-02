@@ -9,7 +9,7 @@ $_("Search corpus")#slurp
 #end def
 
 #def bodyonload
-show_hide();loadHideElementStore('${files_path}');#slurp
+show_hide();loadHideElementStore();#slurp
 #end def
 
 #def headers
@@ -98,7 +98,7 @@ jQuery(document).ready(function() {
       </script>
          #if $varExists('helpsite')
            <a href="${helpsite}concordance-query-error-query" rel="help" target="_blank" title='$_("? Help on error query")'>
-             <img src="$files_path/img/help.png" alt='$_("? Help on error query")' />
+             <i class="fa fa-question-circle"></i>
             </a>
          #end if
   </li>

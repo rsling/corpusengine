@@ -8,6 +8,7 @@ $_("Trends")#slurp
 
 #def headers
 #set global $curr_settings = '&corpname=%s&usesubcorp=%s&structattr=%s&trends_attr=%s&trends_method=%s&trends_maxp=%s&trends_sort_by=%s&trends_minfreq=%s&trends_re=%s&filter_nonwords=%s&filter_capitalized=%s' % ($corpname, $usesubcorp, $structattr, $trends_attr, $trends_method, $trends_maxp, $trends_sort_by, $trends_minfreq, $trends_re, $filter_nonwords, $filter_capitalized)
+#set global $proper_ftt_include_empty = '_all' in $trends_method and '1' or '0'
 
 #if $getVar('result', False)
 <script src="$files_path/js/d3.v3.js" type="text/javascript"></script>
@@ -223,7 +224,7 @@ table.dataTable thead {
       $sb
   #if $getVar('helpsite', '')
     <a href="${helpsite}trends" rel="help" target="_blank" title='$_("? Help on trends")'>
-      <img src="$files_path/img/help.png" width="14" height="14" />
+      <i class="fa fa-question-circle"></i>
     </a>
   #end if
 </h3>
@@ -236,9 +237,14 @@ table.dataTable thead {
   <li>$_("Method"):
 #if $trends_method == 'mkts_all'
     <em>$_("Mann-Kendall, Theil-Sen (all)")</em>
+#elif $trends_method == 'mkts_nonzero'
+    <em>$_("Mann-Kendall, Theil-Sen (non zero)")</em>
 #elif $trends_method == 'linreg_all'
+    <em>$_("Linear regression (all)")</em>
+#elif $trends_method == 'linreg_nonzero'
     <em>$_("Linear regression (non zero)")</em>
 #else
+    ## this option should never occur
     <em>$_("Weighted linear regression")</em>
 #end if
   </li>
@@ -250,24 +256,24 @@ table.dataTable thead {
 <table class="result numtab">
   <thead>
     <tr>
-      <th>$trends_attr</th>
+      <th>$trends_attr_label</th>
       <th
   #if $trends_sort_by == 't'
-      class="sorting_desc">$_("Trend")#slurp
+      >$_("Trend") <i class="fa fa-chevron-down"></i>#slurp
   #else
         ><a href="trends?$url_sub($curr_settings, 'trends_sort_by', 't')">$_("Trend")</a>
   #end if
       </th>
       <th title="$_("Statistical significance")"
   #if $trends_sort_by == 'p'
-      class="sorting_asc">$_("p-value")#slurp
+      >$_("p-value") <i class="fa fa-chevron-up"></i>#slurp
   #else
         ><a href="trends?$url_sub($curr_settings, 'trends_sort_by', 'p')">$_("p-value")</a>
   #end if
       </th>
       <th title="$_("Frequency")"
   #if $trends_sort_by == 'f'
-      class="sorting_desc">$_("Freq")#slurp
+      >$_("Freq") <i class="fa fa-chevron-down"></i>#slurp
   #else
         ><a href="trends?$url_sub($curr_settings, 'trends_sort_by', 'f')">$_("Freq")</a>
   #end if
@@ -277,10 +283,12 @@ table.dataTable thead {
   </thead>
   <tbody>
 #for $v in $result
+  #set $safe_w = $urlquote($v[1])
+  #set $ml_suffix = $usesubcorp and '&ml=1&' or ''
     <tr>
       <td data-id="$v[0]">
         <a target="_blank" title="$_("Show frequency distribution on text type")"
-            href='freqs?corpname=$corpname&usesubcorp=$usesubcorp&q=q[$trends_attr="$v[1]"]&flimit=$trends_minfreq&fcrit=$structattr+0&freq_sort=0'>$v[1]</a>
+            href='freqs?corpname=$corpname&usesubcorp=$usesubcorp&q=q[$trends_attr="$safe_w"]&flimit=0&ftt_include_empty=$proper_ftt_include_empty&fcrit=$structattr+0&freq_sort=0$ml_suffix'>$v[1]</a>
       </td>
       <td class="arrows add_commas #if $trends_sort_by == 't' then 'sorting_1' else ''#"
           data-decimals="4" data-arrow="$v[5]">${'%.8f' % $v[2]}</td>
@@ -288,18 +296,35 @@ table.dataTable thead {
       <td class="#if $trends_sort_by == 'f' then 'sorting_1' else ''#">
         <a target="_blank" title="$_("Show (subcorpus) concordance")"
             class="add_commas"
-            href='view?corpname=$corpname;usesubcorp=$usesubcorp;q=q[$trends_attr="$v[1]"]'>$v[4]</a></td>
+            href='view?corpname=$corpname;usesubcorp=$usesubcorp;q=q[$trends_attr="$safe_w"]'>$v[4]</a></td>
       <td>${samples.get($v[0], '')}</td>
     </tr>
 #end for
   </tbody>
 </table>
 #else
-#if not $getVar('error', False)
+#if $getVar('progress', False)
+  <script src="$files_path/js/jquery.periodic.js" type="text/javascript"></script>
+  <script type="text/javascript">
+    check_job_processing('$jobid');
+  </script>
   <div id="progress_message">
     <p>$_("The data was not available and is currently being computed. Please, wait.")</p>
     <p>$_("You may check the status of the process on") <a href='jobs?corpname=$corpname'>job overview page</a>.</p>
     <p>$_("Once it is computed, this page will show the results.")</p>
+    <p>$_("The page will be reloaded automatically.")</p>
+    #if $_email
+      #set $bgjob_notification = $getVar('notifyme', None) and 'checked' or ''
+      <p><input id="notify" type="checkbox" onclick="add_notification('$jobid', '$_email')" $bgjob_notification>$_("Notify me by e-mail upon completion")</p>
+    #end if
+    <p>$_("Estimated time to complete:") <span id="esttime">$esttime</span></p>
+    <div id="progress_scale" style="padding:0">
+      <div id="processbar" style="width:$processing%;"
+       data-err-msg="$_("The computation has failed. You may contact the developers by sending feedback or try again later. We are sorry for your inconvenience.")"
+       data-err-msg-short="$_("Failed")">
+      <span id="processper">$processing%</span>
+      </div>
+    </div>
   </div>
 #end if
 #end if

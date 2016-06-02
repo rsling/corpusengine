@@ -159,11 +159,11 @@ $input_hidden
       <a href="$methodhref?$url_sub($arghref, 'freq_sort', $h.s)">$label</a>
     #if $label == 'Rel [%]' and $getVar('helpsite', '') and $i == 0
       <a href="${helpsite}rel" rel="help" target="_blank">
-        <img src="$files_path/img/help.png" alt='$_("? Help")' width="14" height="14" />
+        <i class="fa fa-question-circle"></i>
       </a>
     #elif $label == 'tag' and $getVar('tagsetdoc', '')
       <a href="$tagsetdoc" target="_blank">
-        <img src="$files_path/img/help.png" alt='$_("? Help")' width="14" height="14" />
+        <i class="fa fa-question-circle"></i>
       </a>
     #end if
     </th>

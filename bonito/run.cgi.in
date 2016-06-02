@@ -22,13 +22,15 @@ from usercgi import UserCGI
 
 class BonitoCGI (WSEval, UserCGI):
 
-    # UserCGI options
-    _options_dir = '@datapath@/options'
     _data_dir = '@datapath@'
 
+    # UserCGI options
+    _options_dir = _data_dir + '/options'
+    _job_dir = _data_dir + '/jobs'
+
     # ConcCGI options
-    _cache_dir = '@datapath@/cache'
-    subcpath = ['@datapath@/subcorp/GLOBAL']
+    _cache_dir = _data_dir + '/cache'
+    subcpath = [_data_dir + '/subcorp/GLOBAL']
     gdexpath = [] # [('confname', '/path/to/gdex.conf'), ...]
 
     # set available corpora, e.g.: corplist = ['susanne', 'bnc', 'biwec']
@@ -37,7 +39,8 @@ class BonitoCGI (WSEval, UserCGI):
     corpname = u'susanne'
     err_types_select = False
 
-    helpsite = 'https://www.sketchengine.co.uk/documentation'
+    helpsite = 'https://www.sketchengine.co.uk/documentation/'
+    display_adsense = False
 
     def __init__ (self, user=None):
         if user:
@@ -47,9 +50,9 @@ class BonitoCGI (WSEval, UserCGI):
 
     def _user_defaults (self, user):
         if user is not self._default_user:
-            self.subcpath.append ('@datapath@/subcorp/%s' % user)
-        self._conc_dir = '@datapath@/conc/%s' % user
-        self._wseval_dir = '@datapath@/wseval/%s' % user
+            self.subcpath.append (self._data_dir + '/subcorp/%s' % user)
+        self._conc_dir = self._data_dir + '/conc/%s' % user
+        self._wseval_dir = self._data_dir + '/wseval/%s' % user
 
 
 if __name__ == '__main__':

@@ -203,6 +203,8 @@ class CGIPublisher:
         self.preprocess_values(form) # values needed before recoding
         self._user_ip = os.getenv ('REMOTE_ADDR', '-')
         self._setup_user(self.corpname)
+        if not self._has_access: # no need to open the corpus
+            return named_args
         if form.has_key ('json'):
             json_data = simplejson.loads(form.getvalue('json').decode('utf8'))
             named_args.update(json_data)
@@ -271,7 +273,8 @@ class CGIPublisher:
         else: # redirect to login or raise error
             methodname = path[0]
             tmpl = self.error_template
-            if not self._authenticated or self._anonymous:
+            if (not self._authenticated or self._anonymous) \
+                                                    and not self._ca_api_info:
                 self._headers['Status'] = '401 Unauthorized'
                 result = self.redirect_template % self._login_address
             else:
@@ -296,8 +299,7 @@ class CGIPublisher:
             else:
                 self._headers['Status'] = '400 Bad Request'
                 self.output_headers()
-                raise Exception('unknown method: "%s" dict:%s' % (methodname,
-                                                        self.__dict__))
+                raise Exception('unknown method: "%s"' % methodname)
         method = getattr (self, methodname)
         try:
             return (methodname,
@@ -323,19 +325,6 @@ class CGIPublisher:
     def get_uilang(self):
         if self.uilang:
             return self.uilang
-        lgs_string = self.environ.get('HTTP_ACCEPT_LANGUAGE','')
-        if lgs_string == '':
-            return '' # english
-        lgs_string = re.sub(';q=[^,]*', '', lgs_string)
-        lgs = lgs_string.split(',')
-        lgdirs = os.listdir(self._locale_dir)
-        for lg in lgs:
-            lg = lg.replace('-', '_').lower()
-            if lg.startswith('en'): # english
-                return ''
-            for lgdir in lgdirs:
-                if lgdir.lower().startswith(lg):
-                    return lgdir
         return ''
 
     def recode_input(self, x, decode=1): # converts query into corpencoding
@@ -375,7 +364,9 @@ class CGIPublisher:
             return quote_plus(key_val_pairs)
         return urlencode ([(k, self.rec_recode(v, enc, utf8_out=True)) 
                                                 for (k,v) in key_val_pairs])
-    
+
+    _cookies = []
+
     def output_headers (self, outf=sys.stdout):
         # Cookies
         cookies = Cookie.SimpleCookie()
@@ -383,6 +374,10 @@ class CGIPublisher:
             if self.__dict__.has_key (k):
                 cookies [k] = self.__dict__[k]
                 cookies [k]['expires'] = 5*24*3600
+        for ck in self._cookies: # cookies from CA
+            cookies[ck['key']] = ck['value']
+            for k, v in ck.get('attributes', {}).items():
+                cookies[ck['key']][k] = v
         if cookies and outf:
             outf.write(cookies.output() + '\n')
 

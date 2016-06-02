@@ -20,7 +20,7 @@ $_("View options")#slurp
 <h3>$_("View options")
     #if $varExists('helpsite')
     <a href="${helpsite}view-options" rel="help" title='$_("? Help on view options")' target="_blank" name="help_icon" id="help_icon">
-      <img src="$files_path/img/help.png" alt='$_("? Help on view options")' />
+      <i class="fa fa-question-circle"></i>
     </a>
     #end if
 </h3>
@@ -95,25 +95,30 @@ $input_hidden
   #set $gdexcnt = ''
 #end try
   $_("Page size (number of lines)"):
-  <input type="text" name="pagesize" value='$pagesize' size="4"
+  <input type="number" max="1000" name="pagesize" value='$pagesize' min="1"
       class="check_input pos_integer"
       data-errtext="$_("Page size must be a positive integer")" /><br />
   $_("KWIC context size (number of characters)"):
-  <input type="text" name="newctxsize" value='$newctxsize' size="4"
+  <input type="number" name="newctxsize" value='$newctxsize'
+      min="0" max="1000"
       class="check_input pos_integer_zero"
       data-errtext="$_("KWIC context size must be a positive integer or zero")" /><br />
       <i>($_("Including positional attributes"))</i><br /><br />
   <input type="hidden" name="gdex_enabled" value="0" />
   <input type="checkbox" name="gdex_enabled" value="1" id="gdex_enabled"
       #if $gdex_enabled then checked="checked" else ''#
-  /> <label for="gdex_enabled">$_("Sort good dictionary examples") ($_("GDEX"))</label><br />
+  /> <label for="gdex_enabled">$_("Sort good dictionary examples") ($_("GDEX"))</label>
+    <a href="${helpsite}gdex" rel="help" title='$_("? Help on GDEX")' target="_blank" name="help_icon" id="help_icon">#slurp
+<i class="fa fa-question-circle"></i></a>
+  <br />
   <input type="hidden" name="show_gdex_scores" value="0" />
   <input type="checkbox" name="show_gdex_scores" value="1" id="show_gdex_scores"
   #if $show_gdex_scores then checked="checked" else ''#
   /> <label for="show_gdex_scores">$_("Show GDEX scores in concordance (slow, use only for GDEX development)")</label>
   <table>
       <tr><td>$_("Number of lines to be sorted"):</td>
-          <td><input type="text" name="gdexcnt" value="$gdexcnt" size="4"
+          <td><input type="number" name="gdexcnt" value="$gdexcnt"
+              min="1" max="10000"
               class="check_input pos_integer"
               data-errtext="$_("Number of lines must be a positive integer")" />
           </td></tr>

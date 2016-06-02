@@ -252,10 +252,14 @@ table#jobs {
 #block main
 #filter WebSafe
 #if $view_type == "all"
-<h3>$_("All background jobs")</h3>
+<h3>$_("All background jobs")
 #else
-<h3>$_("My background jobs")</h3>
+<h3>$_("My background jobs")
 #end if
+    <a href="${helpsite}my-jobs" rel="help" title='$_("? Help on my jobs")' target="_blank">
+      <i class="fa fa-question-circle"></i>
+    </a>
+</h3>
 
 <div>
   <label for="start_stop_reload">$_("Auto-reload every 10 seconds"):</label>

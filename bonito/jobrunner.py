@@ -406,7 +406,7 @@ class JobServer (BaseHTTPRequestHandler):
                       = d["actions"] = "N/A"
             return d
         # unfinished jobs:
-        cmd = "sed '$a\\' %s/%s.err | tr '\r' '\n' | tac | grep -m 1 '^[0-9\.]\+ *%%.*$' | sed 's/ *%%.*$//'" % (job_dir, jobid)
+        cmd = "sed '$a\\' %s/%s.err | tr '\r' '\n' | tac | grep -o -m 1 '[0-9\.]\+ *%%' | sed 's/ *%%//'" % (job_dir, jobid)
         try:
             progress = check_output (cmd, shell=True)[:-1]
         except CalledProcessError:

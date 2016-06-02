@@ -16,6 +16,7 @@ def load_opt_file (options, filepath):
 
 class UserCGI (CGIPublisher.CGIPublisher):
     _ca_user_info = u''
+    _ca_api_info = u''
     _ca_languages = []
     _options_dir = u''
     _email = u''
@@ -29,6 +30,7 @@ class UserCGI (CGIPublisher.CGIPublisher):
     # list of usernames granted access to job management
     _superusers = []
     attrs2save = []
+    display_adsense = False
 
     def __init__ (self, user=None):
         CGIPublisher.CGIPublisher.__init__ (self)
@@ -36,11 +38,8 @@ class UserCGI (CGIPublisher.CGIPublisher):
         if not self._admin_email:
             self._admin_email = os.environ.get("SERVER_ADMIN", "root@localhost")
         if not self._job_dir:
-            if self._data_dir:
-                self._job_dir = self._data_dir + "/jobs"
-            else:
-                self._job_dir = os.path.dirname (\
-                                os.path.abspath (self._cache_dir)) + "/jobs"
+            self._job_dir = os.path.dirname (os.path.abspath(self._cache_dir))\
+                                             + "/jobs"
         if not os.path.isdir(self._job_dir):
             os.makedirs(self._job_dir)
         self._job = JobClient (self._job_server, self._job_port, self._job_dir,\
@@ -65,17 +64,28 @@ class UserCGI (CGIPublisher.CGIPublisher):
         data = file.read()
         self._ca_languages = simplejson.loads(data)
 
+    api_key = ''
+    url_username = ''
+
+    def _get_ca_auth_request(self, corpname):
+        import urllib2
+        if self._ca_user_info and corpname:
+            return urllib2.Request(self._ca_user_info
+                                  % (self._sessionid, self._user_ip, corpname))
+        elif self._ca_api_info:
+            usr = self.url_username
+            passwd = self.api_key
+            return urllib2.Request(self._ca_api_info % (usr, passwd, corpname))
+        else:
+            return urllib2.Request(self._ca_user_access
+                                   % (self._sessionid, self._user_ip))
+
     def _get_ca_user_info(self, corpname=''):
         import urllib, urllib2, simplejson
         if self._login_address:
             self._login_address += '/?next=' + urllib.quote_plus(
                                                 os.getenv ('REQUEST_URI', '-'))
-        if corpname:
-            request = urllib2.Request(self._ca_user_info
-                                  % (self._sessionid, self._user_ip, corpname))
-        else:
-            request = urllib2.Request(self._ca_user_access
-                                  % (self._sessionid, self._user_ip))
+        request = self._get_ca_auth_request(corpname)
         no_tries = 0
         while True:
             try:
@@ -90,16 +100,18 @@ class UserCGI (CGIPublisher.CGIPublisher):
         user_info = simplejson.loads(data)
         if user_info.has_key('error'): self._has_access = False
             # set attributes (incl. these starting '_') and correct types
-        corr_func = {type(0): int, type(0.0): float, type([]): lambda x: [x]}
+        corr_func = {type(0): int, type(0.0): float,
+                     type([]): lambda x: x if type(x) == type([]) else [x]}
         for k, v in user_info.items():
             try: setattr (self, k, corr_func[type(getattr(self, k))](v))
             except: setattr (self, k, v)
         if self._user: self._job.user = self._user = str(self._user)
+        if self._email.startswith('sso_'): self._email = '' # SSO has fake email
         if self._email: self._job.user_email = self._email
         self._job.superuser = self._superuser
 
     def _setup_user (self, corpname=''):
-        if self._ca_user_info:
+        if self._ca_user_info or self._ca_api_info:
             self._has_access = 0
             self._get_ca_user_info(corpname)
         if hasattr(self, '_ca_lang_info'):
@@ -137,6 +149,8 @@ class UserCGI (CGIPublisher.CGIPublisher):
             if isinstance(v, unicode): v = v.encode('utf8')
             opt_lines.append(str(k) + '\t' + str(v))
         opt_lines.sort()
+        if not os.path.isdir(self._options_dir):
+            os.makedirs(self._options_dir)
         opt_file = open(opt_filepath, 'w')
         opt_file.write('\n'.join(opt_lines))
         opt_file.close()
@@ -192,11 +206,14 @@ class UserCGI (CGIPublisher.CGIPublisher):
             feedback_error='', feedback_email=''):
         if not navigator:
             return ""
+        import time
         msg = "%s\n\nUSER: %s (%s)\nCORPUS: %s\nERR: %s\nURL: %s\nBROWSER: %s"%\
                 (feedback_text, self._user,
                 feedback_fullname or getattr(self, '_ca_full_name', ''),
                 feedback_corpname, feedback_error, feedback_url, navigator)
-        self.send_mail('Sketch Engine feedback from %s' % self._user, msg,
+        self.send_mail('SkE feedback from %s, %s' %\
+                (getattr(self, '_ca_full_name', self._user),
+                time.strftime('%Y-%m-%d %H:%M:%S')), msg,
                 self._email or feedback_email or 'anonymous@anonym.com',
                 self._admin_email, attachment)
         return _('Your feedback has been sent to %s. Thank you for your time!'\
@@ -207,7 +224,7 @@ class UserCGI (CGIPublisher.CGIPublisher):
                                   {"user" : self._user, "finished" : finished})
         import json
         jobs = json.loads(jobs[0])
-        out = {'jobs': jobs, 'view_type' : 'user'}
+        out = {'jobs': jobs, 'view_type' : 'user', 'no_corpus_show': 1}
         return out
 
     def all_jobs (self, finished=False):
@@ -218,7 +235,7 @@ class UserCGI (CGIPublisher.CGIPublisher):
                                   {"user" : self._user, "finished" : finished})
         import json
         jobs = json.loads(jobs[0])
-        out = {'jobs': jobs, 'view_type' : 'all'}
+        out = {'jobs': jobs, 'view_type' : 'all', 'no_corpus_show': 1}
         return out
     all_jobs.template = "jobs.tmpl"
 

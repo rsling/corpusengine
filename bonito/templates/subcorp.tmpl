@@ -1,4 +1,4 @@
-## Copyright (c) 2003-2013  Pavel Rychly, Vojtech Kovar, Milos Jakubicek, Milos Husak, Vit Baisa
+## Copyright (c) 2003-2016  Vojtech Kovar, Milos Jakubicek, Vit Baisa
 
 #from cmpltmpl.document import document
 #extends document
@@ -56,7 +56,10 @@ $_("Subcorpora"):<br/>
 <div id="subcorpinfo" class="infobox">
     #if $subcsize
       <b>$subcname</b><br/>
-      $subcsize <i>$_("of")</i> $corpsize <i>$_("tokens")</i>
+      <span class="add_commas">$subcsize</span>
+      <i>$_("of")</i>
+      <span class="add_commas">$corpsize</span>
+      <i>$_("tokens")</i>
     #end if
 </div>
 </td>
@@ -78,11 +81,18 @@ function show_subcorpinfo() {
         data: jQuery('#subcorpform').serialize(), 
         type: 'GET',
         beforeSend: function () {
-            jQuery('#subcorpinfo').html('<img src="$files_path/img/loading.gif"'
-                    + 'alt="$_("Loading...")" />');
+            jQuery('#subcorpinfo').html('<i class="fa fa-spinner fa-spin"></i>');
         },
         complete: function (data) {
             jQuery('#subcorpinfo').html(data.responseText);
+            jQuery('#subcorpinfo .add_commas').each(function () {
+                var dec = 2;
+                var dattr = jQuery(this).attr('data-decimals');
+                if (typeof dattr !== typeof undefined && dattr !== false) {
+                    dec = parseInt(dattr);
+                }
+                jQuery(this).text(add_commas(jQuery(this).text(), dec));
+            });
         }
     });
 }

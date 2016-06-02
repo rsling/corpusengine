@@ -8,13 +8,6 @@ $_("Word list")#slurp
 #end def
 
 #def left_submenu_help
-#filter WebSafe
-    #if $varExists('helpsite')
-    <a href="${helpsite}word-list" rel="help" title='$_("? Help on word lists")' target="_blank">
-      <img src="$files_path/img/help.png" alt='$_("? Help on word lists")' />
-    </a>
-    #end if
-#end filter
 #end def
 
 #def left_submenu
@@ -26,6 +19,12 @@ $_("Word list")#slurp
     <li><a title="$_("Find x entry form")" href="findx_form?$corpname_url">$_("Find x")</a></li>
   #if $getVar('biterm_corpora', [])
     <li>$_("Bilingual terminology"):
+    #if $varExists('helpsite')
+       <a href="${helpsite}bilingual-terminology-extraction" rel="help"
+         title='$_("? Help on bilingual terminology extraction")' target="_blank">
+         <i class="fa fa-question-circle"></i>
+       </a>
+    #end if
       <ul>
       #for $acorp in $biterm_corpora
         <li><a href="biterms?corpname=$corpname;l2_corpname=$acorp[0]">$acorp[1]</a></li>
@@ -81,8 +80,8 @@ select_output_type('$wltype');#slurp
 #filter WebSafe
 <h3>$_("Word list options")
     #if $varExists('helpsite')
-    <a href="${helpsite}word-list" rel="help" title='$_("? Help on word lists")' target="_blank" name="help_icon" id="help_icon">
-      <img src="$files_path/img/help.png" alt='$_("? Help on word lists")' />
+    <a href="${helpsite}word-list" rel="help" title='$_("? Help on word lists")' target="_blank">
+      <i class="fa fa-question-circle"></i>
     </a>
     #end if
 </h3>
@@ -111,23 +110,23 @@ $input_hidden
   <td><select name="wlattr">
   <optgroup label="$_("Positional attributes")">
   #for $a in $AttrList
-    #set $selected = ($a.n == $wlattr) and 'selected' or ''
+    #set $selected = ($a.n == $wlattr) and 'selected="selected"' or ''
     <option value="$a.n" $selected>$a.label</option>
   #end for
   </optgroup>
   #if $has_wsketch
     <optgroup label="$_("Word sketch")">
     #if $termdef
-      #set $selected = ('ws_terms' == $wlattr) and 'selected' or ''
+      #set $selected = ('ws_terms' == $wlattr) and 'selected="selected"' or ''
       <option value="ws_terms" $selected>$_("terms")</option>
     #end if
-    #set $selected = ('ws_collocations' == $wlattr) and 'selected' or ''
+    #set $selected = ('ws_collocations' == $wlattr) and 'selected="selected"' or ''
     <option value="ws_collocations" $selected>$_("collocations")</option>
     </optgroup>
   #end if
   <optgroup label="$_("Text types")">
   #for $a in $StructAttrList
-    #set $selected = ($a.n == $wlattr) and 'selected' or ''
+    #set $selected = ($a.n == $wlattr) and 'selected="selected"' or ''
     <option value="$a.n" $selected>$a.label</option>
   #end for
   </optgroup>
@@ -140,16 +139,29 @@ $input_hidden
   <input type="checkbox" id="usengrams" name="usengrams" value="1"
    #if $usengrams# checked #end if# />
   <label for="usengrams">$_("use n-grams")</label>. $_("Value of n:")
+  $_("from")
   <select name="ngrams_n" id="ngrams_n">
   #for $i in range(2, 7)
     <option value="$i">$i</option>
   #end for
   </select>
+  $_("to")
+  <select name="ngrams_max_n" id="ngrams_max_n">
+  #for $i in range(2, 7)
+    <option value="$i">$i</option>
+  #end for
+  </select>
   <a href="${helpsite}n-grams" rel="help" title='$_("? Help on n-grams")' target="_blank">
-    <img src="$files_path/img/help.png" alt='$_("? Help on n-grams")' />
+    <i class="fa fa-question-circle"></i>
   </a>
 </td>
-</tr></table>
+</tr><tr><th></th>
+<td>
+  <input type="hidden" name="nest_ngrams" value="0" />
+  <input type="checkbox" id="nest_ngrams" name="nest_ngrams" value="1"
+   #if $nest_ngrams# checked #end if# />
+  <label for="nest_ngrams">$_("hide/nest sub-n-grams")</label>
+</td></tr></table>
 
 <fieldset>
 <legend>$_('Filter options'):</legend>
@@ -157,7 +169,7 @@ $input_hidden
   <th>$_("Filter word list by"):</th><td title="$_('Regular expression pattern')">$_("Regular expression"):</td>
   <td><input type="text" name="wlpat" size="50" value="$wlpat" id="wlpat" />
     <a href="${helpsite}corpus-querying/#Regularexpressions" rel="help" title='$_("? Help on regular expressions")' target="_blank">
-      <img src="$files_path/img/help.png" alt='$_("? Help on regular expressions")' />
+      <i class="fa fa-question-circle"></i>
     </a>
   </td>
 </tr><tr>
@@ -255,7 +267,11 @@ $input_hidden
     $_("common words")
     <input type="text" id="slider_value" class="check_input float"
         data-errtext="$_("Parameter must be a real number")"
-        value="$simple_n"/></td>
+        value="$simple_n"/>
+    <a href="${helpsite}simple-maths" title="$_("Help on simple math parameter")" target="_blank">
+      <i class="fa fa-question-circle"></i>
+    </a>
+  </td>
 </tr>
 <tr>
   #set $checked = ($wltype == 'multilevel') and 'checked' or ''

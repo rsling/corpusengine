@@ -152,3 +152,9 @@ tr.highlight {
 .attr.attr_tooltip {
     display: none;
 }
+.copy_div .fa-copy {
+    text-decoration: none;
+}
+li.concdesc i.fa {
+    color: #555; 
+}

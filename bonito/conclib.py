@@ -41,7 +41,6 @@ def kwicpage (conc, fromp=1, leftctx='40#', rightctx='40#', attrs='word',
               ctxattrs='word', refs='#', structs='p', pagesize=20,
               labelmap={}, righttoleft=False, alignlist=[], copy_icon=0,
               tbl_template='none', hidenone=0):
-    pagesize = min(pagesize, 1000)
     refs = refs.replace('.MAP_OUP', '') # to be removed ...
     try:
         fromp = int(fromp)
@@ -160,7 +159,7 @@ def kwiclines (conc, fromline, toline, leftctx='40#', rightctx='40#',
         leftwords = tokens2strclass (kl.get_left())
         rightwords = tokens2strclass (kl.get_right())
         kwicwords = tokens2strclass (kl.get_kwic())
-        if righttoleft:
+        if righttoleft and kwicwords:
             # change order for "English" context of "English" keywords
             if isengword(kwicwords[0]):
                 # preceding words
@@ -279,7 +278,7 @@ def get_sync_conc (corp, q, save, _cache_dir, pid_dir, subchash, samplesize,
             conc = compute_conc (corp, q, _cache_dir, subchash, samplesize,
                                  fullsize, pid_dir, save)
             if save:
-                server.timeout = 5
+                server.timeout = 1
                 server.conc = conc
                 while True:
                     server.handle_request()
@@ -363,7 +362,6 @@ def get_async_conc (corp, q, save, _cache_dir, pid_dir, subchash, samplesize,
 
 def get_conc (corp, minsize=None, q=[], fromp=0, pagesize=0, async=0, save=0, \
               _cache_dir='cache', samplesize=0, debug=False):
-    pagesize = min(pagesize, 1000)
     if not q:
         return None
     q = tuple (q)
