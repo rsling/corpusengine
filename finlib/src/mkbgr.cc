@@ -73,7 +73,7 @@ class tempbgr {
         }
     }
 public:
-    tempbgr (tempbgr &c) : data (c.data), filename (c.filename), 
+    tempbgr (const tempbgr &c) : data (c.data), filename (c.filename),
         origin (false) {}
     tempbgr (const string &filebase, bool nos=false, int maxfiles=0,
              int fromnum=0, int minbgr=0)
