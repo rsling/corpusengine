@@ -1,4 +1,4 @@
-//  Copyright (c) 2015 Milos Jakubicek
+//  Copyright (c) 2016 Milos Jakubicek
 
 #include <antlr3.h>
 #include <finlib/fsop.hh>
@@ -9,12 +9,13 @@
 #include "regexoptLexer.hh"
 #include "regexoptParser.hh"
 #include "regexoptTreeWalker.hh"
+#include "utf8.hh"
 
 using namespace std;
 
 FastStream* optimize_regex (PosAttr *attr, const char *pattern, const char *encoding)
 {
-    if (!strncmp("(?i)", pattern, 4))
+    if (!strncmp("(?i)", pattern, 4) || utf8_with_supp_plane (pattern) || strstr(pattern, "\\x"))
         return NULL;
 #ifdef MANATEE_ANTLR_34_API
     int enc;

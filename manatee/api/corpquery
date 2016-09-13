@@ -1,5 +1,5 @@
-#!/usr/bin/env python
-# Copyright 2007-2014  Pavel Rychly, Milos Jakubicek
+#!/usr/bin/python
+# Copyright 2007-2016  Pavel Rychly, Milos Jakubicek
 
 import manatee
 
@@ -27,27 +27,31 @@ def print_result(kw_beg, kw_end, refattr, corp, attrs, structs, lrCtxSize,
         collposs [colls[c+1]] = colls[c]
         c += 2
     reg_beg = kw_beg - lrCtxSize[0]
-    collposs [0] = kwicbeg
     rel_end = kw_end - kw_beg
+    reg = corpRegion.region(reg_beg, kw_beg, posdelim, attrdelim)
+    print_region (reg)
     if rel_end == 0: # structure
-        collposs [0] = kwicbeg + kwicend
+        print kwicbeg + kwicend,
     else:
-        collposs [rel_end] = kwicend
+        print kwicbeg,
     # XXX collocations should be handled in CorpRegion so as not to interfere
     # with structures
-    for c in sorted(collposs.keys()):
-        reg = corpRegion.region(reg_beg, kw_beg + c, posdelim, attrdelim)
-        print_region (reg)
-        if type(collposs[c]) == type(""):
-            print collposs[c],
-            reg_beg = kw_beg + c
-        else:
+    if len(collposs) > 0:
+        reg_beg = kw_beg
+        for c in sorted(collposs.keys()):
+            reg = corpRegion.region(reg_beg, kw_beg + c, posdelim, attrdelim)
+            print_region (reg)
             print "%s%d:" % (kwicbeg, collposs[c]),
             reg = corpRegion.region(kw_beg + c, kw_beg + c + 1, posdelim, attrdelim)
             print_region (reg)
             print kwicend,
             reg_beg = kw_beg + c + 1
-    last = corpRegion.region(reg_beg, kw_end+lrCtxSize[1], posdelim, attrdelim)
+    else:
+        reg = corpRegion.region(kw_beg, kw_end, posdelim, attrdelim)
+        print_region (reg)
+    if rel_end != 0:
+        print kwicend,
+    last = corpRegion.region(kw_end, kw_end+lrCtxSize[1], posdelim, attrdelim)
     print_region(last)
     print
 

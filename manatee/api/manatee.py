@@ -266,6 +266,9 @@ class FastStream(_object):
 
     def end(self):
         return _manatee.FastStream_end(self)
+
+    def collocs(self, colls):
+        return _manatee.FastStream_collocs(self, colls)
     __swig_destroy__ = _manatee.delete_FastStream
     __del__ = lambda self: None
 FastStream_swigregister = _manatee.FastStream_swigregister
@@ -379,6 +382,10 @@ class IntVector(_object):
 
     def capacity(self):
         return _manatee.IntVector_capacity(self)
+
+    def __str__ (self):
+        return "[" + ", ".join(map(str,self)) + "]"
+
     __swig_destroy__ = _manatee.delete_IntVector
     __del__ = lambda self: None
 IntVector_swigregister = _manatee.IntVector_swigregister
@@ -492,6 +499,10 @@ class NumVector(_object):
 
     def capacity(self):
         return _manatee.NumVector_capacity(self)
+
+    def __str__ (self):
+        return "[" + ", ".join(map(str,self)) + "]"
+
     __swig_destroy__ = _manatee.delete_NumVector
     __del__ = lambda self: None
 NumVector_swigregister = _manatee.NumVector_swigregister
@@ -583,6 +594,12 @@ class StrVector(_object):
         return _manatee.StrVector_erase(self, *args)
 
     def __init__(self, *args):
+
+        if len(args) > 0 and getEncoding():
+            from types import UnicodeType
+            args = tuple([[x.encode(getEncoding()) for x in args[0] if type(x) is UnicodeType]] + list(args[1:]))
+
+
         this = _manatee.new_StrVector(*args)
         try:
             self.this.append(this)
@@ -612,6 +629,14 @@ class StrVector(_object):
 
     def capacity(self):
         return _manatee.StrVector_capacity(self)
+
+    def __str__ (self):
+        if getEncoding():
+            s = u"[" + u", ".join(self) + u"]"
+            return s.encode(getEncoding())
+        else:
+            return "[" + ", ".join(self) + "]"
+
     __swig_destroy__ = _manatee.delete_StrVector
     __del__ = lambda self: None
 StrVector_swigregister = _manatee.StrVector_swigregister
@@ -1255,6 +1280,12 @@ class CorpInfo(_object):
     def add_struct(self, path):
         return _manatee.CorpInfo_add_struct(self, path)
 
+    def remove_attr(self, path):
+        return _manatee.CorpInfo_remove_attr(self, path)
+
+    def remove_struct(self, path):
+        return _manatee.CorpInfo_remove_struct(self, path)
+
     def set_opt(self, path, val):
         return _manatee.CorpInfo_set_opt(self, path, val)
 
@@ -1273,8 +1304,8 @@ CorpInfo_swigregister = _manatee.CorpInfo_swigregister
 CorpInfo_swigregister(CorpInfo)
 
 
-def loadCorpInfo(corp_name_or_path):
-    return _manatee.loadCorpInfo(corp_name_or_path)
+def loadCorpInfo(corp_name_or_path, no_defaults=False):
+    return _manatee.loadCorpInfo(corp_name_or_path, no_defaults)
 loadCorpInfo = _manatee.loadCorpInfo
 # This file is compatible with both classic and new-style classes.
 

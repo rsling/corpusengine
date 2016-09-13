@@ -186,7 +186,7 @@ void *eval_query_thread (void *concordance) {
                 conc->lock();
                 for (int i = conc->colls.size(); i < labc->first; i++) {
                     conc->colls.push_back (NULL);
-                    REALLOC (collocitem, conc->colls[i], conc->used);
+                    REALLOC (collocitem, conc->colls[i], conc->allocated);
                     conc->coll_count.push_back (0);
                 }
                 conc->unlock();

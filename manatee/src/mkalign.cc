@@ -1,4 +1,4 @@
-// Copyright (c) 2011-2012  Pavel Rychly
+// Copyright (c) 2011-2016  Pavel Rychly, Milos Jakubicek
 
 #include <finlib/fromtof.hh>
 #include <finlib/bitio.hh>
@@ -100,27 +100,29 @@ void processfile (istream &in_file, const string &outfilename,
     int currnew = 0;
     int sizeof1to1 = 0;
     int numofchng = 0;
+    unsigned long long int linenum = 0;
 
     while (getline (in_file, line)) {
+        linenum++;
         stripend (line);
         if (line.length() == 0 || line[0] == '#' 
             || line == "{{{" || line == "}}}")
             continue;
         size_t tab = line.find('\t');
         if (tab == string::npos) {
-            CERR << "no TAB separated pair" << endl;
+            CERR << linenum << ": no TAB separated pair" << endl;
             continue;
         }
         int fi,fid, se,sed;
         bool one_seq1 = splitpair (line.substr(0,tab), fi, fid);
         bool one_seq2 = splitpair (line.substr(tab+1), se, sed);
         if (one_seq1 != one_seq2) {
-            CERR << "inconsistent 1:1 range mapping: " << line << endl;
+            CERR << linenum << ": inconsistent 1:1 range mapping: " << line << endl;
             return;
         }
         if ((fid > 0 && fi != currorg) || fid < 0
             || (sed > 0 && se != currnew) || sed < 0) {
-            CERR << "not in the sequence: " << line << endl;
+            CERR << linenum << ": not in the sequence: " << line << endl;
             return;
         }
 

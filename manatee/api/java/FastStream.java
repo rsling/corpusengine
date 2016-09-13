@@ -51,4 +51,8 @@ public class FastStream {
     return manateeJNI.FastStream_end(swigCPtr, this);
   }
 
+  public void collocs(IntVector colls) {
+    manateeJNI.FastStream_collocs(swigCPtr, this, IntVector.getCPtr(colls), colls);
+  }
+
 }

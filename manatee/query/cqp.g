@@ -165,8 +165,16 @@ within_number // translate "within NUMBER" as "within []{NUMBER}"
 	;
 	
 structure
-	: ATTR attvallist?
+	: attr_or_str_name attvallist?
 	;
+
+attr_or_str_name
+    : (
+        ATTR | KW_MEET | KW_UNION | KW_WITHIN | KW_CONTAINING | KW_FREQ
+       |KW_WS | KW_TERM | KW_SWAP | KW_CCOLL
+      )
+      -> ^(ATTR[$attr_or_str_name.text->chars])
+    ;
 
 oneposonly
     : attvallist SEMI!
@@ -227,7 +235,7 @@ attvaland
 	;
 
 attval
-	: ATTR NOT? 
+	: attr_or_str_name NOT?
 	  ( (EQ^|LEQ^|GEQ^|TEQ^ NUMBER?) REGEXP
 	  | e=EEQ^ r=REGEXP { unescapeString($r); }
 	  )

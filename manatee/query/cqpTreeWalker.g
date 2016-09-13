@@ -301,8 +301,7 @@ onepos [Corpus &c] returns [FastStream *r, string desc]
 		{
 #ifdef MANATEE_SKETCH_ENGINE
 		int l = INT($level.text);
-		Position s = LLONG($seek.text);
-		WMap *ws = new_WMap (wm_base, c.get_confpath(), l, s);
+		WMap *ws = new_WMap (wm_base, c.get_confpath(), l, STR($seek.text));
 		std::vector<FastStream*> *svec = new std::vector<FastStream*>();
 		svec->push_back (ws->poss());
 		$r = new QOrVNode_clean_wmap (svec, ws);

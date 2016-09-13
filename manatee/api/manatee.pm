@@ -237,6 +237,7 @@ use vars qw(@ISA %OWNER %ITERATORS %BLESSEDMEMBERS);
 *peek = *manateec::FastStream_peek;
 *find = *manateec::FastStream_find;
 *end = *manateec::FastStream_end;
+*collocs = *manateec::FastStream_collocs;
 sub DESTROY {
     return unless $_[0]->isa('HASH');
     my $self = tied(%{$_[0]});
@@ -974,6 +975,8 @@ use vars qw(@ISA %OWNER %ITERATORS %BLESSEDMEMBERS);
 *dump = *manateec::CorpInfo_dump;
 *add_attr = *manateec::CorpInfo_add_attr;
 *add_struct = *manateec::CorpInfo_add_struct;
+*remove_attr = *manateec::CorpInfo_remove_attr;
+*remove_struct = *manateec::CorpInfo_remove_struct;
 *set_opt = *manateec::CorpInfo_set_opt;
 *find_opt = *manateec::CorpInfo_find_opt;
 sub new {

@@ -39,6 +39,32 @@ public:
     virtual bool end() {return poss->peek() >= poss->final();}
 };
 
+class DummyIDIter: public IDIterator {
+public:
+    DummyIDIter () {}
+    virtual int next() {return 0;}
+};
+
+class DummyTextIter: public TextIterator {
+const string s;
+public:
+    DummyTextIter (const string &s): s(s) {}
+    virtual const char *next() {return s.c_str();}
+};
+
+class DummyIDPosIter: public IDPosIterator {
+    FastStream *poss;
+public:
+    DummyIDPosIter (FastStream *fs): poss(fs) {}
+    virtual ~DummyIDPosIter() {delete poss;}
+    virtual void next() {poss->next();}
+    virtual Position peek_pos() {return poss->peek();}
+    virtual NumOfPos get_delta() {return 0;}
+    virtual int peek_id() {return 0;}
+    virtual bool end() {return poss->peek() >= poss->final();}
+};
+
+
 class PosAttr 
 {
 public:

@@ -45,8 +45,13 @@ public class manatee {
     manateeJNI.estimate_colloc_poss(FastStream.getCPtr(s), s, IntVector.getCPtr(collposs), collposs, maxcoll);
   }
 
+  public static CorpInfo loadCorpInfo(String corp_name_or_path, boolean no_defaults) {
+    long cPtr = manateeJNI.loadCorpInfo__SWIG_0(corp_name_or_path, no_defaults);
+    return (cPtr == 0) ? null : new CorpInfo(cPtr, false);
+  }
+
   public static CorpInfo loadCorpInfo(String corp_name_or_path) {
-    long cPtr = manateeJNI.loadCorpInfo(corp_name_or_path);
+    long cPtr = manateeJNI.loadCorpInfo__SWIG_1(corp_name_or_path);
     return (cPtr == 0) ? null : new CorpInfo(cPtr, false);
   }
 

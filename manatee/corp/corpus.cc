@@ -46,7 +46,8 @@ PosAttr *Corpus::setup_attr (const string &attr_name)
                                 get_attr (ao["FROMATTR"]));
         else if (virt)
             pa = setup_virtposattr (virt, path + name, name, ao["LOCALE"],
-                                    conf->opts["ENCODING"]);
+                                    conf->opts["ENCODING"], true,
+                                    ao["DEFAULTVALUE"], conf->opts["DOCSTRUCTURE"]);
         else
             pa = createPosAttr (ao["TYPE"], path + name, name, ao["LOCALE"], 
                                 conf->opts["ENCODING"]);
@@ -79,6 +80,7 @@ Structure *Corpus::setup_struct (const string &name)
         }
         structs.push_back (pair<string,Structure*> (name, s));
         s->complement = is_complement();
+        s->conf->conffile = conf->conffile;
         return s;
     } catch (CorpInfoNotFound) {
         throw AttrNotFound (name);

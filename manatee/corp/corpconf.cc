@@ -1,16 +1,16 @@
-//  Copyright (c) 1999-2015  Pavel Rychly
+//  Copyright (c) 1999-2016  Pavel Rychly, Milos Jakubicek
 
 #include "config.hh"
 #include "corpconf.hh"
 #include "langcodes.cc"
 
-CorpInfo::CorpInfo (type_t t)
-    :type (t)
+CorpInfo::CorpInfo (type_t t, bool no_defaults)
+    :no_defaults (no_defaults), type (t)
 {
 }
 
 CorpInfo::CorpInfo (CorpInfo *x)
-    :type (x->type), conffile (x->conffile)
+    :no_defaults (x->no_defaults), type (x->type), conffile (x->conffile)
 {
     for (MSS::iterator i = x->opts.begin(); i != x->opts.end(); i++)
         opts [(*i).first] = (*i).second;
@@ -34,22 +34,34 @@ CorpInfo::~CorpInfo () {
         delete (*i).second;
 }
 
+inline void enquote (ostringstream &oss, const string &val)
+{
+    bool has_quotes = false;
+    if (val.find('"') != string::npos)
+        has_quotes = true;
+    oss << (has_quotes ? " '" : " \"");
+    oss << val;
+    oss << (has_quotes ? "'\n" : "\"\n");
+}
+
 string CorpInfo::dump (int indent) {
-    string res;
+    ostringstream oss;
     string space;
     space.resize (indent, ' ');
-    for (MSS::iterator i = opts.begin(); i != opts.end(); i++)
-        res += space + (*i).first + " \"" + (*i).second + "\"\n";
+    for (MSS::iterator i = opts.begin(); i != opts.end(); i++) {
+        oss << space << (*i).first;
+        enquote (oss, (*i).second);
+    }
     for (VSC::iterator i = attrs.begin(); i != attrs.end(); i++)
-        res += space + "ATTRIBUTE \"" + (*i).first + "\" {\n"
-            + (*i).second->dump (indent +4) + space + "}\n";
+        oss << space << "ATTRIBUTE \"" << (*i).first << "\" {\n"
+            << (*i).second->dump (indent +4) << space << "}\n";
     for (VSC::iterator i = structs.begin(); i != structs.end(); i++)
-        res += space + "STRUCTURE \"" +(*i).first + "\" {\n"
-            + (*i).second->dump (indent +4) + space + "}\n";
+        oss << space << "STRUCTURE \"" << (*i).first << "\" {\n"
+            << (*i).second->dump (indent +4) << space << "}\n";
     for (VSC::iterator i = procs.begin(); i != procs.end(); i++)
-        res += space + "PROCESS \"" +(*i).first + "\" {\n"
-            + (*i).second->dump (indent +4) + space + "}\n";
-    return res;
+        oss << space << "PROCESS \"" << (*i).first << "\" {\n"
+            << (*i).second->dump (indent +4) << space << "}\n";
+    return oss.str();
 }
 
 static void set_defs_from_array (CorpInfo::MSS &opts, 
@@ -63,6 +75,8 @@ static void set_defs_from_array (CorpInfo::MSS &opts,
 }
 
 void CorpInfo::set_defaults (CorpInfo *global, type_t d_type) {
+    if (no_defaults)
+        return;
     static const char *attr_defs[] 
         = {"ENCODING", "", "MULTIVALUE", "n", "MULTISEP", ",", 
            "TYPE", "default", "DYNTYPE", "index",
@@ -141,6 +155,51 @@ void CorpInfo::set_defaults (CorpInfo *global, type_t d_type) {
             oss << ']';
             opts["SIMPLEQUERY"] = oss.str();
         }
+#ifdef MANATEE_SKETCH_ENGINE
+        if (opts["TERMBASE"].empty())
+            opts["TERMBASE"] = opts["PATH"] + "terms-ws";
+        if (opts["WSMINHITS"].empty())
+            opts["WSMINHITS"] = "0";
+        if (opts["WSATTR"].empty()) {
+            while (1) {
+            try {
+                find_sub ("lempos_lc", attrs);
+                opts["WSATTR"] = "lempos_lc";
+                break;
+            } catch (CorpInfoNotFound &e){}
+            try {
+                find_sub ("lempos", attrs);
+                opts["WSATTR"] = "lempos";
+                break;
+            } catch (CorpInfoNotFound &e){}
+            try {
+                find_sub ("lemma_lc", attrs);
+                opts["WSATTR"] = "lemma_lc";
+                break;
+            } catch (CorpInfoNotFound &e){}
+            try {
+                find_sub ("lemma", attrs);
+                opts["WSATTR"] = "lemma";
+                break;
+            } catch (CorpInfoNotFound &e){}
+            opts["WSATTR"] = opts["DEFAULTATTR"];
+            break;
+            }
+        }
+        if (opts["WSBASE"].empty())
+            opts["WSBASE"] = opts["PATH"] + opts["WSATTR"] + "-ws";
+        if (opts["WSTHES"].empty())
+            opts["WSTHES"] = opts["PATH"] + opts["WSATTR"] + "-thes";
+        if (opts["WSSTRIP"].empty()) {
+            string &wsattr = opts["WSATTR"];
+            if (wsattr == "lempos" || wsattr == "lempos_lc")
+                opts["WSSTRIP"] = "2";
+            else
+                opts["WSSTRIP"] = "0";
+        }
+        if (opts["WSPOSLIST"].empty())
+            opts["WSPOSLIST"] = opts["LPOSLIST"];
+#endif
         for (VSC::iterator i = attrs.begin(); i != attrs.end(); i++)
             (*i).second->set_defaults (this, Attr_type);
         for (VSC::iterator i = structs.begin(); i != structs.end(); i++) {
@@ -233,6 +292,10 @@ CorpInfo* CorpInfo::add_attr (const string &path)
     CorpInfo* attr_ci = new CorpInfo();
     attr_ci->set_defaults (this, Attr_type);
     ci->attrs.push_back (pair<string,CorpInfo*>(attr_name, attr_ci));
+    if (i >= 0)
+        find_opt ("STRUCTATTRLIST");
+    else
+        find_opt ("ATTRLIST");
     return attr_ci;
 }
 
@@ -245,7 +308,51 @@ CorpInfo* CorpInfo::add_struct (const string &path)
     structs.push_back (pair<string,CorpInfo*>(path, struct_ci));
     struct_ci->set_defaults (this, Struct_type);
     opts["STRUCTLIST"] = "";
+    find_opt ("STRUCTLIST");
     return struct_ci;
+}
+
+void CorpInfo::remove_attr (const string &path)
+{
+    CorpInfo *ci;
+    string attr_name;
+    int i;
+    if ((i = path.find ('.')) >= 0) {
+        string struct_name (path, 0, i);
+        attr_name = string (path, i+1);
+        ci = add_struct (struct_name);
+        opts["STRUCTATTRLIST"] = "";
+    } else {
+        attr_name = path;
+        ci = this;
+        opts["ATTRLIST"] = "";
+    }
+    CorpInfo *attr_ci = find_sub (attr_name, ci->attrs);
+    for (VSC::iterator it = ci->attrs.begin(); it != ci->attrs.end(); it++) {
+        if ((*it).second == attr_ci) {
+            ci->attrs.erase (it);
+            break;
+        }
+    }
+    if (i >= 0)
+        find_opt ("STRUCTATTRLIST");
+    else
+        find_opt ("ATTRLIST");
+    delete attr_ci;
+}
+
+void CorpInfo::remove_struct (const string &struc)
+{
+    CorpInfo *struc_ci = find_sub (struc, structs);
+    opts["STRUCTLIST"] = "";
+    for (VSC::iterator it = structs.begin(); it != structs.end(); it++) {
+        if ((*it).second == struc_ci) {
+            structs.erase (it);
+            break;
+        }
+    }
+    find_opt ("STRUCTLIST");
+    delete struc_ci;
 }
 
 void CorpInfo::set_opt (const string &path, const string &val)
@@ -325,41 +432,6 @@ string &CorpInfo::find_opt (const string &path)
                 for (VSC::iterator j=procs.begin(); j != procs.end(); j++)
                     val += (*j).first + ',';
             } 
-#ifdef MANATEE_SKETCH_ENGINE
-            else if (path == "TERMBASE") {
-                return opts[path] = opts["PATH"] + "terms-ws";
-            } else if (path == "WSBASE") {
-                return opts[path] = opts["PATH"] + find_opt("WSATTR") + "-ws";
-            } else if (path == "WSTHES") {
-                return opts[path] = opts["PATH"] + find_opt("WSATTR") + "-thes";
-            } else if (path == "WSMINHITS") {
-                return opts[path] = "0";
-            } else if (path == "WSATTR") {
-                try {
-                    find_sub ("lempos_lc", attrs);
-                    return opts[path] = "lempos_lc";
-                } catch (CorpInfoNotFound &e){}
-                try {
-                    find_sub ("lempos", attrs);
-                    return opts[path] = "lempos";
-                } catch (CorpInfoNotFound &e){}
-                try {
-                    find_sub ("lemma_lc", attrs);
-                    return opts[path] = "lemma_lc";
-                } catch (CorpInfoNotFound &e){}
-                try {
-                    find_sub ("lemma", attrs);
-                    return opts[path] = "lemma";
-                } catch (CorpInfoNotFound &e){}
-                return opts["DEFAULTATTR"];
-            } else if (path == "WSSTRIP") {
-                string wsattr = find_opt ("WSATTR");
-                if (wsattr == "lempos" || wsattr == "lempos_lc")
-                    return opts[path] = "2";
-                else
-                    return opts[path] = "0";
-            }
-#endif
             if (!val.empty() && *(val.end() -1) == ',')
                 val.erase (val.length() -1);
         }

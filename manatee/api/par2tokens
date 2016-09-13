@@ -1,5 +1,5 @@
 #!/usr/bin/python
-# Copyright (c) 2015  Milos Jakubicek
+# Copyright (c) 2015-2016  Milos Jakubicek
 
 import sys, array
 from os.path import basename
@@ -23,9 +23,9 @@ def process_MLTStream (al1_struc, al2_struc, map_file):
                 al2_num += 1
         elif mlts.change_type() == MLTStream.MORPH:
             al1_begpos = al1_struc.beg (al1_num)
-            al1_endpos = al1_struc.end (al1_num + mlts.change_size())
+            al1_endpos = al1_struc.end (al1_num + mlts.change_size() - 1)
             al2_begpos = al2_struc.beg (al2_num)
-            al2_endpos = al2_struc.end (al2_num + mlts.change_newsize())
+            al2_endpos = al2_struc.end (al2_num + mlts.change_newsize() - 1)
             yield (al1_begpos, al1_endpos, al2_begpos, al2_endpos)
         try:
             mlts.next()
@@ -40,7 +40,7 @@ def process_OneToOne (al1_struc, al2_struc):
         al2_endpos = al2_struc.end (i)
         yield (al1_begpos, al1_endpos, al2_begpos, al2_endpos)
 
-def par2tokens (al1, al2, al1_attrname, al2_attrname, map_file=None):
+def par2tokens (al1, al2, al1_attrname, al2_attrname, multi_align, map_file=None):
     al1_struc = al1.get_struct (al1.get_conf ("ALIGNSTRUCT"))
     al2_struc = al2.get_struct (al2.get_conf ("ALIGNSTRUCT"))
     al1_attr = al1.get_attr (al1_attrname)
@@ -58,6 +58,9 @@ def par2tokens (al1, al2, al1_attrname, al2_attrname, map_file=None):
         al2_it = al2_attr.posat (al2_begpos)
         al1_tokens = [al1_it.next() for i in xrange (al1_endpos - al1_begpos)]
         al2_tokens = [al2_it.next() for i in xrange (al2_endpos - al2_begpos)]
+        if not multi_align:
+            al1_tokens = set(al1_tokens)
+            al2_tokens = set(al2_tokens)
         for al1_token in al1_tokens:
             freqs1 [al1_token] += 1
             for al2_token in al2_tokens:
@@ -85,12 +88,16 @@ Prints token IDs to stdout and stores frequencies of IDs in alignments to
 <DST_CORPUS_PATH>/<DST_ATTR>.align.<SRC_CORPUS_NAME>.frq""" \
     % sys.argv[0]
         sys.exit(1)
+    multi_align = False
+    if sys.argv[1] == "--multi-align":
+        multi_align = True
+        sys.argv.pop(1)
     al1 = Corpus (sys.argv[1])
     al2 = Corpus (sys.argv[2])
     if al1.get_conf('ALIGNDEF'): # m:n
         map_file = pathjoin(al1.get_conf("PATH"), 'align.' + basename(sys.argv[2]))
-        par2tokens(al1, al2, sys.argv[3], sys.argv[4], map_file)
+        par2tokens(al1, al2, sys.argv[3], sys.argv[4], multi_align, map_file)
     else: # 1:1
-        par2tokens(al1, al2, sys.argv[3], sys.argv[4])
+        par2tokens(al1, al2, sys.argv[3], sys.argv[4], multi_align)
 
 # vim: ts=4 sw=4 sta et sts=4 si cindent tw=80:

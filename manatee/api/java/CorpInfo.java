@@ -53,6 +53,14 @@ public class CorpInfo {
     return (cPtr == 0) ? null : new CorpInfo(cPtr, false);
   }
 
+  public void remove_attr(String path) {
+    manateeJNI.CorpInfo_remove_attr(swigCPtr, this, path);
+  }
+
+  public void remove_struct(String path) {
+    manateeJNI.CorpInfo_remove_struct(swigCPtr, this, path);
+  }
+
   public void set_opt(String path, String val) {
     manateeJNI.CorpInfo_set_opt(swigCPtr, this, path, val);
   }

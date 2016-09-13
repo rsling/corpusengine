@@ -43,7 +43,7 @@ long int bucket_size = 10000;
 long long int max_memory = 0;
 long long int free_mem;
 long long int use_mem;
-vector<string> dynattrs;
+vector<pair <string, bool> > dynattrs;
 typedef vector<pair <string, vector<string> > > VNA;
 VNA normattrs;
 bool skip_regexopt = false;
@@ -348,7 +348,7 @@ enc_err err_auto_close ("closing structure automatically",
                         "auto-closing structure (%s) opened at line %s");
 enc_err err_empty_attr ("empty attribute name", "empty attribute name");
 enc_err err_missing_eq ("missing equal sign", "expecting '=', got '%c'");
-enc_err err_attr_undef ("undefined structure",
+enc_err err_attr_undef ("undefined structure attribute",
                         "structure attribute (%s) not defined, ignoring");
 enc_err err_empty_line ("empty line", "empty line, ignoring");
 enc_err err_many_attr ("too many attributes", "too many attributes");
@@ -744,7 +744,8 @@ public:
                 if (ao["DYNAMIC"] != "") {
                     // store dynamic attributes for postprocessing
                     if (ao["DYNTYPE"] != "plain")
-                        dynattrs.push_back (base + ("." + (*i).first));
+                        dynattrs.push_back (make_pair(base + ("." + (*i).first),
+                                                      false));
                     continue;
                 }
                 if (!attrs[(*i).first]) {
@@ -795,8 +796,13 @@ public:
                                             structci->find_attr (attr_name),
                                             TextConsumer::tint);
                     } catch (CorpInfoNotFound &err) {
+                        size_t slash = path.rfind('/');
+                        string msg;
+                        if (slash != string::npos)
+                            msg += path.substr(slash + 1) + ".";
+                        msg += err.name;
                         err_attr_undef.emit_err (val_fileline.c_str(),
-                                                 err.name.c_str());
+                                                 msg.c_str());
                         a = ignored_attr;                       
                     }
                 } else {
@@ -944,7 +950,8 @@ int encode (const string &corp_name, const string &corp_path,
             if (ao["DYNAMIC"] != "") {
                 // store dynamic attributes for postprocessing
                 if (ao["DYNTYPE"] != "plain")
-                    dynattrs.push_back ((*i).first);
+                    dynattrs.push_back (make_pair ((*i).first,
+                                        !CorpInfo::str2bool (ao["NOREGEXOPT"])));
                 continue;
             }
             attrs.push_back (new_write_attr (path + (*i).first, ao, text_type));
@@ -1097,12 +1104,21 @@ int encode (const string &corp_name, const string &corp_path,
 
     // create dynamic attributes
     if (!skip_dynamic) {
-        for (vector<string>::const_iterator i=dynattrs.begin();
+        for (vector<pair <string, bool > >::const_iterator i=dynattrs.begin();
              i != dynattrs.end(); i++) {
-            CERR << "Creating dynamic attribute " << *i << endl;
-            if (system (("mkdynattr " + corp_name + " " + *i).c_str()) != 0)
+            const string &n = (*i).first;
+            bool do_regopt = (*i).second;
+            CERR << "Creating dynamic attribute " << n << endl;
+            if (system (("mkdynattr " + corp_name + " " + n).c_str()) != 0)
                 CERR << "ERROR: failed to create dynamic attribute "
-                     << *i << endl;
+                     << n << endl;
+            else if (do_regopt){
+                CERR << "Creating regular expression optimization attribute "
+                     << n << endl;
+                if (system (("mkregexattr " + corp_name + " " + n).c_str()) != 0)
+                    CERR << "ERROR: failed to create regular expression attribute "
+                         << n << endl;
+            }
         }
     }
 

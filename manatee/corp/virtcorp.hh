@@ -1,4 +1,4 @@
-//  Copyright (c) 2004-2014  Pavel Rychly, Milos Jakubicek
+//  Copyright (c) 2004-2016  Pavel Rychly, Milos Jakubicek
 
 #ifndef VIRTCORP_HH
 #define VIRTCORP_HH
@@ -10,6 +10,10 @@
 
 class Corpus;
 class PosAttr;
+template <class NormClass=MapBinFile<int64_t>,
+          class FreqClass=MapBinFile<uint32_t>,
+          class FloatFreqClass=MapBinFile<float> >
+class VirtualPosAttr;
 
 class VirtualCorpus {
 public:
@@ -32,13 +36,15 @@ public:
 
     virtual Position size() {return segs.back().postrans.back().newpos;}
     virtual ~VirtualCorpus() {}
+    FastStream *combine_poss (VirtualPosAttr<> *vpa, std::vector<FastStream*> &fsv);
     //VirtualCorpus(const string &path) : path(path){}
 };
 
 VirtualCorpus* setup_virtcorp (const std::string &filename);
 PosAttr* setup_virtposattr (VirtualCorpus *vc, const std::string &path,
                             const std::string &name, const std::string &locale,
-                            const std::string &enc, bool ownedByCorpus=true);
+                            const std::string &enc, bool ownedByCorpus=true,
+                            const std::string &def="", const std::string &doc="");
 ranges* setup_virtstructrng (VirtualCorpus *vc, const std::string &name);
 VirtualCorpus* virtcorp2virtstruc (VirtualCorpus *vc, const std::string &name);
 

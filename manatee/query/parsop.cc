@@ -1,4 +1,4 @@
-//  Copyright (c) 2003-2014  Pavel Rychly, Milos Jakubicek
+//  Copyright (c) 2003-2016  Pavel Rychly, Milos Jakubicek
 
 #include "parsop.hh"
 
@@ -26,8 +26,12 @@ void RQFilterPos::locate()
             if (op == F_EQ && id1 == id2) break;
             if (op == F_NEQ && id1 != id2) break;
         } else {
-            int cmp = strcmp (attr1->pos2str (lab [arg1]),
-                              attr2->pos2str (lab [arg2]));
+// XXX we need to copy result of pos2str() for the case when attr1 and attr2 are
+// two dynamic attributes using the same dynamic function, and not having .ridx
+// mapping file
+            string s1 (attr1->pos2str (lab [arg1]));
+            string s2 (attr2->pos2str (lab [arg2]));;
+            int cmp = strcmp (s1.c_str(), s2.c_str());
             if (op == F_EQ && !cmp) break;
             if (op == F_NEQ && cmp) break;
         }

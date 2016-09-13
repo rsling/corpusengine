@@ -1,4 +1,4 @@
-//  Copyright (c) 1999-2015  Pavel Rychly
+//  Copyright (c) 1999-2016  Pavel Rychly, Milos Jakubicek
 
 #ifndef CORPCONF_HH
 #define CORPCONF_HH
@@ -9,6 +9,7 @@
 #include <exception>
 
 class CorpInfo {
+    bool no_defaults;
 public:
     typedef enum {Unset_type, Corpus_type, Attr_type, Struct_type, 
                   Proc_type} type_t;
@@ -24,7 +25,7 @@ public:
     VSC procs;
     std::string conffile;
 
-    CorpInfo (type_t t=Unset_type);
+    CorpInfo (type_t t=Unset_type, bool no_defaults=false);
     CorpInfo (CorpInfo *x);
     ~CorpInfo ();
     std::string dump (int indent=0);
@@ -34,6 +35,8 @@ public:
         {return find_sub (attr, structs);}
     CorpInfo* add_attr (const std::string &path);
     CorpInfo* add_struct (const std::string &path);
+    void remove_attr (const std::string &path);
+    void remove_struct (const std::string &struc);
     void set_opt (const std::string &path, const std::string &val);
     std::string &find_opt (const std::string &path);
     static bool str2bool (const std::string &str);
@@ -41,7 +44,8 @@ public:
 };
 
 
-CorpInfo *loadCorpInfo (const std::string &corp_name_or_path);
+CorpInfo *loadCorpInfo (const std::string &corp_name_or_path,
+                        bool no_defaults = false);
 void languages (std::vector<std::string> &out);
 
 #endif

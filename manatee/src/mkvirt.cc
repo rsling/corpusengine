@@ -1,4 +1,4 @@
-// Copyright (c) 2011-2014  Pavel Rychly
+// Copyright (c) 2011-2016  Pavel Rychly, Milos Jakubicek
 
 #include <finlib/writelex.hh>
 #include <finlib/log.hh>
@@ -42,27 +42,58 @@ void compute_orgid (const string& target, int lexsize)
 }
 
 void make_full_lex (VirtualCorpus *vcorp, const string& attrname,
-                    const string& target)
+                    const string& target, const char* defvalue)
 {
     CERR << "lexicon:" << attrname << ", " << target << '\n';
-    PosAttr *a = vcorp->segs[0].corp->get_attr(attrname);
-    copy_file (a->attr_path + ".lex", target + ".lex");
-    copy_file (a->attr_path + ".lex.idx", target + ".lex.idx");
-    copy_file (a->attr_path + ".lex.srt", target + ".lex.srt");
-    {
-        ToFile<int32_t> newid (target + n2str(0, ".nid"));
-        int id, id_range = a->id_range();
-        for (id = 0; id < id_range; id++)
-            newid(id);
-        // closing newid -- .seg0.nid
+    size_t first;
+    PosAttr *a;
+    for (first = 0; first < vcorp->segs.size(); first++) {
+        try {
+            a = vcorp->segs[first].corp->get_attr(attrname);
+        } catch (AttrNotFound) {
+            if (first == vcorp->segs.size() - 1) {
+                CERR << "error: attribute '" << attrname
+                     << "' not present in any corpus\n";
+                throw;
+            } else {
+                CERR << "warning: attribute '" << attrname
+                     << "' not present in corpus '"
+                     << vcorp->segs[first].corp->get_conffile() << "'\n";
+                continue;
+            }
+        }
+        copy_file (a->attr_path + ".lex", target + ".lex");
+        copy_file (a->attr_path + ".lex.idx", target + ".lex.idx");
+        copy_file (a->attr_path + ".lex.srt", target + ".lex.srt");
+        {
+            ToFile<int32_t> newid (target + n2str(first, ".nid"));
+            int id, id_range = a->id_range();
+            for (id = 0; id < id_range; id++)
+                newid(id);
+            // closing newid -- .seg0.nid
+        }
+        break;
     }
 
     write_lexicon wl (target, 500000);
-    for (size_t i = 1; i < vcorp->segs.size(); i++) {
-        CERR << "lexicon: seg:" << i << '\n';
-        a = vcorp->segs[i].corp->get_attr(attrname);
-
+    for (size_t i = 0; i < first; i++) {
         ToFile<int32_t> newid (target + n2str(i, ".nid"));
+        newid (wl.str2id (defvalue));
+    }
+    for (size_t i = first + 1; i < vcorp->segs.size(); i++) {
+        CERR << "lexicon: seg:" << i << '\n';
+        ToFile<int32_t> newid (target + n2str(i, ".nid"));
+
+        try {
+            a = vcorp->segs[i].corp->get_attr(attrname);
+        } catch (AttrNotFound) {
+            CERR << "warning: attribute '" << attrname
+                 << "' not present in corpus '"
+                 << vcorp->segs[i].corp->get_conffile() << "'\n";
+            newid (wl.str2id (defvalue));
+            continue;
+        }
+
         int id, id_range = a->id_range();
         CERR << "lexicon: adding ids:" << id_range << '\n';
         for (id = 0; id < id_range; id++)
@@ -104,16 +135,21 @@ void prune_lex (PosAttr *pa, const string& target)
 }
 
 void recompute_mappings (VirtualCorpus *vcorp, const string& attr,
-                       const string& target)
+                         const string& target, const char* defvalue)
 {
     map_lexicon wl (target);
     for (size_t i = 0; i < vcorp->segs.size(); i++) {
         CERR << "lexicon: mapping:" << i << '\n';
-        PosAttr *a = vcorp->segs[i].corp->get_attr (attr);
         {
+        PosAttr *a;
         ToFile<int32_t> newid (target + n2str(i, ".nid"));
-        for (int id = 0; id < a->id_range(); id++)
-            newid (wl.str2id (a->id2str (id)));
+        try {
+            a = vcorp->segs[i].corp->get_attr (attr);
+            for (int id = 0; id < a->id_range(); id++)
+                newid (wl.str2id (a->id2str (id)));
+        } catch (AttrNotFound) {
+            newid (wl.str2id (defvalue));
+        }
         } // newid
         compute_orgid (target + n2str(i, ""), wl.size());
     }
@@ -204,10 +240,11 @@ int main (int argc, char **argv)
         while (getline (as, attrname, ',')) {
             if (corp.get_conf(attrname+".DYNAMIC") != "")
                 continue;
+            const string &defvalue = corp.get_conf(attrname+".DEFAULTVALUE");
             const string path = corp_path + attrname;
-            make_full_lex(vcorp, attrname, path);
+            make_full_lex(vcorp, attrname, path, defvalue.c_str());
             prune_lex (corp.get_attr (attrname), path);
-            recompute_mappings (vcorp, attrname, path);
+            recompute_mappings (vcorp, attrname, path, defvalue.c_str());
         }
  
         istringstream ss (structattrlist);
@@ -220,10 +257,11 @@ int main (int argc, char **argv)
             VirtualCorpus *vscorp = virtcorp2virtstruc (vcorp, strucname);
 
             const string path = corp_path + attrname;
-            make_full_lex (vscorp, atname, path);
+            const string &defvalue = corp.get_conf(attrname+".DEFAULTVALUE");
+            make_full_lex (vscorp, atname, path, defvalue.c_str());
             Structure *struc = corp.get_struct (strucname);
             prune_lex (struc->get_attr (atname), path);
-            recompute_mappings (vcorp, attrname, path);
+            recompute_mappings (vcorp, attrname, path, defvalue.c_str());
             delete vscorp;
         }
         // create dynamic attributes

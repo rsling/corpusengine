@@ -1,4 +1,4 @@
-//  Copyright (c) 1999-2013  Pavel Rychly, Milos Jakubicek
+//  Copyright (c) 1999-2016  Pavel Rychly, Milos Jakubicek
 
 #include <fstream>
 #include <iostream>
@@ -15,7 +15,7 @@ using namespace std;
 #define MANATEE_REGISTRY_STR "/corpora/registry"
 #endif
 
-CorpInfo *loadCorpInfo (const string &corp_name_or_path)
+CorpInfo *loadCorpInfo (const string &corp_name_or_path, bool no_defaults)
 {
 
     string config_path;
@@ -74,7 +74,7 @@ CorpInfo *loadCorpInfo (const string &corp_name_or_path)
     if (parser == NULL) {
         throw bad_alloc();
     }
-    CorpInfo *c = new CorpInfo();
+    CorpInfo *c = new CorpInfo(CorpInfo::Unset_type, no_defaults);
     parser->config (parser, *c);
     c->set_defaults();
     c->conffile = config_path;

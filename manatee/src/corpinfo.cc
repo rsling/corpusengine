@@ -101,8 +101,8 @@ int main (int argc, char **argv)
     }
     
     CorpInfo *ci;
-    Corpus c (corpname);
     try {
+        Corpus c (corpname);
         ci = c.conf;
         if (opt_d)
             cout << ci->dump();

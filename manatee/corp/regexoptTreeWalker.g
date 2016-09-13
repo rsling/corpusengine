@@ -1,4 +1,4 @@
-//  Copyright (c) 2014-2015 Milos Jakubicek
+//  Copyright (c) 2014-2016 Milos Jakubicek
 
 tree grammar regexoptTreeWalker;
 
@@ -44,15 +44,15 @@ regex [PosAttr &a, bool first, bool last] returns [FastStream *f = NULL]
             ( {c = CHILDINDEX;}
               s=str[is_regex] {
               if (first && c == 0)
-                  nodes.push_back (make_pair<const char *, bool> ("^", false));
-              nodes.push_back (make_pair<const char *, bool> (s, is_regex));
+                  nodes.push_back (make_pair ("^", false));
+              nodes.push_back (make_pair (s, is_regex));
               }
             | {c = CHILDINDEX;}
               ^(ONE
                ( s=str[is_regex] {
                 if (first && c == 0)
-                    nodes.push_back (make_pair<const char *, bool> ("^", false));
-                pair<const char*, bool> val = make_pair<const char *, bool> (s, is_regex);
+                    nodes.push_back (make_pair ("^", false));
+                pair<const char*, bool> val = make_pair (s, is_regex);
                 nodes.push_back (val);
                 FastStream *n = nodes2fs (&a, &nodes);
                 f = f ? new QAndNode (f, n) : n;
@@ -73,7 +73,7 @@ regex [PosAttr &a, bool first, bool last] returns [FastStream *f = NULL]
             )+ {
                 if (!nodes.empty()) {
                     if (last)
-                        nodes.push_back (make_pair<const char *, bool> ("$", false));
+                        nodes.push_back (make_pair ("$", false));
                     FastStream *n = nodes2fs (&a, &nodes);
                     f = f ? new QAndNode (f, n) : n;
                 } else if (!f)

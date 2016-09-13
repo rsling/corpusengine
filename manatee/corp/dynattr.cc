@@ -1,4 +1,4 @@
-//  Copyright (c) 2000-2015  Pavel Rychly, Milos Jakubicek
+//  Copyright (c) 2000-2016  Pavel Rychly, Milos Jakubicek
 
 #include <finlib/fsop.hh>
 #include <finlib/lexicon.hh>
@@ -9,13 +9,6 @@
 #include <cstdlib>
 
 using namespace std;
-
-class DummyIDIter: public IDIterator {
-public:
-    DummyIDIter () {}
-    virtual int next() {return 0;}
-};
-
 
 template <class FreqClass=MapBinFile<uint32_t>,
           class FloatFreqClass=MapBinFile<float> >
@@ -258,6 +251,7 @@ public:
             normf = new NormClass (attrpath + ".norm");
         } catch (FileAccessError) {errno = 0;}
     }
+    ~DynAttr_withFreq() {delete freqf; delete normf;}
     virtual NumOfPos freq (int id) {return (*freqf)[id];}
     virtual NumOfPos norm (int id) {return normf ? (*normf)[id] : -1LL;}
 };

@@ -1,4 +1,4 @@
-//  Copyright (c) 1999-2015  Pavel Rychly, Milos Jakubicek
+//  Copyright (c) 1999-2016  Pavel Rychly, Milos Jakubicek
 
 #include "config.hh"
 #include "concord.hh"
@@ -22,7 +22,7 @@
 using namespace std;
 
 struct string_hash {
-    hash<const char*> h;
+    __gnu_cxx::hash<const char*> h;
     string_hash() {}
     size_t operator()(const string &s) const {
         return h (s.c_str());

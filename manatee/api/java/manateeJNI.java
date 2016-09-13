@@ -25,6 +25,7 @@ public class manateeJNI {
   public final static native long FastStream_peek(long jarg1, FastStream jarg1_);
   public final static native long FastStream_find(long jarg1, FastStream jarg1_, long jarg2);
   public final static native boolean FastStream_end(long jarg1, FastStream jarg1_);
+  public final static native void FastStream_collocs(long jarg1, FastStream jarg1_, long jarg2, IntVector jarg2_);
   public final static native void delete_FastStream(long jarg1);
   public final static native long new_IntVector__SWIG_0();
   public final static native long new_IntVector__SWIG_1(long jarg1);
@@ -246,10 +247,13 @@ public class manateeJNI {
   public final static native String CorpInfo_dump__SWIG_1(long jarg1, CorpInfo jarg1_);
   public final static native long CorpInfo_add_attr(long jarg1, CorpInfo jarg1_, String jarg2);
   public final static native long CorpInfo_add_struct(long jarg1, CorpInfo jarg1_, String jarg2);
+  public final static native void CorpInfo_remove_attr(long jarg1, CorpInfo jarg1_, String jarg2);
+  public final static native void CorpInfo_remove_struct(long jarg1, CorpInfo jarg1_, String jarg2);
   public final static native void CorpInfo_set_opt(long jarg1, CorpInfo jarg1_, String jarg2, String jarg3);
   public final static native String CorpInfo_find_opt(long jarg1, CorpInfo jarg1_, String jarg2);
   public final static native long new_CorpInfo();
   public final static native void delete_CorpInfo(long jarg1);
-  public final static native long loadCorpInfo(String jarg1);
+  public final static native long loadCorpInfo__SWIG_0(String jarg1, boolean jarg2);
+  public final static native long loadCorpInfo__SWIG_1(String jarg1);
   public final static native long SubCorpus_SWIGUpcast(long jarg1);
 }

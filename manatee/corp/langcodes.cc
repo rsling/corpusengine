@@ -1,4 +1,4 @@
-/*  Copyright (c) 2011-2014  Milos Jakubicek
+/*  Copyright (c) 2011-2016  Milos Jakubicek
 
 Obtained from http://unicode.org/repos/cldr/trunk/common/supplemental/likelySubtags.xml
 
@@ -41,7 +41,7 @@ struct eqstr {
         return strcmp(s1, s2) == 0;
     }
 };
-typedef hash_map <const char *, const char *, hash<const char*>, eqstr> ss_map;
+typedef hash_map <const char *, const char *, __gnu_cxx::hash<const char*>, eqstr> ss_map;
 
 ss_map* init_langcodes() {
     ss_map *lc = new ss_map;

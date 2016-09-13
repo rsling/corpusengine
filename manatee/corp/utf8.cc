@@ -1,4 +1,4 @@
-//  Copyright (c) 2011-2014  Pavel Rychly, Milos Jakubicek
+//  Copyright (c) 2011-2016  Pavel Rychly, Milos Jakubicek
 
 #include <stdint.h>
 #include <string.h>
@@ -8,6 +8,14 @@
 inline bool is_utf8char_begin (const unsigned char c)
 {
     return (c & 0xc0) != 0x80;
+}
+
+bool utf8_with_supp_plane (const char *bytes)
+{
+    for (; *bytes; bytes++)
+        if ((*bytes & 0xf0) >= 0xf0)
+            return true;
+    return false;
 }
 
 unsigned int utf8len (const char *bytes)

@@ -1,8 +1,8 @@
 /* -*- C++ -*- */
-//  Copyright (c) 1999-2013  Pavel Rychly, Milos Jakubicek
+//  Copyright (c) 1999-2016  Pavel Rychly, Milos Jakubicek
 
 %{
-//  Copyright (c) 1999-2013  Pavel Rychly, Milos Jakubicek
+//  Copyright (c) 1999-2016  Pavel Rychly, Milos Jakubicek
 #include "concord/concord.hh"
 #include "finlib/log.hh"
 %}
@@ -90,6 +90,16 @@ public:
         bool end() {
             return self->peek() >= self->final();
         }
+        /** Fills in a list of collocations, odd positions are label numbers,
+         * even positions are collocation positions relative to KWIC beg */
+        void collocs (std::vector<int> &colls) {
+            Labels lab;
+            self->add_labels (lab);
+            for (Labels::iterator it = lab.begin(); it != lab.end(); it++) {
+                colls.push_back ((*it).first);
+                colls.push_back ((*it).second - self->peek());
+            }
+        }
     }
 };
 
@@ -106,13 +116,39 @@ public:
 }
 
 #ifdef SWIGPYTHON
-/* must be extended before %template(StrVector) */
+/* must be extended before %template(StrVector/IntVector/NumVector) */
 %extend std::vector<std::string> {
+    %pythonprepend vector {
+        if len(args) > 0 and getEncoding():
+            from types import UnicodeType
+            args = tuple([[x.encode(getEncoding()) for x in args[0] if type(x) is UnicodeType]] + list(args[1:]))
+    }
     %pythonappend __getitem__ {
         if getEncoding():
             val = unicode(val, getEncoding(), errors='replace')
     }
+    %pythoncode {
+    def __str__ (self):
+        if getEncoding():
+            s = u"[" + u", ".join(self) + u"]"
+            return s.encode(getEncoding())
+        else:
+            return "[" + ", ".join(self) + "]"
+    }
 }
+%extend std::vector<int> {
+    %pythoncode {
+    def __str__ (self):
+        return "[" + ", ".join(map(str,self)) + "]"
+    }
+}
+%extend std::vector<NumOfPos> {
+    %pythoncode {
+    def __str__ (self):
+        return "[" + ", ".join(map(str,self)) + "]"
+    }
+}
+
 #endif
 
 %template(IntVector)    std::vector<int>;

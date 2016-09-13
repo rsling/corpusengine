@@ -1593,7 +1593,7 @@ SWIGEXPORT void SWIG_init (CV *cv, CPerlObj *);
 #endif
 
 
-//  Copyright (c) 1999-2015  Pavel Rychly, Milos Jakubicek
+//  Copyright (c) 1999-2016  Pavel Rychly, Milos Jakubicek
 #include "concget.hh"
 #include "concstat.hh"
 #include "cqpeval.hh"
@@ -1605,7 +1605,7 @@ SWIGEXPORT void SWIG_init (CV *cv, CPerlObj *);
 #include <algorithm>
 
 
-//  Copyright (c) 1999-2013  Pavel Rychly, Milos Jakubicek
+//  Copyright (c) 1999-2016  Pavel Rychly, Milos Jakubicek
 #include "concord/concord.hh"
 #include "finlib/log.hh"
 
@@ -1948,6 +1948,14 @@ SWIG_From_bool  SWIG_PERL_DECL_ARGS_1(bool value)
   return boolSV(value);
 }
 
+SWIGINTERN void FastStream_collocs(FastStream *self,std::vector< int > &colls){
+            Labels lab;
+            self->add_labels (lab);
+            for (Labels::iterator it = lab.begin(); it != lab.end(); it++) {
+                colls.push_back ((*it).first);
+                colls.push_back ((*it).second - self->peek());
+            }
+        }
 
 SWIGINTERN int
 SWIG_AsVal_unsigned_SS_long SWIG_PERL_DECL_ARGS_2(SV *obj, unsigned long *val) 
@@ -2944,6 +2952,46 @@ XS(_wrap_FastStream_end) {
     
     XSRETURN(argvi);
   fail:
+    
+    SWIG_croak_null();
+  }
+}
+
+
+XS(_wrap_FastStream_collocs) {
+  {
+    FastStream *arg1 = (FastStream *) 0 ;
+    std::vector< int > *arg2 = 0 ;
+    void *argp1 = 0 ;
+    int res1 = 0 ;
+    void *argp2 = 0 ;
+    int res2 = 0 ;
+    int argvi = 0;
+    dXSARGS;
+    
+    if ((items < 2) || (items > 2)) {
+      SWIG_croak("Usage: FastStream_collocs(self,colls);");
+    }
+    res1 = SWIG_ConvertPtr(ST(0), &argp1,SWIGTYPE_p_FastStream, 0 |  0 );
+    if (!SWIG_IsOK(res1)) {
+      SWIG_exception_fail(SWIG_ArgError(res1), "in method '" "FastStream_collocs" "', argument " "1"" of type '" "FastStream *""'"); 
+    }
+    arg1 = reinterpret_cast< FastStream * >(argp1);
+    res2 = SWIG_ConvertPtr(ST(1), &argp2, SWIGTYPE_p_std__vectorT_int_t,  0 );
+    if (!SWIG_IsOK(res2)) {
+      SWIG_exception_fail(SWIG_ArgError(res2), "in method '" "FastStream_collocs" "', argument " "2"" of type '" "std::vector< int > &""'"); 
+    }
+    if (!argp2) {
+      SWIG_exception_fail(SWIG_ValueError, "invalid null reference " "in method '" "FastStream_collocs" "', argument " "2"" of type '" "std::vector< int > &""'"); 
+    }
+    arg2 = reinterpret_cast< std::vector< int > * >(argp2);
+    FastStream_collocs(arg1,*arg2);
+    ST(argvi) = sv_newmortal();
+    
+    
+    XSRETURN(argvi);
+  fail:
+    
     
     SWIG_croak_null();
   }
@@ -17153,6 +17201,110 @@ XS(_wrap_CorpInfo_add_struct) {
 }
 
 
+XS(_wrap_CorpInfo_remove_attr) {
+  {
+    CorpInfo *arg1 = (CorpInfo *) 0 ;
+    std::string *arg2 = 0 ;
+    void *argp1 = 0 ;
+    int res1 = 0 ;
+    int res2 = SWIG_OLDOBJ ;
+    int argvi = 0;
+    dXSARGS;
+    
+    if ((items < 2) || (items > 2)) {
+      SWIG_croak("Usage: CorpInfo_remove_attr(self,path);");
+    }
+    res1 = SWIG_ConvertPtr(ST(0), &argp1,SWIGTYPE_p_CorpInfo, 0 |  0 );
+    if (!SWIG_IsOK(res1)) {
+      SWIG_exception_fail(SWIG_ArgError(res1), "in method '" "CorpInfo_remove_attr" "', argument " "1"" of type '" "CorpInfo *""'"); 
+    }
+    arg1 = reinterpret_cast< CorpInfo * >(argp1);
+    {
+      std::string *ptr = (std::string *)0;
+      res2 = SWIG_AsPtr_std_string SWIG_PERL_CALL_ARGS_2(ST(1), &ptr);
+      if (!SWIG_IsOK(res2)) {
+        SWIG_exception_fail(SWIG_ArgError(res2), "in method '" "CorpInfo_remove_attr" "', argument " "2"" of type '" "std::string const &""'"); 
+      }
+      if (!ptr) {
+        SWIG_exception_fail(SWIG_ValueError, "invalid null reference " "in method '" "CorpInfo_remove_attr" "', argument " "2"" of type '" "std::string const &""'"); 
+      }
+      arg2 = ptr;
+    }
+    {
+      try {
+        (arg1)->remove_attr((std::string const &)*arg2);
+      }
+      catch (IndexError &e) {
+        SWIG_exception(SWIG_IndexError, (char *)e.what());
+      }
+      catch (std::exception &e) {
+        SWIG_exception(SWIG_RuntimeError, (char *)e.what());
+      }
+    }
+    ST(argvi) = sv_newmortal();
+    
+    if (SWIG_IsNewObj(res2)) delete arg2;
+    XSRETURN(argvi);
+  fail:
+    
+    if (SWIG_IsNewObj(res2)) delete arg2;
+    SWIG_croak_null();
+  }
+}
+
+
+XS(_wrap_CorpInfo_remove_struct) {
+  {
+    CorpInfo *arg1 = (CorpInfo *) 0 ;
+    std::string *arg2 = 0 ;
+    void *argp1 = 0 ;
+    int res1 = 0 ;
+    int res2 = SWIG_OLDOBJ ;
+    int argvi = 0;
+    dXSARGS;
+    
+    if ((items < 2) || (items > 2)) {
+      SWIG_croak("Usage: CorpInfo_remove_struct(self,path);");
+    }
+    res1 = SWIG_ConvertPtr(ST(0), &argp1,SWIGTYPE_p_CorpInfo, 0 |  0 );
+    if (!SWIG_IsOK(res1)) {
+      SWIG_exception_fail(SWIG_ArgError(res1), "in method '" "CorpInfo_remove_struct" "', argument " "1"" of type '" "CorpInfo *""'"); 
+    }
+    arg1 = reinterpret_cast< CorpInfo * >(argp1);
+    {
+      std::string *ptr = (std::string *)0;
+      res2 = SWIG_AsPtr_std_string SWIG_PERL_CALL_ARGS_2(ST(1), &ptr);
+      if (!SWIG_IsOK(res2)) {
+        SWIG_exception_fail(SWIG_ArgError(res2), "in method '" "CorpInfo_remove_struct" "', argument " "2"" of type '" "std::string const &""'"); 
+      }
+      if (!ptr) {
+        SWIG_exception_fail(SWIG_ValueError, "invalid null reference " "in method '" "CorpInfo_remove_struct" "', argument " "2"" of type '" "std::string const &""'"); 
+      }
+      arg2 = ptr;
+    }
+    {
+      try {
+        (arg1)->remove_struct((std::string const &)*arg2);
+      }
+      catch (IndexError &e) {
+        SWIG_exception(SWIG_IndexError, (char *)e.what());
+      }
+      catch (std::exception &e) {
+        SWIG_exception(SWIG_RuntimeError, (char *)e.what());
+      }
+    }
+    ST(argvi) = sv_newmortal();
+    
+    if (SWIG_IsNewObj(res2)) delete arg2;
+    XSRETURN(argvi);
+  fail:
+    
+    if (SWIG_IsNewObj(res2)) delete arg2;
+    SWIG_croak_null();
+  }
+}
+
+
 XS(_wrap_CorpInfo_set_opt) {
   {
     CorpInfo *arg1 = (CorpInfo *) 0 ;
@@ -17338,7 +17490,60 @@ XS(_wrap_delete_CorpInfo) {
 }
 
 
-XS(_wrap_loadCorpInfo) {
+XS(_wrap_loadCorpInfo__SWIG_0) {
+  {
+    std::string *arg1 = 0 ;
+    bool arg2 ;
+    int res1 = SWIG_OLDOBJ ;
+    bool val2 ;
+    int ecode2 = 0 ;
+    int argvi = 0;
+    CorpInfo *result = 0 ;
+    dXSARGS;
+    
+    if ((items < 2) || (items > 2)) {
+      SWIG_croak("Usage: loadCorpInfo(corp_name_or_path,no_defaults);");
+    }
+    {
+      std::string *ptr = (std::string *)0;
+      res1 = SWIG_AsPtr_std_string SWIG_PERL_CALL_ARGS_2(ST(0), &ptr);
+      if (!SWIG_IsOK(res1)) {
+        SWIG_exception_fail(SWIG_ArgError(res1), "in method '" "loadCorpInfo" "', argument " "1"" of type '" "std::string const &""'"); 
+      }
+      if (!ptr) {
+        SWIG_exception_fail(SWIG_ValueError, "invalid null reference " "in method '" "loadCorpInfo" "', argument " "1"" of type '" "std::string const &""'"); 
+      }
+      arg1 = ptr;
+    }
+    ecode2 = SWIG_AsVal_bool SWIG_PERL_CALL_ARGS_2(ST(1), &val2);
+    if (!SWIG_IsOK(ecode2)) {
+      SWIG_exception_fail(SWIG_ArgError(ecode2), "in method '" "loadCorpInfo" "', argument " "2"" of type '" "bool""'");
+    } 
+    arg2 = static_cast< bool >(val2);
+    {
+      try {
+        result = (CorpInfo *)loadCorpInfo((std::string const &)*arg1,arg2);
+      }
+      catch (IndexError &e) {
+        SWIG_exception(SWIG_IndexError, (char *)e.what());
+      }
+      catch (std::exception &e) {
+        SWIG_exception(SWIG_RuntimeError, (char *)e.what());
+      }
+    }
+    ST(argvi) = SWIG_NewPointerObj(SWIG_as_voidptr(result), SWIGTYPE_p_CorpInfo, 0 | SWIG_SHADOW); argvi++ ;
+    if (SWIG_IsNewObj(res1)) delete arg1;
+    
+    XSRETURN(argvi);
+  fail:
+    if (SWIG_IsNewObj(res1)) delete arg1;
+    
+    SWIG_croak_null();
+  }
+}
+
+
+XS(_wrap_loadCorpInfo__SWIG_1) {
   {
     std::string *arg1 = 0 ;
     int res1 = SWIG_OLDOBJ ;
@@ -17378,6 +17583,76 @@ XS(_wrap_loadCorpInfo) {
     if (SWIG_IsNewObj(res1)) delete arg1;
     SWIG_croak_null();
   }
+}
+
+
+XS(_wrap_loadCorpInfo) {
+  dXSARGS;
+  
+  {
+    unsigned long _index = 0;
+    SWIG_TypeRank _rank = 0; 
+    if (items == 1) {
+      SWIG_TypeRank _ranki = 0;
+      SWIG_TypeRank _rankm = 0;
+      SWIG_TypeRank _pi = 1;
+      int _v = 0;
+      {
+        int res = SWIG_AsPtr_std_string SWIG_PERL_CALL_ARGS_2(ST(0), (std::string**)(0));
+        _v = SWIG_CheckState(res);
+      }
+      if (!_v) goto check_1;
+      _ranki += _v*_pi;
+      _rankm += _pi;
+      _pi *= SWIG_MAXCASTRANK;
+      if (!_index || (_ranki < _rank)) {
+        _rank = _ranki; _index = 1;
+        if (_rank == _rankm) goto dispatch;
+      }
+    }
+  check_1:
+    
+    if (items == 2) {
+      SWIG_TypeRank _ranki = 0;
+      SWIG_TypeRank _rankm = 0;
+      SWIG_TypeRank _pi = 1;
+      int _v = 0;
+      {
+        int res = SWIG_AsPtr_std_string SWIG_PERL_CALL_ARGS_2(ST(0), (std::string**)(0));
+        _v = SWIG_CheckState(res);
+      }
+      if (!_v) goto check_2;
+      _ranki += _v*_pi;
+      _rankm += _pi;
+      _pi *= SWIG_MAXCASTRANK;
+      {
+        {
+          int res = SWIG_AsVal_bool SWIG_PERL_CALL_ARGS_2(ST(1), NULL);
+          _v = SWIG_CheckState(res);
+        }
+      }
+      if (!_v) goto check_2;
+      _ranki += _v*_pi;
+      _rankm += _pi;
+      _pi *= SWIG_MAXCASTRANK;
+      if (!_index || (_ranki < _rank)) {
+        _rank = _ranki; _index = 2;
+        if (_rank == _rankm) goto dispatch;
+      }
+    }
+  check_2:
+    
+  dispatch:
+    switch(_index) {
+    case 1:
+      PUSHMARK(MARK); SWIG_CALLXS(_wrap_loadCorpInfo__SWIG_1); return;
+    case 2:
+      PUSHMARK(MARK); SWIG_CALLXS(_wrap_loadCorpInfo__SWIG_0); return;
+    }
+  }
+  
+  croak("No matching function for overloaded 'loadCorpInfo'");
+  XSRETURN(0);
 }
 
 
@@ -17540,6 +17815,7 @@ static swig_command_info swig_commands[] = {
 {"manateec::FastStream_peek", _wrap_FastStream_peek},
 {"manateec::FastStream_find", _wrap_FastStream_find},
 {"manateec::FastStream_end", _wrap_FastStream_end},
+{"manateec::FastStream_collocs", _wrap_FastStream_collocs},
 {"manateec::delete_FastStream", _wrap_delete_FastStream},
 {"manateec::new_IntVector", _wrap_new_IntVector},
 {"manateec::IntVector_size", _wrap_IntVector_size},
@@ -17722,6 +17998,8 @@ static swig_command_info swig_commands[] = {
 {"manateec::CorpInfo_dump", _wrap_CorpInfo_dump},
 {"manateec::CorpInfo_add_attr", _wrap_CorpInfo_add_attr},
 {"manateec::CorpInfo_add_struct", _wrap_CorpInfo_add_struct},
+{"manateec::CorpInfo_remove_attr", _wrap_CorpInfo_remove_attr},
+{"manateec::CorpInfo_remove_struct", _wrap_CorpInfo_remove_struct},
 {"manateec::CorpInfo_set_opt", _wrap_CorpInfo_set_opt},
 {"manateec::CorpInfo_find_opt", _wrap_CorpInfo_find_opt},
 {"manateec::new_CorpInfo", _wrap_new_CorpInfo},

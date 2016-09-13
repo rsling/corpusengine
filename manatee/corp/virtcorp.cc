@@ -1,4 +1,4 @@
-//  Copyright (c) 2004-2015  Pavel Rychly, Milos Jakubicek
+//  Copyright (c) 2004-2016  Pavel Rychly, Milos Jakubicek
 
 #include "corpus.hh"
 #include "virtcorp.hh"
@@ -85,9 +85,70 @@ static const char* n2str (int num, const char *suffix)
     return str;
 }
 
-template <class NormClass=MapBinFile<int64_t>,
-          class FreqClass=MapBinFile<uint32_t>,
-          class FloatFreqClass=MapBinFile<float> >
+class SingleValueAttr : public PosAttr
+{
+    const string def;
+    NumOfPos corpsize;
+    NumOfPos docsize;
+    FastStream *full_fs() {return new SequenceStream (0, corpsize-1, corpsize);}
+    Generator<int> *full_gen() {return new SequenceGenerator<int> (0, corpsize-1);}
+public:
+    SingleValueAttr (const string &path, const string &name,
+                     const string &locale, const string &enc,
+                     const string &defvalue, NumOfPos size,
+                     NumOfPos docsize) :
+        PosAttr(path, name, locale, enc), def (defvalue), corpsize (size),
+        docsize (docsize) {}
+    virtual int id_range () {return 1;}
+    virtual const char* id2str (int id) {return id == 0 ? def.c_str() : "";}
+    virtual int str2id (const char *str) {return !strcmp(str, def.c_str()) ? 0 : -1;}
+    virtual int pos2id (Position pos) {return 0;}
+    virtual const char* pos2str (Position pos) {return def.c_str();}
+    virtual IDIterator *posat (Position pos) {return new DummyIDIter();}
+    virtual IDPosIterator *idposat (Position pos) {return new DummyIDPosIter (full_fs());}
+    virtual TextIterator *textat (Position pos) {return new DummyTextIter (def);}
+    virtual FastStream *id2poss (int id) {return id == 0 ? full_fs() : new EmptyStream();}
+    virtual FastStream *dynid2srcids (int id) {return new EmptyStream();}
+    virtual FastStream *regexp2poss (const char *pat, bool ignorecase) {
+        regexp_pattern re (pat, locale, encoding, ignorecase);
+        if (re.compile())
+            return new EmptyStream();
+        if (re.match(def.c_str()))
+            return full_fs();
+        return new EmptyStream();
+    }
+    virtual FastStream *compare2poss (const char *pat, int order, bool ignorecase) {
+        int cmp = strverscmp(def.c_str(), pat);
+        if ((order < 0 && cmp <= 0) || (order > 0 && cmp >= 0))
+            return full_fs();
+        return new EmptyStream();
+    }
+    virtual Generator<int> *regexp2ids (const char *pat, bool ignorecase,
+                                        const char *filter_pat = NULL) {
+        regexp_pattern re (pat, locale, encoding, ignorecase);
+        if (re.compile())
+            return new EmptyGenerator<int>();
+        if (re.match(def.c_str())) {
+            if (filter_pat) {
+                regexp_pattern re2 (filter_pat, locale, encoding, ignorecase);
+                if (re2.compile())
+                    return full_gen();
+                if (re2.match(def.c_str()))
+                    return new EmptyGenerator<int>();
+            }
+            return full_gen();
+        }
+        return new EmptyGenerator<int>();
+    }
+    virtual NumOfPos freq (int id) {return id == 0 ? corpsize : 0;}
+    virtual NumOfPos docf (int id) {return id == 0 ? docsize : 0;}
+    virtual float arf (int id) {return id == 0 ? corpsize : 0;}
+    virtual float aldf (int id) {return id == 0 ? corpsize : 0;}
+    virtual NumOfPos norm (int id) {return 0;}
+    virtual NumOfPos size() {return corpsize;}
+};
+
+template <class NormClass, class FreqClass, class FloatFreqClass>
 class VirtualPosAttr : public PosAttr
 {
 protected:
@@ -109,6 +170,7 @@ protected:
     map_lexicon lex;
     vector<Segment> segs;
     MapBinFile<int64_t> freqs;
+    friend class VirtualCorpus;
     friend class CombineFS;
     friend class IDIter;
     NormClass *normf;
@@ -119,18 +181,29 @@ public:
     VirtualPosAttr (const string &path, const string &name, 
                     const vector<VirtualCorpus::Segment> &corpsegs,
                     const string &locale, const string &enc,
-                    bool ownedByCorpus = true)
+                    bool ownedByCorpus = true, const string &def="",
+                    const string &doc="")
         : PosAttr (path, name, locale, enc), lex (path), segs(corpsegs.size()),
           freqs (path + ".frq"), normf (NULL), docff (NULL), arff (NULL),
           aldff (NULL)
     {
         for (size_t i = 0; i < segs.size(); i++) {
             Segment* s=&segs[i];
-            s->src = corpsegs[i].corp->get_attr(name);
+            try {
+                s->src = corpsegs[i].corp->get_attr(name);
+                s->ownedByCorpus = ownedByCorpus;
+            } catch (AttrNotFound) {
+                NumOfPos docsize = 0;
+                try {
+                    docsize = corpsegs[i].corp->get_struct(doc)->size();
+                } catch (AttrNotFound) {}
+                s->src = new SingleValueAttr(path, name, locale, enc, def,
+                                             corpsegs[i].corp->size(), docsize);
+                s->ownedByCorpus = false;
+            }
             s->toorgid = new MapBinFile<int32_t>(path + n2str(i, ".oid"));
             s->tonewid = new MapBinFile<int32_t>(path + n2str(i, ".nid"));
             s->postrans = &corpsegs[i].postrans;
-            s->ownedByCorpus = ownedByCorpus;
         }
         try {
             normf = new NormClass (path + ".norm");
@@ -328,6 +401,16 @@ protected:
         virtual Position final() {
             return vpa->size();
         }
+        virtual void add_labels (Labels &lab) {
+            Labels tmplab;
+            for (size_t i = sg; i < srcs.size(); i++) {
+                tmplab.clear();
+                srcs[sg]->add_labels (tmplab);
+                for (Labels::const_iterator it = tmplab.begin();
+                     it != tmplab.end(); it++)
+                    lab.insert (make_pair (it->first, it->second + currdelta));
+            }
+        }
     };
 public:
     virtual int id_range () {return lex.size();}
@@ -386,9 +469,15 @@ public:
 
 PosAttr* setup_virtposattr (VirtualCorpus *vc, const string &path,
                             const string &name, const std::string &loc,
-                            const std::string &enc, bool ownedByCorp)
+                            const std::string &enc, bool ownedByCorpus,
+                            const std::string &def, const std::string &doc)
 {
-    return new VirtualPosAttr<> (path, name, vc->segs, loc, enc, ownedByCorp);
+    return new VirtualPosAttr<> (path, name, vc->segs, loc, enc, ownedByCorpus, def, doc);
+}
+
+FastStream *VirtualCorpus::combine_poss (VirtualPosAttr<> *vpa, vector<FastStream*> &fsv)
+{
+    return new VirtualPosAttr<>::CombineFS (vpa, fsv);
 }
 
 // vim: ts=4 sw=4 sta et sts=4 si cindent tw=80:

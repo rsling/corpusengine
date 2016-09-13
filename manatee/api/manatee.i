@@ -1,5 +1,5 @@
 /* -*- C++ -*- */
-//  Copyright (c) 1999-2015  Pavel Rychly, Milos Jakubicek
+//  Copyright (c) 1999-2016  Pavel Rychly, Milos Jakubicek
 
 %module manatee
 
@@ -7,7 +7,7 @@
 #define SwigPyIterator manatee_SwigPyIterator
 
 %{
-//  Copyright (c) 1999-2015  Pavel Rychly, Milos Jakubicek
+//  Copyright (c) 1999-2016  Pavel Rychly, Milos Jakubicek
 #include "concget.hh"
 #include "concstat.hh"
 #include "cqpeval.hh"
@@ -719,13 +719,18 @@ public:
     CorpInfo* add_attr (const std::string &path);
     /** Adds structure to configuration */
     CorpInfo* add_struct (const std::string &path);
+    /** Removes attribute from configuration */
+    void remove_attr (const std::string &path);
+    /** Removes attribute from configuration */
+    void remove_struct (const std::string &path);
     /** Sets option in configuration */
     void set_opt (const std::string &path, const std::string &val);
     /** Retrieves option from configuration */
     std::string find_opt (const std::string &path);
 };
 /** Creates CorpInfo object by path/name of corpus */
-CorpInfo *loadCorpInfo (const std::string &corp_name_or_path);
+CorpInfo *loadCorpInfo (const std::string &corp_name_or_path,
+                        bool no_defaults = false);
 
 
 // vim: ts=4 sw=4 sta et sts=4 si cindent tw=80:

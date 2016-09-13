@@ -1869,7 +1869,7 @@ static VALUE mManatee;
 #include <stdexcept>
 
 
-//  Copyright (c) 1999-2015  Pavel Rychly, Milos Jakubicek
+//  Copyright (c) 1999-2016  Pavel Rychly, Milos Jakubicek
 #include "concget.hh"
 #include "concstat.hh"
 #include "cqpeval.hh"
@@ -1881,7 +1881,7 @@ static VALUE mManatee;
 #include <algorithm>
 
 
-//  Copyright (c) 1999-2013  Pavel Rychly, Milos Jakubicek
+//  Copyright (c) 1999-2016  Pavel Rychly, Milos Jakubicek
 #include "concord/concord.hh"
 #include "finlib/log.hh"
 
@@ -2718,6 +2718,14 @@ SWIG_AsVal_long_SS_long (VALUE obj, long long *val)
 
 SWIGINTERN bool FastStream_end(FastStream *self){
             return self->peek() >= self->final();
+        }
+SWIGINTERN void FastStream_collocs(FastStream *self,std::vector< int,std::allocator< int > > &colls){
+            Labels lab;
+            self->add_labels (lab);
+            for (Labels::iterator it = lab.begin(); it != lab.end(); it++) {
+                colls.push_back ((*it).first);
+                colls.push_back ((*it).second - self->peek());
+            }
         }
 
 SWIGINTERN int
@@ -7126,6 +7134,38 @@ _wrap_FastStream_end(int argc, VALUE *argv, VALUE self) {
   result = (bool)FastStream_end(arg1);
   vresult = SWIG_From_bool(static_cast< bool >(result));
   return vresult;
+fail:
+  return Qnil;
+}
+
+
+SWIGINTERN VALUE
+_wrap_FastStream_collocs(int argc, VALUE *argv, VALUE self) {
+  FastStream *arg1 = (FastStream *) 0 ;
+  std::vector< int,std::allocator< int > > *arg2 = 0 ;
+  void *argp1 = 0 ;
+  int res1 = 0 ;
+  void *argp2 = 0 ;
+  int res2 = 0 ;
+  
+  if ((argc < 1) || (argc > 1)) {
+    rb_raise(rb_eArgError, "wrong # of arguments(%d for 1)",argc); SWIG_fail;
+  }
+  res1 = SWIG_ConvertPtr(self, &argp1,SWIGTYPE_p_FastStream, 0 |  0 );
+  if (!SWIG_IsOK(res1)) {
+    SWIG_exception_fail(SWIG_ArgError(res1), Ruby_Format_TypeError( "", "FastStream *","collocs", 1, self )); 
+  }
+  arg1 = reinterpret_cast< FastStream * >(argp1);
+  res2 = SWIG_ConvertPtr(argv[0], &argp2, SWIGTYPE_p_std__vectorT_int_std__allocatorT_int_t_t,  0 );
+  if (!SWIG_IsOK(res2)) {
+    SWIG_exception_fail(SWIG_ArgError(res2), Ruby_Format_TypeError( "", "std::vector< int,std::allocator< int > > &","collocs", 2, argv[0] )); 
+  }
+  if (!argp2) {
+    SWIG_exception_fail(SWIG_ValueError, Ruby_Format_TypeError("invalid null reference ", "std::vector< int,std::allocator< int > > &","collocs", 2, argv[0])); 
+  }
+  arg2 = reinterpret_cast< std::vector< int,std::allocator< int > > * >(argp2);
+  FastStream_collocs(arg1,*arg2);
+  return Qnil;
 fail:
   return Qnil;
 }
@@ -24694,6 +24734,98 @@ fail:
 
 
 SWIGINTERN VALUE
+_wrap_CorpInfo_remove_attr(int argc, VALUE *argv, VALUE self) {
+  CorpInfo *arg1 = (CorpInfo *) 0 ;
+  std::string *arg2 = 0 ;
+  void *argp1 = 0 ;
+  int res1 = 0 ;
+  int res2 = SWIG_OLDOBJ ;
+  
+  if ((argc < 1) || (argc > 1)) {
+    rb_raise(rb_eArgError, "wrong # of arguments(%d for 1)",argc); SWIG_fail;
+  }
+  res1 = SWIG_ConvertPtr(self, &argp1,SWIGTYPE_p_CorpInfo, 0 |  0 );
+  if (!SWIG_IsOK(res1)) {
+    SWIG_exception_fail(SWIG_ArgError(res1), Ruby_Format_TypeError( "", "CorpInfo *","remove_attr", 1, self )); 
+  }
+  arg1 = reinterpret_cast< CorpInfo * >(argp1);
+  {
+    std::string *ptr = (std::string *)0;
+    res2 = SWIG_AsPtr_std_string(argv[0], &ptr);
+    if (!SWIG_IsOK(res2)) {
+      SWIG_exception_fail(SWIG_ArgError(res2), Ruby_Format_TypeError( "", "std::string const &","remove_attr", 2, argv[0] )); 
+    }
+    if (!ptr) {
+      SWIG_exception_fail(SWIG_ValueError, Ruby_Format_TypeError("invalid null reference ", "std::string const &","remove_attr", 2, argv[0])); 
+    }
+    arg2 = ptr;
+  }
+  {
+    try {
+      (arg1)->remove_attr((std::string const &)*arg2);
+    }
+    catch (IndexError &e) {
+      SWIG_exception(SWIG_IndexError, (char *)e.what());
+    }
+    catch (std::exception &e) {
+      SWIG_exception(SWIG_RuntimeError, (char *)e.what());
+    }
+  }
+  if (SWIG_IsNewObj(res2)) delete arg2;
+  return Qnil;
+fail:
+  if (SWIG_IsNewObj(res2)) delete arg2;
+  return Qnil;
+}
+
+
+SWIGINTERN VALUE
+_wrap_CorpInfo_remove_struct(int argc, VALUE *argv, VALUE self) {
+  CorpInfo *arg1 = (CorpInfo *) 0 ;
+  std::string *arg2 = 0 ;
+  void *argp1 = 0 ;
+  int res1 = 0 ;
+  int res2 = SWIG_OLDOBJ ;
+  
+  if ((argc < 1) || (argc > 1)) {
+    rb_raise(rb_eArgError, "wrong # of arguments(%d for 1)",argc); SWIG_fail;
+  }
+  res1 = SWIG_ConvertPtr(self, &argp1,SWIGTYPE_p_CorpInfo, 0 |  0 );
+  if (!SWIG_IsOK(res1)) {
+    SWIG_exception_fail(SWIG_ArgError(res1), Ruby_Format_TypeError( "", "CorpInfo *","remove_struct", 1, self )); 
+  }
+  arg1 = reinterpret_cast< CorpInfo * >(argp1);
+  {
+    std::string *ptr = (std::string *)0;
+    res2 = SWIG_AsPtr_std_string(argv[0], &ptr);
+    if (!SWIG_IsOK(res2)) {
+      SWIG_exception_fail(SWIG_ArgError(res2), Ruby_Format_TypeError( "", "std::string const &","remove_struct", 2, argv[0] )); 
+    }
+    if (!ptr) {
+      SWIG_exception_fail(SWIG_ValueError, Ruby_Format_TypeError("invalid null reference ", "std::string const &","remove_struct", 2, argv[0])); 
+    }
+    arg2 = ptr;
+  }
+  {
+    try {
+      (arg1)->remove_struct((std::string const &)*arg2);
+    }
+    catch (IndexError &e) {
+      SWIG_exception(SWIG_IndexError, (char *)e.what());
+    }
+    catch (std::exception &e) {
+      SWIG_exception(SWIG_RuntimeError, (char *)e.what());
+    }
+  }
+  if (SWIG_IsNewObj(res2)) delete arg2;
+  return Qnil;
+fail:
+  if (SWIG_IsNewObj(res2)) delete arg2;
+  return Qnil;
+}
+
+
+SWIGINTERN VALUE
 _wrap_CorpInfo_set_opt(int argc, VALUE *argv, VALUE self) {
   CorpInfo *arg1 = (CorpInfo *) 0 ;
   std::string *arg2 = 0 ;
@@ -24851,7 +24983,56 @@ free_CorpInfo(CorpInfo *arg1) {
 }
 
 SWIGINTERN VALUE
-_wrap_loadCorpInfo(int argc, VALUE *argv, VALUE self) {
+_wrap_loadCorpInfo__SWIG_0(int argc, VALUE *argv, VALUE self) {
+  std::string *arg1 = 0 ;
+  bool arg2 ;
+  int res1 = SWIG_OLDOBJ ;
+  bool val2 ;
+  int ecode2 = 0 ;
+  CorpInfo *result = 0 ;
+  VALUE vresult = Qnil;
+  
+  if ((argc < 2) || (argc > 2)) {
+    rb_raise(rb_eArgError, "wrong # of arguments(%d for 2)",argc); SWIG_fail;
+  }
+  {
+    std::string *ptr = (std::string *)0;
+    res1 = SWIG_AsPtr_std_string(argv[0], &ptr);
+    if (!SWIG_IsOK(res1)) {
+      SWIG_exception_fail(SWIG_ArgError(res1), Ruby_Format_TypeError( "", "std::string const &","loadCorpInfo", 1, argv[0] )); 
+    }
+    if (!ptr) {
+      SWIG_exception_fail(SWIG_ValueError, Ruby_Format_TypeError("invalid null reference ", "std::string const &","loadCorpInfo", 1, argv[0])); 
+    }
+    arg1 = ptr;
+  }
+  ecode2 = SWIG_AsVal_bool(argv[1], &val2);
+  if (!SWIG_IsOK(ecode2)) {
+    SWIG_exception_fail(SWIG_ArgError(ecode2), Ruby_Format_TypeError( "", "bool","loadCorpInfo", 2, argv[1] ));
+  } 
+  arg2 = static_cast< bool >(val2);
+  {
+    try {
+      result = (CorpInfo *)loadCorpInfo((std::string const &)*arg1,arg2);
+    }
+    catch (IndexError &e) {
+      SWIG_exception(SWIG_IndexError, (char *)e.what());
+    }
+    catch (std::exception &e) {
+      SWIG_exception(SWIG_RuntimeError, (char *)e.what());
+    }
+  }
+  vresult = SWIG_NewPointerObj(SWIG_as_voidptr(result), SWIGTYPE_p_CorpInfo, 0 |  0 );
+  if (SWIG_IsNewObj(res1)) delete arg1;
+  return vresult;
+fail:
+  if (SWIG_IsNewObj(res1)) delete arg1;
+  return Qnil;
+}
+
+
+SWIGINTERN VALUE
+_wrap_loadCorpInfo__SWIG_1(int argc, VALUE *argv, VALUE self) {
   std::string *arg1 = 0 ;
   int res1 = SWIG_OLDOBJ ;
   CorpInfo *result = 0 ;
@@ -24887,6 +25068,48 @@ _wrap_loadCorpInfo(int argc, VALUE *argv, VALUE self) {
   return vresult;
 fail:
   if (SWIG_IsNewObj(res1)) delete arg1;
+  return Qnil;
+}
+
+
+SWIGINTERN VALUE _wrap_loadCorpInfo(int nargs, VALUE *args, VALUE self) {
+  int argc;
+  VALUE argv[2];
+  int ii;
+  
+  argc = nargs;
+  if (argc > 2) SWIG_fail;
+  for (ii = 0; (ii < argc); ++ii) {
+    argv[ii] = args[ii];
+  }
+  if (argc == 1) {
+    int _v;
+    int res = SWIG_AsPtr_std_string(argv[0], (std::string**)(0));
+    _v = SWIG_CheckState(res);
+    if (_v) {
+      return _wrap_loadCorpInfo__SWIG_1(nargs, args, self);
+    }
+  }
+  if (argc == 2) {
+    int _v;
+    int res = SWIG_AsPtr_std_string(argv[0], (std::string**)(0));
+    _v = SWIG_CheckState(res);
+    if (_v) {
+      {
+        int res = SWIG_AsVal_bool(argv[1], NULL);
+        _v = SWIG_CheckState(res);
+      }
+      if (_v) {
+        return _wrap_loadCorpInfo__SWIG_0(nargs, args, self);
+      }
+    }
+  }
+  
+fail:
+  Ruby_Format_OverloadedError( argc, 2, "loadCorpInfo", 
+    "    CorpInfo * loadCorpInfo(std::string const &corp_name_or_path, bool no_defaults)\n"
+    "    CorpInfo * loadCorpInfo(std::string const &corp_name_or_path)\n");
+  
   return Qnil;
 }
 
@@ -25399,6 +25622,7 @@ SWIGEXPORT void Init_manatee(void) {
   rb_define_method(SwigClassFastStream.klass, "peek", VALUEFUNC(_wrap_FastStream_peek), -1);
   rb_define_method(SwigClassFastStream.klass, "find", VALUEFUNC(_wrap_FastStream_find), -1);
   rb_define_method(SwigClassFastStream.klass, "end", VALUEFUNC(_wrap_FastStream_end), -1);
+  rb_define_method(SwigClassFastStream.klass, "collocs", VALUEFUNC(_wrap_FastStream_collocs), -1);
   SwigClassFastStream.mark = 0;
   SwigClassFastStream.destroy = (void (*)(void *)) free_FastStream;
   SwigClassFastStream.trackObjects = 0;
@@ -25781,6 +26005,8 @@ SWIGEXPORT void Init_manatee(void) {
   rb_define_method(SwigClassCorpInfo.klass, "dump", VALUEFUNC(_wrap_CorpInfo_dump), -1);
   rb_define_method(SwigClassCorpInfo.klass, "add_attr", VALUEFUNC(_wrap_CorpInfo_add_attr), -1);
   rb_define_method(SwigClassCorpInfo.klass, "add_struct", VALUEFUNC(_wrap_CorpInfo_add_struct), -1);
+  rb_define_method(SwigClassCorpInfo.klass, "remove_attr", VALUEFUNC(_wrap_CorpInfo_remove_attr), -1);
+  rb_define_method(SwigClassCorpInfo.klass, "remove_struct", VALUEFUNC(_wrap_CorpInfo_remove_struct), -1);
   rb_define_method(SwigClassCorpInfo.klass, "set_opt", VALUEFUNC(_wrap_CorpInfo_set_opt), -1);
   rb_define_method(SwigClassCorpInfo.klass, "find_opt", VALUEFUNC(_wrap_CorpInfo_find_opt), -1);
   SwigClassCorpInfo.mark = 0;

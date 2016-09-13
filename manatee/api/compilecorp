@@ -528,7 +528,7 @@ parallel: \
         set -o pipefail
         if [ $LCM_COMPILED = 0 -o $RECOMPILE_LCM = 1 ]; then
             echo "Compiling longest commonest match..."
-            mklcm -c $CORPUS > "$WSBASE".lcm
+            mklcm-go -c $CORPUS > "$WSBASE".lcm
             if [ -n "$WSOLDSCORES" ]; then
                 mkwmrank -o "$WSBASE" "$WSBASE".lcm
             else
@@ -586,6 +586,11 @@ parallel: \
                 genws -p "$CORPUS" "$WSATTR" "$TERMBASE" "$TERMDEF" | mkwmap "$TERMBASE"
             else
                 parws "$CORPUS" "$TERMDEF" "$TERMBASE" "$CPUS"
+                for TERMLOG in "$TERMBASE"\#*.log; do
+                    echo Echoing output from "$TERMLOG"
+                    cat "$TERMLOG"
+                    rm "$TERMLOG"
+                done
             fi
             mkwmrank "$TERMBASE"
 
