@@ -262,6 +262,7 @@ function switch_advanced(suff) { // switch simple|adv firstform
         }
         jQuery('#qnode_adv td label:nth-child(1) input').attr('checked', true);
         jQuery('#qnode_simple'+suff+' input[name="iquery'+suff+'"]').focus();
+        jQuery('.cql_builder').hide();
     }
     else {
         jQuery('tbody.advanced_query'+suff).show();
@@ -495,14 +496,14 @@ function reloadHits(conc_sett, act, pagesize, samplesize, port) {
                 if (newfsize > 0 && act == "R") { // update sample size only
                     csize_el = jQuery('#concsize');
                     csizen = parseInt(csize_el.attr('data-num'));
-                    inc = Math.round(
-                               (newcsize - parseInt(csize_el.attr('data-num')))
-                               / (freq * 1000 / countup));
+                    inc = (newcsize - parseInt(csize_el.attr('data-num')))
+                          / (freq * 1000 / countup);
+                    inc = Math.max(1, Math.round(inc));
                     incSampleSize();
                 } else { // update full size only
                     fsizen = parseInt(fsize_el.attr('data-num'));
-                    inc = Math.round((newfsize - fsizen)
-                                     / (freq * 1000 / countup));
+                    inc = (newfsize - fsizen) / (freq * 1000 / countup);
+                    inc = Math.max(1, Math.round(inc));
                     incSize();
                 }
                 if (finished) { setTimeout(this.periodic.cancel, 1000); }
@@ -557,6 +558,10 @@ function switch_all_commex(v) {
 }
 
 function select_output_type(type) {
+  var sel = jQuery('[name="wltype"]:checked').val();
+  if (sel != "undefined" && sel !== type) {
+      type = sel;
+  }
   var wlform = jQuery('#wordlist_form');
   var kwinputs = jQuery('#ref_corpname, #ref_usesubcorp, #simple_n');
   var mlinputs = jQuery('#wlstruct_attr1, #wlstruct_attr2, #wlstruct_attr3');
@@ -747,10 +752,6 @@ function add_commas(num, dec) {
 }
 
 function highlight_aligned_kwics(data, corp) {
-    var coll = jQuery('td.par[data-parcorp="' + corp + '"] .coll');
-    if (coll.length > 0) {
-        return;
-    }
     jQuery.each(data.toknum2words, function (toknum, lemma) {
         var ptd = jQuery('tr[toknum="' + toknum + '"] td.par[data-parcorp="' + corp + '"] span:not(.nott):not(.attr_tooltip)');
         var ptdt = jQuery.trim(ptd.text()).split(' '); // TODO: better tokenization
@@ -758,15 +759,15 @@ function highlight_aligned_kwics(data, corp) {
         if (!data.dict[lemma].length && !data.dict[lemma.toLowerCase()].length) {
             return true;
         }
-        for (var i=0; i<data.dict[lemma].length; i++) {
-            var trans = data.dict[lemma][i][1];
+        if (data.dict[lemma]) {
+            var trans = data.dict[lemma];
             var pos = subInArray(trans, ptdt);
             poses = poses.concat(pos);
         }
-        for (var i=0; i<data.dict[lemma.toLowerCase()].length; i++) {
-            var trans = data.dict[lemma.toLowerCase()][i][1];
+        if (data.dict[lemma.toLowerCase()]) {
+            var trans = data.dict[lemma.toLowerCase()];
             var pos = subInArray(trans, ptdt);
-            poses = poses.concat(pos)
+            poses = poses.concat(pos);
         }
         var new_ptd = jQuery('<span></span>');
         for (var i=0; i<ptdt.length; i++) {
@@ -788,16 +789,32 @@ function highlight_aligned_kwics(data, corp) {
 }
 
 function subInArray(item, list) {
-    var litem = item.toLowerCase();
     var retlist = new Array();
+    var ranklist = new Array();
+    var minj = 100;
     for (var i=0; i<list.length; i++) {
         var llitem = list[i].toLowerCase();
-        var lpos = llitem.indexOf(litem);
-        if (lpos > -1) {
-            retlist.push(i);
+        for (var j=0; j<item.length; j++) {
+            if (item[j].length < 3) { // skip short translations (I, in, on)
+                continue;
+            }
+            var lpos = llitem.indexOf(item[j].toLowerCase());
+            if (lpos > -1) {
+                if (j < minj) minj = j;
+                retlist.push(i);
+                ranklist.push(j);
+                break;
+            }
         }
     }
-    return retlist;
+    // remove all but the highest-scored translations
+    var finallist = new Array();
+    for (var i=0; i<retlist.length; i++) {
+        if (ranklist[i] == minj) {
+            finallist.push(retlist[i]);
+        }
+    }
+    return finallist;
 }
 
 function add_selected_line(toknum, hl) {

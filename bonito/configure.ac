@@ -2,8 +2,8 @@
 # Copyright (c) 2003-2016  Pavel Rychly, Vojtech Kovar, Milos Jakubicek, Vit Baisa
 
 AC_COPYRIGHT([Copyright (c) 2003-2016, Pavel Rychly, Vojtech Kovar, Milos Jakubicek, Vit Baisa])
-AC_INIT(bonito, open-3.86.10, pary@fi.muni.cz)
-AC_SUBST(MANATEE_MINVERSION, 2.134)
+AC_INIT(bonito, open-3.88.9, pary@fi.muni.cz)
+AC_SUBST(MANATEE_MINVERSION, 2.138)
 AC_CONFIG_AUX_DIR(config)
 AC_CONFIG_SRCDIR(conclib.py)
 AM_INIT_AUTOMAKE

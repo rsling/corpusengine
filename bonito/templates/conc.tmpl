@@ -8,7 +8,8 @@
  #if $methodname!='struct_wordlist'
   #if $getVar('helpsite', '')
   <li>
-  <a href="${helpsite}concordance" rel="help" title='$_("? Help on concordance")' target="_blank">
+  <a href="${helpsite}quick-start-guide/concordance-lesson-6/" rel="help"
+      title='$_("? Help on concordance")' target="_blank">
     <i class="fa fa-question-circle"></i>
   </a>
   </li>
@@ -90,7 +91,7 @@
     </ul>
   </li>
 #end block
-#if $methodname in ['view', 'first']
+#if $methodname in ('view', 'viewattrsx', 'first', 'freqs', 'sortx', 'mlsortx', 'filter', 'reduce')
 #block collblock
   <li><a title="$_("Collocation candidates")" href="coll?$q;$globals">$_("Collocations")</a></li>
 #end block

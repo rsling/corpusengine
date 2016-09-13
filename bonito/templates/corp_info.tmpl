@@ -18,7 +18,8 @@ $_("Corpus info"): $name
 #block main
 #filter WebSafe
 <h3>$name
-  <a href="${helpsite}corpus-info" rel="help" target="_blank" title='$_("? Help on corpus info page")'>
+  <a href="${helpsite}user-guide/user-manual/corpora/corpus-statistics-and-details/"
+      rel="help" target="_blank" title='$_("? Help on corpus info page")'>
     <i class="fa fa-question-circle"></i>
   </a>
 </h3>
@@ -37,9 +38,18 @@ $_("Corpus info"): $name
   <tbody>
     <tr><td>$_("Tokens")</td><td class="add_commas">$sizes.get('tokencount', 0)</td></tr>
     <tr><td>$_("Words")</td><td class="add_commas">$sizes.get('wordcount', 0)</td></tr>
-    <tr><td>$_("Sentences")</td><td class="add_commas">$sizes.get('sentcount', 0)</td></tr>
-    <tr><td>$_("Paragraphs")</td><td class="add_commas">$sizes.get('parcount', 0)</td></tr>
-    <tr><td>$_("Documents")</td><td class="add_commas">$sizes.get('doccount', 0)</td></tr>
+  #set $senc = $int($sizes.get('sentcount', 0))
+  #set $parc = $int($sizes.get('parcount', 0))
+  #set $docc = $int($sizes.get('doccount', 0))
+  #if $senc
+    <tr><td>$_("Sentences")</td><td class="add_commas">$senc</td></tr>
+  #end if
+  #if $parc
+    <tr><td>$_("Paragraphs")</td><td class="add_commas">$parc</td></tr>
+  #end if
+  #if $docc
+    <tr><td>$_("Documents")</td><td class="add_commas">$docc</td></tr>
+  #end if
   </tbody>
 </table>
 #end if
@@ -160,13 +170,13 @@ $_("Corpus info"): $name
       <ul class="sas">
     #for $san, $a, $af in $se
         <li>
-          <a href="wordlist?corpname=$corpname;wlmaxitems=1000;wlattr=$san;wlminfreq=1;include_nonwords=1;wlsort=f"
+          <a href="wordlist?corpname=$corpname;wlmaxitems=1000;wlattr=$san;wlminfreq=1;include_nonwords=1;wlsort=f;wlnums=docf"
               title="$_("Show full word list for this structure attribute")"
               target="_blank">${san.split('.')[-1]}</a>
           #if $san.split('.')[-1] != $a
             <span>$a</span>
           #end if
-          <strong title="$_("Number of distinct values of the structure attribute")">$af</strong>
+          <strong class="add_commas" title="$_("Number of distinct values of the structure attribute")">$af</strong>
         </li>
     #end for
       </ul>
@@ -182,14 +192,25 @@ $_("Corpus info"): $name
   <thead>
     <tr>
       <th>$_("Name")</th>
-      <th>$_("Count")</th>
     </tr>
   </thead>
   <tbody>
-  #for $gc, $gn in $gramrels
+  #set $c = 1
+  #for $gn in $gramrels
     <tr>
+    #if type($gn) == type([])
+      <td>SEPARATEPAGE <b>$c</b> <a href="javascript:void" onclick="jQuery('#sep$c').show();"><i class="fa fa-arrow-down"></i></a>
+        <table id="sep$c" style="display: none;">
+          <body>
+      #for $gns in $gn
+            <tr><td>$gns</td></tr>
+      #end for
+          </body>
+        </table>
+      </td>
+    #else
       <td>$gn</td>
-      <td>$gc</td>
+    #end if
     </tr>
   #end for
   </tbody>
@@ -197,10 +218,16 @@ $_("Corpus info"): $name
 #end if
 
 #if $getVar('$registry_dump', False)
-<h3 title="$_("Registry")">$_("Corpus definition file")</h3>
-
-<textarea disabled style="white-space: pre; font-size: 90%;" cols="80" rows="15">
+<h3 style="clear: both;" title="$_("Registry")">$_("Corpus definition: dump")</h3>
+<textarea disabled style="white-space: pre; font-size: 90%;" cols="80" rows="30">
 $registry_dump
+</textarea>
+#end if
+
+#if $getVar('registry_text', False)
+<h3 style="clear: both;" title="$_("Registry file")">$_("Corpus definition: source")</h3>
+<textarea disabled style="white-space: pre; font-size: 90%;" cols="80" rows="30">
+$registry_text
 </textarea>
 #end if
 

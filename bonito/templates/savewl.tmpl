@@ -1,4 +1,31 @@
 ## Copyright (c) 2003-2013  Pavel Rychly, Vojtech Kovar, Milos Husak, Vit Baisa
+#def display_nested_ngram_txt($ngram, $sep='\t', $level=0)
+  #for $i in $range($level)
+ ... #slurp
+  #end for
+  #if $level
+ ${ngram.str}${sep}${ngram.freq}
+  #end if
+  #for $ch in $ngram.children
+    #filter None
+      $display_nested_ngram_txt($ch, $sep, level+1)#slurp
+    #end filter
+  #end for
+#end def
+#def display_nested_ngram_xml($ngram, $first=1)
+#slurp
+  #if not $ngram.get('nested', '') or not $first
+    <item>
+      <str>$ngram.str</str>
+      <freq>$ngram.freq</freq>
+    #for $ch in $ngram.children
+      #filter None
+        $display_nested_ngram_xml($ch, 0)
+      #end filter
+    #end for
+    </item>
+  #end if
+#end def
 #slurp
 #if $saveformat == 'xml'
 #filter WebSafe
@@ -23,9 +50,22 @@
 #if $Items
   <items attr="$wlattr">
   #for $i in $Items
+    #if $usengrams and $nest_ngrams
+      #filter None
+        $display_nested_ngram_xml($i)
+      #end filter
+      #continue
+    #end if
     <item>
+    #if $wlattr == 'ws_terms'
+      <str>$i.w2.replace('_', ' ')</str>
+    #else
       <str>$i.str</str>
+    #end if
       <freq>$i.freq</freq>
+    #if $wlattr == 'ws_collocations'
+      <score>$i.score</score>
+    #end if
     </item>
   #end for
   </items>
@@ -34,7 +74,11 @@
   <items attr="$wlattr">
   #for $k in $Keywords
     <item>
+    #if $wlattr == 'ws_terms'
+      <str>${k.str.split('\t')[2].replace('_', ' ')}</str>
+    #else
       <str>$k.str</str>
+    #end if
       <freq>$k.freq</freq>
       <rel>$k.rel</rel>
       <freq_ref>$k.get('freq_ref', '0')</freq_ref>
@@ -49,7 +93,11 @@
 
 #end filter
 #else
-## Text format
+  #set $sep = '	'
+  #if $saveformat == 'csv'
+    #set $sep = ','
+  #end if
+
 #if $heading
 \# Word list
 
@@ -67,18 +115,34 @@
 #end if
 
 #if $Items
-$wlattr	Freq
+${wlattr}${sep}Freq
 ------------------------------
   #for $i in $Items
-$i.str	$i.freq
+    #if $wlattr == 'ws_terms'
+${i.w2.replace('_', ' ')}${sep}$i.freq
+    #elif $wlattr == 'ws_collocations'
+${i.str}${sep}$i.freq${sep}$i.score
+    #else
+      #if $usengrams and $nest_ngrams and $i.get('nested', '')
+        #continue
+      #end if
+${i.str}${sep}$i.freq
+      #if $usengrams and $nest_ngrams and $i.get('children', [])
+$display_nested_ngram_txt($i, $sep)
+      #end if
+    #end if
   #end for
 #else
 
   #if $Keywords
-$wlattr	Freq	Freq/mill	Freq_ref	Freq_ref/mill	Score
+${wlattr}${sep}Freq${sep}Freq/mill${sep}Freq_ref${sep}Freq_ref/mill${sep}Score
 ----------------------------------------------------------------------------------
     #for $k in $Keywords
-$k.str	$k.freq	$k.rel	$k.get('freq_ref', '0')	$k.get('rel_ref', '0')	$k.score
+      #if $wlattr == 'ws_terms'
+${k.str.split('\t')[2].replace('_', ' ')}${sep}$k.freq${sep}$k.rel${sep}$k.get('freq_ref', '0')${sep}$k.get('rel_ref', '0')${sep}$k.score
+      #else
+$k.str${sep}$k.freq${sep}$k.rel${sep}$k.get('freq_ref', '0')${sep}$k.get('rel_ref', '0')${sep}$k.score
+      #end if
     #end for
   #end if
 #end if

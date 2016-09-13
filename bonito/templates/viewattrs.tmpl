@@ -19,7 +19,8 @@ $_("View options")#slurp
 #filter WebSafe
 <h3>$_("View options")
     #if $varExists('helpsite')
-    <a href="${helpsite}view-options" rel="help" title='$_("? Help on view options")' target="_blank" name="help_icon" id="help_icon">
+    <a href="${helpsite}user-guide/user-manual/concordance-introduction/working-with-concordance-results/#toggle-id-3"
+        rel="help" title='$_("? Help on view options")' target="_blank" name="help_icon" id="help_icon">
       <i class="fa fa-question-circle"></i>
     </a>
     #end if
@@ -108,7 +109,8 @@ $input_hidden
   <input type="checkbox" name="gdex_enabled" value="1" id="gdex_enabled"
       #if $gdex_enabled then checked="checked" else ''#
   /> <label for="gdex_enabled">$_("Sort good dictionary examples") ($_("GDEX"))</label>
-    <a href="${helpsite}gdex" rel="help" title='$_("? Help on GDEX")' target="_blank" name="help_icon" id="help_icon">#slurp
+    <a href="${helpsite}user-guide/user-manual/concordance-introduction/gdex/"
+        rel="help" title='$_("? Help on GDEX")' target="_blank" name="help_icon" id="help_icon">#slurp
 <i class="fa fa-question-circle"></i></a>
   <br />
   <input type="hidden" name="show_gdex_scores" value="0" />
@@ -165,7 +167,7 @@ $gdexconf_select('gdexconf', $gdexconf)
     <option value="none">$_("None")</option>
      #for $t in $_avail_tbl_templates.split(',')
        #set $parsed_name = $t.rsplit('_', 2)
-       #if $_corpus_architect or $len($parsed_name) < 2 or $corpname.split('/')[-1].lower().startswith($parsed_name[0].lower())
+       #if $len($parsed_name) < 2 or $corpname.split('/')[-1].lower().startswith($parsed_name[0].lower())
          <option value="$t"
              #if $t == $tbl_template then selected="selected" else ''#
          >$tbl_labels.get($t, $t)</option>

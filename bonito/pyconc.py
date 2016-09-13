@@ -34,27 +34,26 @@ class PyConc (manatee.Concordance):
             import wmap
             if params[0] in [',', ':']:
                 # seek list
-                slist = wmap.NumVector (map (int, params[1:].split(',')))
-                self.ws = wmap.WMap (corp.get_conf('WSBASE'),
-                                     params[0] == ":" and 1 or 2,
-                                     0, 0, self.corpname)
+                slist = wmap.StrVector (params[1:].split(','))
+                self.ws = wmap.WMap (corp.get_conf('WSBASE'), self.corpname,
+                                     params[0] == ":" and 1 or 2)
                 # self.* prevents freeing at the end of constructor (async conc)
-                fs = self.ws.selected_poss (slist)
+                fs = self.ws.filter_poss (slist)
             elif params[0] == '-':
                 # gramrel level
-                self.ws = wmap.WMap (corp.get_conf('WSBASE'), 1,
-                                     int (params[1:]), 0, self.corpname)
+                self.ws = wmap.WMap (corp.get_conf('WSBASE'), self.corpname, 1,
+                                     params[1:])
                 fs = self.ws.poss() # self to prevent freeing
             else:
                 # only one seek
-                self.ws = wmap.WMap (corp.get_conf('WSBASE'), 2, int (params),
-                                     0, self.corpname)
+                self.ws = wmap.WMap (corp.get_conf('WSBASE'), self.corpname, 2,
+                                     params)
                 fs = self.ws.poss() # self to prevent freeing (async conc)
             manatee.Concordance.__init__ (self, corp, fs)
         elif action == 't':
             import wmap
-            self.ws = wmap.WMap (corp.get_conf('TERMBASE'), 2, int (params),
-                                 0, self.corpname)
+            self.ws = wmap.WMap (corp.get_conf('TERMBASE'), self.corpname, 2,
+                                 params)
             manatee.Concordance.__init__ (self, corp, self.ws.poss())
         else:
             raise RuntimeError(_('Unknown action'))

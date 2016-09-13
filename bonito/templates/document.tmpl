@@ -1,11 +1,11 @@
-## Copyright (c) 2003-2010  Vojtech Kovar, Milos Jakubicek, Milos Husak, Vit Baisa
+## Copyright (c) 2003-2016  Vojtech Kovar, Milos Jakubicek, Milos Husak, Vit Baisa, Pavel Bernat
 #import urllib
 #import cgi
 #import re
 #if $format == 'text'
 $text
 #else:
-<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd"> 
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
 <html xmlns="http://www.w3.org/1999/xhtml">
 #filter WebSafe
 <head><title>$title</title>
@@ -102,6 +102,11 @@ jQuery(document).ready(function () {
 </head>
 
 <body onload="#block bodyonload##end block#;" #block bodyargs##end block#>
+
+<noscript>
+$_("For full functionality of Sketch Engine it is necessary to")
+<a href="http://www.enable-javascript.com" target="_blank">$_("enable JavaScript")</a>
+</noscript>
 
 #if $getVar('show_feedback', False)
 <form enctype="multipart/form-data" action="feedback" id="feedback_form"
@@ -277,6 +282,7 @@ jQuery(document).ready(function () {
       <option value="ar">&#1575;&#1604;&#1593;&#1585;&#1576;&#1610;&#1577;</option>
       <option value="es">espa&#241;ol</option>
       <option value="fr">fran&ccedil;ais</option>
+      <option value="uk_UA">&ucy;&kcy;&rcy;&acy;&yicy;&ncy;&scy;&softcy;&kcy;&acy;</option>
     </select>
   </div>
 
@@ -515,9 +521,7 @@ function save_uilang(value) {
 
 #if $corplist_size == 1
 $corp_full_name</b><br>
-  #unless $_corpus_architect
-    <input type="hidden" name="corpname" value="$corpname" />
-  #end unless
+  <input type="hidden" name="corpname" value="$corpname" />
 #else
 <select name="corpname">
   #if $onchange
@@ -542,7 +546,6 @@ $corp_full_name</b><br>
 #def corp_sel_node
 #filter None
 <tbody>
-#if not $_corpus_architect
 <tr class="required">
 #if $corplist_size > 1
 <th>$_("Corpus"):</th>
@@ -558,7 +561,6 @@ $corp_sel
 </td>
 </tr>
 </tbody>
-#end if
 #end filter
 #end def
 
@@ -580,7 +582,8 @@ $corp_sel
 #end if
 #if not $_anonymous
   <a href="subcorp_form?$corpname_url">$_("create new")</a>
-  <a href="${helpsite}create-a-subcorpus" rel="help" title='$_("? Help on creating a subcorpus")' target="_blank">#slurp
+  <a href="${helpsite}user-guide/user-manual/corpora/create-a-subcorpus/"
+      rel="help" title='$_("? Help on creating a subcorpus")' target="_blank">#slurp
 <i class="fa fa-question-circle"></i></a>
 #end if
 #end def
@@ -681,7 +684,7 @@ $corp_sel
           #end for
         #end if
      <tr><td>
-     <input type="button" id="tb_sca_$l.name" name="tb_sca_$l.name" value="$_('Select All')" 
+     <input type="button" id="tb_sca_$l.name" name="tb_sca_$l.name" value="$_('Select All')"
        onclick="toggle_button('tb_sca_$l.name', 'sca_$l.name', '$_('Select All')', '$_('Deselect All')');" />
      </td></tr>
       #end if
@@ -754,7 +757,8 @@ $corp_sel
           return false;">$_("Text types")</a>
       &nbsp;
     #if $getVar('helpsite', '')
-      <a href="${helpsite}concordance-query" rel="help" title='$_("How to search in corpus")' target="_blank">
+      <a href="${helpsite}user-guide/user-manual/concordance-introduction/concordance-search/"
+          rel="help" title='$_("How to search in corpus")' target="_blank">
         <i class="fa fa-question-circle"></i>
       </a>
     #end if
@@ -794,7 +798,7 @@ $corp_sel
         #if $lp.v == $getVar('lpos' + $suff, '')
           selected="selected"
         #end if
-	>$lp.n</option>
+        >$lp.n</option>
       #end for
       </select>
     </span>
@@ -884,6 +888,7 @@ $corp_sel
     <th></th>
     <td colspan="2">
       <a target="_blank" href="$tagsetdoc">$_("Tagset summary")</a>
+      <a href="#" id="cql_builder_button">$_("CQL builder")</a>
     </td>
   </tr>
 #end if
@@ -1043,3 +1048,814 @@ $corp_sel
   #end for
 #end def
 
+#def cql_builder()
+<script type="text/javascript">
+jQuery(document).ready(function () {
+    jQuery('#cql_builder_button').click(function () {
+        var pos = jQuery(this).offset();
+        jQuery('.cql_builder').toggle();
+        jQuery('#cql').focus();
+        jQuery('.cql_builder').offset({top: pos.top + 14, left: pos.left});
+    });
+});
+</script>
+<div class="cql_builder">
+  <div class="builder_body">
+    <div class="loading_text">$_("Information about corpora is being loaded. Please wait...")</div>
+    <div id="corp_name" style="display:none">$corpname</div>
+    <div class="no-gutter-right advancedCheckbox">
+      <label class="advancedCheckbox">$_("Advanced mode:")</label>
+      <input type="checkbox" class="input advancedCheckbox" value="" id="advanced" />
+    </div>
+    <div class="header">
+      <div class="buttons-top">
+        <button type="button" id="addAttribValue" class="btn btn-add addAttribValue">[Token]</button>
+      </div>
+      <div class="buttons-top">
+        <button type="button" id="addAnyToken" class="btn btn-add addAnyToken">[Any Token]</button>
+      </div>
+      <div class="buttons-top advanced">
+        <button type="button" id="addPosition" class="btn btn-add addPosition">[#Position]</button>
+      </div>
+      <div class="buttons-top advanced">
+        <button type="button" id="addThesaurus" class="btn btn-add addThesaurus">[Thesaurus]</button>
+      </div>
+      <div class="buttons-top advanced">
+        <button type="button" id="addWordSketch" class="btn btn-add addWordSketch">[Word Sketch]</button>
+      </div>
+      <div class="buttons-top advanced">
+        <button type="button" id="addTerm" class="btn btn-add addTerm">[Term]</button>
+      </div>
+      <div class="buttons-top">
+        <button type="button" id="addWithin" class="btn btn-add addWithin">Within</button>
+      </div>
+      <div class="buttons-top advanced">
+        <button type="button" id="addContaining" class="btn btn-add addContaining">Containing</button>
+      </div>
+      <div class="buttons-top advanced">
+        <button type="button" id="addMeet" class="btn btn-add addMeet">(Meet)</button>
+      </div>
+      <div class="buttons-top advanced">
+        <button type="button" id="addUnion" class="btn btn-add addUnion">(Union)</button>
+      </div>
+      <div class="buttons-top" id="addDocumentButton">
+        <button type="button" id="addDocument" class="btn btn-misc addDocument">&lt;Document&gt;</button>
+      </div>
+      <div class="buttons-top"  id="addParagraphButton">
+        <button type="button" id="addParagraph" class="btn btn-misc addParagraph">&lt;Paragraph&gt;</button>
+      </div>
+      <div class="buttons-top"  id="addSentenceButton">
+        <button type="button" id="addSentence" class="btn btn-misc addSentence">&lt;Sentence&gt;</button>
+      </div>
+      <div class="buttons-top advanced"  id="addStructureButton">
+        <button type="button" id="addStructure" class="btn btn-misc addStructure">&lt;Structure&gt;</button>
+      </div>
+      <div class="buttons-top advanced">
+        <button type="button" id="addSwap" class="btn btn-remove addSwap">[Swap]</button>
+      </div>
+      <div class="buttons-top advanced">
+        <button type="button" id="addCcoll" class="btn btn-remove addCcoll">[Ccoll]</button>
+      </div>
+      <div class="Space"></div>
+    </div> <!-- header container -->
+    <div class="container rules-list-main" id="cb_container"></div>
+    <div class="global_conditions_header">
+      <div class="buttons">
+        <button type="button" id="AddCondition" class="btn btn-add AddCondition">$_("Add global Condition")</button>
+      </div>
+    </div>
+    <div class="container rules-list-main" id="condition_container"></div>
+  </div> <!-- empty class div -->
+
+  <div class="templates">
+    <div class="template" id="AttributeValueTemplate">
+      <form class="dynam attributeValue">
+        <div class="number"></div>
+        <div class="buttons-right">
+          <button type="button" class="btn btn-remove fa fa-close remove"></button>
+        </div>
+        <br class="buttonSpace" />
+        <div class="table">
+          <div class="no-gutter advanced negation checkbox row">
+            <label class="label cell">Negated:</label>
+            <input type="checkbox" class=" cell input miniCheckbox" value="" name="negation" />
+          </div>
+          <div class="no-gutter row">
+            <label class="label attribute cell" >Attribute:</label>
+            <select class="select  cell" name="attr"></select>
+          </div>
+          <div class="no-gutter row">
+            <label class="label cell" >Operator:</label>
+            <select class="select cell" name="oper">
+              <option>=</option>
+              <option>!=</option>
+              <option class="advanced">&lt;=</option>
+              <option class="advanced">&gt;=</option>
+              <option class="advanced">!&lt;=</option>
+              <option class="advanced">!&gt;=</option>
+              <option class="advanced">==</option>
+              <option class="advanced">!==</option>
+            </select>
+          </div>
+          <div class="no-gutter advanced row">
+            <label class="label cell" >Case insen.:</label>
+            <input type="checkbox" class=" cell input" value="" name="case" />
+          </div>
+          <div class="no-gutter row">
+            <label class="label cell">Value:</label>
+            <input type="text" class=" cell input" name="val" />
+          </div>
+          <div class="no-gutter advanced interval row">
+            <label class="label cell" >Repetitions:</label>
+            <select class="select cell" name="repetitions">
+              <option value="1">no repetition</option>
+              <option value="2">0 or 1 occurence</option>
+              <option value="3">0 to infinity repetitions</option>
+              <option value="4">1 to infinity repetitions</option>
+              <option value="5">n repetitions</option>
+              <option value="6">n to k repetitions</option>
+            </select>
+          </div>
+          <div class="no-gutter advanced interval intervalN row">
+            <label class="intervalN label cell">n:</label>
+            <input type="text" class="intervalN  cell" value="1" name="intn" />
+          </div>
+          <div class="no-gutter advanced interval intervalK row">
+            <label class="intervalK label cell">k:</label>
+            <input type="text" class="intervalK cell" value="2" name="intk" />
+          </div>
+        </div>
+        <br />
+        <div class="buttons-right">
+          <button type="button" class="btn btn-misc boolAnd">AND</button> |
+          <button type="button" class="btn btn-misc boolOr">OR</button>
+        </div>
+      </form>
+    </div>
+    <div class="template" id="BooleanTemplate">
+      <form class="dynam boolean">
+        <div class="number"></div>
+        <div class="operator">
+          <label class="operatorLabel"></label>
+        </div>
+        <div class="buttons-right">
+          <button type="button" class="btn btn-remove fa fa-close remove"></button>
+        </div>
+        <br class="buttonSpace" />
+        <div class="table">
+          <div class="no-gutter advanced checkbox row">
+            <label class="label cell">Negated:</label>
+            <input type="checkbox" class=" cell input miniCheckbox" value="" name="negation" />
+          </div>
+          <div class="no-gutter advanced interval row">
+            <label class="label cell" >Repetitions:</label>
+            <select class="select cell" name="repetitions">
+              <option value="1">no repetition</option>
+              <option value="2">0 or 1 occurence</option>
+              <option value="3">0 to infinity repetitions</option>
+              <option value="4">1 to infinity repetitions</option>
+              <option value="5">n repetitions</option>
+              <option value="6">n to k repetitions</option>
+            </select>
+          </div>
+          <div class="no-gutter advanced interval intervalN row">
+            <label class="intervalN label cell">n:</label>
+            <input type="text" class="intervalN  cell" value="1" name="intn" />
+          </div>
+          <div class="no-gutter advanced interval intervalK row">
+            <label class="intervalK label cell">k:</label>
+            <input type="text" class="intervalK cell" value="2" name="intk" />
+          </div>
+        </div>
+      </form>
+      <div class="rules-list bool-container"></div>
+    </div>
+    <div class="template" id="AnyTokenTemplate">
+      <form class="dynam anyToken">
+        <div class="number"></div>
+        <div class="buttons-right">
+          <button type="button" class="btn btn-remove fa fa-close remove"></button>
+        </div>
+        <br class="buttonSpace" />
+        <div class="table">
+          <div class="no-gutter row name">Any Token</div>
+          <div class="no-gutter advanced interval row">
+            <label class="label cell" >Repetitions:</label>
+            <select class="select cell" name="repetitions">
+              <option value="1">no repetition</option>
+              <option value="2">0 or 1 occurence</option>
+              <option value="3">0 to infinity repetitions</option>
+              <option value="4">1 to infinity repetitions</option>
+              <option value="5">n repetitions</option>
+              <option value="6">n to k repetitions</option>
+            </select>
+          </div>
+          <div class="no-gutter advanced interval intervalN row">
+            <label class="intervalN label cell">n:</label>
+            <input type="text" class="intervalN  cell" value="1" name="intn" />
+          </div>
+          <div class="no-gutter advanced interval intervalK row">
+            <label class="intervalK label cell">k:</label>
+            <input type="text" class="intervalK cell" value="2" name="intk" />
+          </div>
+        </div>
+        <br />
+      </form>
+    </div>
+    <div class="template" id="PositionTemplate">
+      <form class="dynam position">
+        <div class="number"></div>
+        <div class="buttons-right">
+          <button type="button" class="btn btn-remove fa fa-close remove"></button>
+        </div>
+        <br class="buttonSpace" />
+        <div class="table">
+          <div class="no-gutter advanced negation checkbox row">
+            <label class="label cell">Negated:</label>
+            <input type="checkbox" class=" cell input miniCheckbox" value="" name="negation" />
+          </div>
+          <div class="no-gutter checkbox row">
+            <label class="label cell">Range:</label>
+            <input type="checkbox" class=" cell input miniCheckbox" value="-" name="range" />
+          </div>
+          <div class="no-gutter row">
+            <label class="label cell">Value:</label>
+            <input type="text" class=" cell input" value="1" name="pos1" />
+          </div>
+          <div class="no-gutter position2 row">
+            <label class="label cell">Value 2:</label>
+            <input type="text" class=" cell input" value="2" name="pos2" />
+          </div>
+        </div>
+        <br />
+        <div class="buttons-right">
+          <button type="button" class="btn btn-misc boolAnd">AND</button> |
+          <button type="button" class="btn btn-misc boolOr">OR</button>
+        </div>
+      </form>
+    </div>
+    <div class="template" id="ThesaurusTemplate">
+      <form class="dynam thesaurus">
+        <div class="number"></div>
+        <div class="buttons-right">
+          <button type="button" class="btn btn-remove fa fa-close remove"></button>
+        </div>
+        <br class="buttonSpace" />
+        <div class="table">
+          <div class="no-gutter advanced negation checkbox row">
+            <label class="label cell">Negated:</label>
+            <input type="checkbox" class=" cell input miniCheckbox" value="" name="negation" />
+          </div>
+          <div class="no-gutter row">
+            <label class="label cell attribute" >Attribute:</label>
+            <select class="select  cell" name="thesaurAttr"></select>
+          </div>
+          <div class="no-gutter row thes-num">
+            <label class="label cell">Number:</label>
+            <input type="text" class=" cell input" value="" name="number" />
+          </div>
+          <div class="no-gutter row">
+            <label class="label cell">Value:</label>
+            <input type="text" class=" cell input" name="val" />
+          </div>
+          <div class="no-gutter advanced interval row">
+            <label class="label cell" >Repetitions:</label>
+            <select class="select cell" name="repetitions">
+              <option value="1">no repetition</option>
+              <option value="2">0 or 1 occurence</option>
+              <option value="3">0 to infinity repetitions</option>
+              <option value="4">1 to infinity repetitions</option>
+              <option value="5">n repetitions</option>
+              <option value="6">n to k repetitions</option>
+            </select>
+          </div>
+          <div class="no-gutter advanced interval intervalN row">
+            <label class="intervalN label cell">n:</label>
+            <input type="text" class="intervalN  cell" value="1" name="intn" />
+          </div>
+          <div class="no-gutter advanced interval intervalK row">
+            <label class="intervalK label cell">k:</label>
+            <input type="text" class="intervalK cell" value="2" name="intk" />
+          </div>
+        </div>
+        <br />
+        <div class="buttons-right">
+          <button type="button" class="btn btn-misc boolAnd">AND</button> |
+          <button type="button" class="btn btn-misc boolOr">OR</button>
+        </div>
+      </form>
+    </div>
+    <div class="template" id="StructureTemplate">
+      <form class="dynam structure">
+        <div class="buttons-right">
+          <button type="button" class="btn btn-remove fa fa-close remove"></button>
+        </div>
+        <br class="buttonSpace" />
+        <div class="table">
+          <div class="no-gutter row name"></div>
+          <div class="no-gutter advanced negation checkbox row">
+            <label class="label cell">Negated:</label>
+            <input type="checkbox" class=" cell input miniCheckbox" value="" name="negation" />
+          </div>
+          <div class="no-gutter row">
+            <label class="label cell struct_name">Structure:</label>
+            <select class="select cell struct_name" name="struct_name"></select>
+          </div>
+          <div class="no-gutter row advanced struct_pos">
+            <label class="label cell struct_pos">Match:</label>
+            <select class="select cell struct_pos" name="struct_pos">
+              <option value="1">beginning</option>
+              <option value="2">end</option>
+              <option value="3" selected="selected">whole</option>
+            </select>
+          </div>
+        </div>
+        <br />
+        <div class="buttons-right ">
+          <button type="button" class="btn btn-misc struct-add-attrib">Attribute</button>
+        </div>
+      </form>
+      <div class="rules-list attriblist"></div>
+    </div>
+    <div class="template" id="StructAttribTemplate">
+      <form class="dynam structAttribute">
+        <div class="buttons-right">
+          <button type="button" class="btn btn-remove fa fa-close remove"></button>
+        </div>
+        <br class="buttonSpace" />
+        <div class="table">
+          <div class="no-gutter row">
+            <label class="label cell" >Attribute:</label>
+            <select class="select cell" name="struct_attrib">
+              <option value="1" >#position</option>
+            </select>
+          </div>
+          <div class="no-gutter checkbox row">
+            <label class="label cell">Negated:</label>
+            <input type="checkbox" class=" cell input miniCheckbox" value="" name="negation" />
+          </div>
+          <div class="no-gutter checkbox row struct_position">
+            <label class="label cell">Range:</label>
+            <input type="checkbox" class=" cell input miniCheckbox" value="-" name="struct_position_range" />
+          </div>
+          <div class="no-gutter row attrib-oper">
+            <label class="label cell" >Operator:</label>
+            <select class="select cell" name="attrib-oper">
+              <option>=</option>
+              <option>!=</option>
+              <option class="advanced">&lt;=</option>
+              <option class="advanced">&gt;=</option>
+              <option class="advanced">!&lt;=</option>
+              <option class="advanced">!&gt;=</option>
+              <option class="advanced">==</option>
+              <option class="advanced">!==</option>
+            </select>
+          </div>
+          <div class="no-gutter row struct_value">
+            <label class="label cell">Value:</label>
+            <input type="text" class=" cell input" name="struct_value" />
+          </div>
+          <div class="no-gutter row struct_value1 struct_position">
+            <label class="label cell">Value1:</label>
+            <input type="text" class=" cell input" value="1" name="struct_value1" />
+          </div>
+          <div class="no-gutter row struct_value2 struct_position_range">
+            <label class="label cell">Value1:</label>
+            <input type="text" class=" cell input" value="2" name="struct_value2" />
+          </div>
+        </div>
+        <br />
+        <div class="buttons-right">
+          <button type="button" class="btn btn-misc structAttribAnd">AND</button> |
+          <button type="button" class="btn btn-misc structAttribOr">OR</button>
+        </div>
+      </form>
+    </div>
+    <div class="template" id="StructAttribBoolTemplate">
+     <form class="dynam boolean">
+        <div class="operator" >
+          <label class="operatorLabel" ></label>
+        </div>
+        <div class="buttons-right">
+          <button type="button" class="btn btn-remove fa fa-close remove"></button>
+        </div>
+        <br class="buttonSpace" />
+        <div class="table">
+          <div class="no-gutter advanced checkbox row">
+            <label class="label cell">Negated:</label>
+            <input type="checkbox" class=" cell input miniCheckbox" value="" name="negation" />
+          </div>
+        </div>
+      </form>
+      <div class="rules-list attrib_bool"></div>
+    </div>
+    <div class="template" id="WithinTemplate">
+      <form class="dynam within">
+        <div class="buttons-right">
+          <button type="button" class="btn btn-remove fa fa-close remove"></button>
+        </div>
+        <br class="buttonSpace" />
+        <div class="table">
+          <div class="no-gutter row name">Within</div>
+          <div class="no-gutter advanced negation checkbox row">
+            <label class="label cell">Negated:</label>
+            <input type="checkbox" class="cell input miniCheckbox" value="" name="negation" />
+          </div>
+          <div class="no-gutter advanced row checkbox within_parallel">
+            <label class="cell">$_("Aligned:")</label>
+            <input type="checkbox" class="cell input miniCheckbox" value="!" name="within_parallel" />
+          </div>
+          <div class="no-gutter row advanced parallel">
+            <label class="parallel cell">$_("Corpus:")</label>
+            <select class="select cell parallel" name="parallel">
+            </select>
+          </div>
+        </div>
+        <br />
+      </form>
+    </div>
+    <div class="template" id="ContainingTemplate">
+      <form class="dynam containing">
+        <div class="buttons-right">
+          <button type="button" class="btn btn-remove fa fa-close remove"></button>
+        </div>
+        <br class="buttonSpace" />
+        <div class="table">
+          <div class="no-gutter row name">Containing</div>
+          <div class="no-gutter advanced negation checkbox row">
+            <label class="label cell">Negated:</label>
+            <input type="checkbox" class=" cell input miniCheckbox" value="" name="negation" />
+          </div>
+          <div class="no-gutter row parallel">
+            <label class="parallel cell">Corpus:</label>
+            <select class="select cell parallel" name="parallel">
+            </select>
+          </div>
+        </div>
+        <br />
+      </form>
+    </div>
+    <div class="template" id="WordSketchTemplate">
+      <form class="dynam wordSketch">
+        <div class="number"></div>
+        <div class="buttons-right">
+          <button type="button" class="btn btn-remove fa fa-close remove"></button>
+        </div>
+        <br class="buttonSpace" />
+        <div class="table">
+          <div class="no-gutter advanced negation checkbox row">
+            <label class="label cell">Negated:</label>
+            <input type="checkbox" class=" cell input miniCheckbox" value="" name="negation" />
+          </div>
+          <div class="no-gutter row">
+              <label class="label cell" >WS type:</label>
+              <select class="select cell" name="ws_type">
+                <option value="1">triple</option>
+                <option value="2">seek</option>
+              </select>
+          </div>
+          <div class="no-gutter seek row">
+              <label class="label cell" >Level:</label>
+              <select class="select cell" name="level">
+                <option value="1">0</option>
+                <option value="2">1</option>
+                <option value="3">2</option>
+              </select>
+          </div>
+          <div class="no-gutter seek row">
+            <label class="label cell">Seek:</label>
+            <input type="text" class="input cell" name="seek" value="0" />
+          </div>
+          <div class="no-gutter triple row">
+            <label class="label cell">Headword:</label>
+            <input type="text" class="input cell" name="head" />
+          </div>
+          <div class="no-gutter triple row">
+            <label class="label cell">Relation:</label>
+            <select class="select cell" name="rel">
+            </select>
+          </div>
+          <div class="no-gutter triple row">
+            <label class="label cell">Collocation:</label>
+            <input type="text" class="input cell" name="coll" />
+          </div>
+          <div class="no-gutter advanced interval row">
+            <label class="label cell" >Repetitions:</label>
+            <select class="select cell" name="repetitions">
+              <option value="1">no repetition</option>
+              <option value="2">0 or 1 occurence</option>
+              <option value="3">0 to infinity repetitions</option>
+              <option value="4">1 to infinity repetitions</option>
+              <option value="5">n repetitions</option>
+              <option value="6">n to k repetitions</option>
+            </select>
+          </div>
+          <div class="no-gutter advanced interval intervalN row">
+            <label class="intervalN label cell">n:</label>
+            <input type="text" class="intervalN  cell" value="1" name="intn" />
+          </div>
+          <div class="no-gutter advanced interval intervalK row">
+            <label class="intervalK label cell">k:</label>
+            <input type="text" class="intervalK cell" value="2" name="intk" />
+          </div>
+        </div>
+        <br />
+        <div class="buttons-right">
+          <button type="button" class="btn btn-misc boolAnd">AND</button> |
+          <button type="button" class="btn btn-misc boolOr">OR</button>
+        </div>
+      </form>
+    </div>
+    <div class="template" id="TermTemplate">
+      <form class="dynam term">
+        <div class="number"></div>
+        <div class="buttons-right">
+          <button type="button" class="btn btn-remove fa fa-close remove"></button>
+        </div>
+        <br class="buttonSpace" />
+        <div class="table">
+          <div class="no-gutter advanced negation checkbox row">
+            <label class="label cell">Negated:</label>
+            <input type="checkbox" class=" cell input miniCheckbox" value="" name="negation" />
+          </div>
+          <div class="no-gutter triple row">
+            <label class="label cell">Headword:</label>
+            <input type="text" class="input cell" name="head" />
+          </div>
+          <div class="no-gutter triple row">
+            <label class="label cell">Relation:</label>
+            <select class="select cell" name="term_rel">
+              <option value="terms">terms</option>
+            </select>
+          </div>
+          <div class="no-gutter triple row">
+            <label class="label cell">Collocation:</label>
+            <input type="text" class="input cell" name="coll" />
+          </div>
+          <div class="no-gutter advanced interval row">
+            <label class="label cell" >Repetitions:</label>
+            <select class="select cell" name="repetitions">
+              <option value="1">no repetition</option>
+              <option value="2">0 or 1 occurence</option>
+              <option value="3">0 to infinity repetitions</option>
+              <option value="4">1 to infinity repetitions</option>
+              <option value="5">n repetitions</option>
+              <option value="6">n to k repetitions</option>
+            </select>
+          </div>
+          <div class="no-gutter advanced interval intervalN row">
+            <label class="intervalN label cell">n:</label>
+            <input type="text" class="intervalN  cell" value="1" name="intn" />
+          </div>
+          <div class="no-gutter advanced interval intervalK row">
+            <label class="intervalK label cell">k:</label>
+            <input type="text" class="intervalK cell" value="2" name="intk" />
+          </div>
+        </div>
+        <br />
+        <div class="buttons-right">
+          <button type="button" class="btn btn-misc boolAnd">AND</button> |
+          <button type="button" class="btn btn-misc boolOr">OR</button>
+        </div>
+      </form>
+    </div>
+    <div class="template" id="MeetTemplate">
+      <form class="dynam meet">
+        <div class="buttons-right">
+          <button type="button" class="btn btn-remove fa fa-close remove"></button>
+        </div>
+        <br class="buttonSpace" />
+        <div class="table">
+          <div class="no-gutter advanced negation checkbox row">
+            <label class="label cell">Negated:</label>
+            <input type="checkbox" class=" cell input miniCheckbox" value="" name="negation" />
+          </div>
+          <div class="no-gutter row">
+            <label class="label cell">Min context:</label>
+            <input type="text" class="input cell" name="context-neg" value="-3" />
+          </div>
+          <div class="no-gutter row">
+            <label class="label cell">Max context:</label>
+            <input type="text" class="input cell" name="context-pos" value="3" />
+          </div>
+          <div class="no-gutter row ">
+            <label class="label cell" >Type:</label>
+            <select class="select cell" name="meet-type1">
+                <option value="1">token</option>
+                <option value="2">Any Token</option>
+                <option value="3">position</option>
+                <option value="4">thesaurus</option>
+                <option value="5">word sketch</option>
+                <option value="6">term</option>
+                <option value="7">meet</option>
+                <option value="8">union</option>
+            </select>
+          </div>
+        </div>
+        <div class="rules-list meetOrUnion-container" data-name="meet1"></div>
+        <div class="table">
+          <div class="no-gutter row ">
+            <label class="label cell" >Type:</label>
+            <select class="select cell" name="meet-type2">
+                <option value="1">token</option>
+                <option value="2">Any Token</option>
+                <option value="3">position</option>
+                <option value="4">thesaurus</option>
+                <option value="5">word sketch</option>
+                <option value="6">term</option>
+                <option value="7">meet</option>
+                <option value="8">union</option>
+            </select>
+          </div>
+        </div>
+        <div class="rules-list meetOrUnion-container" data-name="meet2"></div>
+      </form>
+    </div>
+    <div class="template" id="UnionTemplate">
+      <form class="dynam union">
+        <div class="buttons-right">
+          <button type="button" class="btn btn-remove fa fa-close remove"></button>
+        </div>
+        <br class="buttonSpace" />
+        <div class="table">
+          <div class="no-gutter advanced negation checkbox row">
+            <label class="label cell">Negated:</label>
+            <input type="checkbox" class=" cell input miniCheckbox" value="" name="negation" />
+          </div>
+          <div class="no-gutter row ">
+            <label class="label cell" >Type:</label>
+            <select class="select cell" name="union-type1">
+                <option value="1">token</option>
+                <option value="2">Any Token</option>
+                <option value="3">position</option>
+                <option value="4">thesaurus</option>
+                <option value="5">word sketch</option>
+                <option value="6">term</option>
+                <option value="7">meet</option>
+                <option value="8">union</option>
+            </select>
+          </div>
+        </div>
+        <div class="rules-list meetOrUnion-container" data-name="union1"></div>
+        <div class="table">
+          <div class="no-gutter row ">
+            <label class="label cell" >Type:</label>
+            <select class="select cell" name="union-type2">
+                <option value="1">token</option>
+                <option value="2">Any Token</option>
+                <option value="3">position</option>
+                <option value="4">thesaurus</option>
+                <option value="5">word sketch</option>
+                <option value="6">term</option>
+                <option value="7">meet</option>
+                <option value="8">union</option>
+            </select>
+          </div>
+        </div>
+        <div class="rules-list meetOrUnion-container" data-name="union2"></div>
+      </form>
+    </div>
+    <div class="template" id="SwapTemplate">
+      <form class="dynam swap">
+        <div class="number"></div>
+        <div class="buttons-right">
+          <button type="button" class="btn btn-remove fa fa-close remove"></button>
+        </div>
+        <br class="buttonSpace" />
+        <div class="table">
+          <div class="no-gutter advanced negation checkbox row">
+            <label class="label cell">Negated:</label>
+            <input type="checkbox" class=" cell input miniCheckbox" value="" name="negation" />
+          </div>
+          <div class="no-gutter row">
+            <label class="label cell">Coll. number:</label>
+            <input type="text" class="input cell" value="1" name="swapnum" />
+          </div>
+          <div class="no-gutter row ">
+            <label class="label cell" >Type:</label>
+            <select class="select cell" name="swap-type">
+                <option value="1">token</option>
+                <option value="3">position</option>
+                <option value="4">thesaurus</option>
+                <option value="5">word sketch</option>
+                <option value="6">term</option>
+                <option value="9">swap</option>
+                <option value="10">ccoll</option>
+            </select>
+          </div>
+        </div>
+        <div class="rules-list swapOrCcoll-container" data-name="swap"></div>
+      </form>
+    </div>
+    <div class="template" id="CcollTemplate">
+      <form class="dynam ccoll">
+        <div class="number"></div>
+        <div class="buttons-right">
+          <button type="button" class="btn btn-remove fa fa-close remove"></button>
+        </div>
+        <br class="buttonSpace" />
+        <div class="table">
+          <div class="no-gutter advanced negation checkbox row">
+            <label class="label cell">Negated:</label>
+            <input type="checkbox" class=" cell input miniCheckbox" value="" name="negation" />
+          </div>
+          <div class="no-gutter row">
+            <label class="label cell">Old Coll. number:</label>
+            <input type="text" class="input cell" value="1" name="ccolnum1" />
+          </div>
+          <div class="no-gutter row">
+            <label class="label cell">New Coll. number:</label>
+            <input type="text" class="input cell" value="2" name="ccolnum2" />
+          </div>
+          <div class="no-gutter row ">
+            <label class="label cell" >Type:</label>
+            <select class="select cell" name="ccoll-type">
+                <option value="1">token</option>
+                <option value="3">position</option>
+                <option value="4">thesaurus</option>
+                <option value="5">word sketch</option>
+                <option value="6">term</option>
+                <option value="9">swap</option>
+                <option value="10">ccoll</option>
+            </select>
+          </div>
+        </div>
+        <div class="rules-list swapOrCcoll-container" data-name="ccoll"></div>
+      </form>
+    </div>
+    <div class="template" id="ConditionTemplate">
+      <form class="dynam condition">
+        <div class="buttons-right">
+          <button type="button" class="btn btn-remove fa fa-close remove"></button>
+        </div>
+        <br class="buttonSpace" />
+        <div class="table">
+          <div class="no-gutter row ">
+            <label class="label attribute cell" >Type:</label>
+            <select class="select cell" name="conditionType">
+              <option value="1">comparsion</option>
+              <option value="f">frequency</option>
+            </select>
+          </div>
+          <div class="no-gutter row">
+            <label class="label cell">Position:</label>
+            <select class="select cell posNumber" name="positionNumber1"></select>
+          </div>
+          <div class="no-gutter row">
+            <label class="label cell" >Attribute:</label>
+            <select class="select cell" name="positionAttrib1"></select>
+          </div>
+          <div class="no-gutter-right row">
+            <label class="label cell" >Operator:</label>
+            <select class="select cell" name="conditionOper">
+              <option value="1">=</option>
+              <option>!=</option>
+              <option class="function">&lt;</option>
+              <option class="function">&gt;</option>
+              <option class="function">&lt;=</option>
+              <option class="function">&gt;=</option>
+              <option class="function">!&lt;=</option>
+              <option class="function">!&gt;=</option>
+            </select>
+          </div>
+          <div class="no-gutter  row conditionValue">
+            <label class="label cell">Value:</label>
+            <input type="text" class="input cell" value="1" name="conditionValue" />
+          </div>
+          <div class="no-gutter positionNumber2 row">
+            <label class="label cell">Position:</label>
+            <select class="select cell posNumber" name="positionNumber2"></select>
+          </div>
+          <div class="no-gutter positionAttrib2 row">
+            <label class="label cell" >Attribute:</label>
+            <select class="select cell" name="positionAttrib2"></select>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div> <!-- templates -->
+
+  <div id="tooltips">
+    <p id="within_both">$_("Within cannot be on the first or last position.")</p>
+    <p id="within_containing">$_("Within cannot be on immediately followed or preceded by containing.")</p>
+    <p id="within_within">$_("Within cannot be immediately followed or preceded by another within.")</p>
+    <p id="within_structure">$_("Within cannot immediately followed by beginning of structure.")</p>
+    <p id="within_next_to_error">$_("Within cannot be immidiatly preceded or followed by invalid query.")</p>
+    <p id="containing_both">$_("Containing cannot be on the first or last position.")</p>
+    <p id="containing_within">$_("Containing cannot be on immediately followed or preceded by within.")</p>
+    <p id="containing_containing">$_("Containing cannot be immediately followed or preceded by another containing.")</p>
+    <p id="containing_next_to_error">$_("Containing cannot be immidiatly preceded or followed by invalid query.")</p>
+    <p id="n">$_("n has to be positive integer smaller then k.")</p>
+    <p id="k">$_("k has to be positive integer bigger then n.")</p>
+    <p id="number">$_("Number has to be empty or positive integer.")</p>
+    <p id="position">$_("Position has to be positive integer.")</p>
+    <p id="seek">$_("Seek has to be positive integer.")</p>
+    <p id="context-neg">$_("Context has to be integer.")</p>
+    <p id="context-pos">$_("Context has to be integer.")</p>
+    <p id="swapnum">$_("Coll. number has to be positive integer.")</p>
+    <p id="ccolnum">$_("Coll. number has to be positive integer.")</p>
+    <p id="struct_value">$_("Position has to be positive integer.")</p>
+    <p id="conditionValue">$_("Value has to be positive integer.")</p>
+  </div>
+</div>
+#end def

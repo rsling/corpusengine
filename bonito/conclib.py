@@ -40,7 +40,7 @@ def pos_ctxs (min_hitlen, max_hitlen, max_ctx=3):
 def kwicpage (conc, fromp=1, leftctx='40#', rightctx='40#', attrs='word',
               ctxattrs='word', refs='#', structs='p', pagesize=20,
               labelmap={}, righttoleft=False, alignlist=[], copy_icon=0,
-              tbl_template='none', hidenone=0):
+              tbl_template='none', hidenone=0, viewmode='kwic'):
     refs = refs.replace('.MAP_OUP', '') # to be removed ...
     try:
         fromp = int(fromp)
@@ -53,11 +53,11 @@ def kwicpage (conc, fromp=1, leftctx='40#', rightctx='40#', attrs='word',
     if not conc.orig_corp.get_conffile() in corps_with_colls:
         kwcl = kwiclines (conc, (fromp -1) * pagesize, fromp * pagesize,
                           '0', '0', 'word', '', refs, structs,
-                          labelmap, righttoleft)
+                          labelmap, righttoleft, viewmode)
     else:
         kwcl = kwiclines (conc, (fromp -1) * pagesize, fromp * pagesize,
                           leftctx, rightctx, attrs, ctxattrs, refs, structs,
-                          labelmap, righttoleft)
+                          labelmap, righttoleft, viewmode)
     out = {'Lines': kwcl}
     add_aligns(out, conc,(fromp -1) * pagesize, fromp * pagesize,
                leftctx, rightctx, attrs, ctxattrs, refs, structs,
@@ -72,7 +72,8 @@ def kwicpage (conc, fromp=1, leftctx='40#', rightctx='40#', attrs='word',
             sen_refs = ',#'
             sen_structs = 'g'
         sen_lines = kwiclines(conc, (fromp -1) * pagesize, fromp * pagesize,
-                             '-1:s', '1:s', refs=sen_refs, structs=sen_structs)
+                             '-1:s', '1:s', refs=sen_refs, structs=sen_structs,
+                             viewmode=viewmode)
         for old, new in zip(out['Lines'], sen_lines):
             old['Sen_Left'] = new['Left']
             old['Sen_Right'] = new['Right']
@@ -131,21 +132,21 @@ def add_aligns(result, conc, fromline, toline, leftctx='40#', rightctx='40#',
     
 def kwiclines (conc, fromline, toline, leftctx='40#', rightctx='40#',
                attrs='word', ctxattrs='word', refs='#', structs='p',
-               labelmap={}, righttoleft=False):
+               labelmap={}, righttoleft=False, viewmode='kwic'):
     def non1hitlen (hitlen):
         if hitlen == 1: return ''
         else: return ';hitlen=%i' % hitlen
 
     lines = []
+    leftlabel, rightlabel = 'Left', 'Right'
     if righttoleft:
-        rightlabel, leftlabel = 'Left', 'Right'
+        if viewmode == 'kwic':
+            rightlabel, leftlabel = 'Left', 'Right'
         structs += ',ltr'
         #from unicodedata import bidirectional
         def isengword (strclass):
             #return bidirectional(word[0]) in ('L', 'LRE', 'LRO')
             return 'ltr' in strclass['class'].split()
-    else:
-        leftlabel, rightlabel = 'Left', 'Right'
 
     kl = manatee.KWICLines (conc.corp(), conc.RS (True, fromline, toline),
                             leftctx, rightctx, attrs, ctxattrs, structs, refs)
@@ -459,21 +460,24 @@ def get_conc_desc (q=[], _cache_dir='cache', corpname='', subchash=None):
         url2p = [('q', qi) for qi in q[:i+1]]
         op = desctext.get (opid)
         formname = forms.get(opid, ('',''))
+        da = ''
         if formname[1]:
             if formname[1] == 'cql':
-                if opid == 'a': default_attr, url1args = args.split(',', 1)
+                if opid == 'a':
+                    default_attr, url1args = args.split(',', 1)
+                    args = url1args
                 else: default_attr, url1args = 'word', args
                 url1p.append (('queryselector', 'cqlrow'))
                 url1p.append (('default_attr', default_attr))
+                da = default_attr
             else:
                 url1args = args
             url1p.append ((formname[1], url1args))
-
         if opid == 's' and args[0] != '*' and i > 0 and len (args.split()) > 2:
             op = 'Multilevel Sort'
         if op:
             if not formname[0]: url1p = ''
-            desc.append ((op, args, url1p, url2p, size, formname[0]))
+            desc.append ((op, args, url1p, url2p, size, formname[0], da))
     return desc
 
 def get_conc_labelmap(infopath):
@@ -754,5 +758,5 @@ def translate_kwic(corpus1, corpus2, data):
                                             translations[ltt][t1.lower()][0],
                                             t2.lower()))#x0.9?
     for k in translations:
-        translations[k] = sorted(list(translations[k]), reverse=True)
+        translations[k] = [x[1] for x in sorted(list(translations[k]), reverse=True)]
     return (translations, toknum2words)

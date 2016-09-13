@@ -21,8 +21,32 @@ $_("Collocations")#slurp
 
 <h3>$_("Collocation candidates")</h3>
 
+#if $processing
+<script src="$files_path/js/jquery.periodic.js" type="text/javascript"></script>
+<script type="text/javascript">
+  check_job_processing('$jobid');
+</script>
+<div id="progress_message">
+  <p>$_("Some corpora and subcorpora operations need more preprocessing. It will take a while, please wait.")</p>
+  <p>$_("Once the list has been computed, it will be stored, so will be immediately available next time.")</p>
+  <p>$_("You can close this window. Repeating the collocation query on the same (sub)corpus will show you progress of the computation.")</p>
+  <p>$_("You can also get back to this computation through your") <a href='jobs?corpname=$corpname'>job overview page</a>.</p>
+  #if $_email
+    <p><input id="notify" type="checkbox" onclick="add_notification('$jobid', '$_email')" $bgjob_notification>$_("Notify me by e-mail upon completion")</p>
+  #end if
+  <p>$_("Estimated time to complete:") <span id="esttime">$esttime</span></p>
+  <div id="progress_scale" style="padding:0">
+    <div id="processbar" style="width:$processing%;"
+     data-err-msg="$_("The computation has failed. You may contact the developers by sending feedback or try again later. We are sorry for your inconvenience.")"
+     data-err-msg-short="$_("Failed")">
+    <span id="processper">$processing%</span>
+    </div>
+  </div>
+</div>
+#end if
+
 #block navigation($navid="next")
-#if $collpage > 1 or not $lastpage
+#if $getVar('Items', '') and ($collpage > 1 or not $lastpage)
 <div class="bonito-pagination">
 <form action="collx">
 #if $collpage > 1
@@ -95,8 +119,10 @@ $_("Collocations")#slurp
   #end for
 </table>
 #else
-<p>$_("Nothing found.")</p>
-<a href="coll?$q;$globals;cattr=$cattr;cbgrfns=$cbgrfns;cminfreq=$cminfreq;cminbgr=$cminbgr;cfromw=$cfromw;ctow=$ctow;cmaxitems=$cmaxitems;csortfn=$csortfn">$_("Change settings and try again")</a>
+  #if not $processing
+     <p>$_("Nothing found.")</p>
+     <a href="coll?$q;$globals;cattr=$cattr;cbgrfns=$cbgrfns;cminfreq=$cminfreq;cminbgr=$cminbgr;cfromw=$cfromw;ctow=$ctow;cmaxitems=$cmaxitems;csortfn=$csortfn">$_("Change settings and try again")</a>
+  #end if
 #end if
 #end filter
 

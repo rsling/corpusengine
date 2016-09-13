@@ -27,6 +27,9 @@ $_("Subcorpus"): <b>$usesubcorp
   <tr>
     <td>$d.op
     </td><td>
+    #if $d.da
+      <span title="Default attribute" class="da">$d.da</span>
+    #end if
     #if $d.churl
       <a href="$d.formname?$d.churl;$globals">
     #end if

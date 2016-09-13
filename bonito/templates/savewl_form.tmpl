@@ -20,9 +20,7 @@ $_("Save word list")#slurp
 #end if
 </h3>
 <form action="savewl">
-#unless $_corpus_architect
-  <input type="hidden" name="corpname" value="$corpname" />
-#end unless
+<input type="hidden" name="corpname" value="$corpname" />
 <input type="hidden" name="wlattr" value="$wlattr" />
 <input type="hidden" name="wlminfreq" value="$wlminfreq" />
 <input type="hidden" name="wlmaxfreq" value="$wlmaxfreq" />
@@ -51,19 +49,13 @@ $_("Save word list")#slurp
       $_("Save word list as"):
     </th>
     <td>
-      <label>
-        <input type="radio" name="saveformat" value="text"
-	#if $saveformat == 'text'
-	  checked="checked"
-	#end if
-	/> $_("Text")
+      <label title="$_("Comma-separated values")">
+        <input type="radio" name="saveformat" value="csv" #if $saveformat == 'csv' or $saveformat == 'text' then 'checked="checked"' else ''# /> $_("CSV")
       </label>
+      <label title="$_("Tabulator-separated values")">
+        <input type="radio" name="saveformat" value="tsv" #if $saveformat == 'tsv' then 'checked="checked"' else ''# /> $_("TSV")
       <label>
-        <input type="radio" name="saveformat" value="xml"
-	#if $saveformat == 'xml'
-	  checked="checked"
-	#end if
-	/> $_("XML")
+        <input type="radio" name="saveformat" value="xml" #if $saveformat == 'xml' then 'checked="checked"' else ''# /> $_("XML")
       </label>
     </td>
   </tr>

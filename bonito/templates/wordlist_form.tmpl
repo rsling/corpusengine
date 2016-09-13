@@ -20,8 +20,8 @@ $_("Word list")#slurp
   #if $getVar('biterm_corpora', [])
     <li>$_("Bilingual terminology"):
     #if $varExists('helpsite')
-       <a href="${helpsite}bilingual-terminology-extraction" rel="help"
-         title='$_("? Help on bilingual terminology extraction")' target="_blank">
+       <a href="${helpsite}user-guide/user-manual/bilingual-term-extraction/"
+           rel="help" title='$_("? Help on bilingual terminology extraction")' target="_blank">
          <i class="fa fa-question-circle"></i>
        </a>
     #end if
@@ -80,7 +80,8 @@ select_output_type('$wltype');#slurp
 #filter WebSafe
 <h3>$_("Word list options")
     #if $varExists('helpsite')
-    <a href="${helpsite}word-list" rel="help" title='$_("? Help on word lists")' target="_blank">
+    <a href="${helpsite}user-guide/user-manual/word-list/"
+        rel="help" title='$_("? Help on word lists")' target="_blank">
       <i class="fa fa-question-circle"></i>
     </a>
     #end if
@@ -151,7 +152,8 @@ $input_hidden
     <option value="$i">$i</option>
   #end for
   </select>
-  <a href="${helpsite}n-grams" rel="help" title='$_("? Help on n-grams")' target="_blank">
+  <a href="${helpsite}user-guide/user-manual/n-grams/"
+      rel="help" title='$_("? Help on n-grams")' target="_blank">
     <i class="fa fa-question-circle"></i>
   </a>
 </td>
@@ -168,7 +170,8 @@ $input_hidden
 <table class="form"><tr>
   <th>$_("Filter word list by"):</th><td title="$_('Regular expression pattern')">$_("Regular expression"):</td>
   <td><input type="text" name="wlpat" size="50" value="$wlpat" id="wlpat" />
-    <a href="${helpsite}corpus-querying/#Regularexpressions" rel="help" title='$_("? Help on regular expressions")' target="_blank">
+    <a href="${helpsite}documentation/corpus-querying/#Regularexpressions"
+        rel="help" title='$_("? Help on regular expressions")' target="_blank">
       <i class="fa fa-question-circle"></i>
     </a>
   </td>
@@ -268,7 +271,8 @@ $input_hidden
     <input type="text" id="slider_value" class="check_input float"
         data-errtext="$_("Parameter must be a real number")"
         value="$simple_n"/>
-    <a href="${helpsite}simple-maths" title="$_("Help on simple math parameter")" target="_blank">
+    <a href="${helpsite}documentation/simple-maths/"
+        title="$_("Help on simple math parameter")" target="_blank">
       <i class="fa fa-question-circle"></i>
     </a>
   </td>

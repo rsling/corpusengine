@@ -21,7 +21,8 @@ loadHideElementStore('${files_path}');#slurp
 #filter WebSafe
 <h3>$_("Concordance filter")
     #if $varExists('helpsite')
-    <a href="${helpsite}concordance-filter" rel="help" title='$_("? Help on filter form")' target="_blank" name="help_icon" id="help_icon">
+    <a href="${helpsite}user-guide/user-manual/concordance-introduction/working-with-concordance-results/#toggle-id-13"
+        rel="help" title='$_("? Help on filter form")' target="_blank" name="help_icon" id="help_icon">
       <i class="fa fa-question-circle"></i>
     </a>
     #end if
@@ -59,7 +60,15 @@ $input_hidden
     #if $filfl == 'l'
       checked="checked"
     #end if
-    />  $_("last")</label></td></tr>
+    />  $_("last")</label>
+      &nbsp;
+      #if $varExists('helpsite')
+        <a href="${helpsite}user-guide/user-manual/concordance-introduction/working-with-concordance-results/#toggle-id-13">
+          <i class="fa fa-question-circle"></i>
+        </a>
+      #end if
+      </td>
+    </tr>
   <tr><th>$_("Search span"):</th>
     <td>
     $_("from")

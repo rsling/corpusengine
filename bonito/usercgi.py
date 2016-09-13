@@ -166,7 +166,7 @@ class UserCGI (CGIPublisher.CGIPublisher):
         self._save_options(options, '')
         return _('Selected options successfully saved')
 
-    def send_mail(self, subject, msg, sender='', recipient='', attachment=''):
+    def send_mail(self, subject, msg, sender='', recipient='', attachment='', sender_name=''):
         import smtplib
         import urllib
         if not recipient:
@@ -174,8 +174,8 @@ class UserCGI (CGIPublisher.CGIPublisher):
         if not sender:
             sender = self._admin_email
         server = smtplib.SMTP('localhost')
-        mhead = ("From: <%s>\nReply-To: <%s>\nTo: %s\nSubject: %s\n\n") %\
-                ('noreply@sketchengine.co.uk', sender, recipient, subject)
+        mhead = ("From: \"%s\" <%s>\nTo: %s\nSubject: %s\nContent-Type: text/plain; charset=utf-8\n\n") %\
+                (sender_name, sender, recipient, subject)
         msg = urllib.unquote(msg).encode('utf-8')
         if attachment[0]:
             from email.MIMEMultipart import MIMEMultipart
@@ -184,11 +184,11 @@ class UserCGI (CGIPublisher.CGIPublisher):
             from email.Utils import formatdate
             from email import Encoders
             m = MIMEMultipart()
-            m['From'] = 'noreply@sketchengine.co.uk'
-            m['Reply-To'] = sender
+            m['From'] = '"%s" <%s>' % (sender_name, sender)
             m['To'] = recipient
             m['Date'] = formatdate(localtime=True)
             m['Subject'] = subject
+            m['Content-Type'] = 'text/html; charset=utf-8'
             m.attach(MIMEText(msg))
             part = MIMEBase('application', "octet-stream")
             part.set_payload(attachment[1].read())
@@ -207,15 +207,16 @@ class UserCGI (CGIPublisher.CGIPublisher):
         if not navigator:
             return ""
         import time
-        msg = "%s\n\nUSER: %s (%s)\nCORPUS: %s\nERR: %s\nURL: %s\nBROWSER: %s"%\
+        msg = "%s\n\nUSER: %s (%s)\nEMAIL: %s\nCORPUS: %s\nERR: %s\nURL: %s\nBROWSER: %s"%\
                 (feedback_text, self._user,
                 feedback_fullname or getattr(self, '_ca_full_name', ''),
+                self._email or feedback_email or 'anonymous@anonym.com',
                 feedback_corpname, feedback_error, feedback_url, navigator)
         self.send_mail('SkE feedback from %s, %s' %\
                 (getattr(self, '_ca_full_name', self._user),
                 time.strftime('%Y-%m-%d %H:%M:%S')), msg,
                 self._email or feedback_email or 'anonymous@anonym.com',
-                self._admin_email, attachment)
+                self._admin_email, attachment, getattr(self, '_ca_full_name', self._user))
         return _('Your feedback has been sent to %s. Thank you for your time!'\
                  % self._admin_email)
 
@@ -250,3 +251,10 @@ class UserCGI (CGIPublisher.CGIPublisher):
         self.format = 'json'
         jr = self._job.request(task, qs)
         return {'signal': jr[0], 'code': jr[1]}
+
+    def get_url (self):
+        scheme = self.environ.get ("REQUEST_SCHEME")
+        if not scheme:
+            scheme = self.environ.get ("HTTPS") and "https" or "http"
+        return "%s://%s%s" % (scheme, self.environ["SERVER_NAME"],
+                                      self.environ["REQUEST_URI"])

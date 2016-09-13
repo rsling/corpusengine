@@ -1,7 +1,8 @@
-# Copyright (c) 2003-2015  Pavel Rychly, Vojtech Kovar, Milos Jakubicek, Milos Husak, Vit Baisa
+# Copyright (c) 2003-2016  Pavel Rychly, Vojtech Kovar, Milos Jakubicek, Milos Husak, Vit Baisa
 
 from usercgi import UserCGI
 import corplib, conclib, version
+from corplib import corpconf_pairs
 import os, re
 import sys
 import time
@@ -209,7 +210,7 @@ class ConcCGI (UserCGI):
     trends_minfreq = 5
     trends_attr = 'word'
     filter_nonwords = 1
-    filter_capitalized = 0
+    filter_capitalized = 1
 
     add_vars['wsketch_form'] = [u'LastSubcorp', u'auto_pos']
     add_vars['wsketch'] = [u'LastSubcorp']
@@ -231,7 +232,6 @@ class ConcCGI (UserCGI):
         return corpname
 
     def preprocess_values(self, form):
-        if self._corpus_architect: return
         cn, rcn, usr, api_key = '', '', '', ''
         if form.has_key ('json'):
             import simplejson
@@ -307,9 +307,6 @@ class ConcCGI (UserCGI):
         result['q'] = self.urlencode ([('q', q) for q in self.q])
         result['Q'] = [{'q': q} for q in self.q]
         result['corpname_url'] = 'corpname=' + self.corpname
-        if self._corpus_architect: # no corpname for corpus architect
-            self._global_vars = self._global_vars[1:]
-            result['corpname_url'] = ''
         global_var_val = [(n,val) for n in self._global_vars
                           for val in [getattr (self,n)]
                           if getattr (self.__class__, n, None) is not val]
@@ -351,16 +348,14 @@ class ConcCGI (UserCGI):
              int(re.search(r'\d+', versions[1]).group()):
             result['_minorversionerr'] = [version.manatee_minversion,
                                           manatee_version]
-        poslist = self.cm.corpconf_pairs (thecorp, 'WPOSLIST')
+        poslist = corpconf_pairs (thecorp, 'WPOSLIST')
         result['Wposlist'] = [{'n':x[0], 'v':x[1]} for x in poslist]
-        poslist = self.cm.corpconf_pairs (thecorp, 'LPOSLIST')
+        poslist = corpconf_pairs (thecorp, 'LPOSLIST')
         if 'lempos' not in attrlist:
-            poslist = self.cm.corpconf_pairs (thecorp, 'WPOSLIST')
+            poslist = corpconf_pairs (thecorp, 'WPOSLIST')
         result['Lposlist'] = [{'n':x[0], 'v':x[1]} for x in poslist]
         result['lpos_dict'] = dict([(y, x) for x, y in poslist])
-        poslist = self.cm.corpconf_pairs (thecorp, 'WSPOSLIST')
-        if not poslist:
-            poslist = self.cm.corpconf_pairs (thecorp, 'LPOSLIST')
+        poslist = corpconf_pairs (thecorp, 'WSPOSLIST')
         result['WSposlist'] = [{'n':x[0], 'v':x[1]} for x in poslist]
         result['has_lemmaattr'] = 'lempos' in attrlist \
                                   or 'lemma' in attrlist
@@ -411,7 +406,7 @@ class ConcCGI (UserCGI):
         if 'Desc' in names:
             csize = self._corp().search_size()
             result['Desc'] = [{'op': o, 'arg': a, 'size': s}
-                              for o, a, u1, u2, s, f in
+                              for o, a, u1, u2, s, f, da in
                               conclib.get_conc_desc (self.q,
                                                      corpname=self.corpname,
                                                      _cache_dir=self._cache_dir,
@@ -573,7 +568,7 @@ class ConcCGI (UserCGI):
             self.maincorp = os.path.basename(self.corpname)
         csize = self._corp().search_size()
         out['Desc'] = []
-        for o,a,u1,u2,s,f in conclib.get_conc_desc (self.q,
+        for o,a,u1,u2,s,f,da in conclib.get_conc_desc (self.q,
                              corpname=self.corpname, _cache_dir=self._cache_dir,
                              subchash=getattr(self._corp(), "subchash", None)):
             rel = ''
@@ -601,10 +596,10 @@ class ConcCGI (UserCGI):
                 out['Aligned'].append({'label': alcorp.get_conf('NAME') or al,
                                        'n': al})
                 attrlist = alcorp.get_conf('ATTRLIST').split(',')
-                poslist = self.cm.corpconf_pairs (alcorp, 'WPOSLIST')
+                poslist = corpconf_pairs (alcorp, 'WPOSLIST')
                 out['Wposlist_'+al] = [{'n':x[0], 'v':x[1]} for x in poslist]
                 if 'lempos' in attrlist:
-                    poslist = self.cm.corpconf_pairs (alcorp, 'LPOSLIST')
+                    poslist = corpconf_pairs (alcorp, 'LPOSLIST')
                 out['Lposlist_'+al] = [{'n':x[0], 'v':x[1]} for x in poslist]
                 out['has_lemmaattr_'+al] = 'lempos' in attrlist \
                                            or 'lemma' in attrlist
@@ -632,9 +627,9 @@ class ConcCGI (UserCGI):
                                   cs["relconcsize"], cs["fullsize"]]))
 
     def concdesc (self):
-        return {'Desc': [{'op': o, 'arg': a, 'churl': self.urlencode(u1),
+        return {'Desc': [{'op': o, 'arg': a, 'churl': self.urlencode(u1), 'da': da,
                           'tourl': self.urlencode(u2), 'size': s, 'formname': f}
-                         for o, a, u1, u2, s, f in
+                         for o, a, u1, u2, s, f, da in
                          conclib.get_conc_desc (self.q,
                                                 corpname=self.corpname,
                                                 _cache_dir=self._cache_dir,
@@ -809,8 +804,8 @@ class ConcCGI (UserCGI):
             return queries[qtype] % self.clone_self()
         thecorp = cname and self.cm.get_Corpus (cname) or self._corp()
         attrlist = thecorp.get_conf('ATTRLIST').split(',')
-        wposlist = dict (self.cm.corpconf_pairs (thecorp, 'WPOSLIST'))
-        lposlist = dict (self.cm.corpconf_pairs (thecorp, 'LPOSLIST'))
+        wposlist = dict (corpconf_pairs (thecorp, 'WPOSLIST'))
+        lposlist = dict (corpconf_pairs (thecorp, 'LPOSLIST'))
         if queryselector == 'iqueryrow':
             qitem = thecorp.get_conf('SIMPLEQUERY').replace('%s', '%(q)s')
             if '--' not in iquery:
@@ -956,7 +951,7 @@ class ConcCGI (UserCGI):
             lemmaattr = 'lemma'
         else:
             lemmaattr = 'word'
-        wposlist = dict (self.cm.corpconf_pairs (self._corp(), 'WPOSLIST'))
+        wposlist = dict (corpconf_pairs (self._corp(), 'WPOSLIST'))
         if self.queryselector == 'phraserow':
             self.default_attr = 'word' # XXX to be removed with new first form
         if self.default_attr:
@@ -1100,15 +1095,15 @@ class ConcCGI (UserCGI):
         result['Err_fcrits'] = [
                   ((_('Error code'),), 'err.type/ 0>0'),
                   ((_('Error form'),), 'word/e 0~0>0'),
-                  ((_('Correction form'),), 'word/e 0<2~0>2'),
+                  ((_('Correction form'),), 'word/e 0<1~0>1'),
                   ((_('Error code'), _('error form')),
                                'err.type/ 0>0 word/e 0~0>0'),
                   ((_('Error code'), _('correction form')),
-                              'err.type/ 0>0 word/e 0<2~0>2'),
+                              'err.type/ 0>0 word/e 0<1~0>1'),
                   ((_('Error code'), _('error form'), _('correction form')),
-                              'err.type/ 0>0 word/e 0~0>0 word/e 0<2~0>2'),
+                              'err.type/ 0>0 word/e 0~0>0 word/e 0<1~0>1'),
                   ((_('Error form'), _('correction form')),
-                              'word/e 0~0>0 word/e 0<2~0>2'),
+                              'word/e 0~0>0 word/e 0<1~0>1'),
                                ]
         return result
 
@@ -1302,8 +1297,20 @@ class ConcCGI (UserCGI):
                'Pos_ctxs': conclib.pos_ctxs(1,1)}
         return out
 
-    def collx (self, csortfn='d', cbgrfns=['t','m', 'd']):
+    def collx (self, cattr='', csortfn='d', cbgrfns=['t','m', 'd'], usesubcorp=''):
         "list collocations"
+        if self.maincorp:
+            corp = conclib.manatee.Corpus(self.abs_corpname(self.maincorp))
+        else:
+            corp = self._corp()
+        if usesubcorp and not corplib.are_subcorp_stats_compiled (corp, cattr):
+            out = corplib.compute_freqfile (self._user, corp, cattr,
+                                            self.wlnums, self.get_url())
+            return { 'processing': out["progress"] == '100' and '99' \
+                                   or out["progress"],
+                     'bgjob_notification': out['notifyme'] and 'checked' or '',
+                     'jobid': out["jobid"], 'esttime': out["esttime"],
+                     'new_maxitems': self.wlmaxitems}
         collstart = (self.collpage - 1) * self.cmaxitems
         self.cmaxitems = self.cmaxitems * self.collpage + 1
         self.cbgrfns = ''.join (cbgrfns)
@@ -1583,6 +1590,9 @@ class ConcCGI (UserCGI):
         if self.wlattr == 'ws_collocations' and self.wlnums != 'frq':
             raise ConcError(_('Word sketch collocations are available '
                             'with raw hit counts only'))
+        if self.wlattr == 'ws_collocations' and self.usesubcorp:
+            raise ConcError(_('Word sketch collocations are available '
+                            'for the whole corpus only'))
         if self.wlattr == 'ws_terms' and self.wlnums != 'frq':
             raise ConcError(_('Terms are available with raw hit counts only'))
 
@@ -1663,7 +1673,6 @@ class ConcCGI (UserCGI):
 
     def wordlist (self, wlpat='', wltype='simple', corpname='', usesubcorp='',
                   ref_corpname='', ref_usesubcorp='', wlpage=1):
-        frtp={'arf':_('ARF'),'frq':_('Freq'),'docf':_('Doc freq')}[self.wlnums]
         if not wlpat: self.wlpat = '.*'
         if '.' in self.wlattr: orig_wlnums = self.wlnums
         self.check_wl_compatibility(wltype, ref_usesubcorp)
@@ -1725,8 +1734,9 @@ class ConcCGI (UserCGI):
                 else:
                     if hasattr(self, 'wlfile') and self.wlpat == '.*':
                         self.wlsort = ''
-                    result_list = self.call_function (corplib.wordlist,
-                                                      (self._corp(),))
+                    result_list, cnt = self.call_function (corplib.wordlist,
+                                                           (self._corp(),))
+                    result['total'] = cnt
                     if self.words: result['wlcache'] = self.wlcache
                     if self.blacklist: result['blcache'] = self.blcache
             result_list = result_list[wlstart:]
@@ -1741,35 +1751,31 @@ class ConcCGI (UserCGI):
             self.wlmaxitems -= 1
             if '.' in self.wlattr: self.wlnums = orig_wlnums
             try:
-                result['wlattr_label'] = self._corp().get_conf(
+                if not wlattr in ('ws_terms', 'ws_collocations'):
+                    result['wlattr_label'] = self._corp().get_conf(
                                            self.wlattr+'.LABEL') or self.wlattr
             except:
                 result['wlattr_label'] = self.wlattr
-            result['frtp'] = frtp
+            result['frtp'] = corplib.get_stat_desc (self.wlnums)
             return result
         except corplib.MissingSubCorpFreqFile, subcmiss: # run compilation
             self.wlmaxitems -= 1
-            scheme = self.environ.get ("REQUEST_SCHEME")
-            if not scheme:
-                scheme = self.environ.get ("HTTPS") and "https" or "http"
-            url = "%s://%s%s" % (scheme,
-                                 self.environ["SERVER_NAME"],
-                                 self.environ["REQUEST_URI"])
             if self.usengrams:
                 if type('') == type(subcmiss.args[0]): # missing n-grams
                     out = corplib.compute_ngrams (self._user, self._corp(),
-                                                  subcmiss.args[0], url)
+                                                  subcmiss.args[0],
+                                                  self.get_url())
                 else: # freqfile miss
                     out = corplib.compute_freqfile (self._user,
                           subcmiss.args[0], self.wlattr + '.ngr',
-                          self.wlnums, frtp, url)
+                          self.wlnums, self.get_url())
             else:
                 if self.wlattr not in ('ws_terms', 'ws_collocations'):
                     corp = self._corp()
                     try: doc = corp.get_struct(corp.get_conf('DOCSTRUCTURE'))
                     except: raise ConcError('DOCSTRUCTURE not set correctly')
                 out = corplib.compute_freqfile (self._user,
-                      subcmiss.args[0], self.wlattr, self.wlnums, frtp, url)
+                      subcmiss.args[0], self.wlattr, self.wlnums, self.get_url())
             return { 'processing': out["progress"] == '100' and '99' or out["progress"],
                      'bgjob_notification': out['notifyme'] and 'checked' or '',
                      'jobid': out["jobid"], 'esttime': out["esttime"],
@@ -1827,14 +1833,14 @@ class ConcCGI (UserCGI):
 
     def savewl (self, maxsavelines=1000, wlpat='', wltype='simple',
                 usesubcorp='', ref_corpname='', ref_usesubcorp='',
-                saveformat='text'):
+                saveformat='csv'):
         'save word list'
         if saveformat == 'xml':
             self._headers['Content-Type'] = 'application/xml'
             self._headers['Content-Disposition'] = 'attachment; filename="wl.xml"'
         else:
-            self._headers['Content-Type'] = 'text/plain'
-            self._headers['Content-Disposition'] = 'attachment; filename="wl.txt"'
+            self._headers['Content-Type'] = 'text/%s' % saveformat
+            self._headers['Content-Disposition'] = 'attachment; filename="wl.%s"' % saveformat
         if not self.pages:
             self.wlpage = 1
             self.wlmaxitems = maxsavelines
@@ -2010,9 +2016,9 @@ class ConcCGI (UserCGI):
         else:
             raise RuntimeError('Failed to rebuild subcorpus')
 
-    def corp_info (self, corpname=''):
+    def corp_info (self, corpname='', gramrels=0):
         self._headers['Content-Type'] = 'text/html'
-        return corplib.get_corp_info(self.abs_corpname(corpname), self.registry)
+        return corplib.get_corp_info(self.abs_corpname(corpname), self.registry, gramrels)
 
     def attr_vals (self, avattr='', avpat=''):
         self.format = 'json'
@@ -2775,7 +2781,7 @@ class ConcCGI (UserCGI):
 
     def trends(self, structattr='', trends_attr='word', usesubcorp='',
             trends_method='mkts_all', trends_re='', trends_sort_by='t',
-            filter_capitalized=0, trends_maxp=0.01, filter_nonwords=1,
+            filter_capitalized=1, trends_maxp=0.01, filter_nonwords=1,
             trends_minfreq=5):
         subcpath = getattr(self._corp(), 'spath', '')
         result, samples = corplib.get_trends(self._corp(), structattr,
@@ -2783,12 +2789,6 @@ class ConcCGI (UserCGI):
                 filter_nonwords, filter_capitalized, trends_method, trends_maxp,
                 trends_minfreq)
         if result is None: # trends not computed
-            scheme = self.environ.get ("REQUEST_SCHEME")
-            if not scheme:
-                scheme = self.environ.get ("HTTPS") and "https" or "http"
-            url = "%s://%s%s" % (scheme,
-                                 self.environ["SERVER_NAME"],
-                                 self.environ["REQUEST_URI"])
             missing_norms = False
             missing_freqs = False
             if usesubcorp:
@@ -2803,12 +2803,12 @@ class ConcCGI (UserCGI):
                         structattr + '.norm'))
             if missing_freqs:
                 return corplib.compute_freqfile(self._user, self._corp(),
-                        trends_attr, 'frq', 'Freq', url)
+                        trends_attr, 'frq', self.get_url())
             if missing_norms:
                 return corplib.compute_norms(self._corp(), self._user,\
-                        structattr.split('.')[0], subcpath, url)
+                        structattr.split('.')[0], subcpath, self.get_url())
             return corplib.compute_trends(self._corp(), self._user,
-                    structattr, trends_attr, trends_method, subcpath, url)
+                    structattr, trends_attr, trends_method, subcpath, self.get_url())
         if result is False: # computing
             return {'processing': 1, 'result': []}
         if not result: # empty result

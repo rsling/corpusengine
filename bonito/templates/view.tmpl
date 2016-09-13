@@ -175,9 +175,9 @@ jQuery(document).ready(function () {
       #end if
       <div id="subcmsg"></div>
     </div>
-    <a title="$_("Make subcorpus")" onclick="save_subcorpus('$q', '$corpname')">$_("Make subcorpus")</a>
+    <a title="$_("Make subcorpus")" onclick="save_subcorpus('$q', '$corpname', '$usesubcorp')">$_("Make subcorpus")</a>
 <script type="text/javascript">
-function save_subcorpus (q, corp) {
+function save_subcorpus (q, corp, subcorp) {
   jQuery("#subcorpus_dialog").dialog({
     close: function() {
       jQuery("#subcmsg").text("");
@@ -192,6 +192,7 @@ function save_subcorpus (q, corp) {
         jQuery.ajax({
           type: "GET",
           url: "subcorp?" + q + ";corpname=" + corp
+              + ";usesubcorp=" + subcorp
               + ";create=True;subcname=" + jQuery("#subcname").val()
               + ';struct=' + jQuery('[name="sc_strct"]').val(),
           beforeSend: function(msg) {
@@ -749,21 +750,33 @@ jQuery(document).ready(function () {
 
 #if len($getVar('Par_conc_corpnames', [])) > 1
   var toknums = new Array();
+  var counter = 0;
   jQuery('tr[toknum][hitlen]').each(function () {
     var toknum = jQuery(this).attr('toknum');
     var hitlen = jQuery(this).attr('hitlen');
     toknums.push(toknum + ':' + hitlen);
+    counter += 1;
+    // process only top 50 lines
+    if (counter > 50) return false;
   });
   #for $pcorp in $Par_conc_corpnames[1:]
   jQuery.ajax({
     url: 'translate_kwic?corpname=$corpname;bim_corpname=$pcorp.n;ajax=1;data=' + encodeURIComponent(toknums.join('\t')),
-    beforeSend: function () {
-      var notif = jQuery('<div/>');
-      notif.text('$_("Loading translation candidates for KWIC, please wait.")');
-      notif.attr('id', 'notification');
-      notif.css('display', 'block');
-      if (!jQuery('#notification').length) {
-        jQuery('#content').prepend(notif);
+    beforeSend: function (xhr, opts) {
+      // do not run for parallel query search
+      var coll = jQuery('td.par[data-parcorp="$pcorp.n"] .coll');
+      var kwcoll = jQuery('td.kw').not('.maincorp').find('.coll');
+      if (coll.length == 0 && kwcoll.length == 0) {
+         var notif = jQuery('<div/>');
+         notif.text('$_("Loading translation candidates for KWIC, please wait.")');
+         notif.attr('id', 'notification');
+         notif.css('display', 'block');
+         if (!jQuery('#notification').length) {
+           jQuery('#content').prepend(notif);
+         }
+      }
+      else {
+         xhr.abort();
       }
     },
     success: function (data) {

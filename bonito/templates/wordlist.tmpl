@@ -88,7 +88,8 @@ check_job_processing('$jobid');
   #if $getVar('Biterms', False)
   <h3>$_("Bilingual terminology candidates")
     #if $getVar('helpsite', False)
-      <a href="${helpsite}bilingual-terminology-extraction" rel="help" target="_blank" title='$_("? Help on bilingual terminology extraction")'>
+      <a href="${helpsite}bilingual-terminology-extraction" rel="help"
+          target="_blank" title='$_("? Help on bilingual terminology extraction")'>
         <i class="fa fa-question-circle"></i>
       </a>
     #end if
@@ -101,6 +102,9 @@ check_job_processing('$jobid');
   #if $usesubcorp
     <br/>$_("Subcorpus"): <b>$usesubcorp
     #if $complement_subc# $_('-- the rest of the corpus') #end if# </b>
+  #end if
+  #if $getVar('total', 0)
+    <br/>$_("Total number of items"): <b class="add_commas">$total</b>
   #end if
 #end if
 
@@ -212,7 +216,7 @@ check_job_processing('$jobid');
 #if $Items
 <table class="result numtab">
   #if $wlattr == 'ws_collocations'
-    <thead><tr><th>$_("Word sketch collocations")</th><th>$frtp</th></tr></thead>
+    <thead><tr><th>$_("Word sketch collocations")</th><th>$frtp</th><th>$_("Score")</th></tr></thead>
   #elif $wlattr == 'ws_terms'
     <thead><tr><th>$_("Terms")</th><th>$frtp</th></tr></thead>
   #else
@@ -232,6 +236,7 @@ check_job_processing('$jobid');
     #if $wlattr == 'ws_collocations'
       <td class="left">$i.w1 <sub><span class="note">$i.gramrel</span></sub> $i.w2</td>
       <td><a href="view?q=w$i.seek$qF;$corpname_url;usesubcorp=$url_usesubcorp" class="add_commas">$i.freq</a></td>
+      <td>$i.score</td>
     #elif $wlattr == 'ws_terms'
       <td class="left">$i.w2.replace('_', ' ')</td>
       <td><a href="view?q=t$i.seek$qF;$corpname_url;usesubcorp=$url_usesubcorp" class="add_commas">$i.freq</a></td>
@@ -304,7 +309,8 @@ check_job_processing('$jobid');
       <th>$frtp</th>
       <th>$frtp$_("/mill")
       #if $getVar('helpsite', False)
-        <a href="${helpsite}glossary-of-terms#freq/mill" rel="help" target="_blank" title='$_("? Normalized frequency per million")'>
+        <a href="${helpsite}glossary-of-terms#freq/mill" rel="help"
+            target="_blank" title='$_("? Normalized frequency per million")'>
           <i class="fa fa-question-circle"></i>
         </a>
       #end if
@@ -385,7 +391,7 @@ check_job_processing('$jobid');
     <td style="text-align: left;">$item[0]</td>
     <td style="text-align: left;">$item[1]</td>
     <td style="text-align: right;">${float($item[7]) + 14}</td>
-    <td style="text-align: right;"><a href="view?corpname=$corpname;q=q[term(2,$item[5])] within $l2_corpname:[term(2,$item[6])];maincorp=$corpname;align=$l2_corpname">$item[2]</a></td>
+    <td style="text-align: right;"><a href="view?corpname=$corpname;q=q[term(2,$item[5])] within $l2_corpname:[term(2,$item[6])];align=$l2_corpname">$item[2]</a></td>
     <td style="text-align: right;"><a href="view?corpname=$corpname;q=t$item[5]">$item[3]</a></td>
     <td style="text-align: right;"><a href="view?corpname=$aligned_corpname;q=t$item[6]">$item[4]</a></td>
   </tr>

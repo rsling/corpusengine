@@ -1,6 +1,6 @@
 /* CA and BONITO common definitions */
 body {
-    background-color: #eee;
+    background-color: white;
     font-family: "Trebuchet MS", Verdana, Arial, Helvetica, sans-serif;
     font-size: 12px;
     margin: 0;
@@ -1156,6 +1156,7 @@ a.mwlink {
     font-weight: bold;
     text-decoration: none;
     color: black !important;
+    white-space: nowrap;
 }
 a.mwlink i {
     margin-left: 4px;
@@ -1445,5 +1446,14 @@ ins {
 tr.cm td {
     padding-left: 2em;
     color: grey;
-    font-style: italic;
+}
+span.da {
+    font-weight: bold;
+}
+noscript {
+    background: #FF9;
+    font-size: 140%;
+    text-align: center;
+    padding: 1em;
+    display: block;
 }

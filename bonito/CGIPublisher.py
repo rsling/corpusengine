@@ -94,7 +94,6 @@ class CGIPublisher:
     _template_dir = u'cmpltmpl/'
     _locale_dir = u'locale/'
     _tmp_dir = u'/tmp'
-    _corpus_architect = 0
     _url_parameters = []
     exceptmethod = None
     _request_method = 'GET'
@@ -203,8 +202,6 @@ class CGIPublisher:
         self.preprocess_values(form) # values needed before recoding
         self._user_ip = os.getenv ('REMOTE_ADDR', '-')
         self._setup_user(self.corpname)
-        if not self._has_access: # no need to open the corpus
-            return named_args
         if form.has_key ('json'):
             json_data = simplejson.loads(form.getvalue('json').decode('utf8'))
             named_args.update(json_data)
@@ -216,9 +213,6 @@ class CGIPublisher:
                 named_args[str(k)] = self.recode_input(form.getvalue(k))
             if k == 'attachment':
                 named_args[str(k)] = (form[k].filename, form[k].file)
-        if self._corpus_architect:
-            try: del named_args['corpname']
-            except KeyError: pass
         na = named_args.copy()
         correct_types (na, self.clone_self())
         if selectorname:
@@ -327,8 +321,7 @@ class CGIPublisher:
             return self.uilang
         return ''
 
-    def recode_input(self, x, decode=1): # converts query into corpencoding
-        if self._corpus_architect and decode: return x
+    def recode_input(self, x, decode=1):
         if type(x) is ListType:
             return [self.recode_input(v, decode) for v in x]
         if decode:

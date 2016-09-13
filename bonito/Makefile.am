@@ -1,4 +1,4 @@
-# Copyright (c) 2003-2015  Pavel Rychly, Vojtech Kovar, Milos Jakubicek, Vit Baisa
+# Copyright (c) 2003-2016  Pavel Rychly, Vojtech Kovar, Milos Jakubicek, Vit Baisa
 
 
 pkgpython_PYTHON = CGIPublisher.py version.py butils.py \
@@ -19,7 +19,7 @@ SKETEMPLATES=
 DIRS  = css css/images js img misc fonts
 FILES = index.html
 FILES_CSS =	view.css bonito.css print_bonito.css jquery-ui.min.css \
-			jquery.dataTables.css font-awesome.min.css
+			jquery.dataTables.css font-awesome.min.css cql_builder.css
 FILES_CSS_IMAGES = ui-bg_diagonals-thick_90_eeeeee_40x40.png \
 			ui-bg_flat_15_cd0a0a_40x100.png ui-bg_glass_100_e4f1fb_1x400.png \
 			ui-bg_glass_50_3baae3_1x400.png ui-bg_glass_80_d7ebf9_1x400.png \
@@ -33,7 +33,7 @@ FILES_CSS_IMAGES = ui-bg_diagonals-thick_90_eeeeee_40x40.png \
 FILES_JS = misc.js jquery.periodic.js jquery-1.7.2.js jquery.autocomplete.js \
 			jquery.cookies.js jquery.zclip.js d3.v3.js d3.cloud.js \
 			jquery.nouislider.js d3.lib.js jquery-ui.min.js \
-			jquery.dataTables.min.js jquery.dataTables.aux.js
+			jquery.dataTables.min.js jquery.dataTables.aux.js cql_builder.js
 FILES_IMG = red.png logo.png lc_logo_new.png search-icon.png \
 			favicon.ico beta_favicon.ico search-icon-white.png
 FILES_MISC = ZeroClipboard.swf
@@ -79,7 +79,7 @@ cmpltmpl/%.py: templates/%.tmpl
 
 
 
-GETTEXT_LANGS = cs_CZ ga zh_CN zh_TW sl_SI hr ar es fr ru
+GETTEXT_LANGS = cs_CZ ga zh_CN zh_TW sl_SI hr ar es fr ru uk_UA
 XGETTEXT_PROCESS = $(GETTEXT_LANGS:%=xgettext --language=Python -j -o locale/%/LC_MESSAGES/ske.po *.py cmpltmpl/*.py;)
 
 nobase_dist_data_DATA = $(GETTEXT_LANGS:%=locale/%/LC_MESSAGES/ske.mo)

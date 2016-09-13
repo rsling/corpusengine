@@ -1,4 +1,4 @@
-## Copyright (c) 2003-2013  Pavel Rychly, Vojtech Kovar, Milos Jakubicek, Milos Husak, Vit Baisa
+## Copyright (c) 2003-2017  Pavel Rychly, Vojtech Kovar, Milos Jakubicek, Milos Husak, Vit Baisa
 
 #encoding UTF-8
 #from cmpltmpl.document import document
@@ -13,6 +13,8 @@ show_hide();loadHideElementStore();#slurp
 #end def
 
 #def headers
+<link rel="stylesheet" href="$files_path/css/cql_builder.css">
+
 <script type="text/javascript">
 jQuery(document).ready(function() {
   #if $Aligned
@@ -38,7 +40,40 @@ jQuery(document).ready(function() {
     restore_ff_state();
   #end if
 });
+
+var data = {
+    "structures": {
+#for $sa in $StructAttrList
+    #set $sas = $sa.n.split('.')
+        "$sas[0]": {
+            "$sas[1]": []
+        },
+#end for
+    },
+    "attributes" : {
+#for $a in $AttrList
+        "$a.n" : {
+            "$a.label" : []
+        },
+#end for
+    },
+    "thesaurus" : {
+        "lemma": {
+            "lemma":[]
+        },
+        "lemma_lc": {
+            "lemma_lc = lemma (lowercase)": []
+        }
+    },
+    "relations": [],
+    "parallelCorpora" : {
+#for $a in $Aligned
+    "$a.n": "$a.label",
+#end for
+    }
+}
 </script>
+<script type="text/javascript" src="$files_path/js/cql_builder.js"></script>
 #end def
 
 #def left_submenu_expert
@@ -97,7 +132,8 @@ jQuery(document).ready(function() {
       });
       </script>
          #if $varExists('helpsite')
-           <a href="${helpsite}concordance-query-error-query" rel="help" target="_blank" title='$_("? Help on error query")'>
+           <a href="${helpsite}concordance-query-error-query" rel="help"
+               target="_blank" title='$_("? Help on error query")'>
              <i class="fa fa-question-circle"></i>
             </a>
          #end if
@@ -297,5 +333,10 @@ $tt_sel
     onclick="clear_form('mainform');" />
 </div>
 </form>
+
+#filter None
+$cql_builder
+#end filter
+
 #end filter
 #end def

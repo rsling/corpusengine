@@ -73,7 +73,7 @@ except ImportError:
 
 server_name = 'localhost'
 server_port = 8333
-job_dir = '/var/lib/skejobs'
+job_dir = '/var/lib/ske/jobs'
 job_log = "%s/jobs.log" % job_dir
 admin_email = 'root@localhost'
 
