@@ -168,12 +168,13 @@ Position MemFastStream<AtomType>::find (Position pos)
         }
         incr /= 2;
     }
-    if (*current < pos) current ++;
-    if (current <= last) {
-        return *current;
-    } else {
+    if (current > last)
         return finval;
-    }
+    if (*current < pos)
+        current ++;
+    if (current > last)
+        return finval;
+    return *current;
 }
 
 
@@ -268,15 +269,15 @@ Position FIFastStream<forward_iterator>::find (Position pos)
         }
         incr /= 2;
     }
+    if (rest <= 0)
+        return finval;
     if (*current < pos) {
         ++current;
         rest--;
     }
-    if (rest > 0) {
-        return *current;
-    } else {
+    if (rest <= 0)
         return finval;
-    }
+    return *current;
 }
 
 

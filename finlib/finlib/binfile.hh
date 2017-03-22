@@ -263,7 +263,7 @@ public:
 protected:
     AtomType *mem;
     AtomType *base;
-    unsigned int size_s;
+    off_t size_s;
     bool nomap;
 #ifdef FINLIB_USE_CREATEFILE
     HANDLE hMap;
@@ -286,7 +286,7 @@ public:
 
     iterator at (off_t pos) {return base + pos;}
     const_iterator at (off_t pos) const {return base + pos;}
-    int size () const {return size_s;}
+    off_t size () const {return size_s;}
     AtomType operator[] (off_t pos) const {return base [pos];}
     void skip_header (unsigned int items) {
         if (items < size_s) {

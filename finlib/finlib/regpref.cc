@@ -185,8 +185,11 @@ regexp_pattern::regexp_pattern (const char *pattern, const char *loc,
             pref = strdup(str);
             no_meta = true;
         } else {
-            if (p && (*p == '?' || *p == '*' || *p == '{'))
+            if (p && (*p == '?' || *p == '*' || *p == '{')) {
                 p--;
+                if (enc && !strcasecmp(enc, "utf-8"))
+                    while(p > str && (*p & 0xc0) == 0x80) p--;
+            }
             if (p <= str)
                 pref = strdup("");
             else

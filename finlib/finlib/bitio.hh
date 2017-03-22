@@ -157,10 +157,10 @@ public:
         {
             int_fast32_t len = floorlog_2 (--x);
             if (len < minlen) {
-                delta (1);
+                delta (1); // XXX here should probably be gamma?
                 binary_fix (x, minlen);
             } else {
-                delta (len - minlen +2);
+                delta (len - minlen +2); // XXX here should probably be gamma?
                 binary_fix (x ^ (SHL(ValueType(1), len)), len);
             }
         }

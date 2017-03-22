@@ -1,8 +1,8 @@
 # Process this file with autoconf to produce a configure script.
-# Copyright (c) 2003-2016 Pavel Rychly, Milos Jakubicek
+# Copyright (c) 2003-2017 Pavel Rychly, Milos Jakubicek
 
-AC_COPYRIGHT([Copyright (c) 1999-2016, Pavel Rychly, Milos Jakubicek])
-AC_INIT(finlib, 2.35.2, pary@fi.muni.cz)
+AC_COPYRIGHT([Copyright (c) 1999-2017, Pavel Rychly, Milos Jakubicek])
+AC_INIT(finlib, 2.36.5, pary@fi.muni.cz)
 AC_CONFIG_AUX_DIR(config)
 AX_PREFIX_CONFIG_H(finlib/config.hh, FINLIB, finlib/config.hh)
 AC_CONFIG_SRCDIR(finlib/fstream.hh)

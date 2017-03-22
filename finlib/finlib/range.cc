@@ -107,7 +107,9 @@ NumOfPos int_ranges<RngStorage>::num_at_pos (Position pos)
 {
     whole_range<int_ranges<RngStorage> > wr (this);
     wr.find_end (pos +1);
-    if (wr.peek_beg() <= pos && wr.peek_beg() != wr.final()) {
+    if (wr.peek_beg() >= wr.final())
+        return -1;
+    if (wr.peek_beg() <= pos) {
         NumOfPos rngnum = wr.curr - rngf.at(0);
         NumOfPos rngsize = wr.peek_end() - wr.peek_beg();
         // try to find smaller range in nested ones
@@ -302,7 +304,7 @@ Position part_range<IntRanges>::find_end (Position pos)
     while (prev < curr && rng->rngf [curr].end < 0)
         --curr;
     // go forward to locate the matching end
-    while (abs(rng->rngf [curr].end) < pos)
+    while (curr < last && abs(rng->rngf [curr].end) < pos)
         ++curr;
     return locate() ? rng->rngf [curr].beg : finval;
 }

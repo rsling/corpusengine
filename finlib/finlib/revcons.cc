@@ -62,7 +62,7 @@ class tempdeltarev {
     bool origin;
 
     void open_next ();
-    void write_id (int newid);
+    void write_id (int newid, bool open_new=true);
 
 public:
     int num_of_files() const {return data->filenum;}
@@ -81,9 +81,10 @@ public:
     }
     ~tempdeltarev () {
         if (origin) {
-            write_id (data->prev.first);
+            write_id (data->prev.first, false);
             delete data->crevs; delete data->fiter; delete data->cntf64;
             delete data->cntf; fclose (data->revf); delete data->idxf;
+            delete data;
         }
     }
     void operator() (idpos x);    
@@ -111,7 +112,7 @@ void tempdeltarev::open_next ()
 
 void tempdeltarev::operator() (idpos x)
 {
-    if (data->prev.first != x.first) {
+    if (data->prev.first != x.first || x.second < data->prev.second) {
         write_id (x.first);
         data->id_count = 1;
         data->crevs->delta (x.second +1);
@@ -122,7 +123,7 @@ void tempdeltarev::operator() (idpos x)
     data->prev = x;
 }
 
-void tempdeltarev::write_id (int newid)
+void tempdeltarev::write_id (int newid, bool open_new)
 {
     if (data->prev.first != -1) {
         if (data->id_count > numeric_limits<uint32_t>::max()) {
@@ -138,7 +139,7 @@ void tempdeltarev::write_id (int newid)
     off_t seek = get_curr_seek();
 
     data->idxf->put (seek);
-    if (data->prev.first > newid || seek > numeric_limits<uint32_t>::max()) {
+    if (open_new && (data->prev.first >= newid || seek > numeric_limits<uint32_t>::max())) {
         open_next();
         data->nextid = 0;
         data->crevs->new_block();
@@ -204,12 +205,21 @@ static void join_id_part_sort (int id, Revs &inrevs, PosWriter &crevs,
             continue;
         }
         NumOfPos count = (*f)->count (id);
-        total += count;
-        (*fsv)[i++] = (*f)->id2poss (id);
+        if (count) {
+            total += count;
+            (*fsv)[i++] = (*f)->id2poss (id);
+        } else
+            fsv->pop_back();
         f++;
     }
     if (fsv->size()) {
-        QOrVNode *fss = new QOrVNode (fsv);
+        FastStream *fss;
+        if (fsv->size() == 1) {
+            fss = (*fsv)[0];
+            delete fsv;
+        } else {
+            fss = new QOrVNode (fsv);
+        }
         while (fss->peek() < fss->final()) {
             Position d = fss->next();
             if (d > lastpos)
