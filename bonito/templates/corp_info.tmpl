@@ -210,7 +210,7 @@ $_("Corpus info"): $name
 </table>
 #end if
 
-#if $gramrels
+#if $getVar('gramrels', [])
 <h3>$_("Grammar relations")</h3>
 <table class="corpinfo">
   <thead>

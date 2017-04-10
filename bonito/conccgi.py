@@ -2049,6 +2049,7 @@ class ConcCGI (UserCGI):
             raise RuntimeError('Failed to rebuild subcorpus')
 
     def corp_info(self, gramrels=0, corpcheck=0, registry=0, subcorpora=1):
+        # WARNING: check CQL builder when making changes here!
         out = corplib.get_corp_info(self._corp(), registry, gramrels, corpcheck)
         scs = subcorpora and self.cm.subcorp_names(self.corpname) or False
         if scs:

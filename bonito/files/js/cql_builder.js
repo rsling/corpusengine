@@ -36,7 +36,7 @@ jQuery(document).ready(function() {
     jQuery(".cql_builder").addClass("loading");
     jQuery.ajax({
         // TODO no need of corpinfo?
-        url: 'corp_info?corpname='+ jQuery(".cql_builder #corp_name").text() + ';format=json;registry=1',
+        url: 'corp_info?corpname='+ jQuery(".cql_builder #corp_name").text() + ';format=json;registry=1&gramrels=1',
         complete: function (data) {
             corp_info = JSON.parse(data.responseText);
             var registry = corp_info.registry_dump;
@@ -89,8 +89,8 @@ function loadWithin(registry) {
 
 function loadWSRelations(options) {
     jQuery(".cql_builder #WordSketchTemplate [name=rel]").empty();
-    for (index in options) {
-        jQuery(".cql_builder #WordSketchTemplate [name=rel]").append("<option>" + options[index][1] + "</option>");
+    for (var i=0; i<options.length; i++) {
+        jQuery(".cql_builder #WordSketchTemplate [name=rel]").append("<option>" + options[i] + "</option>");
     }
 }
 

@@ -1,2 +1,2 @@
-version = 'open-3.97.5'
+version = 'open-3.97.6'
 manatee_minversion = '2.138'
