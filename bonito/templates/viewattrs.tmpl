@@ -43,7 +43,7 @@ $input_hidden
     <td valign="top">
       #set $navid = 'id="firstattr"'
       #for $a in $AttrList
-        #set $checked = $a.n in $attrs.split(',') and 'checked' or ''
+        #set $checked = $a.n in $attrs.split(',') and 'checked="checked"' or ''
         <label><input type='checkbox' name='setattrs' value='$a.n' $checked $navid/> $a.label</label><br/>
         #set $navid = ''
       #end for
@@ -85,7 +85,7 @@ $input_hidden
     </select>
     <br/>
     <input type="hidden" name="refs_up" value="0" />
-    <input type="checkbox" name="refs_up" value="1" id="refs_up" #if $refs_up# checked #end if#/>
+    <input type="checkbox" name="refs_up" value="1" id="refs_up" #if $refs_up# checked="checked" #end if#/>
     <label for="refs_up" title="$_('Show references above the concordance lines, instead of the left column')">$_('References up')</label>
     </td>
   </tr></table>
@@ -135,10 +135,10 @@ $gdexconf_select('gdexconf', $gdexconf)
       #end if
   </table>
 <hr/>
-  <input type="hidden" name="copy_icon" value="0" />
-  <input type="checkbox" name="copy_icon" value="1" id="copy_icon"
-      #if $copy_icon then checked="checked" else ''#
-  /> <label for="copy_icon">$_("Icon for one-click sentence copying")</label><br />
+  <input type="hidden" name="icon_copy" value="0" />
+  <input type="checkbox" name="icon_copy" value="1" id="icon_copy"
+      #if $icon_copy then checked="checked" else ''#
+  /> <label for="icon_copy">$_("Icon for one-click sentence copying")</label><br />
   <input type="hidden" name="multiple_copy" value="0" />
   <input type="checkbox" name="multiple_copy" value="1" id="multiple_copy"
       #if $multiple_copy then checked="checked" else ''#

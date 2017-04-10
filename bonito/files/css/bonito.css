@@ -40,6 +40,14 @@ img {
 .hidden {
     display: none;
 }
+.novis {
+    visibility: hidden;
+}
+hr.novis {
+    margin: 0;
+    padding: 0;
+    border: none;
+}
 #sidebar {
     background-color: #9ce;
     float: left;
@@ -394,6 +402,7 @@ table.data th.right {
 #content.horizontal {
     margin-left: 0;
     white-space: normal;
+    overflow: auto;
 }
 h3 {
     margin: 10px 0 10px 0;
@@ -411,6 +420,7 @@ h4 {
 }
 #error,
 #notification,
+#hide_ads_info,
 #long_process_warning {
     display: inline-block;
     background-color: #EAB7B7;
@@ -422,6 +432,7 @@ h4 {
     border-radius: 4px;
 }
 #long_process_warning,
+#hide_ads_info,
 #notification {
     background-color: #FFFF99;
     color: black;
@@ -540,6 +551,10 @@ h4 {
     border: 0;
     margin: 0;
     padding: 0.5em 0.5em 0 0.5em;
+}
+#content form.simple_form.view {
+    background-color: transparent;
+    border: none;
 }
 #content form.tblexform {
     border: none;
@@ -1286,6 +1301,7 @@ td.with_ibim {
     box-shadow: .3em .3em 1em 0 rgba(50, 50, 50, 0.46);
     outline: none;
     border: solid 1px #AAA;
+    background-color: white;
 }
 .ui-dialog-titlebar {
     background-color: #9CE;
@@ -1294,6 +1310,7 @@ td.with_ibim {
     padding: .5em;
     font-weight: bold;
     position: relative;
+    cursor: pointer;
 }
 .ui-dialog-titlebar button {
     float: right;
@@ -1456,4 +1473,46 @@ noscript {
     text-align: center;
     padding: 1em;
     display: block;
+}
+.raling {
+    text-align: right;
+}
+#savebiterms_dialog {
+    padding: 1em;
+}
+a.subscribe_link {
+    background-color: #EDAE44;
+    padding: 3px;
+}
+#hide_ads_info {
+    display: none;
+    padding: 1em;
+}
+#hide_ads_link {
+    display: block;
+    margin-bottom: 1em;
+}
+ul.listview {
+    padding: 0;
+    margin: 0;
+    list-style-type: none;
+}
+ul.listview li {
+    display: inline-block;
+    padding: 6px 8px;
+}
+#ske_logo {
+    display: block;
+    float: right;
+    padding: 1em;
+    text-align: center;
+    font-size: 80%;
+}
+#ske_logo a {
+    color: #2AA0D1;
+}
+.ywrap200 {
+    display: block;
+    max-height: 200px;
+    overflow-y: scroll;
 }

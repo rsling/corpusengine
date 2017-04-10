@@ -138,7 +138,7 @@ $input_hidden
 <td>
   <input type="hidden" name="usengrams" value="0" />
   <input type="checkbox" id="usengrams" name="usengrams" value="1"
-   #if $usengrams# checked #end if# />
+   #if $usengrams# checked="checked" #end if# />
   <label for="usengrams">$_("use n-grams")</label>. $_("Value of n:")
   $_("from")
   <select name="ngrams_n" id="ngrams_n">
@@ -161,7 +161,7 @@ $input_hidden
 <td>
   <input type="hidden" name="nest_ngrams" value="0" />
   <input type="checkbox" id="nest_ngrams" name="nest_ngrams" value="1"
-   #if $nest_ngrams# checked #end if# />
+   #if $nest_ngrams# checked="checked" #end if# />
   <label for="nest_ngrams">$_("hide/nest sub-n-grams")</label>
 </td></tr></table>
 
@@ -201,7 +201,7 @@ $input_hidden
       </div>
   </td>
 </tr><tr><td colspan="3">
-#set $checked = $int($include_nonwords) and 'checked' or ''
+#set $checked = $int($include_nonwords) and 'checked="checked"' or ''
 <label><input type="checkbox" name="include_nonwords" value="1" $checked />$_("Include non-words")</label>
 </td></tr></table>
 </fieldset>
@@ -211,19 +211,19 @@ $input_hidden
 <table class="form"><tr class="required">
   <th>$_("Frequency figures"):</th>
   <td colspan="2">
-  #set $checked = ($wlnums == 'frq') and 'checked' or ''
+  #set $checked = ($wlnums == 'frq') and 'checked="checked"' or ''
   <label><input type="radio" name="wlnums" value="frq" $checked />$_("Hit counts")</label>
-  #set $checked = ($wlnums == 'docf') and 'checked' or ''
+  #set $checked = ($wlnums == 'docf') and 'checked="checked"' or ''
   <label><input type="radio" name="wlnums" value="docf" $checked />$_("Document counts")</label>
-  #set $checked = ($wlnums == 'arf') and 'checked' or ''
+  #set $checked = ($wlnums == 'arf') and 'checked="checked"' or ''
   <label><input type="radio" name="wlnums" value="arf" $checked />$_("ARF")</label>
   </td>
 </tr><tr class="required">
   <th>$_("Output type"):</th>
-  #set $checked = ($wltype == 'simple') and 'checked' or ''
+  #set $checked = ($wltype == 'simple') and 'checked="checked"' or ''
   <td><label onclick="select_output_type('simple')"><input type="radio" name="wltype" value="simple" $checked id="wltype_simple">$_("Simple")</label></td>
 </tr><tr>
-  #set $checked = ($wltype == 'keywords') and 'checked' or ''
+  #set $checked = ($wltype == 'keywords') and 'checked="checked"' or ''
   <td></td><td><label onclick="select_output_type('keywords')"><input type="radio" name="wltype" value="keywords" $checked  id="wltype_keywords">$_("Keywords")</label></td>
 </tr><tr>
   <td></td><td style="padding-left: 4em;">$_("Reference (sub)corpus")</td>
@@ -278,7 +278,7 @@ $input_hidden
   </td>
 </tr>
 <tr>
-  #set $checked = ($wltype == 'multilevel') and 'checked' or ''
+  #set $checked = ($wltype == 'multilevel') and 'checked="checked"' or ''
   <td></td>
   <td>
     <label onclick="select_output_type('multilevel')">

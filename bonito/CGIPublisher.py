@@ -1,7 +1,7 @@
-# Copyright (c) 2003-2015  Pavel Rychly, Vojtech Kovar, Milos Jakubicek, Vit Baisa
+# Copyright (c) 2003-2017  Pavel Rychly, Vojtech Kovar, Milos Jakubicek, Vit Baisa
 
-import os, sys, cgi, re
-from types import MethodType, TypeType, StringType, DictType, ListType, TupleType, UnicodeType
+import os, sys, cgi
+from types import MethodType, StringType, DictType, ListType, TupleType, UnicodeType
 from inspect import isclass
 import Cookie
 import codecs
@@ -9,21 +9,6 @@ import imp
 from urllib import urlencode, quote_plus
 import simplejson
 import gettext
-
-# According to Cheetag changelog, Cheetah should use Unicode in its internals since version 2.2.0
-# If you experience it also in any previous version, change it here:
-# NOTE: YOU MUST RECOMPILE TEMPLATES WHEN SWITCHING FROM A VERSION < 2.2.0 TO A VERSION >= 2.2.0 OR VICE VERSA
-try:
-    from Cheetah import VersionTuple
-    major, minor, bugfix, _status, _statusNr = VersionTuple
-except ImportError:
-    from Cheetah import Version
-    try: major, minor, bugfix = map(int, Version.split("."))
-    except ValueError: major, minor, bugfix = 0, 0, 0 # 2.0rc8 ;-)
-if (major, minor, bugfix) >= (2, 2, 0):
-    has_cheetah_unicode_internals = True
-else:
-    has_cheetah_unicode_internals = False
 
 def replace_dot_error_handler (err):
     return u'.', err.end
@@ -72,17 +57,13 @@ def choose_selector (args, selector):
     for n,v in [(n[s:],v) for n,v in args.items() if n.startswith (selector)]:
         args [n] = v
 
-def q_help(page, lang): # html code for context help
-   return "<a onclick=\"window.open('https://www.sketchengine.co.uk/help.cgi?page=" \
-   + page + ";lang=" + lang \
-   + "','help','width=500,height=300,scrollbars=yes')\" class=\"help\">[?]</a>"
-
 
 class CheetahResponseFile:
+
     def __init__(self, outfile):
-        if has_cheetah_unicode_internals:
-            outfile = codecs.getwriter("utf-8")(outfile)
+        outfile = codecs.getwriter("utf-8")(outfile)
         self.outfile = outfile
+
     def response(self):
         return self.outfile
 
@@ -98,7 +79,6 @@ class CGIPublisher:
     exceptmethod = None
     _request_method = 'GET'
     debug = None
-    precompile_template = 1
     format = u''
     uilang = u''
     reload = 0
@@ -107,6 +87,7 @@ class CGIPublisher:
     _authenticated = 0
     _login_address = u'' # e.g. 'https://beta.sketchengine.co.uk/login'
     _sessionid = u''
+    _sessionid_cookie = 'sessionid'
     _user_ip = u''
 
 
@@ -196,7 +177,7 @@ class CGIPublisher:
                            if ':' not in x.split('=')[0]]))
             for k,v in ck.items():
                 named_args[k] = v.value
-                if k == 'sessionid': self._sessionid = v.value
+                if k == self._sessionid_cookie: self._sessionid = v.value
         form = cgi.FieldStorage(keep_blank_values=self._keep_blank_values,
                                 environ=self.environ, fp=post_fp)
         self.preprocess_values(form) # values needed before recoding
@@ -217,7 +198,6 @@ class CGIPublisher:
         correct_types (na, self.clone_self())
         if selectorname:
             choose_selector (self.__dict__, getattr (self, selectorname))
-        self._set_defaults()
         self.__dict__.update (na)
         self._correct_parameters()
         return named_args
@@ -231,24 +211,18 @@ class CGIPublisher:
                                                                  fallback=True)
         try: CGIPublisher.l10n._catalog[''] = ''
         except AttributeError: pass
-        if has_cheetah_unicode_internals:
-            # install _() as a builtin for ugettext() - Unicode gettext()
-            __builtin__.__dict__['_'] = CGIPublisher.l10n.ugettext
-        else: # install _() as a builtin for gettext()
-            __builtin__.__dict__['_'] = CGIPublisher.l10n.gettext
+        __builtin__.__dict__['_'] = CGIPublisher.l10n.ugettext
 
     redirect_template = """
         <html><head><meta http-equiv="REFRESH" content="0;url=%s"></head></html>
         """
-    error_template = """
-        <html><body>%s</body></html>
-        """
+    error_template = "<html><head></head><body>%s</body></html>"
 
     def run_unprotected (self, path=None, selectorname=None, outf=sys.stdout):
         if path is None:
             path = os.getenv('PATH_INFO','').strip().split('/')[1:]
         if len (path) is 0 or path[0] is '':
-            path = ['methods']
+            path = ['first_form']
         else:
             if path[0].startswith ('_'):
                 self._headers['Status'] = '403 Forbidden'
@@ -262,19 +236,30 @@ class CGIPublisher:
             raise Exception(e)
         self.set_localisation()
         if self._has_access or path[0] == 'feedback':
+            self._set_defaults()
             methodname, tmpl, result = self.process_method (path[0], path,
                                                                     named_args)
         else: # redirect to login or raise error
             methodname = path[0]
             tmpl = self.error_template
             if (not self._authenticated or self._anonymous) \
-                                                    and not self._ca_api_info:
+                    and not self._ca_api_info and not self.error:
                 self._headers['Status'] = '401 Unauthorized'
-                result = self.redirect_template % self._login_address
+                if self.format == 'json':
+                    result = {'error': _('Unauthorized access'),
+                            'redirect_url': self._login_address}
+                else:
+                    result = self.redirect_template % self._login_address
             else:
                 self._headers['Status'] = '403 Forbidden'
-                result = self.error_template \
-                             % _('You are not allowed to use this corpus.')
+                err_msg = _('You are not allowed to use this corpus. ') + \
+                          _('It may have been deleted, be in the middle of'
+                            ' compilation, or you don\'t have permissions'
+                            ' to use it.')
+                if self.format == 'json':
+                    result = {'error': err_msg}
+                else:
+                    result = self.error_template % err_msg
         self.output_headers()
         self.output_result (methodname, tmpl, result, outf)
 
@@ -286,7 +271,6 @@ class CGIPublisher:
                 if self.is_template (reload_template):
                     return self.process_method(reload_template,
                                                pos_args, named_args)
-
         if not hasattr (self, methodname):
             if methodname.endswith ('_form'):
                 return (methodname[:-5], methodname + '.tmpl', {})
@@ -330,8 +314,7 @@ class CGIPublisher:
         return x
 
     def rec_recode(self, x, enc='', utf8_out=False):
-        if has_cheetah_unicode_internals and not utf8_out:
-            return x
+        if not utf8_out: return x
         if not enc: enc = self.self_encoding()
         if isinstance(x, TupleType) or isinstance(x, ListType):
             return [self.rec_recode(e, enc, utf8_out) for e in x]
@@ -383,15 +366,10 @@ class CGIPublisher:
             outf.write('\n')
         return cookies, self._headers
 
-    def output_result (self, methodname, template, result, outf=sys.stdout,
-                                                       return_template=False):
+    def output_result (self, methodname, template, result, outf=sys.stdout):
         from Cheetah.Template import Template
-
-        # JSON
         if self.format == 'json':
             simplejson.dump(result, outf)
-
-        # Template
         elif type(result) is DictType:
             self.set_localisation() # in case run_protected has not ran (CA)
             self._add_globals (result)
@@ -399,64 +377,17 @@ class CGIPublisher:
             result = self.rec_recode(result)
             for attr in dir(self): # recoding self
                 setattr(self, attr, self.rec_recode(getattr(self, attr)))
-            
             if template.endswith('.tmpl'):
                 class_name = template[:-5] # appropriate module import
                 file, pathname, description = \
                     imp.find_module(class_name, [self._template_dir])
                 module = imp.load_module(class_name, file, pathname, description)
-
                 TemplateClass = getattr(module, class_name)
-
                 result = TemplateClass(searchList=[result, self])
             else:
                 result = Template(template, searchList=[result, self])
-            if return_template: return result
             result.respond(CheetahResponseFile(outf))
-        
-        # Image
-        elif hasattr(result, '__module__') and result.__module__ == 'Image':
-            img_type = self._headers['Content-Type'].split('/')[1]
-            result.save(outf, img_type)
-
-        # Other (string) - e.g. AJAX
         else:
             if isinstance(result, unicode):
                 outf = codecs.getwriter("utf-8")(outf)
             outf.write(result)
-
-
-    def run (self, path=None):
-        try:
-            self.run_unprotected (path)
-        except:
-            cgi.print_exception()
-
-    def methods (self, params=0):
-        """list all methods with a doc string"""
-        methodlist = []
-        cldict = self.__class__.__dict__
-        for m in [x for x in cldict.keys()
-                  if not x.startswith('_') and hasattr (cldict[x], '__doc__') \
-                  and callable (cldict[x])]:
-            mm = {'name': m, 'doc': cldict[m].__doc__}
-            if params:
-                try:
-                    mm['Params'] = [{'name':v}
-                                    for v in cldict[m].func_code.co_varnames[1:]]
-                except AttributeError: pass
-            methodlist.append (mm)
-        return {'List': methodlist}
-    
-    methods.template = """<html><head><title>Methods</title></head><body><ul>
-        #for $l in $List
-           <li><b>$l.name</b>(
-               #set $sep = ''
-               #for $p in $l.get('Params',[])
-                  $sep$p.name
-                  #set $sep = ', '
-               #end for
-                )<br>$l.doc<br>
-        #end for
-        </ul></body></html>
-        """

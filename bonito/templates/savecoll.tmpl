@@ -30,6 +30,7 @@ $d.arg#slurp
     <item>
       <str>$i.str</str>
       <freq>$i.freq</freq>
+      <collfreq>$i.coll_freq</collfreq>
     #for $ss in $i.Stats
       <score>$ss.s</score>
     #end for
@@ -57,7 +58,7 @@ $h.n	#slurp
   #end for
 
 #for $i in $Items
-$i.str	$i.freq	#slurp
+$i.str	$i.freq	$i.coll_freq	#slurp
   #for $ss in $i.Stats
 $ss.s	#slurp
   #end for

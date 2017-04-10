@@ -166,7 +166,7 @@ class UserCGI (CGIPublisher.CGIPublisher):
         self._save_options(options, '')
         return _('Selected options successfully saved')
 
-    def send_mail(self, subject, msg, sender='', recipient='', attachment='', sender_name=''):
+    def send_mail(self, subject, msg, sender='', recipient='', attachment='', sender_name='', cc=''):
         import smtplib
         import urllib
         if not recipient:
@@ -174,8 +174,13 @@ class UserCGI (CGIPublisher.CGIPublisher):
         if not sender:
             sender = self._admin_email
         server = smtplib.SMTP('localhost')
-        mhead = ("From: \"%s\" <%s>\nTo: %s\nSubject: %s\nContent-Type: text/plain; charset=utf-8\n\n") %\
-                (sender_name, sender, recipient, subject)
+        if not cc:
+            mhead = ("From: \"%s\" <%s>\nTo: %s\nSubject: %s\nContent-Type: text/plain; charset=utf-8\n\n") %\
+                    (sender_name, sender, recipient, subject)
+        else:
+            mhead = ("From: \"%s\" <%s>\nTo: %s\nCc: %s\nSubject: %s\nContent-Type: text/plain; charset=utf-8\n\n") %\
+                    (sender_name, sender, recipient, cc, subject)
+            recipients = [recipient, cc]
         msg = urllib.unquote(msg).encode('utf-8')
         if attachment[0]:
             from email.MIMEMultipart import MIMEMultipart
@@ -183,22 +188,23 @@ class UserCGI (CGIPublisher.CGIPublisher):
             from email.MIMEText import MIMEText
             from email.Utils import formatdate
             from email import Encoders
-            m = MIMEMultipart()
-            m['From'] = '"%s" <%s>' % (sender_name, sender)
+            m = MIMEMultipart('alternative')
+            m['From'] = '%s <%s>' % (sender_name.encode('utf-8'), sender)
             m['To'] = recipient
+            if cc: m['Cc'] = sender
             m['Date'] = formatdate(localtime=True)
             m['Subject'] = subject
             m['Content-Type'] = 'text/html; charset=utf-8'
-            m.attach(MIMEText(msg))
+            m.attach(MIMEText(msg, _charset="utf-8"))
             part = MIMEBase('application', "octet-stream")
             part.set_payload(attachment[1].read())
             Encoders.encode_base64(part)
             part.add_header('Content-Disposition', 'attachment; filename="%s"'%\
                     attachment[0])
             m.attach(part)
-            server.sendmail(sender, recipient, m.as_string())
+            server.sendmail(sender, recipients, m.as_string())
         else:
-            server.sendmail(sender, recipient, mhead.encode('utf-8') + msg)
+            server.sendmail(sender, recipients, mhead.encode('utf-8') + msg)
         server.quit()
 
     def feedback(self, feedback_url='', navigator='', feedback_corpname='',
@@ -207,17 +213,29 @@ class UserCGI (CGIPublisher.CGIPublisher):
         if not navigator:
             return ""
         import time
-        msg = "%s\n\nUSER: %s (%s)\nEMAIL: %s\nCORPUS: %s\nERR: %s\nURL: %s\nBROWSER: %s"%\
+        propemail = self._email or feedback_email or 'anonymous@anonym.com'
+        msg = """%s
+
+USER: %s (%s)
+EMAIL: %s
+CORPUS: %s
+ERR: %s
+URL: %s
+BROWSER: %s
+
+PROFILE: %s/admin/ca/userprofile/_%s/
+LOGIN AS: %s/auth/login_as/?username=%s
+""" % \
                 (feedback_text, self._user,
-                feedback_fullname or getattr(self, '_ca_full_name', ''),
-                self._email or feedback_email or 'anonymous@anonym.com',
-                feedback_corpname, feedback_error, feedback_url, navigator)
-        self.send_mail('SkE feedback from %s, %s' %\
+                feedback_fullname or getattr(self, '_ca_full_name', ''), propemail,
+                feedback_corpname, feedback_error, feedback_url, navigator,
+                self._home_url, self._user, self._home_url, self._user)
+        self.send_mail('Sketch Engine feedback from %s, %s' %\
                 (getattr(self, '_ca_full_name', self._user),
-                time.strftime('%Y-%m-%d %H:%M:%S')), msg,
-                self._email or feedback_email or 'anonymous@anonym.com',
-                self._admin_email, attachment, getattr(self, '_ca_full_name', self._user))
-        return _('Your feedback has been sent to %s. Thank you for your time!'\
+                time.strftime('%Y-%m-%d %H:%M:%S')), msg, propemail,
+                self._admin_email, attachment, getattr(self, '_ca_full_name', self._user),
+                propemail)
+        return _('Your feedback has been sent to %s and in a copy to you. Thank you for your time!'\
                  % self._admin_email)
 
     def jobs (self, finished=False):

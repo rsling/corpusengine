@@ -27,7 +27,7 @@ $d.get('arg')#slurp
       #for $i in $b.Items
       <item>
         #for $w in $i.Word
-          <str>$w.n</str>
+          <str>$w.n.replace('  ', ' ')</str>
         #end for
           <freq>$i.freq</freq>
         #unless $ml
@@ -69,7 +69,7 @@ $h.get('n')	#slurp
 -------------------------------------------------------
   #for $i in $b.Items
     #for $w in $i.Word
-$w.get('n')	#slurp
+$w.get('n').replace('  ', ' ')	#slurp
     #end for
 $i.get('freq')	#slurp
     #unless $ml

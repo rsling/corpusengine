@@ -40,7 +40,7 @@ jQuery(document).ready(function() {
         complete: function (data) {
             corp_info = JSON.parse(data.responseText);
             var registry = corp_info.registry_dump;
-            loadAttributes(corp_info.attrs);
+            loadAttributes(corp_info.attributes);
             loadThesaurus(registry);
             loadWithin(registry);
             loadStructures(corp_info.structs);
@@ -79,19 +79,12 @@ function loadWithin(registry) {
         jQuery(".cql_builder .within_parallel").remove();
     }
     for (var i=0; i<options.length; i++) {
-        loadNameOfCorpora(jQuery(options[i]));
-    }
-}
-
-function loadNameOfCorpora(option) {
-    value = jQuery(option).prop("value");
-    jQuery.ajax({
-        url: 'corp_info?corpname='+ value + ';format=json',
-        complete: function (data) {
-            var name = JSON.parse(data.responseText).name;
-            jQuery(option).text(name);
+        var n = jQuery(options[i]).val();
+        if (data.parallelCorpora.hasOwnProperty(n)) {
+            console.log(n, data.parallelCorpora[n]);
+            jQuery(options[i]).text(data.parallelCorpora[n]);
         }
-    });
+    }
 }
 
 function loadWSRelations(options) {
@@ -125,8 +118,8 @@ function loadAttributes(attribs) {
     jQuery(".cql_builder [name=positionAttrib1]").empty();
     jQuery(".cql_builder [name=positionAttrib2]").empty();
     for (attr in attribs) {
-        var value = attribs[attr][0];
-        var label = attribs[attr][2];
+        var value = attribs[attr].name;
+        var label = attribs[attr].label;
         if (label.length == 0) {
             label = value;
         }

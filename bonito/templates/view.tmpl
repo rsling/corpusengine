@@ -34,7 +34,7 @@ jQuery(document).ready(function () {
     th.attr('title', th.next('.attr.attr_tooltip').text());
   });
 #end if
-#if $copy_icon
+#if $icon_copy
   #if not $use_noflash
   jQuery('.copy_button').zclip({
     path: '$files_path/misc/ZeroClipboard.swf',
@@ -160,7 +160,7 @@ jQuery(document).ready(function () {
       href="saveconc_form?$q;$globals&amp;fromp=$fromp&amp;pagesize=$pagesize&amp;leftctx=$urlquote($leftctx)&amp;rightctx=$urlquote($rightctx)">$_("Save")</a></li>
 #if not $_anonymous
   <li>
-    <div id="subcorpus_dialog" title="Make subcorpus">
+    <div id="subcorpus_dialog" title="$_("Make subcorpus")">
       $_("Subcorpus name"): <input type="text" id="subcname" />
       #if $getVar('sc_strcts', False)
       <p class="compact">
@@ -184,7 +184,7 @@ function save_subcorpus (q, corp, subcorp) {
       jQuery("#subcname").prop('disabled', false).text("");
     },
     buttons : {
-      "Save" : function() {
+      "$_("Save")" : function() {
         if (jQuery('#subcname').val() == '') {
           jQuery("#subcmsg").text("$_("Enter subcorpus name")");
           return;
@@ -213,7 +213,7 @@ function save_subcorpus (q, corp, subcorp) {
           }
         });
       },
-      "Cancel" : function() {
+      "$_("Cancel")" : function() {
         jQuery(this).dialog("close");
       }
     }
@@ -289,12 +289,21 @@ id="bodytag"#slurp
       #if not $refs_up# <td></td> #end if#
       <td #if $viewmode == 'kwic' and $c.n in $KWICCorps# colspan="3" align="center" #end if#>
       #if $c.n in $KWICCorps
+        #if $embed
+        <b>$c.label</b>
+        #else
         <a href="view?$q;$globals;q=x-$c.n;maincorp=$c.n"><b>$c.label</b></a>
+        #end if
       #else
         <a href="filter_form?$q;$globals;maincorp=$c.n;within=1"><b>$c.label</b></a>
       #end if
+      #if $show_simple_form
+      <input type="text" name="l${i+1}q" />
+      <input type="hidden" name="c${i+1}" value="$c.n" />
+      <input type="submit" value="Search" />
+      #end if
       </td>
-      #if $copy_icon and $i == 0 # <td></td> #end if#
+      #if $icon_copy and $i == 0 # <td></td> #end if#
     #end for
     </tr>
   #end if
@@ -384,7 +393,7 @@ id="bodytag"#slurp
 #end def
 
 #def oneclick_line($l, $i)
-  #if $copy_icon
+  #if $icon_copy
     <td><div class="copy_div"><a href="#" class="copy_button fa fa-copy" id="cb_$i"></a></div>
       #for $ref_i, $ref in $enumerate($l.get('Tbl_refs', []))
 <span id="ref$i-$ref_i" class="hidden">$ref</span>
@@ -585,7 +594,7 @@ jQuery(document).ready(function () {
           <span id="counting2">($_('counting') ...)</span>
         #end if
         $_('lines only').
-      #else
+      #elif $samplesize > 0
         <span id="hardcut_msg" #if not $finished# style="display:none" #end if#>
         | $_('using first')
         <span class="add_commas">$samplesize</span> $_('lines only')
@@ -668,7 +677,36 @@ jQuery(document).ready(function () {
 #set $basecorpname = $corpname.split('/')[-1]
 #set $cpath = ('/' in $corpname) and ($corpname.rsplit('/', 1)[-2] + '/') or ''
 #set $KWICCorps = $getVar('CollCorps', [$basecorpname])
+  #if $show_simple_form
+    <form class="simple_form view" action="view">
+      <input type="hidden" name="corpname" value="$corpname" />
+      <input type="hidden" name="maincorp" value="$maincorp" />
+      <input type="hidden" name="embed" value="$embed" />
+      <input type="hidden" name="disable_show_detail" value="$disable_show_detail" />
+      <input type="hidden" name="show_only_first_refs" value="$show_only_first_refs" />
+      <input type="hidden" name="show_kwic_translations" value="$show_kwic_translations" />
+      <input type="hidden" name="refs_up" value="$refs_up" />
+      <input type="hidden" name="urlref" value="$urlref" />
+      <input type="hidden" name="ske_logo" value="$ske_logo" />
+      <input type="hidden" name="show_simple_form" value="$show_simple_form" />
+      <input type="hidden" name="api_key" value="$api_key" />
+      <input type="hidden" name="username" value="$username" />
+      <input type="hidden" name="structs" value="$structs" />
+      <input type="hidden" name="pagesize" value="$pagesize" />
+      <input type="hidden" name="samplesize" value="$samplesize" />
+      <input type="hidden" name="viewmode" value="$viewmode" />
+      <input type="hidden" name="attrs" value="$attrs" />
+      <input type="hidden" name="align" value="$align" />
+  #end if
 <table id="conclines">
+#if $embed
+<colgroup>
+  <col style="width:9.9%">
+  <col style="width:45%">
+  <col style="width:.1%">
+  <col style="width:45%">
+</colgroup>
+#end if
 #filter None
 $align_heading($viewmode, $KWICCorps)
 #end filter
@@ -678,9 +716,15 @@ $align_heading($viewmode, $KWICCorps)
   #filter None
   #if $refs_up
     <td class="ref" #if $viewmode == 'kwic'# colspan="3" #end if#
+      #if $urlref
+        #set $href = $urlref.replace('%s', $l.ref)
+        ><a href="$href">$l.ref</a>
+      #else
         onclick="show_detail('fullref', 'pos=$l.toknum&amp;corpname=$corpname',
-        '$_("Loading...")', true, $l.toknum);"><u class="note">$l.ref</u></td>
-    #if $copy_icon# <td></td> #end if#
+        '$_("Loading...")', true, $l.toknum);"><u class="note">$l.ref</u>
+      #end if
+    </td>
+    #if $icon_copy# <td></td> #end if#
     #if $select_lines# <td></td> #end if#
     #if $show_gdex_scores 
       <td>
@@ -691,7 +735,7 @@ $align_heading($viewmode, $KWICCorps)
     #end if
     #for $ii,$ll in $enumerate($l.get('Align', []))
       #set $bcname = $Par_conc_corpnames[$ii+1].n
-      #if $ll.ref
+      #if $ll.ref and not $show_only_first_refs
         <td class="ref" #if $viewmode == 'kwic' and $bcname in $KWICCorps#
             colspan="3" #end if# onclick="show_detail('fullref', 'pos=$ll.toknum&amp;corpname=$cpath$bcname', '$_("Loading...")', true, $ll.toknum);"><u class="note">$ll.ref</u></td>
       #else
@@ -707,7 +751,14 @@ $align_heading($viewmode, $KWICCorps)
       $display_conc_line($ll, $bcname, $viewmode, $KWICCorps, $cpath+$bcname)
     #end for
   #else ## standard display of refs
-    <td class="ref" onclick="show_detail('fullref', 'pos=$l.toknum&amp;corpname=$corpname', '$_("Loading...")', true, $l.toknum);">$l.ref</td>
+    <td class="ref"
+    #if $urlref
+      #set $href = $urlref.replace('%s', $l.ref)
+      ><a href="$href">$l.ref</a>#slurp
+    #else
+      onclick="show_detail('fullref', 'pos=$l.toknum&amp;corpname=$corpname', '$_("Loading...")', true, $l.toknum);">$l.ref#slurp
+    #end if
+    </td>
     $display_conc_line($l, $basecorpname, $viewmode, $KWICCorps, $corpname)
     $oneclick_line($l, $i)
     $select_lines_checkbox($l.toknum, $l.hitlen)
@@ -720,7 +771,7 @@ $align_heading($viewmode, $KWICCorps)
     #end if
     #for $ii,$ll in $enumerate($l.get('Align', [])) ## aligned lines
       #set $bcname = $Par_conc_corpnames[$ii+1].n
-      #if $ll.ref
+      #if $ll.ref and not $show_only_first_refs
         <td class="ref" onclick="show_detail('fullref', 'pos=$ll.toknum&amp;corpname=$cpath$bcname', '$_("Loading...")', true, $ll.toknum);">$ll.ref</td>
       #else
         <td></td>
@@ -732,6 +783,9 @@ $align_heading($viewmode, $KWICCorps)
   </tr>
 #end for
 </table>
+#if $show_simple_form
+</form>
+#end if
 
 #if $can_annotate and $annotconc
 <script type="text/javascript">
@@ -748,7 +802,7 @@ $navigation("navigation_form2", "next2")
 jQuery(document).ready(function () {
     jQuery('#detailframe').attr("corpname",  "$corpname");
 
-#if len($getVar('Par_conc_corpnames', [])) > 1
+#if len($getVar('Par_conc_corpnames', [])) > 1 and $show_kwic_translations
   var toknums = new Array();
   var counter = 0;
   jQuery('tr[toknum][hitlen]').each(function () {

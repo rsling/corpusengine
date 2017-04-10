@@ -89,8 +89,13 @@ $input_hidden
           #if $numbering then checked="checked" else ''# />
       </td>
      </tr><tr>
+     #if $viewmode == 'kwic'
       <th><label for="align_kwic">$_("Align KWIC"):</label></th>
       <td><input type="checkbox" name="align_kwic" id="align_kwic" value="1" checked="checked" /></td>
+     #else
+      <th></th>
+      <td><input type="hidden" name="align_kwic" value="0" /></td>
+     #end if
   </tr><tr>
       <th>$_("Maximum number of lines"):</th>
       <td><input type="number" name="maxsavelines" value="$maxsavelines"

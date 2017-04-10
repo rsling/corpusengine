@@ -108,7 +108,9 @@ $rr.str #slurp
     #set $num = $i+1
 $num	#slurp
   #end if
+  #if $l.ref
 $l.ref	#slurp
+  #end if
   #if $align_kwic
 $l.leftspace #slurp
   #end if

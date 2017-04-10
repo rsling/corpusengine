@@ -180,7 +180,7 @@ var data = {
   #for $a in $Aligned
     <tr><td valign="top" colspan="2">
     <label><input type="checkbox" name="sel_aligned" value="$a.n"
-            #if $a.n in $sel_aln# checked #end if# />
+            #if $a.n in $sel_aln# checked="checked" #end if# />
     <b>$a.label</b> ($a.n)</label>
     <select name="pcq_pos_neg_$a.n" style="display:none;">
     <option value="pos">$_('Contains')</option>

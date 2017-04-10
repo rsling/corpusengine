@@ -507,7 +507,7 @@ function reloadHits(conc_sett, act, pagesize, samplesize, port) {
                     incSize();
                 }
                 if (finished) { setTimeout(this.periodic.cancel, 1000); }
-            },
+            }
         });
     });
 }

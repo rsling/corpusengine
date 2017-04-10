@@ -45,7 +45,7 @@ jobs = json.loads(jobs[0])
 
 from BaseHTTPServer import HTTPServer, BaseHTTPRequestHandler
 from httplib import BadStatusLine
-from subprocess import Popen, PIPE, call, CalledProcessError
+from subprocess import Popen, PIPE, STDOUT, call, CalledProcessError
 from urllib import unquote_plus, urlencode
 from urllib2 import urlopen
 from datetime import datetime
@@ -414,7 +414,7 @@ class JobServer (BaseHTTPRequestHandler):
         d["progress"] = progress or "0"
         try:
             ps = check_output (['ps','-o','s=,nice=,cgroup=,%cpu=,%mem=',
-                                d["pid"]])
+                                d["pid"]], stderr=STDOUT)
         except CalledProcessError:
             ps = ""
         if not ps:

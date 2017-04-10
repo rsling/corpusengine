@@ -7,7 +7,7 @@
 #for $r in $Refs
   #if not $hidenone or ($r.val and $r.val != '===NONE===')
     <tr><td><b>$r.name</b></td><td>
-    #if $r.val.startswith('http://')
+    #if $r.val.startswith('http://') or $r.val.startswith('https://')
       <a href="$r.val" target="_blank">$r.val</a>
     #else
       $r.val

@@ -32,6 +32,7 @@ class PyConc (manatee.Concordance):
         elif action == 'w':
             # word sketch
             import wmap
+            wmap.setEncoding(corp.get_conf('ENCODING'))
             if params[0] in [',', ':']:
                 # seek list
                 slist = wmap.StrVector (params[1:].split(','))
@@ -221,7 +222,7 @@ class PyConc (manatee.Concordance):
                                'freqbar': 0, 'fbar': 0,
                              })
 
-        if (sortkey in ('0','1','2')) and (int(sortkey)<len(lines[0]['Word'])):
+        if (sortkey.isdigit()) and (int(sortkey)<len(lines[0]['Word'])):
             sortkey = int (sortkey)
             lines = [(x['Word'][sortkey]['n'], x) for x in lines]
             lines.sort()

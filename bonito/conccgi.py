@@ -44,7 +44,7 @@ class ConcCGI (UserCGI):
 
     _global_vars = ['corpname', 'viewmode', 'attrs', 'attr_allpos', 'ctxattrs',
                     'structs', 'refs', 'lemma', 'lpos', 'pagesize',
-                    'usesubcorp', 'align', 'copy_icon', 'gdex_enabled',
+                    'usesubcorp', 'align', 'icon_copy', 'gdex_enabled',
                     'gdexcnt', 'gdexconf', 'show_gdex_scores', 'iquery',
                     'maincorp', 'complement_subc', 'attr_tooltip']
     error = u''
@@ -88,7 +88,7 @@ class ConcCGI (UserCGI):
     wlpage = 1
     wlcache = u''
     blcache = u''
-    simple_n = 1
+    simple_n = 1.0
     usearf = 0
     collpage = 1
     fpage = 1
@@ -160,13 +160,20 @@ class ConcCGI (UserCGI):
     gdex_enabled = 0
     show_gdex_scores = 0
     alt_gdexconf = None
-    copy_icon = 0
+    icon_copy = 0
     _avail_tbl_templates = u''
     multiple_copy = 0
     use_noflash = 0
     select_lines = 0
     line_numbers = 0
     show_permalink = 1
+    embed = 0 # TODO: add to globals
+    ske_logo = 0
+    show_only_first_refs = 0 # TODO: add to globals and to view options
+    disable_show_detail = 0
+    show_kwic_translations = 1
+    urlref = 0
+    show_simple_form = 0
     wlsendmail = u''
     cup_hl = u'q'
 
@@ -190,7 +197,6 @@ class ConcCGI (UserCGI):
     user_guide_url = u'https://www.sketchengine.co.uk/documentation'
     _majorversionerr = []
     _minorversionerr = []
-    registry = ''
 
     # annotations
     can_annotate = 0
@@ -213,9 +219,9 @@ class ConcCGI (UserCGI):
     filter_capitalized = 1
 
     add_vars['wsketch_form'] = [u'LastSubcorp', u'auto_pos']
-    add_vars['wsketch'] = [u'LastSubcorp']
-    add_vars['wsdiff'] = [u'LastSubcorp']
+    add_vars['wsdiff_form'] = [u'LastSubcorp', u'auto_pos']
     add_vars['thes'] = [u'auto_pos']
+    add_vars['thes_form'] = [u'LastSubcorp', u'auto_pos']
     add_vars['save_ws_options'] = [u'LastSubcorp']
     add_vars['save_wsdiff_options'] = [u'LastSubcorp']
     add_vars['findx_upload'] = [u'LastSubcorp']
@@ -230,6 +236,9 @@ class ConcCGI (UserCGI):
 
     def abs_corpname(self, corpname):
         return corpname
+
+    def now(self):
+        return time.strftime('%Y-%m-%d_%H:%M:%S')
 
     def preprocess_values(self, form):
         cn, rcn, usr, api_key = '', '', '', ''
@@ -302,8 +311,8 @@ class ConcCGI (UserCGI):
     def _add_globals (self, result):
         UserCGI._add_globals (self, result)
 
+        thecorp = self._corp() # !! must precede manatee.Corpus(maincorp)
         if self.maincorp: thecorp = conclib.manatee.Corpus(self.maincorp)
-        else: thecorp = self._corp()
         result['q'] = self.urlencode ([('q', q) for q in self.q])
         result['Q'] = [{'q': q} for q in self.q]
         result['corpname_url'] = 'corpname=' + self.corpname
@@ -355,8 +364,6 @@ class ConcCGI (UserCGI):
             poslist = corpconf_pairs (thecorp, 'WPOSLIST')
         result['Lposlist'] = [{'n':x[0], 'v':x[1]} for x in poslist]
         result['lpos_dict'] = dict([(y, x) for x, y in poslist])
-        poslist = corpconf_pairs (thecorp, 'WSPOSLIST')
-        result['WSposlist'] = [{'n':x[0], 'v':x[1]} for x in poslist]
         result['has_lemmaattr'] = 'lempos' in attrlist \
                                   or 'lemma' in attrlist
         if not self.default_attr:
@@ -369,8 +376,8 @@ class ConcCGI (UserCGI):
                     if n]
         result['tagsetdoc'] = thecorp.get_conf('TAGSETDOC')
         result['def_filter_link'] = thecorp.get_conf('DEFFILTERLINK')
-        ttcrit_attrs = thecorp.get_conf ('FREQTTATTRS') \
-                       or thecorp.get_conf ('SUBCORPATTRS').replace('|',',')
+        ttcrit_attrs = thecorp.get_conf ('FREQTTATTRS') or thecorp.get_conf(
+                               'SUBCORPATTRS').replace('|',',').replace('*', '')
         result['ttcrit'] = self.urlencode ([('fcrit', '%s 0' % a)
                                         for a in ttcrit_attrs.split(',') if a])
         if self.annotconc and not result.has_key('GroupNumbers'):
@@ -381,11 +388,14 @@ class ConcCGI (UserCGI):
             except IOError, e:
                 self._cookieattrs.append('annotconc')
                 self.annotconc = ''
-        result['commonurl'] = self.urlencode([ ('corpname', self.corpname),
-                                               ('lemma', self.lemma),
-                                               ('lpos', self.lpos),
-                                               ('usesubcorp', self.usesubcorp),
-                                             ])
+        common_parameters = [('corpname', self.corpname),
+                ('lemma', self.lemma),
+                ('lpos', self.lpos),
+                ('usesubcorp', self.usesubcorp)]
+        if self.api_key:
+            common_parameters.append(('api_key', self.api_key))
+            common_parameters.append(('username', self.username))
+        result['commonurl'] = self.urlencode(common_parameters)
         try:
             doc = self._corp().get_conf("DOCSTRUCTURE")
             self._corp().get_struct(doc)
@@ -415,7 +425,7 @@ class ConcCGI (UserCGI):
         if 'TextTypeSel' in names:
             result['TextTypeSel'] = self.texttypes_with_norms(ret_nums=False)
         if 'auto_pos' in names:
-            result['auto_pos'] = self.has_auto_pos()
+            result['auto_pos'] = bool(self._corp().get_conf('WSPOSLIST'))
         if 'LastSubcorp' in names:
             result['LastSubcorp'] = self.cm.subcorp_names (self.corpname)
             result['lastSubcorpSize'] = min(len(result['LastSubcorp']) +1, 20)
@@ -496,7 +506,26 @@ class ConcCGI (UserCGI):
         else:
             self.leftctx = self.senleftctx
             self.rightctx = self.senrightctx
+        # simplified querying of parallel corpora
+        if getattr(self, 'l1q', False):
+            l1q = getattr(self, 'l1q', '').strip().lower().split()
+            l2q = getattr(self, 'l2q', '').strip().lower().split()
+            c1 = getattr(self, 'c1', self.corpname)
+            c2 = getattr(self, 'c2', '')
+            if ''.join(l1q):
+                self.q = ['q[lc="' + '"][lc="'.join(l1q) + '"]']
+                if ''.join(l2q):
+                    self.q[0] += ' within %s: ' % c2
+                    self.q[0] += '[lc="' + '"][lc="'.join(l2q) + '"]'
+            elif ''.join(l2q):
+                self.q = ['q[lc="' + '"][lc="'.join(l2q) + '"]']
+                c1, c2 = c2, c1
+                self.align = c1
+                self.maincorp = c2
+            self.q.append('X%s' % c1)
         # GDEX changing and turning on and off
+        try: self.gdexcnt = int(self.gdexcnt)
+        except: self.gdexcnt = 100
         if self.gdex_enabled and self.gdexcnt:
             gdex_set = 0
             for i in range(1,len(self.q)):
@@ -519,9 +548,12 @@ class ConcCGI (UserCGI):
             if self.exceptmethod == 'PREV-CONC':
                 conc = self.call_function (conclib.get_conc, (self._corp(),),
                                                              q=self.q[:-1])
-                self.error = 'Nothing found'
+                self.error = _('Nothing found')
             else:
-                raise ConcError (_('Empty result'))
+                if self.embed:
+                    return {'error': _('Empty result'), 'finished': 1, 'async': 0,
+                            'Desc': {}}
+                raise ConcError(_('Empty result'))
         conc.switch_aligned (os.path.basename(self.corpname))
         labelmap = {}
         if self.annotconc:
@@ -540,8 +572,9 @@ class ConcCGI (UserCGI):
                                  pagesize=min(self.pagesize, 1000),
                                  alignlist=[self.cm.get_Corpus(c)
                                            for c in self.align.split(',') if c],
-                                 copy_icon=self.copy_icon,
-                                 tbl_template=self.tbl_template)
+                                 icon_copy=self.icon_copy,
+                                 tbl_template=self.tbl_template,
+                                 urlref=self.urlref)
         out['Sort_idx'] = self.call_function (conclib.get_sort_idx, (conc,),
                                                       enc=self.self_encoding())
         if self.annotconc:
@@ -640,13 +673,12 @@ class ConcCGI (UserCGI):
     def viewattrs (self):
         "attrs, refs, structs form"
         out = {}
+        corp = self._corp() # must be called always because of abs_corpname
         if self.maincorp:
             corp = corplib.manatee.Corpus(self.maincorp)
             out['AttrList'] = [{'label': corp.get_conf (n+'.LABEL') or n, 'n':n}
                                for n in corp.get_conf ('ATTRLIST').split(',')
                                if n]
-        else:
-            corp = self._corp()
         availstruct = corp.get_conf('STRUCTLIST').split(',')
         structlist = self.structs.split(',')
         out['Availstructs'] = [{'n': n,
@@ -691,7 +723,7 @@ class ConcCGI (UserCGI):
         self.gdexcnt = gdexcnt
         self.gdexconf = gdexconf
         self._cookieattrs.extend (['attrs', 'ctxattrs', 'structs',
-                                   'pagesize', 'copy_icon', 'multiple_copy',
+                                   'pagesize', 'icon_copy', 'multiple_copy',
                                    'gdex_enabled', 'gdexcnt', 'gdexconf',
                                    'show_gdex_scores', 'refs_up', 'select_lines',
                                    'use_noflash', 'line_numbers', 'shorten_refs',
@@ -707,7 +739,7 @@ class ConcCGI (UserCGI):
                     setrefs, newctxsize, gdexcnt, gdexconf, attr_tooltip)
         if not self._anonymous:
             self._save_options(['attrs', 'ctxattrs', 'structs', 'pagesize',
-                            'copy_icon', 'gdex_enabled', 'gdexcnt', 'gdexconf',
+                            'icon_copy', 'gdex_enabled', 'gdexcnt', 'gdexconf',
                             'show_gdex_scores', 'refs', 'refs_up', 'kwicleftctx',
                             'kwicrightctx', 'multiple_copy', 'tbl_template',
                             'select_lines', 'use_noflash', 'line_numbers',
@@ -764,6 +796,10 @@ class ConcCGI (UserCGI):
         if not ('err' in availstruct and 'corr' in availstruct):
             return False
         return True
+
+    def is_user_corpus(self):
+        return getattr(self, 'corpus_manage_path', False) \
+                and self.corpus_manage_path[0]
 
     def _compile_basic_query (self, qtype=None, suff='', cname=''):
         queryselector = getattr(self, 'queryselector' + suff)
@@ -960,7 +996,7 @@ class ConcCGI (UserCGI):
             qbase = 'q'
         texttypes = self._texttype_query()
         if texttypes:
-            ttquery = ' '.join (['within <%s %s />' % nq for nq in texttypes])
+            ttquery = ' ' + ' '.join (['within <%s %s />' % nq for nq in texttypes])
         else:
             ttquery = ''
         par_query = ''
@@ -1110,9 +1146,9 @@ class ConcCGI (UserCGI):
 
     fcrit = []
     examples = 0
-    def freqs (self, fcrit=[], flimit=0, freq_sort='', ml=0):
+    def freqs (self, fcrit=[], flimit=0, freq_sort='', ml=0, limit=True):
         "display a frequency list"
-        self.exceptmethod = 'freq'
+        if not self. exceptmethod: self.exceptmethod = 'freq'
         import operator
         def parse_fcrit(fcrit):
             attrs, marks, ranges = [], [], []
@@ -1142,7 +1178,7 @@ class ConcCGI (UserCGI):
             result['Blocks'][0]['Items'] = \
                result['Blocks'][0]['Items'][fstart:self.fmaxitems-1]
         for b in result['Blocks']:
-            b['Items'] = b['Items'][:5000] # limit number of results
+            if limit: b['Items'] = b['Items'][:5000] # limit number of results
             for item in b['Items']:
                 item['pfilter'], item['nfilter'] = '', ''
                 item['pfilter_list'] = []
@@ -1227,15 +1263,15 @@ class ConcCGI (UserCGI):
         self.blacklist, self.blcache = self.get_wl_words(('wlblacklist',
                                                                     'blcache'))
         if self.wlattr: self.make_wl_query() # multilevel wordlist
-        result = self.freqs (fcrit, flimit, freq_sort, ml)
+        result = self.freqs (fcrit, flimit, freq_sort, ml, limit=False)
         if saveformat == 'xml':
             self._headers['Content-Type'] = 'application/xml'
-            self._headers['Content-Disposition'] = 'attachment; filename="freq.xml"'
+            self._headers['Content-Disposition'] = 'attachment; filename="freq_%s.xml"' % self.now()
             for b in result['Blocks']:
                 b['blockname'] = b['Head'][0]['n']
         else:
             self._headers['Content-Type'] = 'text/plain'
-            self._headers['Content-Disposition'] = 'attachment; filename="freq.txt"'
+            self._headers['Content-Disposition'] = 'attachment; filename="freq_%s.txt"' % self.now()
         if self.examples:
             self.async, self.pagesize = 0, 1
             self.attrs, self.ctxattrs = 'word', 'word'
@@ -1287,9 +1323,9 @@ class ConcCGI (UserCGI):
     
     def coll (self):
         "collocations form"
+        corp = self._corp() # !! must precede manatee.Corpus(maincorp)
         if self.maincorp:
             corp = conclib.manatee.Corpus(self.abs_corpname(self.maincorp))
-        else: corp = self._corp()
         colllist = corp.get_conf('ATTRLIST').split(',')
         out = {'Coll_attrlist': [{'n': n,
                                   'label': corp.get_conf (n+'.LABEL') or n}
@@ -1299,10 +1335,9 @@ class ConcCGI (UserCGI):
 
     def collx (self, cattr='', csortfn='d', cbgrfns=['t','m', 'd'], usesubcorp=''):
         "list collocations"
+        corp = self._corp() # !! must precede manatee.Corpus(maincorp)
         if self.maincorp:
             corp = conclib.manatee.Corpus(self.abs_corpname(self.maincorp))
-        else:
-            corp = self._corp()
         if usesubcorp and not corplib.are_subcorp_stats_compiled (corp, cattr):
             out = corplib.compute_freqfile (self._user, corp, cattr,
                                             self.wlnums, self.get_url())
@@ -1351,14 +1386,14 @@ class ConcCGI (UserCGI):
         else:
             self.collpage = 1
             self.cmaxitems = maxsavelines
-        result = self.collx(csortfn, cbgrfns)
+        result = self.collx(csortfn=csortfn, cbgrfns=cbgrfns)
         if saveformat == 'xml':
             self._headers['Content-Type'] = 'application/xml'
-            self._headers['Content-Disposition'] = 'attachment; filename="coll.xml"'
-            result['Scores'] = result['Head'][2:]
+            self._headers['Content-Disposition'] = 'attachment; filename="coll_%s.xml"' % self.now()
+            result['Scores'] = result['Head'][1:]
         else:
             self._headers['Content-Type'] = 'text/plain'
-            self._headers['Content-Disposition'] = 'attachment; filename="coll.txt"'
+            self._headers['Content-Disposition'] = 'attachment; filename="coll_%s.txt"' % self.now()
         return result
     add_vars['savecoll'] = ['Desc']
 
@@ -1545,11 +1580,12 @@ class ConcCGI (UserCGI):
             cache_file = open(filename, 'w')
             cache_file.write(wlfile)
             cache_file.close()
-            wlwords = [w.decode('utf8').strip() for w in wlfile.split('\n')]
+            wlwords = [w.decode('utf8').strip() for w in wlfile.splitlines()]
         if wlcache: # read from a cache file
             filename = os.path.join(self._cache_dir, wlcache)
             cache_file = open(filename)
-            wlwords = [w.decode('utf8').strip() for w in cache_file]
+            wlwords = [w.decode('utf8').strip()
+                       for w in cache_file.read().splitlines()]
             cache_file.close()
         return wlwords, os.path.basename(filename)
 
@@ -1590,9 +1626,6 @@ class ConcCGI (UserCGI):
         if self.wlattr == 'ws_collocations' and self.wlnums != 'frq':
             raise ConcError(_('Word sketch collocations are available '
                             'with raw hit counts only'))
-        if self.wlattr == 'ws_collocations' and self.usesubcorp:
-            raise ConcError(_('Word sketch collocations are available '
-                            'for the whole corpus only'))
         if self.wlattr == 'ws_terms' and self.wlnums != 'frq':
             raise ConcError(_('Terms are available with raw hit counts only'))
 
@@ -1640,7 +1673,7 @@ class ConcCGI (UserCGI):
 
     def savewipo (self, single=0):
         self._headers['Content-Type'] = 'text/plain'
-        self._headers['Content-Disposition'] = 'attachment; filename="trms.csv"'
+        self._headers['Content-Disposition'] = 'attachment; filename="trms_%s.csv"' % self.now()
         return self.wipo(single)
 
 
@@ -1674,6 +1707,7 @@ class ConcCGI (UserCGI):
     def wordlist (self, wlpat='', wltype='simple', corpname='', usesubcorp='',
                   ref_corpname='', ref_usesubcorp='', wlpage=1):
         if not wlpat: self.wlpat = '.*'
+        if self.wlpat != '.*': self.wlpat = '^%s$' % self.wlpat
         if '.' in self.wlattr: orig_wlnums = self.wlnums
         self.check_wl_compatibility(wltype, ref_usesubcorp)
         result= {'new_maxitems': self.wlmaxitems}; lastpage = 0 # for template
@@ -1739,13 +1773,13 @@ class ConcCGI (UserCGI):
                     result['total'] = cnt
                     if self.words: result['wlcache'] = self.wlcache
                     if self.blacklist: result['blcache'] = self.blcache
+            if len(result_list) < self.wlmaxitems: result['lastpage'] = 1
+            else: result['lastpage'] = 0; result_list = result_list[:-1]
             result_list = result_list[wlstart:]
             for ll in result_list: # url-encoded queries to concordance
                 encstr = ll['str'].replace('\\', '\\\\"').replace('"', '\\"')
                 ll['q'] = self.urlencode(''.join(['[%s=="%s"]' % (self.wlattr,w)
                                                   for w in encstr.split('  ')]))
-            if len(result_list) < self.wlmaxitems/wlpage: result['lastpage'] = 1
-            else: result['lastpage'] = 0; result_list = result_list[:-1]
             if wltype == 'keywords': result['Keywords'] = result_list
             else: result['Items'] = result_list
             self.wlmaxitems -= 1
@@ -1762,7 +1796,7 @@ class ConcCGI (UserCGI):
             self.wlmaxitems -= 1
             if self.usengrams:
                 if type('') == type(subcmiss.args[0]): # missing n-grams
-                    out = corplib.compute_ngrams (self._user, self._corp(),
+                    out = corplib.compute_ngrams (self._user, subcmiss.args[1],
                                                   subcmiss.args[0],
                                                   self.get_url())
                 else: # freqfile miss
@@ -1810,10 +1844,10 @@ class ConcCGI (UserCGI):
         if '.' in self.wlattr:
             raise ConcError('Text types are limited to Simple output')
         if self.wlnums != 'frq':
-            raise ConcError('Multilevel lists are limited to Word counts frequencies')
+            raise ConcError(_('Multilevel lists are limited to Word counts frequencies'))
         if self.wlattr == 'ws_collocations':
-            raise ConcError('Word sketch collocations are not compatible '
-                            'with Multilevel wordlist')
+            raise ConcError(_('Word sketch collocations are not compatible ') +\
+                            _('with Multilevel wordlist'))
         level = 3
         self.wlwords, self.wlcache = self.get_wl_words()
         self.blacklist, self.blcache = self.get_wl_words(('wlblacklist',
@@ -1837,10 +1871,10 @@ class ConcCGI (UserCGI):
         'save word list'
         if saveformat == 'xml':
             self._headers['Content-Type'] = 'application/xml'
-            self._headers['Content-Disposition'] = 'attachment; filename="wl.xml"'
+            self._headers['Content-Disposition'] = 'attachment; filename="wl_%s.xml"' % self.now()
         else:
             self._headers['Content-Type'] = 'text/%s' % saveformat
-            self._headers['Content-Disposition'] = 'attachment; filename="wl.%s"' % saveformat
+            self._headers['Content-Disposition'] = 'attachment; filename="wl_%s.%s"' % (self.now(), saveformat)
         if not self.pages:
             self.wlpage = 1
             self.wlmaxitems = maxsavelines
@@ -1939,11 +1973,10 @@ class ConcCGI (UserCGI):
         
     def subcorp (self, subcname='', delete='', create=False, q='', struct='', ttq=''):
         if delete:
-            base = os.path.join (self.subcpath[-1], self.corpname, subcname)
+            base = os.path.join (self.subcpath[-1], self.corpname,
+                                 self.urlencode(subcname))
             base = base.encode('utf8')
             for e in glob.glob(base + '.*'):
-                if e.endswith('subcdef'):
-                    continue
                 if os.path.isfile(e):
                     os.unlink(e)
         tt_query = ttq or self._texttype_query()
@@ -1960,10 +1993,8 @@ class ConcCGI (UserCGI):
         path = os.path.join (self.subcpath[-1], basecorpname)
         if not os.path.isdir (path):
             os.makedirs (path)
-        path = os.path.join (path, subcname) + '.subc'
+        path = os.path.join (path, self.urlencode(subcname)) + '.subc'
         # XXX ignoring more structures
-        if type(path) == unicode:
-            path = path.encode("utf-8")
         if q: # AJAX
             conc = self.call_function (conclib.get_conc,
                                        (self._corp(), self.samplesize))
@@ -1971,8 +2002,8 @@ class ConcCGI (UserCGI):
             s = self._corp().get_struct(struct)
             cs = conclib.manatee.create_subcorpus (path, conc.RS(), s)
             if cs:
-                corplib.save_subcdef(path, subcname, struct or '--NONE--',
-                        'Q:' + '\v'.join(self.q))
+                corplib.save_subcdef(path, subcname.encode('utf-8'),
+                                struct or '--NONE--', 'Q:' + '\v'.join(self.q))
                 return _("Subcorpus saved.")
             else:
                 return _("Nothing saved: empty subcorpus!")
@@ -1983,8 +2014,8 @@ class ConcCGI (UserCGI):
             if conclib.manatee.create_subcorpus (path, self._corp(), structname,
                                                  subquery):
                 # save subc def file
-                subcdeff = corplib.save_subcdef(path, subcname, structname,
-                        subquery)
+                subcdeff = corplib.save_subcdef(path, subcname.encode('utf-8'),
+                                                structname, subquery)
                 finalname = '%s:%s' % (basecorpname, subcname)
                 sc = self.cm.get_Corpus (finalname)
                 return {'subcorp': finalname,
@@ -2003,7 +2034,8 @@ class ConcCGI (UserCGI):
 
     def rebuild_subc(self, subcname=''):
         self.format = 'json'
-        subcp = os.path.join(self.subcpath[-1], self.corpname, subcname + '.subcdef')
+        subcp = os.path.join(self.subcpath[-1], self.corpname,
+                             self.urlencode(subcname) + '.subcdef')
         subcn, subcs, subcq = corplib.parse_subcdef(subcname, subcp)
         self.subcorp(subcname, True)
         if all([subcn, subcs, subcq]):
@@ -2016,9 +2048,21 @@ class ConcCGI (UserCGI):
         else:
             raise RuntimeError('Failed to rebuild subcorpus')
 
-    def corp_info (self, corpname='', gramrels=0):
-        self._headers['Content-Type'] = 'text/html'
-        return corplib.get_corp_info(self.abs_corpname(corpname), self.registry, gramrels)
+    def corp_info(self, gramrels=0, corpcheck=0, registry=0, subcorpora=1):
+        out = corplib.get_corp_info(self._corp(), registry, gramrels, corpcheck)
+        scs = subcorpora and self.cm.subcorp_names(self.corpname) or False
+        if scs:
+            words = out['sizes'].get('wordcount', 1)
+            tokens = out['sizes'].get('tokencount', 1)
+            wtr = int(words) / float(tokens)
+            for sc in scs:
+                sub = self.cm.get_Corpus(self.corpname, sc['n'])
+                sc['tokens'] = sub.search_size()
+                sc['relsize'] = sub.search_size() / float(sub.size()) * 100
+                sc['words'] = int(sc['tokens'] * wtr)
+            out['subcorpora'] = scs
+        self.obsolete_subcorp = '' # irrelevant on corp_info page
+        return out
 
     def attr_vals (self, avattr='', avpat=''):
         self.format = 'json'
@@ -2028,19 +2072,12 @@ class ConcCGI (UserCGI):
     def corpus_lpos(self, corpname=''):
         self.format = 'json'
         corp = conclib.manatee.Corpus(self.abs_corpname(corpname))
-        if 'lempos' == corp.get_conf('WSATTR').strip():
-            l = corp.get_conf('WSPOSLIST').split(',')[1:]
-            return {'lposlist': zip(l[0::2], l[1::2])}
+        if corp.get_conf('WSATTR').strip().startswith('lempos'):
+            return {'lposlist': [(x['n'], x['v'])
+                                 for x in corplib.get_wsposlist(corp)]}
         else:
             return {'lposlist': []}
 
-    def has_auto_pos(self):
-        try:
-            return self._corp().get_conf('WSATTR') in ['lempos', 'lempos_lc']\
-                    and self._corp().get_attr('lemma')\
-                    and self._corp().get_conf('lemma.DYNAMIC')
-        except:
-            return False
 
     maxsavelines=1000
     def saveconc (self, maxsavelines=1000, saveformat='text', pages=0, fromp=1,
@@ -2051,10 +2088,10 @@ class ConcCGI (UserCGI):
         conc.switch_aligned (os.path.basename(self.corpname))
         if saveformat == 'xml':
             self._headers['Content-Type'] = 'application/xml'
-            self._headers['Content-Disposition'] = 'attachment; filename="conc.xml"'
+            self._headers['Content-Disposition'] = 'attachment; filename="conc_%s.xml"' % self.now()
         else:
             self._headers['Content-Type'] = 'text/plain'
-            self._headers['Content-Disposition'] = 'attachment; filename="conc.txt"'
+            self._headers['Content-Disposition'] = 'attachment; filename="conc_%s.txt"' % self.now()
         ps = self.pagesize
         if pages:
             if maxsavelines < self.pagesize:
@@ -2654,7 +2691,7 @@ class ConcCGI (UserCGI):
                 out['msg'] = 'General system error'
             return out
 
-    def extract_keywords(self, corpname='', ref_corpname='', simple_n=1,
+    def extract_keywords(self, corpname='', ref_corpname='', simple_n=1.0,
             attr='lc', stopwords='0', alnum='0', onealpha='1',
             minfreq=5, max_keywords=100, export=None, lang_code='en'):
         retdict = {'corpus': corpname, 'ref_corpus': ref_corpname}
@@ -2669,7 +2706,7 @@ class ConcCGI (UserCGI):
                 self._headers['Content-Type'] = 'text/plain; charset=utf-8'
             self._headers['Content-Disposition'] =\
                     'attachment; filename="ske_export_%s_%s.%s"' %\
-                    (corpname, time.strftime('%Y%m%d%H%M%S'), export)
+                    (corpname, self.now(), export)
             retdict['format'] = export
         blacklist = []
         if int(stopwords): blacklist = [] # TODO: get stopwords from CA
@@ -2696,7 +2733,7 @@ class ConcCGI (UserCGI):
             return {'error': repr(e)}
     extract_keywords.template = 'export_terms.tmpl'
 
-    def extract_terms(self, corpname='', ref_corpname='', simple_n=1,
+    def extract_terms(self, corpname='', ref_corpname='', simple_n=1.0,
             max_terms=100, alnum='0', onealpha='1', minfreq=1, stopwords='0',
             export=None, lang_code='en'):
         retdict = {'corpus': corpname, 'ref_corpus': ref_corpname}
@@ -2711,7 +2748,7 @@ class ConcCGI (UserCGI):
                 self._headers['Content-Type'] = 'text/plain'
             self._headers["Content-Disposition"] =\
                     'attachment; filename="ske_export_%s_%s.%s"' %\
-                    (corpname, time.strftime('%Y%m%d%H%M%S'), export)
+                    (corpname, self.now(), export)
             retdict['format'] = export
         if int(alnum): alnum = True
         if not int(onealpha): onealpha = False
@@ -2740,26 +2777,32 @@ class ConcCGI (UserCGI):
 
     def translate_kwic(self, bim_corpname='', data=''):
         self.format = 'json'
-        result = conclib.translate_kwic(self.abs_corpname(self.corpname),
+        result = conclib.translate_kwic(self._corp(),
                                         self.abs_corpname(bim_corpname), data)
         return {'toknum2words': result[1], 'dict': result[0], 'corpus': bim_corpname}
 
     def biterms(self, corpname='', l2_corpname=''):
-        biterms = corplib.get_biterms(self.abs_corpname(corpname), l2_corpname)
+        # always limit to 1000 items
+        limit = 1000
+        biterms = corplib.get_biterms(self.abs_corpname(corpname), l2_corpname, limit)
         if '/' in corpname:
             l2_corpname = corpname.rsplit('/', 1)[0] + '/' + l2_corpname
-        return {'Biterms': biterms, 'aligned_corpname': l2_corpname, 'new_maxitems': 1000}
+        return {'Biterms': biterms, 'aligned_corpname': l2_corpname,
+                'new_maxitems': limit}
     biterms.template = 'wordlist.tmpl'
 
-    def save_biterms(self, corpname='', l2_corpname='', format='txt'):
-        biterms = corplib.get_biterms(self.abs_corpname(corpname), l2_corpname)
+    def save_biterms(self, corpname='', l2_corpname='', format='txt', limit=1000):
+        wms = getattr(self, '_wordlist_max_size', 1000)
+        if wms and (limit > wms or not limit):
+            limit = wms
+        biterms = corplib.get_biterms(self.abs_corpname(corpname), l2_corpname, limit)
         if format == 'tbx':
             self._headers['Content-Type'] = 'application/xml'
         else:
             self._headers['Content-Type'] = 'text/plain; charset=utf-8'
         self._headers['Content-Disposition'] =\
-                'attachment; filename="ske_biterms_%s_%s_%s.%s"' %\
-                (corpname, l2_corpname, time.strftime('%Y%m%d%H%M%S'), format)
+                'attachment; filename="bilingual_terminology_%s_%s_%s.%s"' %\
+                (corpname, l2_corpname, self.now(), format)
         return {'biterms': biterms}
     save_biterms.template = 'export_terms.tmpl'
 

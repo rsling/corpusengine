@@ -4,7 +4,7 @@
  ... #slurp
   #end for
   #if $level
- ${ngram.str}${sep}${ngram.freq}
+ ${ngram.str.replace('  ', ' ')}${sep}${ngram.freq}
   #end if
   #for $ch in $ngram.children
     #filter None
@@ -16,7 +16,7 @@
 #slurp
   #if not $ngram.get('nested', '') or not $first
     <item>
-      <str>$ngram.str</str>
+      <str>$ngram.str.replace('  ', ' ')</str>
       <freq>$ngram.freq</freq>
     #for $ch in $ngram.children
       #filter None
@@ -60,7 +60,7 @@
     #if $wlattr == 'ws_terms'
       <str>$i.w2.replace('_', ' ')</str>
     #else
-      <str>$i.str</str>
+      <str>$i.str.replace('  ', ' ')</str>
     #end if
       <freq>$i.freq</freq>
     #if $wlattr == 'ws_collocations'
@@ -77,7 +77,7 @@
     #if $wlattr == 'ws_terms'
       <str>${k.str.split('\t')[2].replace('_', ' ')}</str>
     #else
-      <str>$k.str</str>
+      <str>$k.str.replace('  ', ' ')</str>
     #end if
       <freq>$k.freq</freq>
       <rel>$k.rel</rel>
@@ -126,7 +126,7 @@ ${i.str}${sep}$i.freq${sep}$i.score
       #if $usengrams and $nest_ngrams and $i.get('nested', '')
         #continue
       #end if
-${i.str}${sep}$i.freq
+${i.str.replace('  ', ' ')}${sep}$i.freq
       #if $usengrams and $nest_ngrams and $i.get('children', [])
 $display_nested_ngram_txt($i, $sep)
       #end if
@@ -141,7 +141,7 @@ ${wlattr}${sep}Freq${sep}Freq/mill${sep}Freq_ref${sep}Freq_ref/mill${sep}Score
       #if $wlattr == 'ws_terms'
 ${k.str.split('\t')[2].replace('_', ' ')}${sep}$k.freq${sep}$k.rel${sep}$k.get('freq_ref', '0')${sep}$k.get('rel_ref', '0')${sep}$k.score
       #else
-$k.str${sep}$k.freq${sep}$k.rel${sep}$k.get('freq_ref', '0')${sep}$k.get('rel_ref', '0')${sep}$k.score
+$k.str.replace('  ', ' ')${sep}$k.freq${sep}$k.rel${sep}$k.get('freq_ref', '0')${sep}$k.get('rel_ref', '0')${sep}$k.score
       #end if
     #end for
   #end if

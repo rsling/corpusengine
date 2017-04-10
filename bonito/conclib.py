@@ -2,7 +2,7 @@
 # Copyright (c) 2003-2015  Pavel Rychly, Vojtech Kovar, Milos Jakubicek, Milos Husak, Vit Baisa
 
 import manatee
-import os, re, time, sys
+import os, re, sys
 from butils import set_proctitle
 from conccache import add_to_map, del_from_map, load_map, get_cached_conc,\
                       get_existing_conc, get_existing_conc_sizes
@@ -39,8 +39,8 @@ def pos_ctxs (min_hitlen, max_hitlen, max_ctx=3):
 
 def kwicpage (conc, fromp=1, leftctx='40#', rightctx='40#', attrs='word',
               ctxattrs='word', refs='#', structs='p', pagesize=20,
-              labelmap={}, righttoleft=False, alignlist=[], copy_icon=0,
-              tbl_template='none', hidenone=0, viewmode='kwic'):
+              labelmap={}, righttoleft=False, alignlist=[], icon_copy=0,
+              tbl_template='none', hidenone=0, viewmode='kwic', urlref=0):
     refs = refs.replace('.MAP_OUP', '') # to be removed ...
     try:
         fromp = int(fromp)
@@ -62,7 +62,7 @@ def kwicpage (conc, fromp=1, leftctx='40#', rightctx='40#', attrs='word',
     add_aligns(out, conc,(fromp -1) * pagesize, fromp * pagesize,
                leftctx, rightctx, attrs, ctxattrs, refs, structs,
                labelmap, righttoleft, alignlist)
-    if copy_icon:
+    if icon_copy:
         try:
             from tbl_settings import tbl_refs, tbl_structs
             sen_refs = tbl_refs.get(tbl_template, '') + ',#'
@@ -96,6 +96,8 @@ def kwicpage (conc, fromp=1, leftctx='40#', rightctx='40#', attrs='word',
                 for item in line[part]:
                     item['str'] = item['str'].replace('===NONE===', '')
                 line['ref'] = line['ref'].replace('===NONE===', '')
+    if urlref and refs.startswith('=') and ',' not in refs:
+        out['urlref'] = conc.orig_corp.get_conf(refs[1:] + '.URLTEMPLATE')
     return out
 
 def add_aligns(result, conc, fromline, toline, leftctx='40#', rightctx='40#',
@@ -292,7 +294,7 @@ def get_sync_conc (corp, q, save, _cache_dir, pid_dir, subchash, samplesize,
             else:
                 conc.sync()
         except:
-            del_from_map (_cache_dir, subchash, q)
+            del_from_map (_cache_dir, subchash, q[:1])
             raise
     return conc
 
@@ -339,6 +341,7 @@ def get_async_conc (corp, q, save, _cache_dir, pid_dir, subchash, samplesize,
                 w.write (cPickle.dumps(e))
                 w.close()
             traceback.print_exc (None, open(pidfile, "a"))
+            del_from_map (_cache_dir, subchash, q)
             os._exit(0)
     else: # parent
         w.close() # parent reads
@@ -709,11 +712,10 @@ def fcs_scan(corpname, scan_query, max_ter, start):
     wl = corplib.wordlist(corp, wlattr=attr, wlpat=wlpattern, wlsort='f')
     return [(d['str'], d['freq']) for d in wl][start:][:max_ter]
 
-def translate_kwic(corpus1, corpus2, data):
-    "translates tokens (tokenums) into lemmata in corpus2 using dict"
+def translate_kwic(c1, corpname2, data):
+    "translates tokens (tokenums) into lemmata in corpus2 using pcdicts"
     from translate import Translator
-    c1 = manatee.Corpus(corpus1)
-    c2 = manatee.Corpus(corpus2)
+    c2 = manatee.Corpus(corpname2)
     try:
         alignstruct = c1.get_conf('ALIGNSTRUCT')
         align = c1.get_struct(alignstruct)

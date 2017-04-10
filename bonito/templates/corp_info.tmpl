@@ -87,7 +87,7 @@ $_("Corpus info"): $name
   </tbody>
 </table>
 
-#if $attrs
+#if $attributes
 <table class="corpinfo"> <!-- lexicon sizes -->
   <thead>
     <tr>
@@ -95,39 +95,39 @@ $_("Corpus info"): $name
     </tr>
   </thead>
   <tbody>
-    #for $at in $attrs
-    <tr><td>$at[0]#slurp
-      #if $at[2]
-        <i class="fa fa-question-circle" title="$at[2]"></i>
+    #for $at in $attributes
+    <tr><td>$at.name#slurp
+      #if $at.label
+        <i class="fa fa-question-circle" title="$at.label"></i>
       #end if
-</td><td class="add_commas">$at[1]</td></tr>
+</td><td class="add_commas">$at.id_range</td></tr>
     #end for
   </tbody>
 </table>
 #end if
 
-#if $wposmap
+#if $wposlist
 <table class="corpinfo"> <!-- WPOS mapping -->
   <thead>
     <tr>
       <th colspan="2">$_("Tags legend")#slurp</th>
     </tr>
   </thead>
-  <tbody>
-    #for $pair in $wposmap
+  <tbody class="#if $len($wposlist) > 8 then 'ywrap200' else ''#">
+    #for $pair in $wposlist
       <tr><td>$pair[0]</td><td>$pair[1]</td></tr>
     #end for
   </tbody>
 </table>
 #end if
 
-#if $lposmap
+#if $lposlist
 <table class="corpinfo"> <!-- LPOS mapping -->
   <thead>
     <tr><th colspan="2">$_("Lempos suffixes")</th></tr>
   </thead>
-  <tbody>
-    #for $pair in $lposmap
+  <tbody class="#if $len($lposlist) > 8 then 'ywrap200' else ''#">
+    #for $pair in $lposlist
       <tr><td>$pair[0]</td><td>$pair[1]</td></tr>
     #end for
   </tbody>
@@ -184,6 +184,30 @@ $_("Corpus info"): $name
     </li>
 #end for
 </ul>
+#end if
+
+#if $getVar('subcorpora', False)
+<h3>$_("Subcorpora statistics")</h3>
+<table class="corpinfo">
+  <thead>
+    <tr>
+      <th>$_("Subcorpus")</th>
+      <th>$_("Tokens")</th>
+      <th title="Rough estimate of the number of words in the subcorpus")">$_("Words")</th>
+      <th title="$_("Part of the whole corpus")">$_("%")</th>
+    </tr>
+  </thead>
+  <tbody>
+  #for sc in $subcorpora
+    <tr>
+      <td>$sc.n</td>
+      <td class="add_commas">$sc.tokens</td>
+      <td class="add_commas">~ $sc.words</td>
+      <td class="add_commas">$sc.relsize</td>
+    </tr>
+  #end for
+  </tbody>
+</table>
 #end if
 
 #if $gramrels

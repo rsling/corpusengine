@@ -54,6 +54,10 @@ jQuery(document).ready(function () {
     jQuery('#ssearch_info').hide();
   });
 });
+
+#if $disable_show_detail
+function show_detail() { return undefined; }
+#end if
 </script>
 
 #if $select_lines and $methodname != 'view'
@@ -66,19 +70,6 @@ jQuery(document).ready(function () {
 
 #block headers
 #end block
-
-#if $getVar('ga_identifier', '')
-<script type="text/javascript">
-  var _gaq = _gaq || [];
-  _gaq.push(['_setAccount', '$ga_identifier']);
-  _gaq.push(['_trackPageview']);
-  (function() {
-    var ga = document.createElement('script'); ga.type = 'text/javascript'; ga.async = true;
-    ga.src = ('https:' == document.location.protocol ? 'https://ssl' : 'http://www') + '.google-analytics.com/ga.js';
-    var s = document.getElementsByTagName('script')[0]; s.parentNode.insertBefore(ga, s);
-  })();
-</script>
-#end if
 
 #if $getVar('uilang', 'en') == 'ar'
 <style>
@@ -95,6 +86,39 @@ jQuery(document).ready(function () {
 }
 #content form {
   direction: rtl;
+}
+</style>
+#end if
+
+#if $embed
+<style>
+body {
+    font-size: 110%;
+}
+#content form {
+    background-color: #A3CDDE;
+    padding: .5em;
+    border: none;
+    margin: 0;
+}
+#obsolete_corpus,
+#footer,
+#ske_header,
+#sidebar,
+#breadcrumbs,
+.result_info_line,
+span.lemma,
+#long_process_warning,
+.bonito-pagination {
+    display: none;
+}
+#content {
+    margin: 0;
+    padding: 0;
+}
+table.result,
+table#conclines {
+    margin: 0;
 }
 </style>
 #end if
@@ -124,16 +148,21 @@ $_("For full functionality of Sketch Engine it is necessary to")
   #if not $_email
     <label>$_("Email:")&nbsp;</label><input type="text" name="feedback_email" value="" />
     <br />
+  #else
+    <input type="hidden" name="feedback_email" value="$_email" />
   #end if
   <input id="feedback_attach" type="file" name="attachment" />
-  <input id="feedback_submit" type="submit" value="Send feedback" />
+  <input id="feedback_submit" type="submit" value="$_("Send feedback")" />
   <script type="text/javascript">
     document.getElementById('feedback_url').value = encodeURIComponent(window.location.href);
     document.getElementById('navigator').value = encodeURIComponent(navigator.userAgent);
     jQuery(document).ready(function () {
       jQuery('#feedback_link').click(function () {
         jQuery('#feedback_form input').prop('disabled', false);
-        jQuery('#feedback_form').dialog({width: 'auto'});
+        jQuery('#feedback_form').dialog({
+          width: 'auto',
+          closeText: '$_("Close")'
+        });
       });
       jQuery('#feedback_submit').click(function (e) {
         e.preventDefault();
@@ -223,6 +252,10 @@ $_("For full functionality of Sketch Engine it is necessary to")
   #end if
 
   <ul id="toolbar-info">
+    #if $display_adsense and (not $_authenticated or $getVar('_usertype', 'X') == 'trial')
+      <li><a target="_blank" href="https://www.sketchengine.co.uk/price-list/"
+          class="subscribe_link">[$_("subscribe")]</a></li>
+    #end if
     #if $getVar('_ca_topbar_extra_links', [])
       #for $ltext, $lurl in $_ca_topbar_extra_links
       <li><a href="$lurl" target="_blank">$ltext</a></li>
@@ -274,6 +307,7 @@ $_("For full functionality of Sketch Engine it is necessary to")
     <select name="uilang" onchange="save_uilang(this.options[this.selectedIndex].value);">
       <option value="en">English</option>
       <option value="cs">&#269;esky</option>
+      <option value="sk">slovensky</option>
       <option value="zh_CN">&#31616;&#20307;&#20013;&#25991;</option>
       <option value="zh_TW">&#32321;&#39636;&#20013;&#25991;</option>
       <option value="ga">Gaeilge</option>
@@ -283,6 +317,7 @@ $_("For full functionality of Sketch Engine it is necessary to")
       <option value="es">espa&#241;ol</option>
       <option value="fr">fran&ccedil;ais</option>
       <option value="uk_UA">&ucy;&kcy;&rcy;&acy;&yicy;&ncy;&scy;&softcy;&kcy;&acy;</option>
+      <option value="pl_PL">polski</option>
     </select>
   </div>
 
@@ -381,13 +416,25 @@ $_("For full functionality of Sketch Engine it is necessary to")
 
 <div id="content">
 
-#if $display_adsense and not $_authenticated or $getVar('_usertype', 'X') == 'trial'
+#if $display_adsense and (not $_authenticated or $getVar('_usertype', 'X') == 'trial')
 <script async src="//pagead2.googlesyndication.com/pagead/js/adsbygoogle.js"></script>
-<!-- bonito_trial_open -->
 <ins class="adsbygoogle"
      style="display:inline-block;width:728px;height:90px"
      data-ad-client="ca-pub-3858964969364249"
+#if $getVar('_usertype', 'X') == 'trial' ## trial ad
      data-ad-slot="4531300010"></ins>
+#else ## open ad
+     data-ad-slot="8910638813"></ins>
+#end if
+<a id="hide_ads_link" href="javascript:void(0);" onclick="jQuery('#hide_ads_info').show();">$_("Hide ads")</a>
+<div id="hide_ads_info">
+  <a href="javascript:void(0)" onclick="jQuery('#hide_ads_info').hide();" style="float: right;"><i class="fa fa-times fa-lg"></i></a>
+  <h4>$_("Why do I see advertising?")</h4>
+  <p>$_("At Sketch Engine, we believe that a free trial service is important to our future clients. We also believe that it is important to showcase the latest improvements and new features in the trial subscription and to provide support to trial users so that they can familiarize themselves with the functionality. That is why we use advertising to keep the trial subscription free. There is no advertising for paying subscribers.")</p>
+#filter None
+  <p><a href="https://www.sketchengine.co.uk/price-list/" target="_blank">$_("Hide advertising&mdash;subscribe.")</a>
+#end filter
+</div>
 <script>
 (adsbygoogle = window.adsbygoogle || []).push({});
 </script>
@@ -397,7 +444,17 @@ $_("For full functionality of Sketch Engine it is necessary to")
 <div>
   <div id="error">
     <i class="fa fa-exclamation-circle fa-lg"></i>
+    #if $embed
+    <span><a href="javascript:history.back()">$_("Nothing here, go back")</a></span>
+    <style>
+        h3,
+        form#mainform {
+            display: none;
+        }
+    </style>
+    #else
     <span>$error</span>
+    #end if
     <a onclick="jQuery('#error').hide()" id="close-icon"><i class="fa fa-times fa-lg"></i></a>
   </div>
 </div>
@@ -417,15 +474,15 @@ $_("For full functionality of Sketch Engine it is necessary to")
 <div>
   <div id="notification">
     <i class="fa fa-exclamation-circle fa-lg"></i>
-    <span>$_("Selected subcorpus is obsolete and needs to be rebuilt.")
+    <span>$_("Selected subcorpus is older than the main corpus and it is advisable to rebuild it.")
   #if $getVar('obsolete_has_subcdef', False)
     &nbsp;
     <button data-url="rebuild_subc?corpname=$corpname;subcname=$obsolete_subcorp">$_("Rebuild")</button>
     <i class="fa fa-spinner fa-spin"></i>
     <div id="rebuild_done" style="display: none;">$_("Done.")
-      <a href="javascript:void(0);" onclick="location.reload();">$_("Reload this window.")</a>
+      <a href="javascript:void(0);" onclick="location.reload();">$_("Reload")</a>
     </div>
-    <div id="rebuild_fail" style="display: none;">$_("Failed, please, send us feedback.")</div>
+    <div id="rebuild_fail" style="display: none;">$_("Rebuilding failed.")</div>
     <script type="text/javascript">
     jQuery(document).ready(function () {
       jQuery('#notification :button').click(function () {
@@ -438,6 +495,7 @@ $_("For full functionality of Sketch Engine it is necessary to")
             jQuery('#rebuild_done').show();
           },
           error: function () {
+            // TODO: send feedback
             jQuery('#rebuild_fail').show();
           },
           complete: function () {
@@ -448,7 +506,7 @@ $_("For full functionality of Sketch Engine it is necessary to")
     });
     </script>
   #else
-    <a href="subcorp?corpname=$corpname;subcname=$obsolete_subcorp">$_("Remove it and rebuild it manually.")</a>
+    <a href="subcorp?corpname=$corpname;subcname=$obsolete_subcorp">$_("Remove and rebuild it manually.")</a>
   #end if
     </span>
     <a onclick="jQuery('#notification').hide()" id="close-icon"><i class="fa fa-times fa-lg"></i></a>
@@ -461,6 +519,14 @@ $_("For full functionality of Sketch Engine it is necessary to")
     <span>$_("This action may take several minutes for large corpora, please wait.")</span>
   </div>
 </div>
+
+#if $ske_logo
+<div id="ske_logo">
+   <a href="http://www.sketchengine.co.uk" target="_blank"><img alt="$_('Sketch Engine')" src="$files_path/img/ske_logo.png" /></a>
+   <br />
+   <a href="http://www.sketchengine.co.uk" target="_blank">www.sketchengine.co.uk</a>
+</div>
+#end if
 
 #filter None
 $main
@@ -619,7 +685,9 @@ $corp_sel
 
   #for $t in $TextTypeSel.Blocks
     #for $l in $t.Line
-    <td>
+      #if not $l.get('slurp', 0)
+        <td>
+      #end if
       <table class="envelope" width="100%">
         <thead>
           <tr>
@@ -671,7 +739,6 @@ $corp_sel
         #else
           #set $id_iter = 0
           #for $v in $l.Values
-            #if $v.v
               <tr><td><input type="checkbox" name="sca_$l.name" value="$v.v" id="sca_${l.name}_${id_iter}"
                 onclick="update_button('tb_sca_$l.name', 'sca_$l.name', '$_('Select All')', '$_('Deselect All')');" />
               <label for="sca_${l.name}_${id_iter}">$v.v</label></td>
@@ -679,7 +746,6 @@ $corp_sel
                 <td align="right" class="add_commas">$v.get('xcnt', '')</td>
               #end if
               </tr>
-            #end if
             #set $id_iter += 1
           #end for
         #end if
@@ -711,7 +777,11 @@ $corp_sel
       #end if
 
     </table>
-    </td>
+      #if not $l.get('continue', 0)
+        </td>
+      #else
+        <br/>
+      #end if
     #end for
     </tr>
   #end for
@@ -770,7 +840,7 @@ $corp_sel
   <tr class="queryselector_row$suff">
     <th>$_('Query type')</th>
     <td colspan="2">
-      <label><input type="radio" name="queryselector$suff" id="queryselector$suff" value="iqueryrow" onclick="switch_active_row(this, '$suff', 'iquery');" checked />$_('simple')</label>
+      <label><input type="radio" name="queryselector$suff" id="queryselector$suff" value="iqueryrow" onclick="switch_active_row(this, '$suff', 'iquery');" checked="checked" />$_('simple')</label>
     #if $getVar('has_lemmaattr' + $suff, '')
       <label><input type="radio" name="queryselector$suff" id="queryselector$suff" value="lemmarow" onclick="switch_active_row(this, '$suff', 'lemma');" />$_('lemma')</label>
     #end if
@@ -844,7 +914,7 @@ $corp_sel
     <span class="no-wrap">
       <input type="checkbox" name="qmcase$suff" value="1" id="qmcase$suff" #slurp
       #if $getVar('qmcase' + $suff, '')
-        checked #slurp
+        checked="checked"#slurp
       #end if
       />
       <label for="qmcase$suff">$_("match case")</label>
@@ -863,7 +933,10 @@ $corp_sel
   <tr class="required" id="cqlrow$suff" onclick="switch_active_row(this, '$suff', 'cql');">
     <th title="$_("Corpus query language")">$_("CQL"):</th>
     <td>
-      <input type="text" name="cql$suff" value='$getVar('cql' + $suff, '')'
+      <input type="text" name="cql$suff"
+          #filter None
+            value='$getVar('cql' + $suff, '').replace("'", "&#39;")'
+          #end filter
           id="cql$suff" onfocus="switch_active_row(jQuery(this).closest('tr'),
           '$suff', 'cql');" title="$_('You may use special symbols and regular expressions in CQL.')" />
     </td>
@@ -896,7 +969,7 @@ $corp_sel
   #if $suff
     <tbody><tr><td colspan="2">
     <input type="checkbox" name="filter_nonempty$suff" id="filter_nonempty$suff"
-     checked />
+     checked="checked" />
     <label for="filter_nonempty$suff">$_('filter out empty lines')</label>
     </td></tr><tbody>
   #end if
@@ -978,7 +1051,7 @@ $corp_sel
              ('c', $_('Highlight corrected words')),
              ('b', $_('Highlight both')),
              ('q', $_('Highlight query result')))
-          #set $checked = $cup_hl == $hl and 'checked' or ''
+          #set $checked = $cup_hl == $hl and 'checked="checked"' or ''
           <input type="radio" name="cup_hl" value="$hl" $checked />
           <label for="cup_hl">$label</label><br />
         #end for
@@ -1840,11 +1913,11 @@ jQuery(document).ready(function () {
     <p id="within_containing">$_("Within cannot be on immediately followed or preceded by containing.")</p>
     <p id="within_within">$_("Within cannot be immediately followed or preceded by another within.")</p>
     <p id="within_structure">$_("Within cannot immediately followed by beginning of structure.")</p>
-    <p id="within_next_to_error">$_("Within cannot be immidiatly preceded or followed by invalid query.")</p>
+    <p id="within_next_to_error">$_("Within cannot be immediately preceded or followed by invalid query.")</p>
     <p id="containing_both">$_("Containing cannot be on the first or last position.")</p>
     <p id="containing_within">$_("Containing cannot be on immediately followed or preceded by within.")</p>
     <p id="containing_containing">$_("Containing cannot be immediately followed or preceded by another containing.")</p>
-    <p id="containing_next_to_error">$_("Containing cannot be immidiatly preceded or followed by invalid query.")</p>
+    <p id="containing_next_to_error">$_("Containing cannot be immediately preceded or followed by invalid query.")</p>
     <p id="n">$_("n has to be positive integer smaller then k.")</p>
     <p id="k">$_("k has to be positive integer bigger then n.")</p>
     <p id="number">$_("Number has to be empty or positive integer.")</p>

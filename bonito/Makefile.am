@@ -35,7 +35,8 @@ FILES_JS = misc.js jquery.periodic.js jquery-1.7.2.js jquery.autocomplete.js \
 			jquery.nouislider.js d3.lib.js jquery-ui.min.js \
 			jquery.dataTables.min.js jquery.dataTables.aux.js cql_builder.js
 FILES_IMG = red.png logo.png lc_logo_new.png search-icon.png \
-			favicon.ico beta_favicon.ico search-icon-white.png
+			favicon.ico beta_favicon.ico search-icon-white.png \
+			ske_logo.png
 FILES_MISC = ZeroClipboard.swf
 FILES_FONTS = FontAwesome.otf fontawesome-webfont.svg fontawesome-webfont.woff \
 			fontawesome-webfont.eot fontawesome-webfont.ttf \
@@ -79,7 +80,7 @@ cmpltmpl/%.py: templates/%.tmpl
 
 
 
-GETTEXT_LANGS = cs_CZ ga zh_CN zh_TW sl_SI hr ar es fr ru uk_UA
+GETTEXT_LANGS = cs_CZ ga zh_CN zh_TW sl_SI hr ar es fr ru uk_UA sk pl_PL
 XGETTEXT_PROCESS = $(GETTEXT_LANGS:%=xgettext --language=Python -j -o locale/%/LC_MESSAGES/ske.po *.py cmpltmpl/*.py;)
 
 nobase_dist_data_DATA = $(GETTEXT_LANGS:%=locale/%/LC_MESSAGES/ske.mo)

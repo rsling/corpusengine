@@ -122,7 +122,7 @@ def get_cached_conc (corp, subchash, q, _cache_dir, pid_dir, minsize):
                                  and os.path.exists (cachefile): # dead item
                         os.remove (cachefile)
             if not os.path.exists (cachefile): # broken cache
-                del_from_map (_cache_dir, subchash, q)
+                del_from_map (_cache_dir, subchash, q[:i])
                 try:
                     os.remove (pidfile)
                 except OSError:
