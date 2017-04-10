@@ -24,6 +24,7 @@
 #include <limits>
 #include <stdexcept>
 #include <signal.h>
+#include <algorithm>
 
 #define MAX_NESTING 100
 #define STR(x) #x
@@ -59,15 +60,15 @@ static void signal_handler (int signum) {
     sig_received = signum;
 }
 
-long long int scale_bucket_size (long long int use, long long int max)
+long long int scale_bucket_size (long long int use, long long int maximum)
 {
-    if (use > max) {
-        float scale = float(max) / use;
-        bucket_size = (long int) (bucket_size * scale);
+    if (use > maximum) {
+        float scale = float(maximum) / use;
+        bucket_size = (long int) max(100.0f, bucket_size * scale);
         CERR << "   limiting memory: bucket_size=" << bucket_size << "\n";
         return 0;
     }
-    return max - use;
+    return maximum - use;
 }
 
 void process_signal (int signum)
@@ -341,7 +342,7 @@ enc_err err_open_same_str ("structure opened multiple times on same position",
 enc_err err_too_nested ("structure nested too many times",
                         "closing too many nested structures (%s), "
                         "first open structure starts here, maximum allowed "
-                        "nesting is "XSTR(MAX_NESTING));
+                        "nesting is " XSTR(MAX_NESTING));
 enc_err err_closing_str ("closing non opened structure",
                          "closing non opened structure (%s)");
 enc_err err_auto_close ("closing structure automatically",
@@ -1223,7 +1224,6 @@ int main (int argc, char **argv)
                 max_memory = atol(optarg);
                 if (max_memory < 10)
                     max_memory = 10;
-                max_memory *= 1024 * 1024;
                 break;
             case 'd':
                 skip_dynamic = true;

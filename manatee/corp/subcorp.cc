@@ -238,12 +238,12 @@ public:
             {return attr->regexp2ids (pat, ignorecase, filter_pat);}
     virtual NumOfPos size() {return attr->size();}
     // non-forwarding methods follow
-    virtual NumOfPos freq (int id) {if (freqf) {GET_FREQ (freqf, freq)}
+    virtual NumOfPos freq (int id) {if(id < 0) return 0; if (freqf) {GET_FREQ (freqf, freq)}
                                     else {GET_FREQ (freq64f, freq)}}
-    virtual NumOfPos docf (int id) {GET_FREQ (docff, docf)}
-    virtual float arf (int id) {GET_FREQ (arff, arf)}
-    virtual float aldf (int id) {GET_FREQ (aldff, aldf)}
-    virtual NumOfPos norm (int id) {if (normf) {GET_FREQ (normf, norm)}
+    virtual NumOfPos docf (int id) {if(id < 0) return 0; GET_FREQ (docff, docf)}
+    virtual float arf (int id) {if(id < 0) return 0; GET_FREQ (arff, arf)}
+    virtual float aldf (int id) {if(id < 0) return 0; GET_FREQ (aldff, aldf)}
+    virtual NumOfPos norm (int id) {if (normf) {if(id < 0) return 0; GET_FREQ (normf, norm)}
                                     else return freq (id);}
 };
 

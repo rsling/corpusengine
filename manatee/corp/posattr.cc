@@ -127,11 +127,11 @@ public:
         }
         return ::regexp2ids (lex, pat, locale, encoding, ignorecase, filter_pat);
     }
-    virtual NumOfPos freq (int id) {return rev.count (id);}
-    virtual NumOfPos docf (int id) {return docff ? (*docff)[id] : -1LL;}
-    virtual float arf (int id) {return arff ? (*arff)[id] : -1LL;}
-    virtual float aldf (int id) {return aldff ? (*aldff)[id] : -1LL;}
-    virtual NumOfPos norm (int id) {return normf ? (*normf)[id] : freq (id);}
+    virtual NumOfPos freq (int id) {if(id < 0) return 0; return rev.count (id);}
+    virtual NumOfPos docf (int id) {if(id < 0) return 0; return docff ? (*docff)[id] : -1LL;}
+    virtual float arf (int id) {if(id<0) return 0; return arff ? (*arff)[id] : -1LL;}
+    virtual float aldf (int id) {if(id<0) return 0; return aldff ? (*aldff)[id] : -1LL;}
+    virtual NumOfPos norm (int id) {if(id<0) return 0; return normf ? (*normf)[id] : freq (id);}
     virtual NumOfPos size() {return txt.size();}
 };
 

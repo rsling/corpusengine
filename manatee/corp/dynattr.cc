@@ -76,9 +76,9 @@ public:
     virtual Generator<int> *regexp2ids (const char *pat, bool ignorecase, const char *filter_pat)
         {return new EmptyGenerator<int>();}
     virtual NumOfPos freq (int id) {return 0;}
-    virtual NumOfPos docf (int id) {return docff ? (*docff)[id] : -1LL;}
-    virtual float arf (int id) {return arff ? (*arff)[id] : -1LL;}
-    virtual float aldf (int id) {return aldff ? (*aldff)[id] : -1LL;}
+    virtual NumOfPos docf (int id) {if(id < 0) return 0; return docff ? (*docff)[id] : -1LL;}
+    virtual float arf (int id) {if(id < 0) return 0; return arff ? (*arff)[id] : -1LL;}
+    virtual float aldf (int id) {if(id < 0) return 0; return aldff ? (*aldff)[id] : -1LL;}
     virtual NumOfPos norm (int id) {return 0;}
     virtual NumOfPos size () {return rattr->size();}
 };

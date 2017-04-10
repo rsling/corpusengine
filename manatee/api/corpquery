@@ -55,8 +55,8 @@ def print_result(kw_beg, kw_end, refattr, corp, attrs, structs, lrCtxSize,
     print_region(last)
     print
 
-def corp_query (corpname, query, refattr, ctxSize, hardcut, attrs, structs,
-                defattr, gdex_conf, attrdelim, posdelim, kwicdelim):
+def corp_query (corp, query, refattr, ctxSize, hardcut, attrs, structs,
+                defattr, gdex_conf, attrdelim, posdelim, kwicdelim, onlyhits):
 
     if attrdelim[0] == "\\":
         attrdelim = attrdelim.decode("string_escape")
@@ -68,9 +68,12 @@ def corp_query (corpname, query, refattr, ctxSize, hardcut, attrs, structs,
     except:
         lrCtxSize = map(int, ctxSize.split(","))
 
-    corp = manatee.Corpus (corpname)
     corp.set_default_attr(defattr)
     result = corp.eval_query (query)
+    if onlyhits != False:
+        print result.count_rest()
+        import sys
+        sys.exit(0)
     colls = manatee.IntVector()
     result.collocs (colls)
     numofcolls = len (colls) / 2
@@ -127,24 +130,29 @@ if __name__ == '__main__':
     from distutils.sysconfig import get_python_lib;
     args = {"-r" : None, "-c" : 15, "-h" : -1, "-a": "DEFAULTATTR",
             "-s" : "", "-k" : "<,>", "-g" : None, "-d": "DEFAULTATTR",
-            "-m" : get_python_lib() + "/bonito/", "-e": "/", "-l": " "}
+            "-m" : get_python_lib() + "/bonito/", "-e": "/", "-l": " ",
+            "-n" : False}
     if argv[2:]:
         args["-d"] = manatee.Corpus (argv[1]).get_conf ("DEFAULTATTR")
         args["-a"] = args["-d"]
         import getopt
-        opts, _ = getopt.getopt(argv[3:], "r:c:h:a:s:d:g:m:e:l:k:")
+        opts, _ = getopt.getopt(argv[3:], "r:c:h:a:s:d:g:m:e:l:k:u:n")
         args.update(dict(opts))
         if args["-k"].count(",") > 1:
             raise Exception("KWIC delimiter must not contain a comma")
+        corp = manatee.Corpus (argv[1])
+        if args.has_key("-u"):
+            corp = manatee.SubCorpus (corp, args["-u"])
         path.insert(0, args["-m"])
-        corp_query(argv[1], argv[2], args["-r"], args["-c"], int(args["-h"]),
+        corp_query(corp, argv[2], args["-r"], args["-c"], int(args["-h"]),
                    args["-a"], args["-s"], args["-d"], args["-g"], args["-e"],
-                   args["-l"], args["-k"])
+                   args["-l"], args["-k"], args["-n"])
     else:
         print '''Usage: corpquery.py CORPUSNAME QUERY [ OPTIONS ]\n
 Options:\n
   -r ATTR               reference attribute
                         (default: %s)
+  -u SUBCPATH           path to subcorpus .subc file
   -c LEFT,RIGHT | BOTH  left and right or both context length
                         (default: %d)
   -h LIMIT              maximum number of results
@@ -164,6 +172,7 @@ Options:\n
   -e DELIMITER          positional attribute delimiter (default: %s)
   -l DELIMITER          positions delimiter (default: %s)
   -k BEGIN,END          mark beginning/end of KWIC by BEGIN/END (default: %s)
+  -n                    only count and print number of hits
 ''' % (args["-r"], args["-c"], args["-h"], args["-a"], args["-s"], args["-d"], args["-g"],
         args["-m"], args["-e"], args["-l"], args["-k"])
 

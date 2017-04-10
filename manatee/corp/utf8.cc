@@ -27,6 +27,16 @@ unsigned int utf8len (const char *bytes)
     return len;
 }
 
+/* count characters starting at or before a given byte position */
+uint64_t utf8pos (const char *bytes, uint64_t idx)
+{
+    uint64_t pos = 0;
+    for (uint64_t i = 0; bytes[i] && i <= idx; i++)
+        if (is_utf8char_begin (bytes[i]))
+            pos++;
+    return pos;  
+}
+
 /* returns n-th char in bytes */
 int64_t utf8char (const char *bytes, int n)
 {

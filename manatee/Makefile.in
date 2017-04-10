@@ -113,8 +113,7 @@ am__CONFIG_DISTCLEAN_FILES = config.status config.cache config.log \
  configure.lineno config.status.lineno
 mkinstalldirs = $(install_sh) -d
 CONFIG_HEADER = config.hh
-CONFIG_CLEAN_FILES = antlr/Makefile antlr/src/Makefile \
-	antlr/antlr/Makefile config/dpkg-control
+CONFIG_CLEAN_FILES = config/dpkg-control
 CONFIG_CLEAN_VPATH_FILES =
 AM_V_P = $(am__v_P_@AM_V@)
 am__v_P_ = $(am__v_P_@AM_DEFAULT_V@)
@@ -174,15 +173,12 @@ CTAGS = ctags
 CSCOPE = cscope
 DIST_SUBDIRS = $(SUBDIRS)
 am__DIST_COMMON = $(srcdir)/Makefile.in $(srcdir)/config.hh.in \
-	$(top_srcdir)/antlr/Makefile.in \
-	$(top_srcdir)/antlr/antlr/Makefile.in \
-	$(top_srcdir)/antlr/src/Makefile.in \
 	$(top_srcdir)/config/compile $(top_srcdir)/config/config.guess \
 	$(top_srcdir)/config/config.sub \
 	$(top_srcdir)/config/dpkg-control.in \
 	$(top_srcdir)/config/install-sh $(top_srcdir)/config/ltmain.sh \
-	$(top_srcdir)/config/missing AUTHORS COPYING ChangeLog README \
-	config/compile config/config.guess config/config.sub \
+	$(top_srcdir)/config/missing AUTHORS COPYING ChangeLog NEWS \
+	README config/compile config/config.guess config/config.sub \
 	config/install-sh config/ltmain.sh config/missing \
 	config/py-compile
 DISTFILES = $(DIST_COMMON) $(DIST_SOURCES) $(TEXINFOS) $(EXTRA_DIST)
@@ -232,9 +228,6 @@ AMTAR = @AMTAR@
 AM_CPPFLAGS = @AM_CPPFLAGS@
 AM_CXXFLAGS = @AM_CXXFLAGS@
 AM_DEFAULT_VERBOSITY = @AM_DEFAULT_VERBOSITY@
-ANTLR_BIN = @ANTLR_BIN@
-ANTLR_LDFLAG = @ANTLR_LDFLAG@
-ANTLR_SUBDIRS = @ANTLR_SUBDIRS@
 AR = @AR@
 AUTOCONF = @AUTOCONF@
 AUTOHEADER = @AUTOHEADER@
@@ -323,6 +316,8 @@ SHELL = @SHELL@
 STRIP = @STRIP@
 SWIG = @SWIG@
 VERSION = @VERSION@
+YACC = @YACC@
+YFLAGS = @YFLAGS@
 _ACJNI_JAVAC = @_ACJNI_JAVAC@
 abs_builddir = @abs_builddir@
 abs_srcdir = @abs_srcdir@
@@ -437,12 +432,6 @@ $(srcdir)/config.hh.in:  $(am__configure_deps)
 
 distclean-hdr:
 	-rm -f config.hh stamp-h1
-antlr/Makefile: $(top_builddir)/config.status $(top_srcdir)/antlr/Makefile.in
-	cd $(top_builddir) && $(SHELL) ./config.status $@
-antlr/src/Makefile: $(top_builddir)/config.status $(top_srcdir)/antlr/src/Makefile.in
-	cd $(top_builddir) && $(SHELL) ./config.status $@
-antlr/antlr/Makefile: $(top_builddir)/config.status $(top_srcdir)/antlr/antlr/Makefile.in
-	cd $(top_builddir) && $(SHELL) ./config.status $@
 config/dpkg-control: $(top_builddir)/config.status $(top_srcdir)/config/dpkg-control.in
 	cd $(top_builddir) && $(SHELL) ./config.status $@
 

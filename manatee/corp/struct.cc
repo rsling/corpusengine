@@ -1,7 +1,6 @@
 //  Copyright (c) 1999-2013  Pavel Rychly, Milos Jakubicek
 
 #include "corpus.hh"
-
 using namespace std;
 
 Structure::Structure (CorpInfo *i, const string &path, const string &n)
@@ -26,6 +25,7 @@ class StructPosAttr : public PosAttr
     Position lastrng;
     bool nested;
     char multisep;
+    NumOfPos corpsize;
     Position locate_rng (Position pos) {
         if (!nested && // no cache for nested structures
             st->rng->beg_at (lastrng) <= pos && st->rng->end_at (lastrng) > pos)
@@ -38,11 +38,40 @@ class StructPosAttr : public PosAttr
         }
     }
 public:
-    StructPosAttr (Structure *st, PosAttr *pa)
+    class IDIter : public IDIterator {
+        RangeStream *rs;
+        PosAttr *pa;
+        Position pos;
+        Position cur_beg, cur_end, rs_pos, rs_id;
+    public:
+        IDIter(Structure *st, PosAttr *pa, Position from)
+            : rs(st->rng->whole()), pa(pa), pos(from),
+              cur_beg(rs->peek_beg()), cur_end(rs->peek_end()), rs_pos(0) {
+            if(CorpInfo::str2bool(st->get_conf("NESTED"))) NOTIMPLEMENTED;
+        }
+        virtual ~IDIter() {delete rs;}
+        virtual int next() {
+            int ret = -1;
+            if(rs->end()) return -1;
+
+            while(pos >= rs->peek_end()) {
+                rs_pos++;
+                if(!rs->next()) return -1;
+            }
+
+            if(pos >= rs->peek_beg()) ret = rs_pos;
+            pos++;
+            if(ret > -1) return pa->pos2id(ret);
+            else return -1;
+        }
+    };
+
+    StructPosAttr (Structure *st, PosAttr *pa, NumOfPos corpsize)
         : PosAttr (pa->attr_path, (st->name + '.' + pa->name), pa->locale),
-          st (st), pa(pa), lastrng (0), 
+          st (st), pa(pa), lastrng (0),
           nested (CorpInfo::str2bool(st->get_conf("NESTED"))),
-          multisep (st->conf->find_attr(pa->name)["MULTISEP"][0])
+          multisep (st->conf->find_attr(pa->name)["MULTISEP"][0]),
+          corpsize(corpsize)
     {}
     virtual ~StructPosAttr () {}
     virtual int id_range () {return pa->id_range();}
@@ -74,8 +103,10 @@ public:
             ret.replace (ret.length() -1, 1, "");
         return ret.c_str();
     }
-    virtual IDIterator *posat (Position pos) {NOTIMPLEMENTED}
-    virtual IDPosIterator *idposat (Position pos) {NOTIMPLEMENTED}
+    virtual IDIterator *posat (Position pos) {return new IDIter(st, pa, pos);}
+    virtual IDPosIterator *idposat (Position pos)
+        {return new IDPosIterator(new IDIter(st, pa, pos),
+                                  new SequenceStream(pos, size()-1, size()));}
     virtual TextIterator *textat (Position pos) {NOTIMPLEMENTED}
     virtual FastStream *id2poss (int id) {NOTIMPLEMENTED}
     virtual FastStream *dynid2srcids (int id) {return pa->dynid2srcids(id);}
@@ -88,7 +119,7 @@ public:
     virtual float arf (int id) {return pa->arf (id);}
     virtual float aldf (int id) {return pa->aldf (id);}
     virtual NumOfPos norm (int id) {return pa->norm (id);}
-    virtual NumOfPos size () {NOTIMPLEMENTED}
+    virtual NumOfPos size () {return corpsize;}
 };
 
 
@@ -98,7 +129,7 @@ PosAttr* Corpus::get_struct_pos_attr (const std::string &strname,
 {
     Structure* s = get_struct (strname);
     PosAttr* a = s->get_attr (attname);
-    StructPosAttr *spa = new StructPosAttr (s, a);
+    StructPosAttr *spa = new StructPosAttr (s, a, size());
     attrs.push_back (pair<string,PosAttr*> (strname + "." + attname, spa));
     return spa;
 }

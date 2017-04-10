@@ -3,7 +3,7 @@
 bin_PROGRAMS = manateesrv corpinfo encodevert mkdynattr lscbgr lsclex mknorms \
 	mkvirt mkalign dumpattrtext dumpattrrev dumpstructrng mkregexattr lsalsize\
 	mknormattr
-noinst_PROGRAMS = tstcqpgr tstcqpgr2 dumplevel dumpvirt tstregexopt
+noinst_PROGRAMS = tstcqpgr dumplevel dumpvirt tstregexopt
 corpinfo_SOURCES = corpinfo.cc
 encodevert_SOURCES = encodevert.cc
 mkdynattr_SOURCES = mkdynattr.cc
@@ -22,14 +22,14 @@ dumpstructrng_SOURCES = dumpstructrng.cc
 dumplevel_SOURCES = dumplevel.cc
 dumplevel_LDADD = $(top_builddir)/corp/libcorp.la
 dumpvirt_SOURCES = dumpvirt.cc
-dumpvirt_LDADD = $(top_builddir)/corp/libcorp.la $(ANTLR_LDFLAG) \
+dumpvirt_LDADD = $(top_builddir)/corp/libcorp.la \
 	$(FINLIB_LDFLAG) $(top_builddir)/query/libquery.la
 
 lib_LTLIBRARIES = libmanatee.la
 libmanatee_la_SOURCES = 
 libmanatee_la_LIBADD = $(top_builddir)/concord/libconcord.la \
 	$(top_builddir)/query/libquery.la $(top_builddir)/corp/libcorp.la \
-	$(FINLIB_LDFLAG) $(ANTLR_LDFLAG) $(REGEX_LDFLAG)
+	$(FINLIB_LDFLAG) $(REGEX_LDFLAG)
 
 noinst_LTLIBRARIES = libbuiltinmanatee.la
 libbuiltinmanatee_la_SOURCES = 
@@ -39,22 +39,18 @@ libbuiltinmanatee_la_LIBADD = $(top_builddir)/concord/libconcord.la \
 AM_CPPFLAGS += -I$(top_srcdir)/corp -I$(top_srcdir)/query \
 	-I$(top_srcdir)/concord
 
-LDADD = libbuiltinmanatee.la $(FINLIB_LDFLAG) $(ANTLR_LDFLAG) $(REGEX_LDFLAG)
+LDADD = libbuiltinmanatee.la $(FINLIB_LDFLAG) $(REGEX_LDFLAG)
 
 manateesrv_LDADD = $(LDADD) $(PTHREAD_LIBS)
 manateesrv_LDFLAGS = $(LDFLAGS) 
 
 tstcqpgr_SOURCES = tstcqpgr.cc
 tstcqpgr_LDADD = $(top_builddir)/query/libquery.la $(top_builddir)/corp/libcorp.la \
-	$(FINLIB_LDFLAG) $(ANTLR_LDFLAG) $(REGEX_LDFLAG)
-
-tstcqpgr2_SOURCES = tstcqpgr2.cc
-tstcqpgr2_LDADD = $(top_builddir)/query/libquery.la $(top_builddir)/corp/libcorp.la \
-	$(FINLIB_LDFLAG) $(ANTLR_LDFLAG) $(REGEX_LDFLAG)
+	$(FINLIB_LDFLAG) $(REGEX_LDFLAG)
 
 tstregexopt_SOURCES = tstregexopt.cc
 tstregexopt_LDADD = $(top_builddir)/corp/libcorp.la $(top_builddir)/query/libquery.la \
-	$(FINLIB_LDFLAG) $(ANTLR_LDFLAG) $(REGEX_LDFLAG)
+	$(FINLIB_LDFLAG) $(REGEX_LDFLAG)
 
 
 if ADDPCREPOSIX

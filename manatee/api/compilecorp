@@ -8,11 +8,17 @@ checkprogram()
 {
     PROGRAM="$1"
     HINT="$2"
+    FALLBACK="$3"
     if which "$PROGRAM" >/dev/null 2>/dev/null; then
         return 0
     else
-        echo "$THIS: $PROGRAM not found; please make sure it's in your PATH variable" $HINT >&2
-        return 1
+        if [ $3 ]; then
+            echo "$THIS: $PROGRAM not found, falling back to $3"
+            return 0
+        else
+            echo "$THIS: $PROGRAM not found; please make sure it's in your PATH variable" $HINT >&2
+            return 1
+        fi
     fi
 }
 
@@ -241,6 +247,7 @@ parallel: \
     if [ $NO_SKETCHES = 0 ]; then
         HINT="or use --no-sketches"
         checkprogram genws "$HINT"
+        checkprogram virtws "$HINT"
         checkprogram mkwmap "$HINT"
         checkprogram mkwmrank "$HINT"
         checkprogram sconll2sketch "$HINT"
@@ -282,6 +289,7 @@ parallel: \
     fi
     if [ $NO_LCM = 0 ]; then
         HINT="or use --no-lcm"
+        checkprogram mklcm-go "$HINT" mklcm
         checkprogram mklcm "$HINT"
         checkprogram dumpws "$HINT"
         checkprogram mkwmrank "$HINT"
@@ -482,25 +490,28 @@ parallel: \
                     WSDEF="$TMPWSDEF"
                 fi
                 echo "Using word sketch definitions from $WSDEF"
-                if [ $NO_PARALLEL = 1 ]; then
-                    genws -p "$CORPUS" "$WSATTR" "$WSBASE" "$WSDEF" | mkwmap -f $WSMINHITS "$WSBASE"
+                if [ "$VIRTUAL" ]; then
+                    virtws "$CORPUS"
                 else
-                    parws "$CORPUS" "$WSDEF" "$WSBASE" "$CPUS"
-                    for WSLOG in "$WSBASE"\#*.log; do
-                        echo Echoing output from "$WSLOG"
-                        cat "$WSLOG"
-                        rm "$WSLOG"
-                    done
+                    if [ $NO_PARALLEL = 1 ]; then
+                       genws -p "$CORPUS" "$WSATTR" "$WSBASE" "$WSDEF" | mkwmap -f $WSMINHITS "$WSBASE"
+                    else
+                        parws "$CORPUS" "$WSDEF" "$WSBASE" "$CPUS"
+                        for WSLOG in "$WSBASE"\#*.log; do
+                            echo Echoing output from "$WSLOG"
+                            cat "$WSLOG"
+                            rm "$WSLOG"
+                        done
+                    fi
+                    if [ -n "$WSOLDSCORES" ]; then
+                        mkwmrank -o "$WSBASE"
+                    else
+                        mkwmrank "$WSBASE"
+                    fi
                 fi
 
                 # remove TMPWSDEF
                 rm -f "$TMPWSDEF"
-            fi
-
-            if [ -n "$WSOLDSCORES" ]; then
-                mkwmrank -o "$WSBASE"
-            else
-                mkwmrank "$WSBASE"
             fi
 
             # cache will get cleared
@@ -516,6 +527,8 @@ parallel: \
         echo "Compiling longest commonest match disabled; skipping..."
     elif [ $SKETCHES_COMPILED = 0 ]; then
         echo "Word sketches not compiled; skipping longest commonest match..."
+    elif [ "$VIRTUAL" ]; then
+        echo "Corpus is virtual; skipping..."
     elif [ ! -f "${WSBASE}.map0.com" ]; then
         echo "Word sketch format does not support longest commonest match, use --recompile-sketches to be able to compile it; now skipping..."
     else
@@ -528,7 +541,11 @@ parallel: \
         set -o pipefail
         if [ $LCM_COMPILED = 0 -o $RECOMPILE_LCM = 1 ]; then
             echo "Compiling longest commonest match..."
-            mklcm-go -c $CORPUS > "$WSBASE".lcm
+            if [ $NO_PARALLEL = 1 ]; then
+                mklcm -c $CORPUS > "$WSBASE".lcm
+            else
+                mklcm-go -c $CORPUS -j "$CPUS" > "$WSBASE".lcm
+            fi
             if [ -n "$WSOLDSCORES" ]; then
                 mkwmrank -o "$WSBASE" "$WSBASE".lcm
             else
@@ -582,17 +599,21 @@ parallel: \
             fi
 
             echo "Using term definitions from $TERMDEF"
-            if [ $NO_PARALLEL = 1 ]; then
-                genws -p "$CORPUS" "$WSATTR" "$TERMBASE" "$TERMDEF" | mkwmap "$TERMBASE"
+            if [ "$VIRTUAL" ]; then
+                virtws "$CORPUS"
             else
-                parws "$CORPUS" "$TERMDEF" "$TERMBASE" "$CPUS"
-                for TERMLOG in "$TERMBASE"\#*.log; do
-                    echo Echoing output from "$TERMLOG"
-                    cat "$TERMLOG"
-                    rm "$TERMLOG"
-                done
+                if [ $NO_PARALLEL = 1 ]; then
+                    genws -p "$CORPUS" "$WSATTR" "$TERMBASE" "$TERMDEF" | mkwmap "$TERMBASE"
+                else
+                    parws "$CORPUS" "$TERMDEF" "$TERMBASE" "$CPUS"
+                    for TERMLOG in "$TERMBASE"\#*.log; do
+                        echo Echoing output from "$TERMLOG"
+                        cat "$TERMLOG"
+                        rm "$TERMLOG"
+                    done
+                fi
+                mkwmrank "$TERMBASE"
             fi
-            mkwmrank "$TERMBASE"
 
             # remove TMPTERMDEF
             rm -f "$TMPTERMDEF"
@@ -678,7 +699,7 @@ parallel: \
         if [ $COMPILE_THESAURUS = 1 ]; then
             echo "Compiling thesaurus..."
 
-            wm2thes "$WSBASE" "$WSBASE-preth"
+            wm2thes "$WSBASE" "$WSBASE-preth" "$CORPUS"
             mkthes -m 300 "$WSBASE-preth" "$WSTHES"
 
             rm -f "$WSBASE-preth"*

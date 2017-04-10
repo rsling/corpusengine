@@ -24,7 +24,7 @@ public:
     virtual IDIterator *posat (Position pos) {return srcattr->posat (pos);}
     virtual IDPosIterator *idposat (Position pos) {return srcattr->idposat (pos);}
     virtual TextIterator *textat (Position pos) {return srcattr->textat (pos);}
-    virtual FastStream *dynid2srcids (int id) {return srcattr->dynid2srcids (id);}
+    virtual FastStream *dynid2srcids (int id) {return rev.id2poss (id);}
     virtual Generator<int> *regexp2ids (const char *pat, bool ignorecase,
                                         const char *filter_pat)
         {return srcattr->regexp2ids (pat, ignorecase, filter_pat);}

@@ -211,6 +211,7 @@ void CorpInfo::set_defaults (CorpInfo *global, type_t d_type) {
         break;
     case Attr_type:
         opt_defs = attr_defs;
+        opts["ENCODING"] = global->opts["ENCODING"];
         if (opts["LOCALE"].empty()) {
             if (!global->opts["DEFAULTLOCALE"].empty()) {
                 opts["LOCALE"] = global->opts["DEFAULTLOCALE"];
@@ -234,6 +235,7 @@ void CorpInfo::set_defaults (CorpInfo *global, type_t d_type) {
             opts["MULTIVALUE"] = "y";
         break;
     case Struct_type:
+        opts["ENCODING"] = global->opts["ENCODING"];
         for (VSC::iterator i = attrs.begin(); i != attrs.end(); i++) {
             set_defs_from_array ((*i).second->opts, struct_attr_defs);
             (*i).second->set_defaults (this, Attr_type);

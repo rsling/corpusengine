@@ -190,6 +190,7 @@ ss_map* init_langcodes() {
     (*lc) ["Ganda"] = "lg_UG";
     (*lc) ["Lingala"] = "ln_CD";
     (*lc) ["Lao"] = "lo_LA";
+    (*lc) ["Limburgish"] = "li_NL";
     (*lc) ["Lithuanian"] = "lt_LT";
     (*lc) ["Luba-Katanga"] = "lu_CD";
     (*lc) ["Luba-Lulua"] = "lua_CD";

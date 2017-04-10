@@ -6,9 +6,15 @@ from os.path import basename
 from manatee import Corpus, new_TokenLevel, full_level, MLTStream
 
 G_TAG = '<g/>'
+d1s = None
+d1id = -1
+separate_docs = False
 
 def print_aligned (al1_struc, al2_struc, al1_attr, al2_attr, al1_beg, al1_end,
                    al2_beg, al2_end, g1_struc, g2_struc):
+    global d1s
+    global d1id
+
     al1_begpos = al1_struc.beg (al1_beg)
     al2_begpos = al2_struc.beg (al2_beg)
     al1_endpos = al1_struc.end (al1_end)
@@ -16,6 +22,10 @@ def print_aligned (al1_struc, al2_struc, al1_attr, al2_attr, al1_beg, al1_end,
     al1_it = al1_attr.textat (al1_begpos)
     al2_it = al2_attr.textat (al2_begpos)
     g1 = []
+
+    if d1id < 0:
+        d1id = d1s.num_at_pos(al1_endpos)
+
     if g1_struc:
         g1_struc_rs = g1_struc.whole()
         g1_pos = g1_struc_rs.find_beg (al1_begpos)
@@ -35,6 +45,11 @@ def print_aligned (al1_struc, al2_struc, al1_attr, al2_attr, al1_beg, al1_end,
         al1_tokens.insert (g1[i] - al1_begpos + i, G_TAG)
     for i in xrange(len(g2)):
         al2_tokens.insert (g2[i] - al2_begpos + i, G_TAG)
+
+    if separate_docs and al1_endpos > d1s.end(d1id):
+        print '<doc>'
+        d1id = d1s.num_at_pos(al1_endpos)
+
     print " ".join(al1_tokens).replace(" %s " % G_TAG, "")
     print " ".join(al2_tokens).replace(" %s " % G_TAG, "")
 
@@ -58,9 +73,10 @@ def process_MLTStream (al1_struc, al2_struc, al1_attr, al2_attr, g1_struc, g2_st
 
 if __name__ == "__main__":
     if len(sys.argv) < 3:
-        print """Usage: %s <SRC_CORPUS> <DST_CORPUS>
+        print """Usage: %s <SRC_CORPUS> <DST_CORPUS> [--sepdoc]
 Print aligned structures in corpora using mapping from <SRC_CORPUS> to
-<DST_CORPUS>.""" % sys.argv[0]
+<DST_CORPUS>.
+Use --sepdoc to print "<doc>" at document boundaries.""" % sys.argv[0]
         sys.exit(1)
     al1 = Corpus (sys.argv[1])
     al2 = Corpus (sys.argv[2])
@@ -68,6 +84,11 @@ Print aligned structures in corpora using mapping from <SRC_CORPUS> to
     al2_struc = al2.get_struct (al2.get_conf ("ALIGNSTRUCT"))
     al1_attr = al1.get_attr (al1.get_conf ("DEFAULTATTR"))
     al2_attr = al2.get_attr (al2.get_conf ("DEFAULTATTR"))
+    global d1s
+    d1s = al1.get_struct(al1.get_conf('DOCSTRUCTURE'))
+    global separate_docs
+    if '--sepdoc' in sys.argv:
+        separate_docs = True
     try:
         g1_struc = al1.get_struct ("g")
     except:

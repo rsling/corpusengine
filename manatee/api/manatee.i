@@ -21,11 +21,6 @@
 
 %include common.i
 
-%{
-/* defined in nameser_compat.h pulled in by antlr3, breaks enum in MLTStream */
-#undef DELETE
-%}
-
 void languages (std::vector<std::string> &out);
 
 #ifdef SWIGPYTHON
@@ -173,9 +168,9 @@ public:
         NumOfPos num_at_pos (Position pos) {return self->rng->num_at_pos (pos);}
         /** Gets number of the structure for the position after the given position */
         NumOfPos num_next_pos (Position pos) {return self->rng->num_next_pos (pos);}
-        /** Gets the beginning position of a structure covering the given position */
+        /** Gets the beginning position of a structure with id = n */
         Position beg (Position n) {return self->rng->beg_at(n);}
-        /** Gets the ending position of a structure covering the given position */
+        /** Gets the ending position of a structure with id = n */
         Position end (Position n) {return self->rng->end_at(n);}
         /** Gets a RangeStream of all structure ranges */
         RangeStream *whole () {return self->rng->whole();}
@@ -618,7 +613,7 @@ void find_subcorpora (const char *subcdir, std::vector<std::string> &scs)
  */
 bool create_subcorpus (const char *subcpath, DisownRangeStream *r,
                        Structure *s = NULL)
-    throw (FileAccessError);
+    throw (FileAccessError, EvalQueryException);
 /** Creates new subcorpus from a CQL query filtering a structure
  * @param[in] subcpath Path where the subcorpus should be saved to
  * @param[in] corp Corpus object

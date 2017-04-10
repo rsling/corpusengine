@@ -69,7 +69,7 @@ manatee_java_wrap.cc: $(SWIGAPI)
 
 EXTRA_DIST = corpquery.pl java example.java manatee.i common.i
 
-NEEDED_LIBS =  $(FINLIB_LDFLAG) $(ANTLR_LDFLAG) $(REGEX_LDFLAG)
+NEEDED_LIBS =  $(FINLIB_LDFLAG) $(REGEX_LDFLAG)
 
 _manatee_la_CPPFLAGS = $(AM_CPPFLAGS) $(PYTHON_CPPFLAGS) \
 	-I$(top_srcdir)/corp -I$(top_srcdir)/query \

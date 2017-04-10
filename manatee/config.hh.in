@@ -1,22 +1,13 @@
 /* config.hh.in.  Generated from configure.ac by autoheader.  */
 
-/* Define this to an absolute name of <antlr3config.h>. */
-#undef ABSOLUTE_ANTLR3CONFIG_H
-
 /* Define this to an absolute name of <finlib/config.hh>. */
 #undef ABSOLUTE_FINLIB_CONFIG_HH
-
-/* Uses antlr >= 3.4 API */
-#undef ANTLR_34_API
 
 /* install C++ libraries */
 #undef CXXLIB
 
 /* MacOS/DARWIN system */
 #undef DARWIN
-
-/* Define to 1 if you have the <antlr3config.h> header file. */
-#undef HAVE_ANTLR3CONFIG_H
 
 /* Define to 1 if you have the <dlfcn.h> header file. */
 #undef HAVE_DLFCN_H

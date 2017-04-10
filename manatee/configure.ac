@@ -1,8 +1,8 @@
 # Process this file with autoconf to produce a configure script.
-# Copyright (c) 2003-2016  Pavel Rychly, Milos Jakubicek
+# Copyright (c) 2003-2017  Pavel Rychly, Milos Jakubicek
 
-AC_COPYRIGHT([Copyright (c) 2003-2016, Pavel Rychly, Milos Jakubicek])
-AC_INIT(manatee, open-2.139.3, pary@fi.muni.cz)
+AC_COPYRIGHT([Copyright (c) 2003-2017, Pavel Rychly, Milos Jakubicek])
+AC_INIT(manatee, open-2.150, pary@fi.muni.cz)
 FINLIB_MINVERSION="2.35"
 AC_CONFIG_AUX_DIR(config)
 AC_CONFIG_MACRO_DIR(config)
@@ -16,6 +16,9 @@ AC_LANG_CPLUSPLUS
 
 # Check for ln -s, fall back to cp -p
 AC_PROG_LN_S
+
+# Check for availability of bison/byacc/yacc
+AC_PROG_YACC
 
 # Checks for opening shared libraries suite.
 LT_INIT([dlopen])
@@ -95,25 +98,6 @@ AC_MSG_NOTICE([finlib from $FINLIB_LDFLAG])
 AX_ABSOLUTE_HEADER([finlib/config.hh])
 FINLIB_VERSION=`grep '#define *FINLIB_VERSION' $gl_cv_absolute_finlib_config_hh | sed 's#.*FINLIB_VERSION *"\([^"]\+\)".*#\1#'`
 AX_COMPARE_VERSION($FINLIB_VERSION,[ge],$FINLIB_MINVERSION,[AC_MSG_NOTICE([Found Finlib version $FINLIB_VERSION])],[AC_MSG_ERROR([Need Finlib version >= $FINLIB_MINVERSION, found $FINLIB_VERSION])])
-
-# Antlr
-if test -f antlr/Makefile.am; then
-	AC_CONFIG_FILES([antlr/Makefile antlr/src/Makefile antlr/antlr/Makefile])
-	AC_SUBST([ANTLR_SUBDIRS],[antlr])
-	AC_PATH_PROG(ANTLR_BIN, antlr3, antlr3)
-	AC_SUBST([ANTLR_LDFLAG],[['$(top_builddir)'/antlr/src/libantlr3c.la]])
-	CPPFLAGS="$CPPFLAGS -I\$(top_srcdir)/antlr"
-else
-	# XXX AC-CONFIG-FILES is evaluated always, we need AM-COND-IF in automake 1.11 (released May 2009),
-	# then we can remove creating Makefile.in's in antlr/ subdir from the bootstrap script
-	AC_SUBST([ANTLR_LDFLAG],[-lantlr3c])
-	AC_PATH_PROG(ANTLR_BIN, antlr3, antlr3)
-	AX_ABSOLUTE_HEADER([antlr3config.h])
-	ANTLR_VERSION=`grep PACKAGE_VERSION $gl_cv_absolute_antlr3config_h | sed 's#.*PACKAGE_VERSION *"\([^"]\+\)".*#\1#'`
-	AX_COMPARE_VERSION([$ANTLR_VERSION],[ge],[3.2],[AC_MSG_NOTICE([Found Antlr version $ANTLR_VERSION])],[AC_MSG_ERROR([Need Antlr version >= 3.2])])
-	AX_COMPARE_VERSION([$ANTLR_VERSION],[ge],[3.4],[AC_DEFINE([ANTLR_34_API], [1], [Uses antlr >= 3.4 API])],[AC_MSG_WARN([Compiling with ANTLR < 3.4 prevents using regular expression optimizations on UTF-8 encoded corpora])])
-fi
-AC_MSG_NOTICE([Antlr from $ANTLR_LDFLAG])
 
 # Swig
 AC_PATH_PROGS(SWIG, [swig-1.3 swig])

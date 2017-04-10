@@ -4,9 +4,10 @@
 import sys
 import os
 import manatee
+from urllib import quote_plus
 
 def create_subcorpus (corp, subcdir, subcname, strucname, query):
-    path = subcdir + '/' + subcname + '.subc'
+    path = subcdir + '/' + quote_plus(subcname) + '.subc'
     sys.stdout.write("Subcorpus %s..." % subcname)
     if strucname == "-CQL-":
         r = manatee.create_subcorpus (path, corp.eval_query (query))
@@ -41,9 +42,6 @@ def process_def_file (corpname, subcdir, infile):
                 else:
                     frqattrs.append (attr)
         elif line.startswith('='):
-            if not frqattrs:
-                print 'No FREQLISTATTRS given -- exiting.'
-                break
             subcname = line[1:].strip()
             structname = infile.readline().strip()
             query = infile.readline().strip()

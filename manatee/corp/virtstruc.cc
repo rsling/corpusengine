@@ -169,7 +169,8 @@ protected:
             if (! curr)
                 return vr->finval;
             unsigned old_sg = sg;
-            if (vr->locate_tran_pos (pos, sg, tr) < 0) {
+            Position orgpos = vr->locate_tran_pos (pos, sg, tr);
+            if (orgpos < 0) {
                 curr = NULL;
                 return vr->finval;
             }
@@ -177,6 +178,7 @@ protected:
                 delete curr;
                 curr = vr->segs[sg].src->whole();
             }
+            curr->find_beg (orgpos);
             locate();
             if (! curr)
                 return vr->finval;
@@ -186,7 +188,8 @@ protected:
             if (! curr)
                 return vr->finval;
             unsigned old_sg = sg;
-            if (vr->locate_tran_pos (pos, sg, tr) < 0) {
+            Position orgpos = vr->locate_tran_pos (pos, sg, tr);
+            if (orgpos < 0) {
                 curr = NULL;
                 return vr->finval;
             }
@@ -194,6 +197,7 @@ protected:
                 delete curr;
                 curr = vr->segs[sg].src->whole();
             }
+            curr->find_end (orgpos);
             locate();
             if (! curr)
                 return vr->finval;

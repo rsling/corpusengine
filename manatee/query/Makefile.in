@@ -14,7 +14,7 @@
 
 @SET_MAKE@
 
-# Copyright (c) 2003-2014  Pavel Rychly, Milos Jakubicek
+# Copyright (c) 2003-2016  Pavel Rychly, Milos Jakubicek
 
 
 VPATH = @srcdir@
@@ -119,23 +119,18 @@ CONFIG_HEADER = $(top_builddir)/config.hh
 CONFIG_CLEAN_FILES =
 CONFIG_CLEAN_VPATH_FILES =
 LTLIBRARIES = $(noinst_LTLIBRARIES)
-libantlrgen_la_LIBADD =
-am__objects_1 = libantlrgen_la-cqpLexer.lo libantlrgen_la-cqpParser.lo \
-	libantlrgen_la-cqpTreeWalker.lo
-am_libantlrgen_la_OBJECTS = $(am__objects_1)
-libantlrgen_la_OBJECTS = $(am_libantlrgen_la_OBJECTS)
+libquery_la_LIBADD =
+am__libquery_la_SOURCES_DIST = cqpeval.cc frconcat.cc frstream.cc \
+	parsop.cc frsop.hh parsop.hh cqpeval.hh
+am__objects_1 =
+@MANATEE_CXXLIB_FALSE@am__objects_2 = $(am__objects_1)
+am_libquery_la_OBJECTS = cqpeval.lo frconcat.lo frstream.lo parsop.lo \
+	$(am__objects_2)
+libquery_la_OBJECTS = $(am_libquery_la_OBJECTS)
 AM_V_lt = $(am__v_lt_@AM_V@)
 am__v_lt_ = $(am__v_lt_@AM_DEFAULT_V@)
 am__v_lt_0 = --silent
 am__v_lt_1 = 
-libquery_la_DEPENDENCIES = libantlrgen.la
-am__libquery_la_SOURCES_DIST = cqpeval.cc frconcat.cc frstream.cc \
-	parsop.cc frsop.hh parsop.hh cqpeval.hh
-am__objects_2 =
-@MANATEE_CXXLIB_FALSE@am__objects_3 = $(am__objects_2)
-am_libquery_la_OBJECTS = cqpeval.lo frconcat.lo frstream.lo parsop.lo \
-	$(am__objects_3)
-libquery_la_OBJECTS = $(am_libquery_la_OBJECTS)
 AM_V_P = $(am__v_P_@AM_V@)
 am__v_P_ = $(am__v_P_@AM_DEFAULT_V@)
 am__v_P_0 = false
@@ -188,9 +183,8 @@ AM_V_CCLD = $(am__v_CCLD_@AM_V@)
 am__v_CCLD_ = $(am__v_CCLD_@AM_DEFAULT_V@)
 am__v_CCLD_0 = @echo "  CCLD    " $@;
 am__v_CCLD_1 = 
-SOURCES = $(libantlrgen_la_SOURCES) $(libquery_la_SOURCES)
-DIST_SOURCES = $(libantlrgen_la_SOURCES) \
-	$(am__libquery_la_SOURCES_DIST)
+SOURCES = $(libquery_la_SOURCES)
+DIST_SOURCES = $(am__libquery_la_SOURCES_DIST)
 am__can_run_installinfo = \
   case $$AM_UPDATE_INFO_DIR in \
     n|no|NO) false;; \
@@ -252,9 +246,6 @@ AMTAR = @AMTAR@
 AM_CPPFLAGS = @AM_CPPFLAGS@ -I$(top_srcdir)/corp -I$(top_builddir)
 AM_CXXFLAGS = @AM_CXXFLAGS@
 AM_DEFAULT_VERBOSITY = @AM_DEFAULT_VERBOSITY@
-ANTLR_BIN = @ANTLR_BIN@
-ANTLR_LDFLAG = @ANTLR_LDFLAG@
-ANTLR_SUBDIRS = @ANTLR_SUBDIRS@
 AR = @AR@
 AUTOCONF = @AUTOCONF@
 AUTOHEADER = @AUTOHEADER@
@@ -343,6 +334,8 @@ SHELL = @SHELL@
 STRIP = @STRIP@
 SWIG = @SWIG@
 VERSION = @VERSION@
+YACC = @YACC@
+YFLAGS = @YFLAGS@
 _ACJNI_JAVAC = @_ACJNI_JAVAC@
 abs_builddir = @abs_builddir@
 abs_srcdir = @abs_srcdir@
@@ -402,19 +395,12 @@ target_alias = @target_alias@
 top_build_prefix = @top_build_prefix@
 top_builddir = @top_builddir@
 top_srcdir = @top_srcdir@
-ANTLR_GENERATED = cqpLexer.hh cqpLexer.cc cqpParser.hh cqpParser.cc cqp.tokens cqpTreeWalker.hh cqpTreeWalker.cc
-noinst_LTLIBRARIES = libquery.la libantlrgen.la
+noinst_LTLIBRARIES = libquery.la
 libquery_la_SOURCES = cqpeval.cc frconcat.cc frstream.cc parsop.cc \
 	frsop.hh parsop.hh $(am__append_1)
-libquery_la_LIBADD = libantlrgen.la
-libantlrgen_la_SOURCES = $(ANTLR_GENERATED)
-libantlrgen_la_CPPFLAGS = $(AM_CPPFLAGS) -Wno-unused-but-set-variable \
-                          -Wno-unused-variable -Wno-unused-function
-
 query_headers = cqpeval.hh
 @MANATEE_CXXLIB_TRUE@pkginclude_HEADERS = $(query_headers)
-EXTRA_DIST = cqp.g cqpTreeWalker.g
-MAINTAINERCLEANFILES = $(ANTLR_GENERATED)
+EXTRA_DIST = cqpeval.y
 all: all-am
 
 .SUFFIXES:
@@ -460,9 +446,6 @@ clean-noinstLTLIBRARIES:
 	  rm -f $${locs}; \
 	}
 
-libantlrgen.la: $(libantlrgen_la_OBJECTS) $(libantlrgen_la_DEPENDENCIES) $(EXTRA_libantlrgen_la_DEPENDENCIES) 
-	$(AM_V_CXXLD)$(CXXLINK)  $(libantlrgen_la_OBJECTS) $(libantlrgen_la_LIBADD) $(LIBS)
-
 libquery.la: $(libquery_la_OBJECTS) $(libquery_la_DEPENDENCIES) $(EXTRA_libquery_la_DEPENDENCIES) 
 	$(AM_V_CXXLD)$(CXXLINK)  $(libquery_la_OBJECTS) $(libquery_la_LIBADD) $(LIBS)
 
@@ -475,9 +458,6 @@ distclean-compile:
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/cqpeval.Plo@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/frconcat.Plo@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/frstream.Plo@am__quote@
-@AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/libantlrgen_la-cqpLexer.Plo@am__quote@
-@AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/libantlrgen_la-cqpParser.Plo@am__quote@
-@AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/libantlrgen_la-cqpTreeWalker.Plo@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/parsop.Plo@am__quote@
 
 .cc.o:
@@ -500,27 +480,6 @@ distclean-compile:
 @AMDEP_TRUE@@am__fastdepCXX_FALSE@	$(AM_V_CXX)source='$<' object='$@' libtool=yes @AMDEPBACKSLASH@
 @AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
 @am__fastdepCXX_FALSE@	$(AM_V_CXX@am__nodep@)$(LTCXXCOMPILE) -c -o $@ $<
-
-libantlrgen_la-cqpLexer.lo: cqpLexer.cc
-@am__fastdepCXX_TRUE@	$(AM_V_CXX)$(LIBTOOL) $(AM_V_lt) --tag=CXX $(AM_LIBTOOLFLAGS) $(LIBTOOLFLAGS) --mode=compile $(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(libantlrgen_la_CPPFLAGS) $(CPPFLAGS) $(AM_CXXFLAGS) $(CXXFLAGS) -MT libantlrgen_la-cqpLexer.lo -MD -MP -MF $(DEPDIR)/libantlrgen_la-cqpLexer.Tpo -c -o libantlrgen_la-cqpLexer.lo `test -f 'cqpLexer.cc' || echo '$(srcdir)/'`cqpLexer.cc
-@am__fastdepCXX_TRUE@	$(AM_V_at)$(am__mv) $(DEPDIR)/libantlrgen_la-cqpLexer.Tpo $(DEPDIR)/libantlrgen_la-cqpLexer.Plo
-@AMDEP_TRUE@@am__fastdepCXX_FALSE@	$(AM_V_CXX)source='cqpLexer.cc' object='libantlrgen_la-cqpLexer.lo' libtool=yes @AMDEPBACKSLASH@
-@AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
-@am__fastdepCXX_FALSE@	$(AM_V_CXX@am__nodep@)$(LIBTOOL) $(AM_V_lt) --tag=CXX $(AM_LIBTOOLFLAGS) $(LIBTOOLFLAGS) --mode=compile $(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(libantlrgen_la_CPPFLAGS) $(CPPFLAGS) $(AM_CXXFLAGS) $(CXXFLAGS) -c -o libantlrgen_la-cqpLexer.lo `test -f 'cqpLexer.cc' || echo '$(srcdir)/'`cqpLexer.cc
-
-libantlrgen_la-cqpParser.lo: cqpParser.cc
-@am__fastdepCXX_TRUE@	$(AM_V_CXX)$(LIBTOOL) $(AM_V_lt) --tag=CXX $(AM_LIBTOOLFLAGS) $(LIBTOOLFLAGS) --mode=compile $(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(libantlrgen_la_CPPFLAGS) $(CPPFLAGS) $(AM_CXXFLAGS) $(CXXFLAGS) -MT libantlrgen_la-cqpParser.lo -MD -MP -MF $(DEPDIR)/libantlrgen_la-cqpParser.Tpo -c -o libantlrgen_la-cqpParser.lo `test -f 'cqpParser.cc' || echo '$(srcdir)/'`cqpParser.cc
-@am__fastdepCXX_TRUE@	$(AM_V_at)$(am__mv) $(DEPDIR)/libantlrgen_la-cqpParser.Tpo $(DEPDIR)/libantlrgen_la-cqpParser.Plo
-@AMDEP_TRUE@@am__fastdepCXX_FALSE@	$(AM_V_CXX)source='cqpParser.cc' object='libantlrgen_la-cqpParser.lo' libtool=yes @AMDEPBACKSLASH@
-@AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
-@am__fastdepCXX_FALSE@	$(AM_V_CXX@am__nodep@)$(LIBTOOL) $(AM_V_lt) --tag=CXX $(AM_LIBTOOLFLAGS) $(LIBTOOLFLAGS) --mode=compile $(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(libantlrgen_la_CPPFLAGS) $(CPPFLAGS) $(AM_CXXFLAGS) $(CXXFLAGS) -c -o libantlrgen_la-cqpParser.lo `test -f 'cqpParser.cc' || echo '$(srcdir)/'`cqpParser.cc
-
-libantlrgen_la-cqpTreeWalker.lo: cqpTreeWalker.cc
-@am__fastdepCXX_TRUE@	$(AM_V_CXX)$(LIBTOOL) $(AM_V_lt) --tag=CXX $(AM_LIBTOOLFLAGS) $(LIBTOOLFLAGS) --mode=compile $(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(libantlrgen_la_CPPFLAGS) $(CPPFLAGS) $(AM_CXXFLAGS) $(CXXFLAGS) -MT libantlrgen_la-cqpTreeWalker.lo -MD -MP -MF $(DEPDIR)/libantlrgen_la-cqpTreeWalker.Tpo -c -o libantlrgen_la-cqpTreeWalker.lo `test -f 'cqpTreeWalker.cc' || echo '$(srcdir)/'`cqpTreeWalker.cc
-@am__fastdepCXX_TRUE@	$(AM_V_at)$(am__mv) $(DEPDIR)/libantlrgen_la-cqpTreeWalker.Tpo $(DEPDIR)/libantlrgen_la-cqpTreeWalker.Plo
-@AMDEP_TRUE@@am__fastdepCXX_FALSE@	$(AM_V_CXX)source='cqpTreeWalker.cc' object='libantlrgen_la-cqpTreeWalker.lo' libtool=yes @AMDEPBACKSLASH@
-@AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
-@am__fastdepCXX_FALSE@	$(AM_V_CXX@am__nodep@)$(LIBTOOL) $(AM_V_lt) --tag=CXX $(AM_LIBTOOLFLAGS) $(LIBTOOLFLAGS) --mode=compile $(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(libantlrgen_la_CPPFLAGS) $(CPPFLAGS) $(AM_CXXFLAGS) $(CXXFLAGS) -c -o libantlrgen_la-cqpTreeWalker.lo `test -f 'cqpTreeWalker.cc' || echo '$(srcdir)/'`cqpTreeWalker.cc
 
 mostlyclean-libtool:
 	-rm -f *.lo
@@ -668,7 +627,6 @@ distclean-generic:
 maintainer-clean-generic:
 	@echo "This command is intended for maintainers to use"
 	@echo "it deletes files that may require special tools to rebuild."
-	-test -z "$(MAINTAINERCLEANFILES)" || rm -f $(MAINTAINERCLEANFILES)
 clean: clean-am
 
 clean-am: clean-generic clean-libtool clean-noinstLTLIBRARIES \
@@ -760,27 +718,12 @@ uninstall-am: uninstall-pkgincludeHEADERS
 .PRECIOUS: Makefile
 
 
-cqpeval.lo: $(ANTLR_GENERATED)
-
 test-grammar:
 	./tstquery.sh
 
-cqp.tokens: cqp.g cqpTreeWalker.g
-	$(ANTLR_BIN) -verbose cqp.g cqpTreeWalker.g
-	for cppsource in cqp*.c; do mv $$cppsource `basename $$cppsource .c`.cc; done ; \
-	for cppheader in cqp*.h; do awk '/#ifdef __cplusplus/ {skip=3};!skip {print};skip {skip=skip-1};' $$cppheader > `basename $$cppheader .h`.hh; rm $$cppheader; done ; \
-	sed -i 's/"cqpLexer.h"/"cqpLexer.hh"/' cqpLexer.cc ; \
-	sed -i 's/"cqpParser.h"/"cqpParser.hh"/' cqpParser.cc ; \
-	sed -i 's/"cqpTreeWalker.h"/"cqpTreeWalker.hh"/' cqpTreeWalker.cc ;
-
-# fix parallel build:
-$(filter-out cqp.tokens,$(ANTLR_GENERATED)): cqp.tokens
-	@if test -f $@; then \
-	  touch $@; \
-	else \
-	rm -f cqp.tokens; \
-	$(MAKE) $(AM_MAKEFLAGS) cqp.tokens; \
-	fi
+:
+cqpeval.cc: cqpeval.y
+	$(YACC) --output=$@ $<
 
 .PHONY: test-grammar
 

@@ -1,4 +1,4 @@
-#! /usr/bin/env python
+#!/usr/bin/python
 #  Copyright (c) 2014  Pavel Rychly
 
 """Decode a corpus -- creates a vertical file from encoded data
@@ -32,6 +32,7 @@ class StructLines:
         self.struct = corp.get_struct(structname)
         self.attrs = []
         sa_list = corp.get_conf('STRUCTATTRLIST')
+        self.pos = corp.get_conf('STRUCTLIST').split(',').index(structname)
         if len(sa_list) > 0:
             sa_list = sa_list.split(',')
             for sa in sa_list:
@@ -52,7 +53,7 @@ class StructLines:
             tok = self.struct.end(self.currnum)
             self.inside = False
             self.currnum += 1
-            return (tok, '</%s>' % self.name, self)
+            return (tok, -1*self.pos, '</%s>' % self.name, self)
         else:
             tok = self.struct.beg(self.currnum)
             attrs = ''.join([' %s="%s"' % 
@@ -65,7 +66,7 @@ class StructLines:
             else:
                 close = ''
                 self.inside = True
-            return (tok, '<%s%s%s>' % (self.name, attrs, close), self)
+            return (tok, self.pos, '<%s%s%s>' % (self.name, attrs, close), self)
 
 
 def decode_corpus (corp, attrs=None, structs=None, fromtok=None, totok=None):
@@ -86,13 +87,13 @@ def decode_corpus (corp, attrs=None, structs=None, fromtok=None, totok=None):
     
     for tok in xrange (fromtok, totok):
         while nextstruct.top()[0] <= tok:
-            _, line, s = nextstruct.get()
+            _, _, line, s = nextstruct.get()
             print line
             nextstruct.put (s.next_event())
             
         print '\t'.join ([a.next() for a in attrs])
     while nextstruct.size() and nextstruct.top()[0] == totok:
-        _, line, s = nextstruct.get()
+        _, _, line, s = nextstruct.get()
         print line
             
 if __name__ == "__main__":

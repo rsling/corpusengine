@@ -260,6 +260,10 @@ void *eval_query_thread (void *concordance) {
         conc->used++;
         src->next();
         thread_cleanup_pop (0); // MACRO END
+        if (numeric_limits<ConcIndex>::max() == conc->used) {
+            conc->sample_size = conc->used;
+            compute_full_size = true;
+        }
         if (conc->sample_size == conc->used) {
             if (compute_full_size) {
                 conc->full_size = conc->used;

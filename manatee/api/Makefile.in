@@ -154,8 +154,7 @@ am__installdirs = "$(DESTDIR)$(perlsitepkgdir)" \
 LTLIBRARIES = $(perlsitepkg_LTLIBRARIES) $(pkglib_LTLIBRARIES) \
 	$(pyexec_LTLIBRARIES) $(rubysitepkg_LTLIBRARIES)
 am__DEPENDENCIES_1 =
-am__DEPENDENCIES_2 = $(am__DEPENDENCIES_1) $(am__DEPENDENCIES_1) \
-	$(am__DEPENDENCIES_1)
+am__DEPENDENCIES_2 = $(am__DEPENDENCIES_1) $(am__DEPENDENCIES_1)
 _manatee_la_DEPENDENCIES = ../src/libbuiltinmanatee.la \
 	$(am__DEPENDENCIES_2)
 am__manatee_la_OBJECTS = _manatee_la-manatee_py_wrap.lo
@@ -274,9 +273,6 @@ AMTAR = @AMTAR@
 AM_CPPFLAGS = @AM_CPPFLAGS@
 AM_CXXFLAGS = @AM_CXXFLAGS@
 AM_DEFAULT_VERBOSITY = @AM_DEFAULT_VERBOSITY@
-ANTLR_BIN = @ANTLR_BIN@
-ANTLR_LDFLAG = @ANTLR_LDFLAG@
-ANTLR_SUBDIRS = @ANTLR_SUBDIRS@
 AR = @AR@
 AUTOCONF = @AUTOCONF@
 AUTOHEADER = @AUTOHEADER@
@@ -365,6 +361,8 @@ SHELL = @SHELL@
 STRIP = @STRIP@
 SWIG = @SWIG@
 VERSION = @VERSION@
+YACC = @YACC@
+YFLAGS = @YFLAGS@
 _ACJNI_JAVAC = @_ACJNI_JAVAC@
 abs_builddir = @abs_builddir@
 abs_srcdir = @abs_srcdir@
@@ -447,7 +445,7 @@ libmanatee_jni_la_LDFLAGS = -module -avoid-version -no-undefined $(PTHREAD_LIBS)
 SWIGAPI = manatee.i common.i
 JAVA_PACKAGE_NAME = com.sketchengine.manatee
 EXTRA_DIST = corpquery.pl java example.java manatee.i common.i
-NEEDED_LIBS = $(FINLIB_LDFLAG) $(ANTLR_LDFLAG) $(REGEX_LDFLAG)
+NEEDED_LIBS = $(FINLIB_LDFLAG) $(REGEX_LDFLAG)
 _manatee_la_CPPFLAGS = $(AM_CPPFLAGS) $(PYTHON_CPPFLAGS) \
 	-I$(top_srcdir)/corp -I$(top_srcdir)/query \
 	-I$(top_srcdir)/concord -I$(top_srcdir)/stat

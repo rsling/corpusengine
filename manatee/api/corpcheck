@@ -185,14 +185,6 @@ if '1' != C.get_conf('NOLETTERCASE'):
     # Check if the corpus contains _lc attributes
     if 'word' in attrs and 'lc' not in attrs:
         warning("Attribute 'word' is present but 'lc' is not!")
-    if 'lemma_tc' in attrs:
-        if 'lemma' not in attrs:
-            warning("Attribute 'lemma_tc' is present but 'lemma' is not!")
-    elif 'lemma' in attrs:
-        if 'lemma_lc' not in attrs:
-            warning("Attribute 'lemma' is present but 'lemma_lc' is not!")
-    if 'lempos_tc' in attrs and 'lempos' not in attrs:
-        warning("Attribute 'lempos_tc' is present but 'lempos' is not!")
     # Check if the dynamic functions are utf8
     if 'UTF-8' == C.get_conf('ENCODING'):
         if 'lc' in attrs and C.get_conf('lc.DYNAMIC') == 'lowercase':

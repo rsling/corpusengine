@@ -5,6 +5,7 @@
 //  Copyright (c) 1999-2016  Pavel Rychly, Milos Jakubicek
 #include "concord/concord.hh"
 #include "finlib/log.hh"
+#include "query/cqpeval.hh"
 %}
 
 typedef long long int Position;
@@ -14,6 +15,19 @@ typedef int ConcIndex;
 %include exception.i 
 %include std_string.i
 %include std_vector.i
+
+
+%feature("exceptionclass") EvalQueryException;
+/** Exception thrown for CQL parsing errors */
+class EvalQueryException {
+public:
+    EvalQueryException (const std::string &name);
+    %extend {
+        const char* __str__() {
+            return self->what();
+        }
+    }
+};
 
 %feature("exceptionclass") IndexError;
 /** Exception thrown for index out of range */
