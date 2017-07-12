@@ -1,4 +1,4 @@
-## Copyright (c) 2013  Vit Baisa
+## Copyright (c) 2017  Vit Baisa
 
 #from cmpltmpl.document import document
 #extends document
@@ -100,7 +100,7 @@ $_("Corpus info"): $name
       #if $at.label
         <i class="fa fa-question-circle" title="$at.label"></i>
       #end if
-</td><td class="add_commas">$at.id_range</td></tr>
+</td><td class="add_commas">#if $at.id_range then $at.id_range else '' #</td></tr>
     #end for
   </tbody>
 </table>

@@ -1,4 +1,4 @@
-# Copyright (c) 2003-2016  Pavel Rychly, Vojtech Kovar, Milos Jakubicek, Milos Husak, Vit Baisa
+# Copyright (c) 2003-2017  Pavel Rychly, Vojtech Kovar, Milos Jakubicek, Milos Husak, Vit Baisa
 
 from usercgi import UserCGI
 import corplib, conclib, version
@@ -121,6 +121,7 @@ class ConcCGI (UserCGI):
     compatible_corpora = None
     tagset_compatible_corpora = None
     usesubcorp = u''
+    wlusesubcorp = u''
     obsolete_subcorp = ''
     obsolete_has_subcdef = False
     subcname = u''
@@ -172,7 +173,7 @@ class ConcCGI (UserCGI):
     show_only_first_refs = 0 # TODO: add to globals and to view options
     disable_show_detail = 0
     show_kwic_translations = 1
-    urlref = 0
+    urlref = ''
     show_simple_form = 0
     wlsendmail = u''
     cup_hl = u'q'
@@ -288,18 +289,6 @@ class ConcCGI (UserCGI):
             self._curr_corpus._conc_dir = self._conc_dir
         return self._curr_corpus
 
-    def _set_defaults (self):
-        if not self.__dict__.has_key('refs'):
-            if self._corp().get_conf('SHORTREF'):
-                self.refs = self._corp().get_conf('SHORTREF')
-            else:
-                sal = self._corp().get_conf('STRUCTATTRLIST').split(',')
-                docs = self._corp().get_conf('DOCSTRUCTURE')
-                if docs + '.urldomain' in sal:
-                    self.refs = '=' + docs + '.urldomain'
-                else:
-                    self.refs = '#'
-
     def _correct_parameters (self):
         if self.annotconc.startswith('--NONE--'):
             if self._annotconc_locked(self.annotconc[8:]):
@@ -317,7 +306,7 @@ class ConcCGI (UserCGI):
         result['Q'] = [{'q': q} for q in self.q]
         result['corpname_url'] = 'corpname=' + self.corpname
         global_var_val = [(n,val) for n in self._global_vars
-                          for val in [getattr (self,n)]
+                          for val in [getattr (self, n, '')]
                           if getattr (self.__class__, n, None) is not val]
         result['uilang'] = self.uilang or self.get_uilang()
         result['globals'] = self.urlencode (global_var_val)
@@ -449,6 +438,7 @@ class ConcCGI (UserCGI):
     sel_aligned = []
     maincorp = ''
     refs_up = 0
+    return_q = False
 
     def simple_search (self):
         "simple search result -- all in one"
@@ -491,10 +481,27 @@ class ConcCGI (UserCGI):
             except:
                 result ['Sketches'] = []
         return result
-    
+
+    def view_examples(self):
+        return self.view()
+
+    def set_default_refs (self):
+        if not self.__dict__.has_key('refs'):
+            if self._corp().get_conf('SHORTREF'):
+                self.refs = self._corp().get_conf('SHORTREF')
+            else:
+                sal = self._corp().get_conf('STRUCTATTRLIST').split(',')
+                docs = self._corp().get_conf('DOCSTRUCTURE')
+                if docs + '.urldomain' in sal:
+                    self.refs = '=' + docs + '.urldomain'
+                else:
+                    self.refs = '#'
+
+
     def view (self):
         "kwic view"
         self._cookieattrs.append ('viewmode')
+        self.set_default_refs()
         if self._corp().get_conf('RIGHTTOLEFT') == '1':
             self.righttoleft = True
         if self.viewmode == 'kwic':
@@ -764,8 +771,10 @@ class ConcCGI (UserCGI):
             ctx = '1>0~%i>0' % spos
         if '.' in sattr:
             ctx = ctx.split('~')[0]
-            
-        self.q.append ('s%s/%s%s %s' % (sattr, sicase, sbward, ctx))
+        lastq = 's%s/%s%s %s' % (sattr, sicase, sbward, ctx)
+        if self.return_q:
+            return lastq
+        self.q.append (lastq)
         return self.view()
     
     sortx.template = 'view.tmpl'
@@ -786,6 +795,8 @@ class ConcCGI (UserCGI):
                 crit += onelevelcrit (' ', ml3attr, ml3ctx, ml3pos, ml3fcode,
                                       ml3icase, ml3bward)
                                       
+        if self.return_q:
+            return crit
         self.q.append (crit)
         return self.view()
 
@@ -1093,10 +1104,12 @@ class ConcCGI (UserCGI):
         if within:
             wquery = ' within %s:(%s)' % (self.maincorp or self.corpname, query)
             self.q[0] += wquery
-            self.q.append('x-' + (self.maincorp or self.corpname))
+            lastq = 'x-' + (self.maincorp or self.corpname)
         else:
-            self.q.append ('%s%s %s %i %s' % (pnfilter, filfpos, filtpos,
-                                              rank, query))
+            lastq = '%s%s %s %i %s' % (pnfilter, filfpos, filtpos, rank, query)
+        if self.return_q:
+            return lastq
+        self.q.append(lastq)
         try:
             return self.view()
         except:
@@ -1108,6 +1121,8 @@ class ConcCGI (UserCGI):
 
     def reduce (self, rlines='250'):
         "random sample"
+        if self.return_q:
+            return 'r' + rlines
         self.q.append ('r' + rlines)
         return self.view()
        
@@ -1706,11 +1721,14 @@ class ConcCGI (UserCGI):
 
     def wordlist (self, wlpat='', wltype='simple', corpname='', usesubcorp='',
                   ref_corpname='', ref_usesubcorp='', wlpage=1):
+        if self.wlusesubcorp: usesubcorp = self.usesubcorp = self.wlusesubcorp
         if not wlpat: self.wlpat = '.*'
         if self.wlpat != '.*': self.wlpat = '^%s$' % self.wlpat
         if '.' in self.wlattr: orig_wlnums = self.wlnums
         self.check_wl_compatibility(wltype, ref_usesubcorp)
-        result= {'new_maxitems': self.wlmaxitems}; lastpage = 0 # for template
+        result= { 'new_maxitems': self.wlmaxitems,
+                  'wllimit': self._wordlist_max_size }
+        lastpage = 0 # for template
         wlstart = (wlpage - 1) * self.wlmaxitems
         self.wlmaxitems =  self.wlmaxitems * wlpage + 1 # +1 = end detection
         if self._wordlist_max_size and (self._wordlist_max_size
@@ -1768,9 +1786,10 @@ class ConcCGI (UserCGI):
                 else:
                     if hasattr(self, 'wlfile') and self.wlpat == '.*':
                         self.wlsort = ''
-                    result_list, cnt = self.call_function (corplib.wordlist,
-                                                           (self._corp(),))
+                    result_list, cnt, f = self.call_function (corplib.wordlist,
+                                                              (self._corp(),))
                     result['total'] = cnt
+                    result['totalfrq'] = f
                     if self.words: result['wlcache'] = self.wlcache
                     if self.blacklist: result['blcache'] = self.blcache
             if len(result_list) < self.wlmaxitems: result['lastpage'] = 1
@@ -1833,6 +1852,7 @@ class ConcCGI (UserCGI):
         self.q = ['q[' + '&'.join(qparts) + ']']
 
     def struct_wordlist (self):
+        if self.wlusesubcorp: usesubcorp = self.usesubcorp = self.wlusesubcorp
         self.exceptmethod = 'wordlist_form'
         if self.fcrit:
             self.wlwords, self.wlcache = self.get_wl_words()
@@ -2048,10 +2068,10 @@ class ConcCGI (UserCGI):
         else:
             raise RuntimeError('Failed to rebuild subcorpus')
 
-    def corp_info(self, gramrels=0, corpcheck=0, registry=0, subcorpora=1):
+    def corp_info(self, gramrels=0, corpcheck=0, registry=0, subcorpora=0, struct_attr_stats=0):
         # WARNING: check CQL builder when making changes here!
-        out = corplib.get_corp_info(self._corp(), registry, gramrels, corpcheck)
-        scs = subcorpora and self.cm.subcorp_names(self.corpname) or False
+        out = corplib.get_corp_info(self._corp(), registry, gramrels, corpcheck, struct_attr_stats)
+        scs = subcorpora and self.cm.subcorp_names(self.corpname) or []
         if scs:
             words = out['sizes'].get('wordcount', 1)
             tokens = out['sizes'].get('tokencount', 1)
@@ -2061,14 +2081,16 @@ class ConcCGI (UserCGI):
                 sc['tokens'] = sub.search_size()
                 sc['relsize'] = sub.search_size() / float(sub.size()) * 100
                 sc['words'] = int(sc['tokens'] * wtr)
-            out['subcorpora'] = scs
+        out['subcorpora'] = scs
         self.obsolete_subcorp = '' # irrelevant on corp_info page
         return out
 
-    def attr_vals (self, avattr='', avpat=''):
+    def attr_vals(self, avattr='', avpat='', avmaxitems=20, avfrom=0):
         self.format = 'json'
+        if not avattr:
+            return {'error': _('Parameter avattr is required')}
         return corplib.attr_vals(self.abs_corpname(self.corpname), avattr,
-                                 avpat)
+                avpat, avmaxitems, avfrom)
 
     def corpus_lpos(self, corpname=''):
         self.format = 'json'

@@ -1,4 +1,4 @@
-## Copyright (c) 2003-2013  Pavel Rychly, Vojtech Kovar, Milos Jakubicek, Milos Husak, Vit Baisa
+## Copyright (c) 2003-2017  Pavel Rychly, Vojtech Kovar, Milos Jakubicek, Milos Husak, Vit Baisa
 
 #from cmpltmpl.conc import conc
 #extends conc
@@ -169,7 +169,14 @@ $input_hidden
     #end if
     </th>
   #end for
-    <th></th>
+  <th>
+  #if $b.get('total', 0)
+    $_("Items"): <b class="add_commas">$b.total ||</b>
+  #end if
+  #if $b.get('totalfrq', 0)
+    $_("Total frequency"): <b class="add_commas">$b.totalfrq</b>
+  #end if
+  </th>
   </tr>
 </thead>
 
@@ -214,7 +221,7 @@ $_("N")
       </td>
     #end if
     #if $examples
-      <td colspan="${len($i.Word)+2}" class="example" data-url="view?ajax=1;$q$i.get('pfilter');$globals;attrs=word;ctxattrs=word;async=0;viewmode=sen;format=json;structs=g,err,corr;q=e100">...</td>
+      <td colspan="${len($i.Word)+2}" class="example" data-url="view_examples?$q$i.get('pfilter');$globals;attrs=word;ctxattrs=word;async=0;viewmode=sen;format=json;structs=g,err,corr;q=e100">...</td>
     #end if
     </tr>
   #end for

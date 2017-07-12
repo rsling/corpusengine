@@ -1,4 +1,4 @@
-## Copyright (c) 2003-2016  Vojtech Kovar, Milos Jakubicek, Milos Husak, Vit Baisa, Pavel Bernat
+## Copyright (c) 2003-2017  Vojtech Kovar, Milos Jakubicek, Milos Husak, Vit Baisa, Pavel Bernat
 #import urllib
 #import cgi
 #import re
@@ -39,7 +39,7 @@ jQuery(document).ready(function () {
     jQuery.cookies.del('texttypeel_view');
     jQuery.cookies.del('concdesc_view');
     jQuery.ajax({
-      url: 'reset_options?ajax=1',
+      url: 'reset_options',
       async: false,
       complete: function () {
         window.location.reload();
@@ -242,7 +242,7 @@ $_("For full functionality of Sketch Engine it is necessary to")
 
   <div id="current_corpus">
     <i class="fa fa-database fa-lg"></i>
-      <a href="corp_info?corpname=$corpname" target="_blank"
+      <a href="corp_info?corpname=$corpname&struct_attr_stats=1&subcorpora=1" target="_blank"
           title="$_('Information about') $corp_full_name">$corp_full_name</a>
     #if $usesubcorp
     &#47; $usesubcorp
@@ -292,7 +292,7 @@ $_("For full functionality of Sketch Engine it is necessary to")
     #if $getVar('_ca_url_prefix', '')
       #if not $_anonymous
         <li><a href="$_ca_url_prefix/auth/edit_personal_details/">$_("User profile")</a></li>
-        <li><a href="$_ca_url_prefix/password_change/">$_("Change password")</a></li>
+        <li><a href="$_ca_url_prefix/auth/password_change/">$_("Change password")</a></li>
       #else
         <li><a href="$_ca_url_prefix/register/">$_("Register")</a></li>
         <li><a href="$_ca_url_prefix/login/">$_("Log in")</a></li>
@@ -356,6 +356,9 @@ $_("For full functionality of Sketch Engine it is necessary to")
         ><a title="$_("Similar words")" href="thes_form?$corpname_url;lemma=$lemma;lpos=$lpos">$_("Thesaurus")</a></li>
     <li id="menu_item_wsdiff" #if $methodname.startswith('wsdiff') then 'class="in"' else ''#
         ><a title="$_("How words differ in their contexts and behaviour")" href="wsdiff_form?$corpname_url;lemma=$lemma;lpos=$lpos">$_("Sketch diff")</a></li>
+  #if $getVar('corpus_manage_path', []) and $corpus_manage_path[0]
+    <li id="menu_item_terms"><a title="$_('Show keywords and terms of the current corpus')" href="${corpus_manage_path[0]}extract_keywords_and_terms/">$_("Keywords/terms")</a></li>
+  #end if
   #if $can_wseval
     <li id="menu_item_wseval"><a title="$_("Word sketch evaluation")" href="wseval_form?$corpname_url;lemma=$lemma;lpos=$lpos">$_("Sketch eval")</a></li>
   #end if
@@ -375,7 +378,7 @@ $_("For full functionality of Sketch Engine it is necessary to")
 
   <li #if $methodname.startswith('corp_info') then 'class="in"' else ''#
       id="menu_item_corp_info"
-      ><a title="$_('Information about') $corp_full_name" href="corp_info?corpname=$corpname">$_("Corpus info")</a></li>
+      ><a title="$_('Information about') $corp_full_name" href="corp_info?corpname=$corpname&struct_attr_stats=1&subcorpora=1">$_("Corpus info")</a></li>
   #if $getVar('corpus_manage_path', []) and $corpus_manage_path[0]
     <li id="menu_item_manage"><a title="$_('Manage my corpus')" href="${corpus_manage_path[0]}">$_("Manage corpus")</a></li>
   #end if
@@ -478,7 +481,6 @@ $_("For full functionality of Sketch Engine it is necessary to")
   #if $getVar('obsolete_has_subcdef', False)
     &nbsp;
     <button data-url="rebuild_subc?corpname=$corpname;subcname=$obsolete_subcorp">$_("Rebuild")</button>
-    <i class="fa fa-spinner fa-spin"></i>
     <div id="rebuild_done" style="display: none;">$_("Done.")
       <a href="javascript:void(0);" onclick="location.reload();">$_("Reload")</a>
     </div>
@@ -636,13 +638,30 @@ $corp_sel
 #if $LastSubcorp
   <select name="$nameid" id="$nameid">
     <option value="">$_("None (whole corpus)")</option>
-    #for $l in $LastSubcorp
-      <option
-      #if $l.n == $getVar($nameid, '')
-        selected
-      #end if
-      >$l.n</option>
-    #end for
+    #set $global_subcorpora = [x for x in $LastSubcorp if not x['user']]
+    #set $user_subcorpora = [x for x in $LastSubcorp if x['user']]
+    #if $global_subcorpora
+      <optgroup label="$_("Preloaded subcorpora")">
+      #for $l in $global_subcorpora
+        <option
+        #if $l.n == $getVar($nameid, '')
+          selected
+        #end if
+        >$l.n</option>
+      #end for
+      </optgroup>
+    #end if
+    #if $user_subcorpora
+      <optgroup label="$_("User subcorpora")">
+      #for $l in $user_subcorpora
+        <option
+        #if $l.n == $getVar($nameid, '')
+          selected
+        #end if
+        >$l.n</option>
+      #end for
+      </optgroup>
+    #end if
     </select>
     <a href="subcorp?$corpname_url">$_("info")</a>
 #end if

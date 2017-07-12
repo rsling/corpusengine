@@ -1,4 +1,4 @@
-# Copyright (c) 2003-2016  Pavel Rychly, Vojtech Kovar, Milos Jakubicek, Milos Husak, Vit Baisa
+# Copyright (c) 2003-2017  Pavel Rychly, Vojtech Kovar, Milos Jakubicek, Milos Husak, Vit Baisa
 
 import manatee, os
 from butils import escape
@@ -233,7 +233,7 @@ class PyConc (manatee.Concordance):
             lines.sort()
             lines.reverse()
 
-        return {'Head': head,
+        return {'Head': head, 'total': len(lines), 'totalfrq': sum(freqs),
                 'Items': [x[1] for x in lines]}
 
 
@@ -263,7 +263,7 @@ class PyConc (manatee.Concordance):
         while not colls.eos():
             items.append ({'str': colls.get_item(), 'freq': colls.get_cnt(),
                            'coll_freq' : colls.get_freq(),
-                           'Stats': [{'s': '%.3f' % colls.get_bgr(s)}
+                           'Stats': [{'s': '%.5f' % colls.get_bgr(s), 'n': s}
                                      for s in  cbgrfns],
                            'pfilter': qfilter % ('P',escape(colls.get_item())),
                            'nfilter': qfilter % ('N',escape(colls.get_item()))

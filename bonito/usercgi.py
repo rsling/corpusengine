@@ -1,17 +1,62 @@
-# Copyright (c) 2004-2015  Pavel Rychly, Vojtech Kovar, Milos Jakubicek, Vit Baisa
+# Copyright (c) 2004-2017  Pavel Rychly, Vojtech Kovar, Milos Jakubicek, Vit Baisa
 
 import CGIPublisher
-import os
+import os, json
 from jobrunner import JobClient
  
-def load_opt_file (options, filepath):
+def load_opt_file (options, filepath, option_list=[], selector=''):
     if not os.path.isfile (filepath):
         return
+    read_options = {}
     for line in open (filepath).readlines():
         if line[0] == '#':
             continue
         a,v = line.split ('\t', 1)
-        options [a.strip()] = v.strip('\n').decode('utf8')
+        attr = a.strip()
+        read_options[attr] = v.strip('\n').decode('utf8')
+        if selector: CGIPublisher.choose_selector(read_options, selector)
+        for k, v in read_options.items():
+            if not option_list or k in option_list:
+                if v.startswith(("{", "[")): options[k] = json.loads(v)
+                else: options[k] = v
+
+def set_inner_value(options, path, new_value):
+    # throws IndexError, KeyError, TypeError
+    path_list = path.split('.')
+    path0_list = path_list[0].split('[')
+    option = path0_list[0]
+    whole_value = options.get(option, {})
+    curr_value = whole_value
+    curr_key = None
+    for it in path0_list[1:] + path_list[1:]: # find the object to set
+        for item in it.split('['):
+            if curr_key is None: next_value = curr_value
+            else: next_value = curr_value[curr_key]
+            if item == '__delete':
+                if curr_key is None: whole_value = '__DELETE'
+                else: del curr_value[curr_key]
+            elif item == '__append':
+                if curr_key is None: whole_value.append(new_value)
+                else: curr_value[curr_key].append(new_value)
+            elif item.endswith(']'): # number
+                num = int(item[:-1])
+                if not next_value:
+                    if curr_key is None:
+                        next_value = whole_value = [{}]
+                    else:
+                        curr_value[curr_key] = [{}]
+                curr_value = next_value
+                curr_key = num
+            else: # key
+                if not item in next_value:
+                    next_value[item] = {}
+                curr_value = next_value
+                curr_key = item
+    if type(0)==type(curr_key) and type({})==type(curr_value):
+        raise IndexError('int in dict not allowed here')
+    if item not in ('__delete', '__append'):
+        curr_value[curr_key] = new_value
+    return option, json.dumps(whole_value)
 
 
 class UserCGI (CGIPublisher.CGIPublisher):
@@ -128,11 +173,70 @@ class UserCGI (CGIPublisher.CGIPublisher):
                                               self._default_user))
         if user is not self._default_user:
             load_opt_file (options, os.path.join (self._options_dir, user))
-        CGIPublisher.correct_types (options, self.clone_self(), selector=1)
+        CGIPublisher.correct_types (options, self.defaults, selector=1)
         self._user_defaults (user)
         self.__dict__.update (options)
 
+    def reset_user_options(self, corpus=''):
+        opt_filepath = os.path.join(self._options_dir, self._user)
+        if not os.path.exists(opt_filepath):
+            return 'OK'
+        if not corpus: # delete everything
+            open(opt_filepath, 'w').close()
+            return 'OK'
+        filt = corpus + ':'
+        towrite = []
+        source = open(opt_filepath)
+        target = open(opt_filepath + '.tmp.copy', 'w')
+        for line in source:
+            if not line.decode('utf8').startswith(filt):
+                target.write(line)
+        source.close()
+        target.close()
+        os.rename(opt_filepath + '.tmp.copy', opt_filepath)
+        return 'OK'
+
+    def get_user_options(self, options=[], corpus=''):
+        self.format = 'json'
+        defaults = dict([(opt, self.defaults[opt]) for opt in options
+                                                   if opt in self.defaults])
+        user_opts = {}
+        opt_filepath = os.path.join (self._options_dir, self._user)
+        load_opt_file(user_opts, opt_filepath, options, corpus)
+        return {'default': defaults, 'user': user_opts}
+
+    def set_user_options(self, options={}, corpus=''):
+        self.format = 'json'
+        opt_filepath = os.path.join (self._options_dir, self._user)
+        result_options = {}
+        load_opt_file(result_options, opt_filepath)
+        for k, v in options.items():
+            if '.' in k or '[' in k: # parse json path
+                try:
+                    k, v = set_inner_value(result_options, k, v)
+                except (IndexError, KeyError, TypeError):
+                    return {'error': k}
+            if corpus: key = corpus + ':' + k
+            else: key = k
+            if (key in result_options and v == self.defaults.get(k, '')) \
+                                                          or v == '"__DELETE"':
+                del result_options[key]
+            elif v != self.defaults.get(k, ''): # save only non-default
+                result_options[key] = v
+        if not os.path.isdir(self._options_dir):
+            os.makedirs(self._options_dir)
+        target = open(opt_filepath + '.tmp.copy', 'w')
+        for k, v in sorted(result_options.items()):
+            if type({}) == type(v) or type([]) == type(v):
+                v = json.dumps(v)
+            if isinstance(v, unicode): v = v.encode('utf8')
+            target.write(str(k) + '\t' + str(v) + '\n')
+        target.close()
+        os.rename(opt_filepath + '.tmp.copy', opt_filepath)
+        return 'OK'
+
     def _save_options (self, optlist=[], selector=''):
+        # obsolete, Platypus will not use this
         if selector:
             tosave = [(selector + ':' + opt, self.__dict__[opt])
                            for opt in optlist if self.__dict__.has_key (opt)]
@@ -146,6 +250,8 @@ class UserCGI (CGIPublisher.CGIPublisher):
 
         opt_lines = []
         for k, v in options.iteritems():
+            if type({}) == type(v) or type([]) == type(v):
+                v = json.dumps(v)
             if isinstance(v, unicode): v = v.encode('utf8')
             opt_lines.append(str(k) + '\t' + str(v))
         opt_lines.sort()
@@ -154,12 +260,6 @@ class UserCGI (CGIPublisher.CGIPublisher):
         opt_file = open(opt_filepath, 'w')
         opt_file.write('\n'.join(opt_lines))
         opt_file.close()
-
-    def reset_options(self):
-        opt_filepath = os.path.join(self._options_dir, self._user)
-        if os.path.exists(opt_filepath):
-            open(opt_filepath, 'w').close()
-        return _('Options have been reset for %s')
 
     def save_global_attrs(self):
         options = [a for a in self.attrs2save if not a.startswith('_')]
@@ -241,7 +341,6 @@ LOGIN AS: %s/auth/login_as/?username=%s
     def jobs (self, finished=False):
         jobs = self._job.request ("list_user_jobs",
                                   {"user" : self._user, "finished" : finished})
-        import json
         jobs = json.loads(jobs[0])
         out = {'jobs': jobs, 'view_type' : 'user', 'no_corpus_show': 1}
         return out
@@ -252,7 +351,6 @@ LOGIN AS: %s/auth/login_as/?username=%s
                              % self._user)
         jobs = self._job.request ("list_all_jobs",
                                   {"user" : self._user, "finished" : finished})
-        import json
         jobs = json.loads(jobs[0])
         out = {'jobs': jobs, 'view_type' : 'all', 'no_corpus_show': 1}
         return out
@@ -265,7 +363,6 @@ LOGIN AS: %s/auth/login_as/?username=%s
             raise Exception('access denied: task not allowed for proxy')
         import re, json
         qs = re.sub ("task=[^;&]+[&;]?", "", qs)
-        qs = re.sub ("ajax=[^;&]+[&;]?", "", qs)
         self.format = 'json'
         jr = self._job.request(task, qs)
         return {'signal': jr[0], 'code': jr[1]}

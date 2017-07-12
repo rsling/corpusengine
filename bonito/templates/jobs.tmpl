@@ -1,4 +1,4 @@
-## Copyright (c) 2014-2015  Milos Jakubicek, Vit Baisa
+## Copyright (c) 2014-2017  Milos Jakubicek, Vit Baisa
 
 #from cmpltmpl.document import document
 #from types import ListType
@@ -25,7 +25,7 @@ reloadID = null;
 function reload_table() {
   var show_finished = jQuery('#show_finished').is(':checked');
   jQuery.ajax({
-    url: "?corpname=$corpname;format=json;ajax=1;finished=" + show_finished,
+    url: "?corpname=$corpname;format=json;finished=" + show_finished,
     success: function(s) {
       oTable.fnClearTable();
       oTable.fnAddData(s.jobs);
@@ -45,7 +45,7 @@ function init_table() {
   var show_finished = jQuery('#show_finished').is(':checked');
   var data = new Object();
   jQuery.ajax({
-    url: "?corpname=$corpname;format=json;ajax=1;finished=" + show_finished,
+    url: "?corpname=$corpname;format=json;finished=" + show_finished,
     async: false,
     success: function (d) {
       if (d.hasOwnProperty('jobs') && d.jobs.length > 0) {
@@ -199,7 +199,7 @@ function job_cmd(elem) {
   var task = elem.attr('data-task');
   var params = elem.attr('data-params');
   jQuery.ajax({
-    url: 'jobproxy?ajax=1;task=' + task,
+    url: 'jobproxy?task=' + task,
     data: params,
     complete: function () {
       reload_table();

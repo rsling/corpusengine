@@ -1,6 +1,6 @@
 #!/usr/bin/python
 
-# Copyright (c) 2014-2015  Milos Jakubicek
+# Copyright (c) 2014-2017  Milos Jakubicek
 
 """JobRunner: simple job management module
 

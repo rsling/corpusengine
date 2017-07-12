@@ -1,5 +1,5 @@
 #!/usr/bin/python
-# Copyright (c) 2003-2016  Pavel Rychly, Vojtech Kovar, Milos Jakubicek, Milos Husak, Vit Baisa
+# Copyright (c) 2003-2017  Pavel Rychly, Vojtech Kovar, Milos Jakubicek, Milos Husak, Vit Baisa
 
 import manatee
 import os, sys, glob
@@ -42,6 +42,7 @@ class CorpusManager:
         dsubcpath = self.default_subcpath (corp)
         if subcname:
             import urllib
+            user_subcpath = self.subcpath[-1]
             qsubcname = urllib.quote_plus(subcname.encode('utf-8'))
             for sp in self.subcpath + [dsubcpath]:
                 if sp == dsubcpath:
@@ -54,7 +55,7 @@ class CorpusManager:
                     sctime = time.gmtime(os.stat(spath).st_mtime)
                     dafile = os.path.join(corp.get_conf('PATH'),
                             corp.get_conf('DEFAULTATTR') + '.lex')
-                    if '/user/' in spath and sctime < time.gmtime(os.stat(dafile).st_mtime):
+                    if user_subcpath in spath and sctime < time.gmtime(os.stat(dafile).st_mtime):
                         self.obsolete_subcorp = subcname
                         if os.path.exists(spath + 'def'):
                             self.obsolete_has_subcdef = True
@@ -95,19 +96,19 @@ class CorpusManager:
         enc_corpname = corpname.encode("utf-8")
         subc = []
         for sp in self.subcpath:
-            subc += glob.glob (os.path.join (sp, enc_corpname, '*.subc'))
-        subc += glob.glob (os.path.join (
-                self.default_subcpath (corpname).encode("utf-8"), '*.subc'))
+            subc += [(x, 1) for x in\
+                    glob.glob(os.path.join(sp, enc_corpname, '*.subc'))]
+        subc += [(x, 0) for x in glob.glob(os.path.join(\
+                self.default_subcpath(corpname).encode("utf-8"), '*.subc'))]
         return subc
 
     def subcorp_names (self, corpname):
         from urllib import unquote_plus
         out = []
         for s in self.subcorpora(corpname):
-            n = os.path.splitext(os.path.basename(s))[0]
-            out.append({'n': unquote_plus(n).decode('utf-8')})
-        return out
-
+            n = os.path.splitext(os.path.basename(s[0]))[0]
+            out.append({'n': unquote_plus(n).decode('utf-8'), 'user': s[1]})
+        return sorted(out)
 
     def find_same_subcorp_file (self, subcorp, wanted_infix,
                                  wanted_suff=('arf','frq', 'docf')):
@@ -305,7 +306,7 @@ def wordlist (corp, words=[], wlattr='', wlpat='', wlminfreq=5, wlmaxitems=100,
     blacklist = set (blacklist)
     words = set (words)
     attr = corp.get_attr (wlattr)
-    total = 0
+    total, totalfrq = 0, 0
     if '.' in wlattr: # attribute of a structure
         struct = corp.get_struct(wlattr.split('.')[0])
         if wlnums == 'doc sizes':
@@ -339,6 +340,8 @@ def wordlist (corp, words=[], wlattr='', wlpat='', wlminfreq=5, wlmaxitems=100,
                     items.append ((round(frq, 1), word))
                 else:
                     items.append ((frq, word))
+                total += 1
+                totalfrq += frq
     else: # word list according to pattern
         if not include_nonwords: nwre = corp.get_conf('NONWORDRE')
         else: nwre = ''
@@ -364,6 +367,7 @@ def wordlist (corp, words=[], wlattr='', wlpat='', wlminfreq=5, wlmaxitems=100,
                 if wlnums == 'arf': items.append ((round(frq, 1), w))
                 else: items.append ((frq, w))
                 total += 1
+                totalfrq += frq
     if wlsort == 'f':
         items.sort()
         del items [:-wlmaxitems]
@@ -373,7 +377,7 @@ def wordlist (corp, words=[], wlattr='', wlpat='', wlminfreq=5, wlmaxitems=100,
         del items [wlmaxitems:]
     if not (words and wlpat == '.*') and wlsort == 'f':
         items = [(f,attr.id2str(i)) for (f,i) in items]
-    return [{'str': w, 'freq': f} for f,w in items], total
+    return [{'str': w, 'freq': f} for f,w in items], total, totalfrq
 
 def doc_sizes(corp, struct, attrname, i, normvals):
     r = corp.filter_query (struct.attr_val (attrname.split('.')[1], i))
@@ -383,18 +387,21 @@ def doc_sizes(corp, struct, attrname, i, normvals):
         r.next()
     return cnt
 
-def attr_vals (corpname, avattr, avpattern, avmaxitems=20):
+def attr_vals (corpname, avattr, avpattern, avmaxitems, avfrom):
     c = manatee.Corpus (corpname)
     attr = c.get_attr (avattr, True)
     gen = attr.regexp2ids ('.*%s.*' % avpattern.strip(), True)
     items = []
     while not gen.end() and avmaxitems > 0:
+        if avfrom > 0:
+            gen.next()
+            avfrom -= 1
+            continue
         items.append (attr.id2str(gen.next()))
         avmaxitems -= 1
-    if not items:
-        return {'query': avpattern, 'suggestions': [_('--nothing found--')]}
     return {'query': avpattern,
-            'suggestions': items}
+            'suggestions': items,
+            'no_more_values': gen.end()}
 
 def texttype_values (corp, subcorpattrs, list_all=False, hidenone=True):
     if subcorpattrs == '#': return []
@@ -848,7 +855,7 @@ def run_bgjob (user, corp, cmd, desc, url):
                 "notifyme": job[0].get("notifyme", False),
                 "esttime": job[0]["esttime"]}
 
-def get_corp_info(corp, registry=0, gramrels=0, corpcheck=0):
+def get_corp_info(corp, registry=0, gramrels=0, corpcheck=0, struct_attr_stats=0):
     result = {
             'wposlist': corpconf_pairs(corp, 'WPOSLIST'),
             'lposlist': corpconf_pairs(corp, 'LPOSLIST'),
@@ -863,14 +870,15 @@ def get_corp_info(corp, registry=0, gramrels=0, corpcheck=0):
             'unicameral': corp.get_conf('NOLETTERCASE') and True or False
             }
     attrlist = corp.get_conf('ATTRLIST').split(',')
-    wsbase = corp.get_conf('WSBASE')
-    if gramrels and wsbase and wsbase != "none":
-        result['gramrels'] = []
+    wsdef = corp.get_conf('WSDEF')
+    result['gramrels'] = []
+    if gramrels and wsdef:
         grl = []
         grspd = {}
         import wmap
         try:
-            ws = wmap.WMap(wsbase, corp.corpname)
+            wsbase = corp.get_conf('WSBASE')
+            ws = wmap.WMap(wsbase, corp.get_confpath())
             for i in xrange(ws.id_range()):
                 grn = ws.id2str(i)
                 grsp = ws.seppage(i)
@@ -883,35 +891,36 @@ def get_corp_info(corp, registry=0, gramrels=0, corpcheck=0):
             result['gramrels'].extend([x[1] for x in grspd.iteritems()])
         except RuntimeError:
             pass
-    structlist = corp.get_conf('STRUCTLIST').split(',')
-    structs = dict([(x, [0, []]) for x in structlist if x])
-    for s in structs:
-        structs[s][0] = corp.get_struct(s).size()
     for item in attrlist:
-        attr = corp.get_attr(item)
         result['attributes'].append({
             'name': item,
-            'id_range': attr.id_range(),
+            'id_range': struct_attr_stats and corp.get_attr(item).id_range() or 0,
             'label': corp.get_conf(item + '.LABEL'),
             'dynamic': corp.get_conf(item + '.DYNAMIC'),
             'fromattr': corp.get_conf(item + '.FROMATTR')
         })
-    for sa in corp.get_conf('STRUCTATTRLIST').split(','):
-        if len(sa.split('.')) != 2:
-            continue
-        s, a = sa.split('.')
-        struct = corp.get_struct(s)
-        if struct.size() < 1:
-            continue
-        l = corp.get_conf('%s.%s.LABEL' % (s, a)) or a
-        if s not in structs:
-            continue
-        structs[s][0] = struct.size()
-        sattr = struct.get_attr(a)
-        structs[s][1].append((sa, l, sattr.id_range()))
-    for k in structs:
-        result['structs'].append((k, structs[k][0], sorted(structs[k][1],
-                key=lambda x: x[1])))
+    if struct_attr_stats:
+        structlist = corp.get_conf('STRUCTLIST').split(',')
+        structs = dict([(x, [0, []]) for x in structlist if x])
+        for sa in corp.get_conf('STRUCTATTRLIST').split(','):
+            if len(sa.split('.')) != 2:
+                continue
+            s, a = sa.split('.')
+            # TODO: reuse opened structs
+            struct = corp.get_struct(s)
+            if struct.size() < 1:
+                continue
+            l = corp.get_conf('%s.%s.LABEL' % (s, a)) or a
+            if s not in structs:
+                continue
+            structs[s][0] = struct.size()
+            sattr = struct.get_attr(a)
+            structs[s][1].append((sa, l, sattr.id_range()))
+        for k in structs:
+            if not structs[k][0]:
+                continue
+            result['structs'].append((k, structs[k][0], sorted(structs[k][1],
+                    key=lambda x: x[1])))
     modtime = time.gmtime(os.stat(corp.get_conf('PATH')).st_mtime)
     sizes = {}
     alsizes = []

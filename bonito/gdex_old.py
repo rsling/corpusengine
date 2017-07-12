@@ -1,5 +1,5 @@
 #!/usr/bin/env python
-# Copyright (c) 2008-2015  Pavel Rychly, Milos Husak
+# Copyright (c) 2008-2017  Pavel Rychly, Milos Husak
 
 import manatee
 import random

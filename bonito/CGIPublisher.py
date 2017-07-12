@@ -92,6 +92,7 @@ class CGIPublisher:
 
 
     def __init__ (self):
+        self.defaults = self.clone_self()
         self._request_method = os.environ['REQUEST_METHOD']
 
         # correct _locale_dir
@@ -236,7 +237,6 @@ class CGIPublisher:
             raise Exception(e)
         self.set_localisation()
         if self._has_access or path[0] == 'feedback':
-            self._set_defaults()
             methodname, tmpl, result = self.process_method (path[0], path,
                                                                     named_args)
         else: # redirect to login or raise error

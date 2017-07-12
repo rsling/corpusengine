@@ -1,4 +1,4 @@
-## Copyright (c) 2003-2013  Pavel Rychly, Vojtech Kovar, Milos Jakubicek, Milos Husak, Vit Baisa
+## Copyright (c) 2003-2017  Pavel Rychly, Vojtech Kovar, Milos Jakubicek, Milos Husak, Vit Baisa
 
 #from cmpltmpl.document import document
 #extends document
@@ -256,9 +256,23 @@ $input_hidden
     #if $corpname == $ref_corpname
       <option value="== the rest of the corpus ==">$_("the rest of the corpus")</option>
     #end if
-    #for $l in $RefSubcorp
-       <option>$l.n</option>
-    #end for
+    #set $global_subcorpora = [x for x in $RefSubcorp if not x['user']]
+    #set $user_subcorpora = [x for x in $RefSubcorp if x['user']]
+
+    #if $global_subcorpora
+      <optgroup label="$_("Preloaded subcorpora")">
+      #for $l in $global_subcorpora
+        <option>$l.n</option>
+      #end for
+      </optgroup>
+    #end if
+    #if $user_subcorpora
+      <optgroup label="$_("User subcorpora")">
+      #for $l in $user_subcorpora
+        <option>$l.n</option>
+      #end for
+      </optgroup>
+    #end if
   #end if
   </select>
 </tr>

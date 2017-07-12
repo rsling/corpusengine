@@ -1,4 +1,4 @@
-## Copyright (c) 2003-2013  Pavel Rychly, Vojtech Kovar, Milos Jakubicek, Milos Husak, Vit Baisa
+## Copyright (c) 2003-2017  Pavel Rychly, Vojtech Kovar, Milos Jakubicek, Milos Husak, Vit Baisa
 
 #from cmpltmpl.document import document
 #extends document
@@ -114,6 +114,9 @@ check_job_processing('$jobid');
   #end if
   #if $getVar('total', 0)
     <br/>$_("Total number of items"): <b class="add_commas">$total</b>
+  #end if
+  #if $getVar('totalfrq', 0)
+    <br/>$_("Total frequency"): <b class="add_commas">$totalfrq</b>
   #end if
 #end if
 

@@ -1,4 +1,4 @@
-## Copyright (c) 2003-2014  Pavel Rychly, Vojtech Kovar, Milos Jakubicek, Milos Husak, Vit Baisa
+## Copyright (c) 2003-2017  Pavel Rychly, Vojtech Kovar, Milos Jakubicek, Milos Husak, Vit Baisa
 
 #from cmpltmpl.conc import conc
 #extends conc
@@ -309,7 +309,7 @@ id="bodytag"#slurp
   #end if
 #end def
 
-#def display_conc_line($l, $basecorpname, $viewmode, $KWICCorps, $longcorpname)
+#def display_conc_line($l, $basecorpname, $viewmode, $KWICCorps, $longcorpname, $is_rtl=False)
   #set $not_translated = False
   #if not $l.Kwic and $basecorpname != $corpname.split('/')[-1]
     #set $not_translated = True
@@ -324,7 +324,7 @@ id="bodytag"#slurp
       $l.linegroup</span>
     #end if
   #end if
-  #if $righttoleft
+  #if $is_rtl
     <span class="rtl">
   #end if
   #for $ll in $l.Left
@@ -336,7 +336,7 @@ id="bodytag"#slurp
     <span class="$attr_tooltip">$ll.str</span>
     #end if
   #end for
-  #if $righttoleft
+  #if $is_rtl
     </span>
   #end if
   #if $viewmode == 'kwic' and $basecorpname in $KWICCorps
@@ -374,7 +374,7 @@ id="bodytag"#slurp
   #else
     </span>
   #end if
-  #if $righttoleft
+  #if $is_rtl
     <span class="rtl">
   #end if
   #for $rr in $l.Right
@@ -386,7 +386,7 @@ id="bodytag"#slurp
       <span class="$attr_tooltip">$rr.str</span>
     #end if
   #end for
-  #if $righttoleft
+  #if $is_rtl
     </span>
   #end if
   </td>
@@ -701,10 +701,10 @@ jQuery(document).ready(function () {
 <table id="conclines">
 #if $embed
 <colgroup>
-  <col style="width:9.9%">
-  <col style="width:45%">
-  <col style="width:.1%">
-  <col style="width:45%">
+  <col style="width:1.5%">
+  <col style="width:48%">
+  <col style="width:.5%">
+  <col style="width:48%">
 </colgroup>
 #end if
 #filter None
@@ -743,23 +743,32 @@ $align_heading($viewmode, $KWICCorps)
       #end if
     #end for
     </tr><tr toknum="$l.toknum" class="#if $annotconc#concline#elif $i%2# even#end if#">
-    $display_conc_line($l, $basecorpname, $viewmode, $KWICCorps, $corpname)
+    $display_conc_line($l, $basecorpname, $viewmode, $KWICCorps, $corpname, $righttoleft)
     $oneclick_line($l, $i)
     $select_lines_checkbox($l.toknum, $l.hitlen)
     #for $ii,$ll in $enumerate($l.get('Align', []))
       #set $bcname = $Par_conc_corpnames[$ii+1].n
-      $display_conc_line($ll, $bcname, $viewmode, $KWICCorps, $cpath+$bcname)
+      #set $align_rtl = $Par_conc_corpnames[$ii+1].rtl
+      $display_conc_line($ll, $bcname, $viewmode, $KWICCorps, $cpath+$bcname, $align_rtl)
     #end for
   #else ## standard display of refs
     <td class="ref"
     #if $urlref
       #set $href = $urlref.replace('%s', $l.ref)
-      ><a href="$href">$l.ref</a>#slurp
+      #if $embed
+        ><a title="$l.ref" href="$href"><i class="fa fa-file-text-o"></i></a>#slurp
+      #else
+        ><a href="$href">$l.ref</a>#slurp
+      #end if
     #else
-      onclick="show_detail('fullref', 'pos=$l.toknum&amp;corpname=$corpname', '$_("Loading...")', true, $l.toknum);">$l.ref#slurp
+      #if $embed
+        ><i title="$l.ref" class="fa fa-file-text-o"></i>#slurp
+      #else
+        onclick="show_detail('fullref', 'pos=$l.toknum&amp;corpname=$corpname', '$_("Loading...")', true, $l.toknum);">$l.ref#slurp
+      #end if
     #end if
     </td>
-    $display_conc_line($l, $basecorpname, $viewmode, $KWICCorps, $corpname)
+    $display_conc_line($l, $basecorpname, $viewmode, $KWICCorps, $corpname, $righttoleft)
     $oneclick_line($l, $i)
     $select_lines_checkbox($l.toknum, $l.hitlen)
     #if $show_gdex_scores 
@@ -771,12 +780,13 @@ $align_heading($viewmode, $KWICCorps)
     #end if
     #for $ii,$ll in $enumerate($l.get('Align', [])) ## aligned lines
       #set $bcname = $Par_conc_corpnames[$ii+1].n
+      #set $align_rtl = $Par_conc_corpnames[$ii+1].rtl
       #if $ll.ref and not $show_only_first_refs
         <td class="ref" onclick="show_detail('fullref', 'pos=$ll.toknum&amp;corpname=$cpath$bcname', '$_("Loading...")', true, $ll.toknum);">$ll.ref</td>
       #else
         <td></td>
       #end if
-      $display_conc_line($ll, $bcname, $viewmode, $KWICCorps, $cpath+$bcname)
+      $display_conc_line($ll, $bcname, $viewmode, $KWICCorps, $cpath+$bcname, $align_rtl)
     #end for
   #end if
   #end filter
@@ -815,7 +825,7 @@ jQuery(document).ready(function () {
   });
   #for $pcorp in $Par_conc_corpnames[1:]
   jQuery.ajax({
-    url: 'translate_kwic?corpname=$corpname;bim_corpname=$pcorp.n;ajax=1;data=' + encodeURIComponent(toknums.join('\t')),
+    url: 'translate_kwic?corpname=$corpname;bim_corpname=$pcorp.n;data=' + encodeURIComponent(toknums.join('\t')),
     beforeSend: function (xhr, opts) {
       // do not run for parallel query search
       var coll = jQuery('td.par[data-parcorp="$pcorp.n"] .coll');

@@ -257,11 +257,6 @@
     },
 
     suggest: function() {
-      if (this.suggestions.length === 0) {
-        this.hide();
-        return;
-      }
-
       var me, len, div, f, v, i, s, mOver, mClick;
       me = this;
       len = this.suggestions.length;
@@ -270,17 +265,17 @@
       mOver = function(xi) { return function() { me.activate(xi); }; };
       mClick = function(xi) { return function() { me.select(xi); }; };
       this.container.hide().empty();
-      for (i = 0; i < len; i++) {
-        s = this.suggestions[i];
-        if (s != '--nothing found--') {
+      if (len) {
+        for (i = 0; i < len; i++) {
+            s = this.suggestions[i];
             div = $((me.selectedIndex === i ? '<div class="selected"' : '<div') + ' title="' + s + '">' + f(s, this.data[i], v) + '</div>');
             div.mouseover(mOver(i));
             div.click(mClick(i));
+            this.container.append(div);
         }
-        else {
-            div = $((me.selectedIndex === i ? '<div class="selected"' : '<div') + ' title="' + this.nothingFound + '">' + f(this.nothingFound, this.data[i], v) + '</div>');
-        }
-
+      }
+      else {
+        div = $('<div title="' + this.nothingFound + '">' + f(this.nothingFound, '', '') + '</div>');
         this.container.append(div);
       }
       this.enabled = true;

@@ -81,7 +81,6 @@ function loadWithin(registry) {
     for (var i=0; i<options.length; i++) {
         var n = jQuery(options[i]).val();
         if (data.parallelCorpora.hasOwnProperty(n)) {
-            console.log(n, data.parallelCorpora[n]);
             jQuery(options[i]).text(data.parallelCorpora[n]);
         }
     }

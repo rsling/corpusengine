@@ -1,5 +1,5 @@
 #!/usr/bin/env python
-# Copyright (c) 2003-2015  Pavel Rychly, Vojtech Kovar, Milos Jakubicek, Milos Husak, Vit Baisa
+# Copyright (c) 2003-2017  Pavel Rychly, Vojtech Kovar, Milos Jakubicek, Milos Husak, Vit Baisa
 
 import manatee
 import os, re, sys
@@ -40,7 +40,7 @@ def pos_ctxs (min_hitlen, max_hitlen, max_ctx=3):
 def kwicpage (conc, fromp=1, leftctx='40#', rightctx='40#', attrs='word',
               ctxattrs='word', refs='#', structs='p', pagesize=20,
               labelmap={}, righttoleft=False, alignlist=[], icon_copy=0,
-              tbl_template='none', hidenone=0, viewmode='kwic', urlref=0):
+              tbl_template='none', hidenone=0, viewmode='kwic', urlref=''):
     refs = refs.replace('.MAP_OUP', '') # to be removed ...
     try:
         fromp = int(fromp)
@@ -96,8 +96,8 @@ def kwicpage (conc, fromp=1, leftctx='40#', rightctx='40#', attrs='word',
                 for item in line[part]:
                     item['str'] = item['str'].replace('===NONE===', '')
                 line['ref'] = line['ref'].replace('===NONE===', '')
-    if urlref and refs.startswith('=') and ',' not in refs:
-        out['urlref'] = conc.orig_corp.get_conf(refs[1:] + '.URLTEMPLATE')
+    if urlref:
+        out['urlref'] = conc.orig_corp.get_conf(urlref + '.URLTEMPLATE')
     return out
 
 def add_aligns(result, conc, fromline, toline, leftctx='40#', rightctx='40#',
@@ -112,7 +112,8 @@ def add_aligns(result, conc, fromline, toline, leftctx='40#', rightctx='40#',
     result['CollCorps'] = list(corps_with_colls)
     result['Par_conc_corpnames'] = [{'n': c.get_conffile(),
                                      'label': c.get_conf('NAME')
-                                              or c.get_conffile()}
+                                              or c.get_conffile(),
+                                    'rtl': c.get_conf('RIGHTTOLEFT') == '1'}
                                     for c in [conc.orig_corp]+alignlist]
     for al_corp in alignlist:
         al_corpname = al_corp.get_conffile()
@@ -709,7 +710,7 @@ def fcs_scan(corpname, scan_query, max_ter, start):
         wlpattern = '^' + value + '$'
     else:
         wlpattern = '.*' + value + '.*'
-    wl = corplib.wordlist(corp, wlattr=attr, wlpat=wlpattern, wlsort='f')
+    wl = corplib.wordlist(corp, wlattr=attr, wlpat=wlpattern, wlsort='f')[0]
     return [(d['str'], d['freq']) for d in wl][start:][:max_ter]
 
 def translate_kwic(c1, corpname2, data):

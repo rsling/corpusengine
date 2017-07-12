@@ -1,4 +1,4 @@
-# Copyright (c) 2003-2015  Pavel Rychly, Vojtech Kovar, Milos Jakubicek
+# Copyright (c) 2003-2017  Pavel Rychly, Vojtech Kovar, Milos Jakubicek
 
 import cPickle, os, manatee
 from butils import flck_sh_lock, flck_ex_lock, flck_unlock

@@ -1,4 +1,4 @@
-# Copyright (c) 2014-2015  Milos Jakubicek
+# Copyright (c) 2014-2017  Milos Jakubicek
 
 import socket, sys, re, manatee, time
 from BaseHTTPServer import HTTPServer, BaseHTTPRequestHandler

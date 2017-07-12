@@ -421,7 +421,7 @@ function reloadHits(conc_sett, act, pagesize, samplesize, port) {
     jQuery.periodic({ period: freq, decay: 1.2, max_period: 60000 },
     function() {
         jQuery.ajax({
-            url: 'get_conc_sizes?ajax=1;' + conc_sett + ';port=' + port,
+            url: 'get_conc_sizes?' + conc_sett + ';port=' + port,
             type: 'POST',
             periodic: this,
             dataType: 'text',
@@ -696,7 +696,7 @@ function check_job_processing(jobid) {
     jQuery.periodic({ period: 2000, decay: 1.0 },
         function () {
             jQuery.ajax({
-                url: 'jobproxy?ajax=1;task=job_progress;jobid=' + jobid,
+                url: 'jobproxy?task=job_progress;jobid=' + jobid,
                         periodic: this,
                 complete: function (data) {
                     eval('data = ' + data.responseText);
@@ -753,38 +753,45 @@ function add_commas(num, dec) {
 
 function highlight_aligned_kwics(data, corp) {
     jQuery.each(data.toknum2words, function (toknum, lemma) {
-        var ptd = jQuery('tr[toknum="' + toknum + '"] td.par[data-parcorp="' + corp + '"] span:not(.nott):not(.attr_tooltip)');
-        var ptdt = jQuery.trim(ptd.text()).split(' '); // TODO: better tokenization
-        var poses = new Array();
         if (!data.dict[lemma].length && !data.dict[lemma.toLowerCase()].length) {
             return true;
         }
-        if (data.dict[lemma]) {
-            var trans = data.dict[lemma];
-            var pos = subInArray(trans, ptdt);
-            poses = poses.concat(pos);
-        }
-        if (data.dict[lemma.toLowerCase()]) {
-            var trans = data.dict[lemma.toLowerCase()];
-            var pos = subInArray(trans, ptdt);
-            poses = poses.concat(pos);
-        }
-        var new_ptd = jQuery('<span></span>');
-        for (var i=0; i<ptdt.length; i++) {
-            var ptdti = jQuery.trim(ptdt[i]);
-            if (!ptdti) {
+        jQuery('tr[toknum="' + toknum + '"] td.par[data-parcorp="' + corp + '"] span:not(.nott):not(.attr_tooltip):has(span)').each(function () {
+            var ptdt = jQuery.trim(jQuery(this).text()).split(' '); // TODO: better tokenization
+            var poses = new Array();
+            if (data.dict[lemma]) {
+                var trans = data.dict[lemma];
+                var pos = subInArray(trans, ptdt);
+                poses = poses.concat(pos);
+            }
+            if (data.dict[lemma.toLowerCase()]) {
+                var trans = data.dict[lemma.toLowerCase()];
+                var pos = subInArray(trans, ptdt);
+                poses = poses.concat(pos);
+            }
+            var new_ptd = jQuery('<span></span>');
+            var found = 0;
+            for (var i=0; i<ptdt.length; i++) {
+                var ptdti = jQuery.trim(ptdt[i]);
+                if (!ptdti) {
+                    new_ptd.append(' ');
+                    continue;
+                }
+                var wspan = jQuery('<span>' + ptdti + '</span>');
+                if (poses.indexOf(i) > -1) {
+                    wspan.addClass('transkwic');
+                    found = 1;
+                }
+                new_ptd.append(wspan);
                 new_ptd.append(' ');
-                continue;
             }
-            var wspan = jQuery('<span>' + ptdti + '</span>');
-            if (poses.indexOf(i) > -1) {
-                wspan.addClass('transkwic');
+            jQuery(this).empty();
+            jQuery(this).append(new_ptd);
+            if (found) {
+                return false;
             }
-            new_ptd.append(wspan);
-            new_ptd.append(' ');
-        }
-        ptd.empty();
-        ptd.append(new_ptd);
+
+        });
     });
 }
 
@@ -845,7 +852,7 @@ function remove_selected_line(toknum, hl) {
 
 function do_ajax_notification (jobid, key) {
   jQuery.ajax({
-    url: 'jobproxy?ajax=1&task=job_change&jobid=' + jobid + '&key=' + key
+    url: 'jobproxy?task=job_change&jobid=' + jobid + '&key=' + key
   });
 }
 
