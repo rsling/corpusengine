@@ -72,7 +72,7 @@ cleanuplog()
 main() 
 {
 
-    CPUS=`nproc`
+    CPUS=1
     USAGE="Usage: $THIS [OPTIONS] CORPNAME [FILENAME]
 Creates a new corpus from a vertical text in file FILENAME or stdin.
 If possible, also creates word sketches, thesaurus, histograms and
@@ -117,8 +117,7 @@ explicitly requested.
     --no-parallel           do not parallelize processing
                             (currently only sketches are parallelized)
     --parallel=N            use maximum N jobs for parallelization
-                            (defaults to the number of CPU cores -- $CPUS on
-                            this machine)
+                            (defaults to one CPU)
 
     -h, --help              print this info"
 
@@ -160,11 +159,7 @@ recompile-biterms,recompile-trends,recompile-lcm,no-hashws,no-sketches,\
 no-thesaurus,no-histograms,no-subcorpora,no-sizes,no-parallel,no-align,\
 no-alignsizes,do-bidicts,no-biterms,no-terms,no-trends,no-lcm,no-check,\
 parallel: \
--- "$@"`
-    if [ $? != 0 ]; then
-        echo "$USAGE"
-        return 1
-    fi
+-- "$@"`|| return 1
 
     eval set -- "$OPTS"
 
@@ -289,7 +284,7 @@ parallel: \
     fi
     if [ $NO_LCM = 0 ]; then
         HINT="or use --no-lcm"
-        checkprogram mklcm-go "$HINT" mklcm
+        checkprogram ske "$HINT" mklcm
         checkprogram mklcm "$HINT"
         checkprogram dumpws "$HINT"
         checkprogram mkwmrank "$HINT"
@@ -347,6 +342,12 @@ parallel: \
 
     # create and store log filepath
     PATH_="`corpinfo -p "$CORPUS"`"
+
+    if [ -z "${PATH_}" ]; then
+        echo "$THIS: corpus PATH needs to be set" >&2
+        return 1
+    fi
+
     DATETIME=`date "+%Y-%m-%d_%H%M"`
     LOGFILE="${PATH_}log/${THIS}_$DATETIME.log"
     echo "$LOGFILE" > "$LOGFILEPATH"
@@ -490,7 +491,8 @@ parallel: \
                     WSDEF="$TMPWSDEF"
                 fi
                 echo "Using word sketch definitions from $WSDEF"
-                if [ "$VIRTUAL" ]; then
+                # virtualizing wmap only works only when all segments map to whole corpora
+                if [ "$VIRTUAL" ] && (! grep -1q ',[0-9]\+\s*$\|^0*[1-9][0-9]*,' "$VIRTUAL"); then
                     virtws "$CORPUS"
                 else
                     if [ $NO_PARALLEL = 1 ]; then
@@ -544,7 +546,7 @@ parallel: \
             if [ $NO_PARALLEL = 1 ]; then
                 mklcm -c $CORPUS > "$WSBASE".lcm
             else
-                mklcm-go -c $CORPUS -j "$CPUS" > "$WSBASE".lcm
+                ske mklcm -c $CORPUS -j "$CPUS" > "$WSBASE".lcm
             fi
             if [ -n "$WSOLDSCORES" ]; then
                 mkwmrank -o "$WSBASE" "$WSBASE".lcm
@@ -599,7 +601,8 @@ parallel: \
             fi
 
             echo "Using term definitions from $TERMDEF"
-            if [ "$VIRTUAL" ]; then
+            # virtualizing wmap only works only when all segments map to whole corpora
+            if [ "$VIRTUAL" ] && (! grep -1q ',[0-9]\+\s*$\|^0*[1-9][0-9]*,' "$VIRTUAL"); then
                 virtws "$CORPUS"
             else
                 if [ $NO_PARALLEL = 1 ]; then
@@ -925,7 +928,7 @@ TMPDIR=${TMPDIR-/tmp}
 THIS=`basename $0`
 # the file in which the filepath to the logfile is stored
 LOGFILEPATH="$TMPDIR/$THIS-logfile_path.$$"
-TMPLOGFILE="$TMPDIR/$THIS-log.$$"
+TMPLOGFILE="/var/tmp/$THIS-log.$$"
 
 echo "$@" > "$TMPLOGFILE"
 main "$@" 2>&1 | tee "$TMPLOGFILE"

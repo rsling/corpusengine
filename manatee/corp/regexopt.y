@@ -264,6 +264,9 @@ int yylex() {
 		if (pos < pattern.size() && currChar() != ']') {
 			while (pos < pattern.size()) {
 				if (!tryToReadCharClass()) {
+					if (currChar() == '\\' && pos+1 < pattern.size() && pattern[pos+1] == ']') {
+						pos += 2;
+					}
 					if (currChar() != ']') {
 						pos++;
 					} else {

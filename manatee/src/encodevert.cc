@@ -1,4 +1,4 @@
-// Copyright (c) 1999-2016  Pavel Rychly, Milos Jakubicek
+// Copyright (c) 1999-2017  Pavel Rychly, Milos Jakubicek
 
 #include <finlib/fstream.hh>
 #include <finlib/writelex.hh>
@@ -1194,7 +1194,7 @@ int main (int argc, char **argv)
     {
         // process options
         int c;
-        while ((c = getopt (argc, argv, "c:a:s:p:bxvedrh?m:")) != -1)
+        while ((c = getopt (argc, argv, "c:a:s:p:bxvedrnh?m:")) != -1)
             switch (c) {
             case 'c':
                 corpname = optarg;

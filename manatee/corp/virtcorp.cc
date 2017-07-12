@@ -1,4 +1,4 @@
-//  Copyright (c) 2004-2016  Pavel Rychly, Milos Jakubicek
+//  Copyright (c) 2004-2017  Pavel Rychly, Milos Jakubicek
 
 #include "corpus.hh"
 #include "virtcorp.hh"
@@ -77,6 +77,13 @@ VirtualCorpus* setup_virtcorp (const string &filename)
     return vc;
 }
 
+VirtualCorpus::~VirtualCorpus() {
+    if (ownes_corpora) {
+        for(vector<VirtualCorpus::Segment>::iterator it = segs.begin();
+               it != segs.end(); ++it)
+           delete it->corp;
+    }
+}
 
 static const char* n2str (int num, const char *suffix)
 {
@@ -185,7 +192,7 @@ public:
                     const string &doc="")
         : PosAttr (path, name, locale, enc), lex (path), segs(corpsegs.size()),
           freqs (path + ".frq"), normf (NULL), docff (NULL), arff (NULL),
-          aldff (NULL)
+          aldff (NULL), size_cached (-1)
     {
         for (size_t i = 0; i < segs.size(); i++) {
             Segment* s=&segs[i];
@@ -221,6 +228,7 @@ public:
     virtual ~VirtualPosAttr()
         {delete normf; delete docff; delete arff; delete aldff;}
 protected:
+    NumOfPos size_cached;
     Position locate_tran (Position pos, size_t &segnum, size_t &trannum) {
         // locate transition containing newpos pos, returns original position
         // XXX don't start from 0 for big postrans vectors
@@ -462,7 +470,19 @@ public:
     virtual float arf (int id) {if(id < 0) return 0; return arff ? (*arff)[id] : -1LL;}
     virtual float aldf (int id) {if(id < 0) return 0; return aldff ? (*aldff)[id] : -1LL;}
     virtual NumOfPos norm (int id) {if(id < 0) return 0; return normf ? (*normf)[id] : freq (id);}
-    virtual NumOfPos size () {return segs.back().postrans->back().newpos;}
+    virtual NumOfPos size () {
+        if (size_cached != -1)
+            return size_cached;
+        size_cached = 0;
+        typename vector<Segment>::const_reverse_iterator it = segs.rbegin();
+        for (; it != segs.rend(); ++it) {
+            if ((*it).postrans->size()) {
+                size_cached = (*it).postrans->back().newpos;
+                break;
+            }
+        }
+        return size_cached;
+    }
 };
 
 

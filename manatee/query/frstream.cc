@@ -360,7 +360,7 @@ Position RQcontainNode::find_end (Position pos)
 {
     if (finished)
         return outfin;
-    inside->find_end (pos);
+    outside->find_end (pos);
     return locate();
 }
 

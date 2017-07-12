@@ -414,25 +414,15 @@ void Concordance::delete_subpart_lines (ConcData *data, vector<ConcIndex> *view,
         if (data->colls[i])
             newcolls[i] = (collocitem*) malloc (size() * sizeof (collocitem));
     Position oldl, newl;
+    ConcIndex newviewidx;
     for (oldl = newl = 0; oldl < size() && newl < size(); oldl++) {
         if (data->rng[oldl].beg != kwicnotdef) {
-            if (!newl || (data->rng[oldl].beg != newrng [newl - 1].beg &&
-                          data->rng[oldl].end != newrng [newl - 1].end)) {// not subpart
-                newrng [newl] = data->rng [oldl];
-                for (unsigned int i = 0; i < data->colls.size(); i++) {
-                    if (data->colls[i]) {
-                        newcolls[i][newl] = data->colls[i][oldl];
-                        if (newcolls[i][newl].beg != cnotdef)
-                            newcoll_count[i] ++;
-                    }
-                }
-                if (revview)
-                    (*view)[(*revview)[oldl]] = newl;
-                newl++;
-            } else if ((data->rng[oldl].beg == newrng [newl - 1].beg &&
-                        data->rng[oldl].end < newrng [newl - 1].end)
-                    || (data->rng[oldl].end == newrng [newl - 1].end &&
-                        data->rng[oldl].beg < newrng [newl - 1].beg)) {
+            if (newl && newrng[newl-1].beg <= data->rng[oldl].beg &&
+                        newrng[newl-1].end >= data->rng[oldl].end) {
+                /* do nothing, the last range checked includes this one */
+            } else if (newl && newrng[newl-1].beg >= data->rng[oldl].beg &&
+                               newrng[newl-1].end <= data->rng[oldl].end) {
+                /* this range includes the old one, replace it */
                 newrng [newl - 1] = data->rng [oldl];
                 for (unsigned int i = 0; i < data->colls.size(); i++) {
                     if (data->colls[i]) {
@@ -441,6 +431,26 @@ void Concordance::delete_subpart_lines (ConcData *data, vector<ConcIndex> *view,
                             newcoll_count[i] --;
                     }
                 }
+                if (revview) {
+                    (*view)[newviewidx] = -1;
+                    newviewidx = (*revview)[oldl];
+                    (*view)[newviewidx] = newl;
+                }
+            } else {
+                /* the old and the new ranges are not contained in each other */
+                newrng [newl] = data->rng [oldl];
+                for (unsigned int i = 0; i < data->colls.size(); i++) {
+                    if (data->colls[i]) {
+                        newcolls[i][newl] = data->colls[i][oldl];
+                        if (newcolls[i][newl].beg != cnotdef)
+                            newcoll_count[i] ++;
+                    }
+                }
+                if (revview) {
+                    newviewidx = (*revview)[oldl];
+                    (*view)[newviewidx] = newl;
+                }
+                newl++;
             }
         }
     }

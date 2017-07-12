@@ -503,6 +503,16 @@ repOpt:
           $$.min = $2;
           $$.max = $4;
      }
+|    LBRACE COMMA NUMBER RBRACE
+     {
+          $$.min = 0;
+          $$.max = $3;
+     }
+|    LBRACE NUMBER COMMA RBRACE
+     {
+          $$.min = $2;
+          $$.max = -1;
+     }
 ;
 
 structure:

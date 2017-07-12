@@ -1,4 +1,4 @@
-//  Copyright (c) 2004-2016  Pavel Rychly, Milos Jakubicek
+//  Copyright (c) 2004-2017  Pavel Rychly, Milos Jakubicek
 
 #ifndef VIRTCORP_HH
 #define VIRTCORP_HH
@@ -16,6 +16,7 @@ template <class NormClass=MapBinFile<int64_t>,
 class VirtualPosAttr;
 
 class VirtualCorpus {
+    bool ownes_corpora;
 public:
     struct PosTrans {
         // transition from original positions to new positions,
@@ -32,12 +33,11 @@ public:
         std::vector<PosTrans> postrans;
     };
     std::vector<Segment> segs;
-    //string path;
 
     virtual Position size() {return segs.back().postrans.back().newpos;}
-    virtual ~VirtualCorpus() {}
+    virtual ~VirtualCorpus();
     FastStream *combine_poss (VirtualPosAttr<> *vpa, std::vector<FastStream*> &fsv);
-    //VirtualCorpus(const string &path) : path(path){}
+    VirtualCorpus(bool oc = true) : ownes_corpora (oc){}
 };
 
 VirtualCorpus* setup_virtcorp (const std::string &filename);

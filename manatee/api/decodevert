@@ -57,7 +57,8 @@ class StructLines:
         else:
             tok = self.struct.beg(self.currnum)
             attrs = ''.join([' %s="%s"' % 
-                             (n, a.pos2str(self.currnum).replace('"', '\\"'))
+                             (n, a.pos2str(self.currnum)
+                                 .replace('\\', '\\\\').replace('"', '\\"'))
                              for n,a in self.attrs])
             if self.struct.beg(self.currnum) == self.struct.end(self.currnum):
                 # empty tag

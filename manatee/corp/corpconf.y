@@ -98,16 +98,19 @@ statement:
 	{
 		$$ = new CorpInfo();
 		result->attrs.push_back (std::pair<std::string,CorpInfo*>($2, $$));
+		delete [] $2;
 	}
 | 	KW_STRUCTURE value
 	{
 		$$ = new CorpInfo();
 		result->structs.push_back (std::pair<std::string,CorpInfo*>($2, $$));
+		delete [] $2;
 	}
 |	KW_PROCESS value
 	{
 		$$ = new CorpInfo();
 		result->procs.push_back (std::pair<std::string,CorpInfo*>($2, $$));
+		delete [] $2;
 	}
 ;
 
@@ -128,6 +131,8 @@ line:
 |	ATTR value
 	{
 		result->opts[$1] = $2;
+		delete [] $1;
+		delete [] $2;
 	}
 |	error // consume error
 ;
@@ -147,6 +152,7 @@ value:
 		c[0] = '@';
 		c[1] = '\0';
 		strcat(c, $2);
+		delete [] $2;
 		$$ = c;//"@" + $2;
 	}
 ;

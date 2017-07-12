@@ -107,6 +107,13 @@ void make_full_lex (VirtualCorpus *vcorp, const string& attrname,
         compute_orgid (target + n2str(i, ""), wl.size());
 }
 
+void checked_rename(const string src, const string dst)
+{
+    if(rename(src.c_str(), dst.c_str()))
+        throw runtime_error("renaming '" + src + "' to '" + dst + "': "
+                + strerror(errno));
+}
+
 void prune_lex (PosAttr *pa, const string& target)
 {
     CERR << "lexicon: pruning lexicon\n";
@@ -128,10 +135,10 @@ void prune_lex (PosAttr *pa, const string& target)
         }
     }
     } // new_lex, freqs
-    rename ((tmptarget + ".lex").c_str(), (target + ".lex").c_str());
-    rename ((tmptarget + ".lex.idx").c_str(), (target + ".lex.idx").c_str());
-    rename ((tmptarget + ".lex.srt").c_str(), (target + ".lex.srt").c_str());
-    rename ((tmptarget + ".frq").c_str(), (target + ".frq").c_str());
+    checked_rename(tmptarget + ".lex", target + ".lex");
+    checked_rename(tmptarget + ".lex.idx", target + ".lex.idx");
+    checked_rename(tmptarget + ".lex.srt", target + ".lex.srt");
+    checked_rename(tmptarget + ".frq", target + ".frq");
 }
 
 void recompute_mappings (VirtualCorpus *vcorp, const string& attr,
@@ -264,6 +271,7 @@ int main (int argc, char **argv)
             recompute_mappings (vcorp, attrname, path, defvalue.c_str());
             delete vscorp;
         }
+        delete vcorp;
         // create dynamic attributes
         if (!skip_dynamic) {
             stringstream ds;

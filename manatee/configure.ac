@@ -2,7 +2,7 @@
 # Copyright (c) 2003-2017  Pavel Rychly, Milos Jakubicek
 
 AC_COPYRIGHT([Copyright (c) 2003-2017, Pavel Rychly, Milos Jakubicek])
-AC_INIT(manatee, open-2.150, pary@fi.muni.cz)
+AC_INIT(manatee, open-2.151.5, pary@fi.muni.cz)
 FINLIB_MINVERSION="2.35"
 AC_CONFIG_AUX_DIR(config)
 AC_CONFIG_MACRO_DIR(config)

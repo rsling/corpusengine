@@ -1,4 +1,4 @@
-//  Copyright (c) 2012-2014  Pavel Rychly
+//  Copyright (c) 2012-2017  Pavel Rychly, Milos Jakubicek
 
 #include "corpus.hh"
 #include "virtcorp.hh"
@@ -29,7 +29,7 @@ public:
         vector<Trans> *postrans;
         Segment(): src(NULL), postrans(NULL) {}
         ~Segment() {
-            delete src;
+            delete postrans;
         }
     };
     vector<Segment> segs;
@@ -57,12 +57,17 @@ public:
     }
 public:
     VirtualRanges (VirtualCorpus *vc, const string &name)
-        : segs (vc->segs.size()), finval (vc->size())
+        : segs (vc->segs.size()), finval (vc->size()), size_cached (-1)
     {
         NumOfPos lastnum = 0;
         for (size_t i = 0; i < segs.size(); i++) {
             Segment* s=&segs[i];
-            s->src = vc->segs[i].corp->get_struct(name)->rng;
+            if (vc->segs[i].corp->get_struct(name)->size())
+                s->src = vc->segs[i].corp->get_struct(name)->rng;
+            else {
+                s->postrans = new vector<Trans>();
+                continue; // empty segment
+            }
             vector<VirtualCorpus::PosTrans> &pt = vc->segs[i].postrans;
             s->postrans = new vector<Trans>(pt.size());
             for (size_t j = 0; j < pt.size(); j++) {
@@ -89,12 +94,15 @@ public:
     }
     virtual ~VirtualRanges() {}
 protected:
+    NumOfPos size_cached;
     Position locate_tran_pos (Position pos, unsigned &segnum, unsigned &trannum) {
         // locate transition containing newpos pos, returns original position
         // XXX don't start from 0 for big postrans vectors
         segnum = trannum = 0;
         while (segnum < segs.size() && 
-               pos >= segs[segnum].postrans->back().newpos)
+                ( !segs[segnum].postrans->size()
+                  || pos >= segs[segnum].postrans->back().newpos)
+              )
             segnum++;
         if (segnum >= segs.size())
             return -1;
@@ -109,7 +117,9 @@ protected:
         // XXX don't start from 0 for big postrans vectors
         segnum = trannum = 0;
         while (segnum < segs.size() && 
-               idx >= segs[segnum].postrans->back().newnum)
+                ( !segs[segnum].postrans->size()
+                  || idx >= segs[segnum].postrans->back().newnum)
+              )
             segnum++;
         if (segnum >= segs.size())
             return -1;
@@ -128,7 +138,9 @@ protected:
             do {
                 if (curr->end() || tr >= vr->segs[sg].postrans->size()) {
                     delete curr;
-                    if (++sg >= vr->segs.size()) {
+                    while (++sg < vr->segs.size() && !vr->segs[sg].src)
+                        ; // skip empty segments
+                    if (sg >= vr->segs.size()) {
                         curr = NULL;
                         break;
                     }
@@ -143,8 +155,15 @@ protected:
         }
     public:
         WholeRStream (VirtualRanges *vr) 
-            : vr(vr), sg(0), tr(0), curr (vr->segs[0].src->whole()) {
-            locate();
+            : vr(vr), sg(0), tr(0) {
+            while (!vr->segs[sg].src && ++sg < vr->segs.size())
+                ; // skip empty segments
+            if (sg >= vr->segs.size())
+                curr = NULL;
+            else {
+                curr = vr->segs[sg].src->whole();
+                locate();
+            }
         }
         ~WholeRStream () {}
         virtual bool next () {
@@ -301,7 +320,19 @@ protected:
     };
 
 public:
-    virtual NumOfPos size () {return segs.back().postrans->back().newnum;}
+    virtual NumOfPos size () {
+        if (size_cached != -1)
+            return size_cached;
+        size_cached = 0;
+        typename vector<Segment>::const_reverse_iterator it = segs.rbegin();
+        for (; it != segs.rend(); ++it) {
+            if ((*it).postrans->size()) {
+                size_cached = (*it).postrans->back().newnum;
+                break;
+            }
+        }
+        return size_cached;
+    }
 
     virtual Position beg_at (NumOfPos idx) {
         unsigned sg=0, tr=0;
@@ -359,7 +390,7 @@ ranges* setup_virtstructrng (VirtualCorpus *vc, const string &name)
 VirtualCorpus* virtcorp2virtstruc (VirtualCorpus *vc, const std::string &name)
 {
     VirtualRanges* vr = new VirtualRanges(vc, name);
-    VirtualCorpus* vs = new VirtualCorpus();
+    VirtualCorpus* vs = new VirtualCorpus(false);
 
     VirtualCorpus::Segment *seg = NULL;
     VirtualCorpus::Segment empty_segment;
@@ -374,6 +405,7 @@ VirtualCorpus* virtcorp2virtstruc (VirtualCorpus *vc, const std::string &name)
                                                             pt[j].newnum));
         }
     }
+    delete vr;
     return vs;
 }
 

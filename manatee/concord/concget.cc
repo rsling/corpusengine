@@ -96,9 +96,9 @@ public:
                 }
                 if (!display_begin.empty()) {
                     if (!display_begin_attrs.empty()) {
-                        events.push_back (pos_event (b, e == b ? priority +1001 : priority +1 +nest, substitute_attr_values(display_begin, &display_begin_attrs, &num)));
+                        events.push_back (pos_event (b, e == b ? priority +11 : priority +1 +nest, substitute_attr_values(display_begin, &display_begin_attrs, &num)));
                     } else {
-                        events.push_back (pos_event (b, e == b ? priority +1001 : priority +1 +nest, display_begin));
+                        events.push_back (pos_event (b, e == b ? priority +11 : priority +1 +nest, display_begin));
                     }
                 }
                 if (display_empty)
@@ -114,9 +114,9 @@ public:
                                                 str->endtagstring));
                 if (!display_end.empty()) {
                     if (!display_end_attrs.empty()) {
-                        events.push_back (pos_event(e, e == b ? (priority +1002) : (-priority -1 -nest), substitute_attr_values(display_end, &display_end_attrs, &num)));
+                        events.push_back (pos_event(e, e == b ? (priority +12) : (-priority -1 -nest), substitute_attr_values(display_end, &display_end_attrs, &num)));
                     } else {
-                        events.push_back (pos_event(e, e == b ? (priority +1002) : (-priority -1 -nest), display_end));
+                        events.push_back (pos_event(e, e == b ? (priority +12) : (-priority -1 -nest), display_end));
                     }
                 }
                 if (!display_class.empty() && e > b)

@@ -507,8 +507,8 @@ static const yytype_uint8 yytranslate[] =
   /* YYRLINE[YYN] -- Source line where rule number YYN was defined.  */
 static const yytype_uint8 yyrline[] =
 {
-       0,    83,    83,    83,    89,    91,    92,    93,    97,   102,
-     107,   115,   123,   124,   128,   132,   136,   140,   144
+       0,    83,    83,    83,    89,    91,    92,    93,    97,   103,
+     109,   118,   126,   127,   131,   137,   141,   145,   149
 };
 #endif
 
@@ -1305,83 +1305,89 @@ yyreduce:
     {
 		(yyval.ci) = new CorpInfo();
 		result->attrs.push_back (std::pair<std::string,CorpInfo*>((yyvsp[0].val), (yyval.ci)));
+		delete [] (yyvsp[0].val);
 	}
-#line 1310 "loadconf.cc" /* yacc.c:1646  */
+#line 1311 "loadconf.cc" /* yacc.c:1646  */
     break;
 
   case 9:
-#line 103 "corpconf.y" /* yacc.c:1646  */
+#line 104 "corpconf.y" /* yacc.c:1646  */
     {
 		(yyval.ci) = new CorpInfo();
 		result->structs.push_back (std::pair<std::string,CorpInfo*>((yyvsp[0].val), (yyval.ci)));
+		delete [] (yyvsp[0].val);
 	}
-#line 1319 "loadconf.cc" /* yacc.c:1646  */
+#line 1321 "loadconf.cc" /* yacc.c:1646  */
     break;
 
   case 10:
-#line 108 "corpconf.y" /* yacc.c:1646  */
+#line 110 "corpconf.y" /* yacc.c:1646  */
     {
 		(yyval.ci) = new CorpInfo();
 		result->procs.push_back (std::pair<std::string,CorpInfo*>((yyvsp[0].val), (yyval.ci)));
+		delete [] (yyvsp[0].val);
 	}
-#line 1328 "loadconf.cc" /* yacc.c:1646  */
+#line 1331 "loadconf.cc" /* yacc.c:1646  */
     break;
 
   case 11:
-#line 116 "corpconf.y" /* yacc.c:1646  */
+#line 119 "corpconf.y" /* yacc.c:1646  */
     {
 		(yyval.ci) = result;
 		result = (yyvsp[0].ci);
 	}
-#line 1337 "loadconf.cc" /* yacc.c:1646  */
+#line 1340 "loadconf.cc" /* yacc.c:1646  */
     break;
 
   case 13:
-#line 125 "corpconf.y" /* yacc.c:1646  */
+#line 128 "corpconf.y" /* yacc.c:1646  */
     {
 		result = (yyvsp[-4].ci);
 	}
-#line 1345 "loadconf.cc" /* yacc.c:1646  */
+#line 1348 "loadconf.cc" /* yacc.c:1646  */
     break;
 
   case 14:
-#line 129 "corpconf.y" /* yacc.c:1646  */
+#line 132 "corpconf.y" /* yacc.c:1646  */
     {
 		result->opts[(yyvsp[-1].val)] = (yyvsp[0].val);
+		delete [] (yyvsp[-1].val);
+		delete [] (yyvsp[0].val);
 	}
-#line 1353 "loadconf.cc" /* yacc.c:1646  */
+#line 1358 "loadconf.cc" /* yacc.c:1646  */
     break;
 
   case 16:
-#line 137 "corpconf.y" /* yacc.c:1646  */
+#line 142 "corpconf.y" /* yacc.c:1646  */
     {
 		(yyval.val) = (yyvsp[0].val);
 	}
-#line 1361 "loadconf.cc" /* yacc.c:1646  */
+#line 1366 "loadconf.cc" /* yacc.c:1646  */
     break;
 
   case 17:
-#line 141 "corpconf.y" /* yacc.c:1646  */
+#line 146 "corpconf.y" /* yacc.c:1646  */
     {
 		(yyval.val) = (yyvsp[0].val);
 	}
-#line 1369 "loadconf.cc" /* yacc.c:1646  */
+#line 1374 "loadconf.cc" /* yacc.c:1646  */
     break;
 
   case 18:
-#line 145 "corpconf.y" /* yacc.c:1646  */
+#line 150 "corpconf.y" /* yacc.c:1646  */
     {
 		char* c = new char[strlen((yyvsp[0].val))+2];
 		c[0] = '@';
 		c[1] = '\0';
 		strcat(c, (yyvsp[0].val));
+		delete [] (yyvsp[0].val);
 		(yyval.val) = c;//"@" + $2;
 	}
-#line 1381 "loadconf.cc" /* yacc.c:1646  */
+#line 1387 "loadconf.cc" /* yacc.c:1646  */
     break;
 
 
-#line 1385 "loadconf.cc" /* yacc.c:1646  */
+#line 1391 "loadconf.cc" /* yacc.c:1646  */
       default: break;
     }
   /* User semantic actions sometimes alter yychar, and that requires
@@ -1609,7 +1615,7 @@ yyreturn:
 #endif
   return yyresult;
 }
-#line 154 "corpconf.y" /* yacc.c:1906  */
+#line 160 "corpconf.y" /* yacc.c:1906  */
 
 
 char corpconfCurrChar() {
