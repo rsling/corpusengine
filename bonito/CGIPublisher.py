@@ -311,7 +311,7 @@ class CGIPublisher:
         if decode:
             try: x = x.decode('utf-8')
             except UnicodeDecodeError: x = x.decode('latin1')
-        return x
+        return x.strip()
 
     def rec_recode(self, x, enc='', utf8_out=False):
         if not utf8_out: return x
@@ -369,6 +369,7 @@ class CGIPublisher:
     def output_result (self, methodname, template, result, outf=sys.stdout):
         from Cheetah.Template import Template
         if self.format == 'json':
+            result['api_version'] = self._version
             simplejson.dump(result, outf)
         elif type(result) is DictType:
             self.set_localisation() # in case run_protected has not ran (CA)

@@ -39,7 +39,7 @@ jQuery(document).ready(function () {
     jQuery.cookies.del('texttypeel_view');
     jQuery.cookies.del('concdesc_view');
     jQuery.ajax({
-      url: 'reset_options',
+      url: 'reset_user_options',
       async: false,
       complete: function () {
         window.location.reload();
@@ -133,14 +133,13 @@ $_("For full functionality of Sketch Engine it is necessary to")
 </noscript>
 
 #if $getVar('show_feedback', False)
-<form enctype="multipart/form-data" action="feedback" id="feedback_form"
-    title="$_("Feedback form")" method="post" target="_blank">
+<form title="$_("Feedback form")" id="feedback_form">
   <input type="hidden" name="feedback_url" id="feedback_url" value="" />
   <input type="hidden" name="navigator" id="navigator" value="" />
   <input type="hidden" name="feedback_user" value="$getVar('_user', 'anonymous')" />
   <input type="hidden" name="feedback_corpname" value="$getVar('corpname', 'unknown')" />
   <textarea style="display: none;" name="feedback_error" cols="20" rows="5">
-  $getVar('error', 'NO_ERROR')"
+    $getVar('error', 'NO_ERROR')
   </textarea>
   <p>$_("Please, provide a detailed description of the issue.")<br />
       $_("Corpus, settings, query and your username are sent automatically.")</p>
@@ -181,22 +180,23 @@ $_("For full functionality of Sketch Engine it is necessary to")
           return false;
         }
     #end if
-        if (jQuery('#feedback_attach').val() == '') {
-          jQuery.ajax({
-            url: 'feedback',
-            async: false,
-            data: jQuery('#feedback_form').serialize(),
-            success: function (data) {
-              jQuery('#feedback_form').dialog('close');
-              alert(data);
-            }
-          });
-          return false;
-        }
-        else {
-          jQuery('#feedback_form').dialog('close');
-          jQuery('#feedback_form').submit();
-        }
+        var fd = new FormData(jQuery('#feedback_form')[0])
+        jQuery.ajax({
+          url: 'feedback',
+          data: fd,
+          contentType: false,
+          processData: false,
+          type: 'POST',
+          success: function (data) {
+            alert(data);
+          }
+        });
+        jQuery('#feedback_form').dialog('close');
+        // reset the form
+        jQuery('textarea[name="feedback_text"]').val('')
+        var fe = jQuery('#feedback_attach')
+        fe.wrap('<form>').closest('form').get(0).reset()
+        fe.unwrap()
       });
     });
   </script>
@@ -302,6 +302,7 @@ $_("For full functionality of Sketch Engine it is necessary to")
       #end if
     #end if
   </ul>
+  #if $_user != $_default_user
   <div id="switch_language">
     <i class="fa fa-language" title="$_('Change interface language')"></i>
     <select name="uilang" onchange="save_uilang(this.options[this.selectedIndex].value);">
@@ -320,6 +321,7 @@ $_("For full functionality of Sketch Engine it is necessary to")
       <option value="pl_PL">polski</option>
     </select>
   </div>
+  #end if
 
   <div id="social_links">
     <a href="http://www.facebook.com/SketchEngine" target="_blank"><i class="fa fa-facebook fa-lg"></i></a>

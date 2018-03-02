@@ -160,7 +160,12 @@ def get_alt_lposes(corp, lemma, attr):
         a_id = attr.str2id (s)
         if a_id != -1:
             ret.append((attr.freq(a_id), a_id, s, alt_lpos))
-    return sorted(ret, reverse=True)
+    if not ret:
+        return []
+    ret.sort(reverse=True)
+    # throw away low-frequency variants
+    maxf = ret[0][0]
+    return [ret[0]] + [x for x in ret[1:] if x[0]*1000 >= maxf or x[0] == -1]
 
 def ws_subc_freq (wmap3, corp):
     if hasattr(corp, 'spath'):
@@ -947,18 +952,15 @@ def get_corp_info(corp, registry=0, gramrels=0, corpcheck=0, struct_attr_stats=0
         result['registry_text'] = open(corp.get_confpath()).read().replace('\r', '\n')
     return result
 
-def get_biterms(corpname, l2_corpname='', limit=1000):
-    result = {}
-    corp = manatee.Corpus(corpname)
+def get_biterms(corp, l2_corp=None, limit=0):
     path = corp.get_conf('PATH')
-    if not l2_corpname:
-        return {'error': _('Aligned corpus not specified')}
-    fname = os.path.join(path, l2_corpname + '.biterms')
+    if not l2_corp.corpname:
+        raise Exception(_('Aligned corpus not specified'))
+    fname = os.path.join(path, l2_corp.corpname.split('/')[-1] + '.biterms')
     if not os.path.exists(fname):
-        return {'error': _('No bilingual terminology for') + ' ' + l2_corpname}
-    counter = 0
-    result = []
+        raise Exception(_('No bilingual terminology for') + ' ' + l2_corp.corpname)
     f = open(fname)
+    counter = 0
     while counter < limit or not limit:
         line = f.readline().strip().decode('utf-8')
         if not line:
@@ -966,13 +968,12 @@ def get_biterms(corpname, l2_corpname='', limit=1000):
         items = line.split('\t')
         if len(items) != 8:
             continue
-        result.append(items[:7] + [float(items[7][:6])+14])
+        yield items[:7] + [float(items[7][:6])+14]
         counter += 1
-    return result
 
-def get_trends(corp, sattr, attr, subcpath='', trends_re='', sort_by='t',
-        filter_nonwords=1, filter_capitalized=0, method='mkts_all',
-        maxp=0.01, minfreq=5):
+def get_trends(corp, sattr, attr, subcpath, trends_re, sort_by,
+        filter_nonwords, filter_capitalized, method,
+        maxp, minfreq, trends_max_items, filter_by_trend):
     import math
     path = corp.get_conf('PATH')
     if subcpath:
@@ -992,6 +993,7 @@ def get_trends(corp, sattr, attr, subcpath='', trends_re='', sort_by='t',
             else:
                 tre = re.compile(trends_re)
         a = corp.get_attr(attr)
+        trends_items_ids_set = set()
         for id, angle, p in read_trends_file(fpath):
             if id == -1:
                 return False, []
@@ -1020,20 +1022,31 @@ def get_trends(corp, sattr, attr, subcpath='', trends_re='', sort_by='t',
                 simple_trend = -1
             else:
                 simple_trend = -2
+            if filter_by_trend:
+                if filter_by_trend > 0 and trend <= 0:
+                    continue
+                if filter_by_trend < 0 and trend >= 0:
+                    continue
             trends_items.append([id, w, trend, p, f, simple_trend])
-        if sort_by == 't':
+            trends_items_ids_set.add(id)
+            if len(trends_items_ids_set) >= trends_max_items:
+                break
+        if sort_by == 'w':
+            trends_items.sort(key=lambda x:x[1])
+        elif sort_by == 't':
             trends_items.sort(key=lambda x:x[2], reverse=True,
                     cmp=lambda x,y: 1 if (abs(x)-abs(y)) >= 0 else -1)
         elif sort_by == 'p':
             trends_items.sort(key=lambda x:x[3])
-        else:
+        elif sort_by == 'f':
             trends_items.sort(key=lambda x:x[4], reverse=True)
         if os.path.exists(spath):
             for sitem in read_trends_file(spath, True):
-                samples[sitem[0]] = ':'.join(map(str, sitem[1]))
+                if sitem[0] in trends_items_ids_set:
+                    samples[sitem[0]] = ':'.join(map(str, sitem[1]))
     else:
         return None, None
-    return trends_items[:1000], samples
+    return trends_items, samples
 
 def read_trends_file(path, samples=False):
     import struct

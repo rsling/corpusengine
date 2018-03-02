@@ -1,4 +1,4 @@
-# Copyright (c) 2003-2016  Pavel Rychly, Vojtech Kovar, Milos Jakubicek, Vit Baisa
+# Copyright (c) 2003-2017  Pavel Rychly, Vojtech Kovar, Milos Jakubicek, Vit Baisa
 
 
 pkgpython_PYTHON = CGIPublisher.py version.py butils.py \

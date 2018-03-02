@@ -1,6 +1,10 @@
 # Copyright (c) 2003-2017  Pavel Rychly, Vojtech Kovar, Milos Jakubicek, Milos Husak, Vit Baisa
 
 import manatee, os
+try:
+    import annotlib
+except ImportError:
+    pass
 from butils import escape
 
 class PyConc (manatee.Concordance):
@@ -62,12 +66,12 @@ class PyConc (manatee.Concordance):
 
     def command_g (self, options):
         # sort according to linegroups
-        annot = get_stored_conc (self.pycorp, options, self.pycorp._conc_dir)
+        annot = annotlib.get_stored_conc(self.pycorp, options)
         self.set_linegroup_from_conc (annot)
         lmap = annot.labelmap
         lmap[0] = None
         ids = manatee.IntVector(map (int, lmap.keys()))
-        strs = manatee.StrVector(map (lngrp_sortstr, lmap.values()))
+        strs = manatee.StrVector(map (annotlib.lngrp_sortstr, lmap.values()))
         self.linegroup_sort (ids, strs)
 
     def command_e (self, options):
@@ -95,7 +99,7 @@ class PyConc (manatee.Concordance):
 
     def command_L (self, options):
         annotname, options = options.split(' ', 1)
-        annot = get_stored_conc (self.pycorp, annotname, self.pycorp._conc_dir)
+        annot = annotlib.get_stored_conc(self.pycorp, annotname)
         self.set_linegroup_from_conc (annot)
         if options[0] == '-':
             self.delete_linegroups (options[1:], True)
@@ -150,9 +154,8 @@ class PyConc (manatee.Concordance):
         self.delete_pnfilter (collnum, ispositive)
 
     def xfreq_dist (self, crit, limit=1, sortkey='f', normwidth=300, ml='',
-                                                        ftt_include_empty=''):
+            ftt_include_empty='', wlmaxfreq=0):
         # ml = determines how the bar appears (multilevel x text type)
-        # import math
         normheight=15
         def compute_corrections (freqs, norms):
             if sum(norms) <= 0:
@@ -179,13 +182,14 @@ class PyConc (manatee.Concordance):
             if '/' in attr:
                 attr = attr [:attr.index('/')]
             return self.pycorp.get_conf (attr + '.LABEL') or attr
-        head = [{'n': label (attrs[x]), 's': x/2}
+        head = [{'n': label (attrs[x]), 's': x/2, 'id': attrs[x]}
                 for x in range(0, len(attrs), 2)]
         head.append ({'n': _('Frequency'), 's': 'freq'})
         
         tofbar, tonbar = compute_corrections (freqs, norms)
+        maxf = max(freqs) # because of bar height
+        wlmaxfreq = wlmaxfreq or maxf
         if (tonbar and not(ml)):
-            maxf = max(freqs) # because of bar height
             minf = min(freqs)
             maxrel = 0; # because of bar width
             for index, (f, nf) in enumerate(zip(freqs, norms)):
@@ -203,12 +207,12 @@ class PyConc (manatee.Concordance):
                       'norel': ml,
                       'freqbar': int(normheight*(f-minf+1)/(maxf-minf+1)+1),
                       'rel': round (f*tofbar / (nf*tonbar) * 100, 1)}
-                     for w,f,nf in zip (words, freqs, norms)]
+                     for w,f,nf in zip (words, freqs, norms) if f <= wlmaxfreq]
         else:
             lines = [{'Word':[{'n': '  '.join(n.split('\v'))} for n in w.split('\t')],
                       'freq': f, 'fbar': int(f*tofbar)+1,
                       'norel': 1}
-                     for w,f,nf in zip (words, freqs, norms)]
+                     for w,f,nf in zip (words, freqs, norms) if f <= wlmaxfreq]
 
         if ftt_include_empty and limit == 0 and '.' in attrs[0]:
             attr = self.pycorp.get_attr(attrs[0])

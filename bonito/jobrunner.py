@@ -165,6 +165,7 @@ class JobServer (BaseHTTPRequestHandler):
         Returns:
             A unique jobid to the command to be run.
         """
+        JobServer.log_event (0, "going to run " + str(cmd))
         fd = None
         md5 = hashlib.md5()
         cmd_list = shlex.split (cmd)
@@ -203,7 +204,7 @@ class JobServer (BaseHTTPRequestHandler):
         self.send_response (200, "Job started")
         return jobid
 
-    def job_change (self, jobid=None, key=None, value=None, user_email=''):
+    def job_change (self, jobid=None, key=None, value=None, user_email='', format='json'): # format=json because of Crystal always sending it
         """Change a job's attribute
         Args:
             jobid: ID of the job (string)
@@ -471,7 +472,7 @@ class JobServer (BaseHTTPRequestHandler):
                 pass
         return json.dumps(jobs)
 
-    def job_progress (self, jobid=None, user_email=''):
+    def job_progress (self, jobid=None, user_email='', format='json'): # format=json because of Crystal always sending it
         """Retrieve job info for a particular job
         Args:
             jobid: ID of the job (string)

@@ -118,6 +118,12 @@ $_("Collocations")#slurp
     </tr>
   #end for
 </table>
+  #if $getVar('note', '')
+    <br/><i>$note</i>
+    #if $getVar('wordlist_limit_url', '')
+      <a href="$wordlist_limit_url" target="_blank">$_("More details")</a>
+    #end if
+  #end if
 #else
   #if not $processing
      <p>$_("Nothing found.")</p>

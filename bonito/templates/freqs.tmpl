@@ -6,7 +6,7 @@
 #def title
 #if $methodname == 'struct_wordlist'
 #set global $methodhref = $methodname
-#set global $arghref = '%s;%s;flimit=%s;freq_sort=%s;ml=%s;fpage=%s;wlcache=%s;blcache=%s;ftt_include_empty=%s;wlpat=%s;wlattr=%s' % ($globals, $fcrit, $flimit, $freq_sort, $ml, $fpage, $wlcache, $blcache, $ftt_include_empty, $wlpat, $wlattr)
+#set global $arghref = '%s;%s;flimit=%s;freq_sort=%s;ml=%s;fpage=%s;wlcache=%s;blcache=%s;ftt_include_empty=%s;wlpat=%s;wlattr=%s;include_nonwords=%s' % ($globals, $fcrit, $flimit, $freq_sort, $ml, $fpage, $wlcache, $blcache, $ftt_include_empty, $wlpat, $wlattr, $include_nonwords)
 #else
 #set global $methodhref = 'freqs'
 #set global $arghref = '%s;%s;%s;flimit=%s;freq_sort=%s;ml=%s;fpage=%s;ftt_include_empty=%s;examples=%s' % ($q, $globals, $fcrit, $flimit, $freq_sort, $ml, $fpage, $ftt_include_empty, $examples)
@@ -225,6 +225,13 @@ $_("N")
     #end if
     </tr>
   #end for
+  #if $b.get('note', '')
+    <tr><td colspan="5" class="note">$b.note
+    #if $getVar('wordlist_limit_url', '')
+      <a href="$wordlist_limit_url" target="_blank">$_("More details")</a>
+    #end if
+    </td></tr>
+  #end if
   #if $len($b.get('Items', [])) == 5000
     <tr><td colspan="5" class="note">
     $_('Max. 5,000 items are allowed, due to efficiency reasons')</td></tr>

@@ -1,3 +1,4 @@
+#encoding UTF-8
 ## Copyright (c) 2003-2017  Pavel Rychly, Vojtech Kovar, Milos Husak, Vit Baisa
 #def display_nested_ngram_txt($ngram, $sep='\t', $level=0)
   #for $i in $range($level)
@@ -90,15 +91,16 @@
 #end if
 #end if
 </word_list>
-
 #end filter
 #else
   #set $sep = '	'
   #if $saveformat == 'csv'
     #set $sep = ','
-  #end if
-
-#if $heading
+    #set $bom = u'\ufeff'
+$bom#slurp
+sep=,
+#end if
+#if $heading and $saveformat != 'csv'
 \# Word list
 
 \# Corpus:    $corpname

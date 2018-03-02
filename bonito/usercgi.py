@@ -11,7 +11,10 @@ def load_opt_file (options, filepath, option_list=[], selector=''):
     for line in open (filepath).readlines():
         if line[0] == '#':
             continue
-        a,v = line.split ('\t', 1)
+        try:
+            a, v = line.split ('\t', 1)
+        except ValueError:
+            continue
         attr = a.strip()
         read_options[attr] = v.strip('\n').decode('utf8')
         if selector: CGIPublisher.choose_selector(read_options, selector)
@@ -33,11 +36,15 @@ def set_inner_value(options, path, new_value):
             if curr_key is None: next_value = curr_value
             else: next_value = curr_value[curr_key]
             if item == '__delete':
-                if curr_key is None: whole_value = '__DELETE'
+                if curr_key is None: whole_value = ''
                 else: del curr_value[curr_key]
             elif item == '__append':
-                if curr_key is None: whole_value.append(new_value)
-                else: curr_value[curr_key].append(new_value)
+                if curr_key is None:
+                    if whole_value == {}: whole_value = []
+                    whole_value.append(new_value)
+                else:
+                    if curr_value[curr_key] == {}: curr_value[curr_key] = []
+                    curr_value[curr_key].append(new_value)
             elif item.endswith(']'): # number
                 num = int(item[:-1])
                 if not next_value:
@@ -56,7 +63,7 @@ def set_inner_value(options, path, new_value):
         raise IndexError('int in dict not allowed here')
     if item not in ('__delete', '__append'):
         curr_value[curr_key] = new_value
-    return option, json.dumps(whole_value)
+    return option, whole_value
 
 
 class UserCGI (CGIPublisher.CGIPublisher):
@@ -143,6 +150,8 @@ class UserCGI (CGIPublisher.CGIPublisher):
         data = file.read()
         file.close()
         user_info = simplejson.loads(data)
+        if user_info.get('_authenticated', False): self._has_access = True
+        if user_info.has_key('_username'): self._user = user_info['_username']
         if user_info.has_key('error'): self._has_access = False
             # set attributes (incl. these starting '_') and correct types
         corr_func = {type(0): int, type(0.0): float,
@@ -180,10 +189,10 @@ class UserCGI (CGIPublisher.CGIPublisher):
     def reset_user_options(self, corpus=''):
         opt_filepath = os.path.join(self._options_dir, self._user)
         if not os.path.exists(opt_filepath):
-            return 'OK'
+            return {'status': 'OK'}
         if not corpus: # delete everything
             open(opt_filepath, 'w').close()
-            return 'OK'
+            return {'status': 'OK'}
         filt = corpus + ':'
         towrite = []
         source = open(opt_filepath)
@@ -194,7 +203,7 @@ class UserCGI (CGIPublisher.CGIPublisher):
         source.close()
         target.close()
         os.rename(opt_filepath + '.tmp.copy', opt_filepath)
-        return 'OK'
+        return {'status': 'OK'}
 
     def get_user_options(self, options=[], corpus=''):
         self.format = 'json'
@@ -206,11 +215,15 @@ class UserCGI (CGIPublisher.CGIPublisher):
         return {'default': defaults, 'user': user_opts}
 
     def set_user_options(self, options={}, corpus=''):
+        import re
+        def natural_key(x):
+            return [ int(s) if s.isdigit() else s
+                     for s in re.split(r'(\d+)', x[0]) ]
         self.format = 'json'
         opt_filepath = os.path.join (self._options_dir, self._user)
         result_options = {}
         load_opt_file(result_options, opt_filepath)
-        for k, v in options.items():
+        for k, v in sorted(options.items(), key=natural_key, reverse=True):
             if '.' in k or '[' in k: # parse json path
                 try:
                     k, v = set_inner_value(result_options, k, v)
@@ -218,8 +231,7 @@ class UserCGI (CGIPublisher.CGIPublisher):
                     return {'error': k}
             if corpus: key = corpus + ':' + k
             else: key = k
-            if (key in result_options and v == self.defaults.get(k, '')) \
-                                                          or v == '"__DELETE"':
+            if (key in result_options and v == self.defaults.get(k, '')):
                 del result_options[key]
             elif v != self.defaults.get(k, ''): # save only non-default
                 result_options[key] = v
@@ -233,7 +245,7 @@ class UserCGI (CGIPublisher.CGIPublisher):
             target.write(str(k) + '\t' + str(v) + '\n')
         target.close()
         os.rename(opt_filepath + '.tmp.copy', opt_filepath)
-        return 'OK'
+        return {'status': 'OK'}
 
     def _save_options (self, optlist=[], selector=''):
         # obsolete, Platypus will not use this
@@ -274,37 +286,32 @@ class UserCGI (CGIPublisher.CGIPublisher):
         if not sender:
             sender = self._admin_email
         server = smtplib.SMTP('localhost')
-        if not cc:
-            mhead = ("From: \"%s\" <%s>\nTo: %s\nSubject: %s\nContent-Type: text/plain; charset=utf-8\n\n") %\
-                    (sender_name, sender, recipient, subject)
-        else:
-            mhead = ("From: \"%s\" <%s>\nTo: %s\nCc: %s\nSubject: %s\nContent-Type: text/plain; charset=utf-8\n\n") %\
-                    (sender_name, sender, recipient, cc, subject)
-            recipients = [recipient, cc]
+        recipients = [recipient, cc]
         msg = urllib.unquote(msg).encode('utf-8')
+        from email.MIMEMultipart import MIMEMultipart
+        from email.MIMEBase import MIMEBase
+        from email.MIMEText import MIMEText
+        from email.Utils import formatdate
+        from email import Encoders
+        m = MIMEMultipart('alternative')
+        m['From'] = 'Sketch Engine Feedback <%s>' % sender
+        m['To'] = recipient
+        m['Sender'] = sender
+        if cc:
+            m['Cc'] = cc
+            m['Reply-To'] = cc
+        m['Date'] = formatdate(localtime=True)
+        m['Subject'] = subject
+        m['Content-Type'] = 'text/html; charset=utf-8'
+        m.attach(MIMEText(msg, _charset="utf-8"))
         if attachment[0]:
-            from email.MIMEMultipart import MIMEMultipart
-            from email.MIMEBase import MIMEBase
-            from email.MIMEText import MIMEText
-            from email.Utils import formatdate
-            from email import Encoders
-            m = MIMEMultipart('alternative')
-            m['From'] = '%s <%s>' % (sender_name.encode('utf-8'), sender)
-            m['To'] = recipient
-            if cc: m['Cc'] = sender
-            m['Date'] = formatdate(localtime=True)
-            m['Subject'] = subject
-            m['Content-Type'] = 'text/html; charset=utf-8'
-            m.attach(MIMEText(msg, _charset="utf-8"))
             part = MIMEBase('application', "octet-stream")
             part.set_payload(attachment[1].read())
             Encoders.encode_base64(part)
             part.add_header('Content-Disposition', 'attachment; filename="%s"'%\
                     attachment[0])
             m.attach(part)
-            server.sendmail(sender, recipients, m.as_string())
-        else:
-            server.sendmail(sender, recipients, mhead.encode('utf-8') + msg)
+        server.sendmail(sender, recipients, m.as_string())
         server.quit()
 
     def feedback(self, feedback_url='', navigator='', feedback_corpname='',
@@ -313,7 +320,8 @@ class UserCGI (CGIPublisher.CGIPublisher):
         if not navigator:
             return ""
         import time
-        propemail = self._email or feedback_email or 'anonymous@anonym.com'
+        propemail = self._email or feedback_email or 'anonymous@sketchengine.co.uk'
+        propname = getattr(self, '_ca_full_name', self._user)
         msg = """%s
 
 USER: %s (%s)
@@ -327,14 +335,13 @@ PROFILE: %s/admin/ca/userprofile/_%s/
 LOGIN AS: %s/auth/login_as/?username=%s
 """ % \
                 (feedback_text, self._user,
-                feedback_fullname or getattr(self, '_ca_full_name', ''), propemail,
+                feedback_fullname or propname, propemail,
                 feedback_corpname, feedback_error, feedback_url, navigator,
                 self._home_url, self._user, self._home_url, self._user)
         self.send_mail('Sketch Engine feedback from %s, %s' %\
-                (getattr(self, '_ca_full_name', self._user),
-                time.strftime('%Y-%m-%d %H:%M:%S')), msg, propemail,
-                self._admin_email, attachment, getattr(self, '_ca_full_name', self._user),
-                propemail)
+                (propname, time.strftime('%Y-%m-%d %H:%M:%S')), msg,
+                'webnobody@sketchengine.co.uk',
+                self._admin_email, attachment, propname, propemail)
         return _('Your feedback has been sent to %s and in a copy to you. Thank you for your time!'\
                  % self._admin_email)
 

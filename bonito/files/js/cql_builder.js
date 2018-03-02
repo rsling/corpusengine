@@ -36,7 +36,7 @@ jQuery(document).ready(function() {
     jQuery(".cql_builder").addClass("loading");
     jQuery.ajax({
         // TODO no need of corpinfo?
-        url: 'corp_info?corpname='+ jQuery(".cql_builder #corp_name").text() + ';format=json;registry=1&gramrels=1',
+        url: 'corp_info?corpname='+ jQuery(".cql_builder #corp_name").text() + ';format=json;registry=1',
         complete: function (data) {
             corp_info = JSON.parse(data.responseText);
             var registry = corp_info.registry_dump;

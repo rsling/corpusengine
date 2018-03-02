@@ -120,12 +120,6 @@ jQuery(document).ready(function () {
   });
 #end if
 #if $annotconc
-  jQuery(window).unload(function () {
-    jQuery.ajax({
-      url: 'view?corpname=$corpname&annotconc=--NONE--$annotconc',
-      async: false,
-    });
-  });
   cpa_sync_delpat = "$getVar('cpa_sync_delpat', '')";
   cpa_sync_addpat = "$getVar('cpa_sync_addpat', '')";
   cpa_sync_corpus = "$getVar('cpa_sync_corpus', '')";

@@ -7,6 +7,10 @@ from butils import set_proctitle
 from conccache import add_to_map, del_from_map, load_map, get_cached_conc,\
                       get_existing_conc, get_existing_conc_sizes
 from pyconc import PyConc
+try:
+    import annotlib
+except ImportError:
+    pass
 
 def tokens2strclass (tokens):
     return [{'str': tokens[i], 'class': tokens[i+1].strip ('{}')}
@@ -79,7 +83,7 @@ def kwicpage (conc, fromp=1, leftctx='40#', rightctx='40#', attrs='word',
             old['Sen_Right'] = new['Right']
             old['Tbl_refs'] = new['Tbl_refs']
     if labelmap:
-        out['GroupNumbers'] = format_labelmap (labelmap)
+        out['GroupNumbers'] = annotlib.format_labelmap (labelmap)
     if fromp > 1:
         out['prevlink'] = 'fromp=%i' % (fromp - 1)
         out['firstlink'] = 'fromp=1'
@@ -127,8 +131,10 @@ def add_aligns(result, conc, fromline, toline, leftctx='40#', rightctx='40#',
             conc.add_aligned(al_corp.get_conffile())
             conc.switch_aligned (al_corp.get_conffile())
             al_lines.append (kwiclines (conc, fromline, toline, al_lctx,
-                                        al_rctx, 'word', '', refs, structs,
+                                        al_rctx, attrs, '', refs, structs,
                                         labelmap, righttoleft))
+            for al_line in al_lines[-1]:
+                al_line['has_no_kwic'] = True
     aligns = zip(*al_lines)
     for i, line in enumerate(result['Lines']):
         line['Align'] = aligns[i]
@@ -351,14 +357,14 @@ def get_async_conc (corp, q, save, _cache_dir, pid_dir, subchash, samplesize,
             server_port = int (server_port)
         except ValueError, msg:
             if not server_port:
-                raise ValueError(_('Cannot fetch result: server port missing'))
+                raise ValueError(_('Error while computing concordance'))
             else:
                 import cPickle
                 e = cPickle.loads (server_port)
                 args = list(e[0].args)
                 args.append("".join(e[1]))
                 e[0].args = tuple(args)
-                raise Exception(e[0])
+                raise Exception(len(str(e[0][0])) > 2 and e[0][0] or e[0][1])
         r.close()
         conc = get_existing_conc (corp, subchash, q, _cache_dir, pid_dir,
                                   minsize, server_port)
@@ -483,84 +489,28 @@ def get_conc_desc (q=[], _cache_dir='cache', corpname='', subchash=None):
             if not formname[0]: url1p = ''
             desc.append ((op, args, url1p, url2p, size, formname[0], da))
     return desc
-
-def get_conc_labelmap(infopath):
-    labels = {}
-    try:
-        for line in open(infopath):
-            try:
-                n, lab = line.strip().split('\t')
-            except ValueError:
-                continue
-            labels[int(n)] = lab
-        if not labels:
-            raise Exception(_('Empty .info file'))
-    except IOError, err:
-        raise IOError(_('Error while reading .info file'))
-    return labels
-
-number_re = re.compile ('[0-9]+$')
-
-def lngrp_sortcrit (lab, separator='.'):
-    def num2sort (n):
-        if number_re.match (n):
-            return ('n', int(n))
-        else:
-            if n == 'u':
-                return ('y', n)
-            if n == 'x':
-                return ('z', n)
-            return ('c', n)
-    if not lab:
-        return [('x','x')]
-    return map (num2sort, lab.split (separator, 3))
-
-def lngrp_sortstr (lab, separator='.'):
-    f = {'n': 'n%03g', 'c': 'c%s', 'x': '%s', 'y': 'y%s', 'z': 'z%s'}
-    return '|'.join([f[c] % s for c,s in lngrp_sortcrit(lab, separator)])
-
-
-def format_labelmap (labelmap, separator='.'):
-    matrix = {}
-    for n,lab in labelmap.items():
-        if lab:
-            pref = lab.split (separator)[0]
-            matrix.setdefault (pref, []).append ((lngrp_sortcrit(lab), lab, n))
-    prefixes = [(lngrp_sortcrit(p), p) for p in matrix.keys()]
-    prefixes.sort()
-    lines = []
-    for s, pref in prefixes:
-        line = matrix[pref]
-        line.sort()
-        lines.append({
-            'Items': [{'n': n, 'lab': lab} for (s, lab, n) in line],
-            'Pref': pref
-        })
-    return lines
-
-
-def get_stored_conc (corp, concname, conc_dir):
-    basecorpname = corp.corpname.split(':')[0]
-    conc_dir = os.path.join (conc_dir, basecorpname)
-    if not os.path.isdir (conc_dir):
-        os.makedirs (conc_dir)
-    cpath = os.path.join (conc_dir, concname)
-    conc = PyConc (corp, 'l', cpath + '.conc')
-    conc.labelmap = get_conc_labelmap (cpath + '.info')
-    return conc
-
-
 def get_full_ref (corp, pos):
     data = {}
-    refs = [(n == '#' and ('#', str(pos)) or
-             (n, corp.get_attr(n).pos2str (pos)))
-            for n in corp.get_conf ('FULLREF').split(',')]
+    fullref = corp.get_conf('FULLREF').split(',')
+    ds = corp.get_conf('DOCSTRUCTURE')
+    refs = [(n, corp.get_attr(n).pos2str(pos)) for n in fullref]
     data['Refs'] = [{'name': n == '#' and _('Token number')
                              or corp.get_conf (n+'.LABEL') or n,
+                     'id': n,
                      'val': v}
                     for n,v in refs]
-    for n,v in refs:
-        data [n.replace('.','_')] = v
+    if ds + '#' not in fullref:
+        data['Refs'].insert(0, {
+            'name': _('Document number'),
+            'id': ds + '#',
+            'val': str(corp.get_struct(ds).num_at_pos(pos))})
+    if '#' not in fullref:
+        data['Refs'].insert(0, {
+            'name': _('Token number'),
+            'id': '#',
+            'val': str(pos)})
+    for n, v in refs:
+        data[n.replace('.','_')] = v
     return data
 
 
@@ -712,6 +662,16 @@ def fcs_scan(corpname, scan_query, max_ter, start):
         wlpattern = '.*' + value + '.*'
     wl = corplib.wordlist(corp, wlattr=attr, wlpat=wlpattern, wlsort='f')[0]
     return [(d['str'], d['freq']) for d in wl][start:][:max_ter]
+
+def translate_words(c1, c2, data):
+    "translate words"
+    from translate import Translator
+    c2 = manatee.Corpus(c2)
+    dictname = '%s-%s' % (c1.get_conf('LANGUAGE'), c2.get_conf('LANGUAGE'))
+    translator = Translator(dictname)
+    if not translator:
+        return {'error': _("Unsupported language pair %s") % (dictname)}
+    return {'data': translator.get_subdict(data.split(','))}
 
 def translate_kwic(c1, corpname2, data):
     "translates tokens (tokenums) into lemmata in corpus2 using pcdicts"

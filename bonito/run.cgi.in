@@ -1,6 +1,6 @@
 #!@pythonpath@
 # -*- Python -*-
-# Copyright (c) 2003-2015  Pavel Rychly, Vojtech Kovar, Milos Jakubicek
+# Copyright (c) 2003-2017  Pavel Rychly, Vojtech Kovar, Milos Jakubicek
 
 import cgitb; cgitb.enable()
 
@@ -30,6 +30,7 @@ class BonitoCGI (WSEval, UserCGI):
 
     # ConcCGI options
     _cache_dir = _data_dir + '/cache'
+    _tmp_dir = _data_dir + '/tmp'
     subcpath = [_data_dir + '/subcorp/GLOBAL']
     gdexpath = [] # [('confname', '/path/to/gdex.conf'), ...]
 
@@ -39,7 +40,7 @@ class BonitoCGI (WSEval, UserCGI):
     corpname = u'susanne'
     err_types_select = False
 
-    helpsite = 'https://www.sketchengine.co.uk/documentation/'
+    helpsite = 'https://www.sketchengine.co.uk/'
     display_adsense = False
 
     def __init__ (self, user=None):

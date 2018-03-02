@@ -1,8 +1,13 @@
 # Copyright (c) 2003-2017  Pavel Rychly, Vojtech Kovar, Milos Jakubicek, Milos Husak, Vit Baisa
 
+from CGIPublisher import correct_types
 from usercgi import UserCGI
 import corplib, conclib, version
 from corplib import corpconf_pairs
+try:
+    import annotlib
+except ImportError:
+    pass
 import os, re
 import sys
 import time
@@ -19,6 +24,19 @@ def onelevelcrit (prefix, attr, ctx, pos, fcode, icase, bward='', empty=''):
     if '~' in ctx and '.' in attr:
         ctx = ctx.split('~')[0]
     return attrpart + ctx
+
+def multilevel_sort_crit(mlsort_options):
+    "multilevel sort for Platypus"
+    prefix = 's'
+    result = ''
+    for opt in mlsort_options:
+        if opt['ctx'] == '0': ctx = '0<0~0>0' # 0 == KWIC
+        elif int(opt['ctx']) > 0: ctx = opt['ctx'] + '>0' # 0 == KWIC
+        else: ctx = opt['ctx']
+        result += onelevelcrit(prefix, opt['attr'], ctx, '', '',
+                               opt.get('icase', ''), opt.get('bward', ''))
+        prefix = ' '
+    return result
 
 def nicearg(arg):
     args = arg.split('"');
@@ -50,12 +68,12 @@ class ConcCGI (UserCGI):
     error = u''
     fc_lemword_window_type = u'both'
     fc_lemword_type = u'all'
-    fc_lemword_wsize=5,
-    fc_lemword=u'',
+    fc_lemword_wsize=5
+    fc_lemword=u''
     fc_pos_window_type = u'both'
     fc_pos_type = u'all'
-    fc_pos_wsize=5,
-    fc_pos=[],
+    fc_pos_wsize=5
+    fc_pos=[]
     ml = 0
     concarf = u''
     Aligned = []
@@ -67,12 +85,6 @@ class ConcCGI (UserCGI):
     fromp = u'1'
     fromc = u''
     numofpages = u''
-    pnfilter = u'p'
-    filfl = u'f'
-    filfpos = u'-5'
-    filtpos = u'5'
-    sicase = u''
-    sbward = u''
     ml1icase = u''
     ml2icase = u''
     ml3icase = u''
@@ -143,8 +155,6 @@ class ConcCGI (UserCGI):
     default_attr = None
     save = 1
     async = 1
-    spos = 3
-    skey = u'rc'
     qmcase = 0
     rlines = u'250'
     attrs = u'word'
@@ -195,9 +205,10 @@ class ConcCGI (UserCGI):
     shorten_refs = 0
     err_types_select = False
     helpsite = u'https://www.sketchengine.co.uk/'
-    user_guide_url = u'https://www.sketchengine.co.uk/documentation'
+    user_guide_url = u'https://www.sketchengine.co.uk/user-guide'
     _majorversionerr = []
     _minorversionerr = []
+    _version = version.version
 
     # annotations
     can_annotate = 0
@@ -211,7 +222,7 @@ class ConcCGI (UserCGI):
 
     # trends
     trends_re = ''
-    trends_maxp = 0.01
+    trends_maxp = 0.1
     trends_method = 'mkts_all'
     trends_sort_by = 't'
     trends_minfreq = 5
@@ -300,6 +311,7 @@ class ConcCGI (UserCGI):
     def _add_globals (self, result):
         UserCGI._add_globals (self, result)
 
+        if not self.corpname: self.corpname = u'susanne'
         thecorp = self._corp() # !! must precede manatee.Corpus(maincorp)
         if self.maincorp: thecorp = conclib.manatee.Corpus(self.maincorp)
         result['q'] = self.urlencode ([('q', q) for q in self.q])
@@ -371,9 +383,9 @@ class ConcCGI (UserCGI):
                                         for a in ttcrit_attrs.split(',') if a])
         if self.annotconc and not result.has_key('GroupNumbers'):
             try:
-                labelmap = conclib.get_conc_labelmap(self._storeconc_path()
+                labelmap = annotlib.get_conc_labelmap(self._storeconc_path()
                         + '.info')
-                result['GroupNumbers'] = conclib.format_labelmap(labelmap)
+                result['GroupNumbers'] = annotlib.format_labelmap(labelmap)
             except IOError, e:
                 self._cookieattrs.append('annotconc')
                 self.annotconc = ''
@@ -414,7 +426,7 @@ class ConcCGI (UserCGI):
         if 'TextTypeSel' in names:
             result['TextTypeSel'] = self.texttypes_with_norms(ret_nums=False)
         if 'auto_pos' in names:
-            result['auto_pos'] = bool(self._corp().get_conf('WSPOSLIST'))
+            result['auto_pos'] = bool(corplib.get_wsposlist(self._corp()))
         if 'LastSubcorp' in names:
             result['LastSubcorp'] = self.cm.subcorp_names (self.corpname)
             result['lastSubcorpSize'] = min(len(result['LastSubcorp']) +1, 20)
@@ -438,7 +450,6 @@ class ConcCGI (UserCGI):
     sel_aligned = []
     maincorp = ''
     refs_up = 0
-    return_q = False
 
     def simple_search (self):
         "simple search result -- all in one"
@@ -498,7 +509,79 @@ class ConcCGI (UserCGI):
                     self.refs = '#'
 
 
-    def view (self):
+    concordance_query = []
+
+    def process_concordance_query(self):
+        for obj in self.concordance_query:
+            if obj.has_key('q'):
+                self.q.append(obj['q'])
+            else:
+                correct_types(obj, self.defaults)
+                for k, v in obj.items(): # set attributes
+                    setattr(self, k, v)
+                if obj.has_key('pnfilter'): # filter
+                    self.q.append(self.filter(return_q=True))
+                elif obj.has_key('sattr'): # simple sort
+                    self.q.append(self.sortx(return_q=True))
+                elif obj.has_key('mlsort_options'): # multilevel sort
+                    self.q.append(multilevel_sort_crit(obj['mlsort_options']))
+                else: # first form
+                    self.set_first_query()
+                    if obj.get('random', 0):
+                        self.q[0] = 'R' + self.q[0]
+                for k, v in obj.items(): # clean up
+                    if k in self.defaults: setattr(self, k, self.defaults[k])
+                    else: delattr(self, k)
+
+    def reformat_conc_line(self, line):
+        for k in ['Left', 'Kwic', 'Right']:
+            split = (k == 'Kwic' and not ',' in self.attrs) or \
+                    (k != 'Kwic' and not ',' in self.ctxattrs)
+            newsegments = []
+            for i, segment in enumerate(line[k]):
+                newsegment = {}
+                if segment['class'] == 'strc':
+                    newsegment['strc'] = segment['str']
+                elif segment['class'] == 'coll':
+                    newsegment['coll'] = 1
+                    newsegment['str'] = segment['str']
+                elif segment['class'] == 'attr' and i>0:
+                    newsegments[-1]['attr'] = segment['str']
+                else:
+                    newsegment['str'] = segment['str']
+                if newsegment and split:
+                    if 'str' in newsegment: str_c = 'str'
+                    else: str_c = 'strc'
+                    keys = [x for x in newsegment.keys()
+                              if x not in ('str', 'strc')]
+                    parts = [{str_c: x} for x in newsegment[str_c].split()]
+                    for part in parts:
+                        for key in keys:
+                            part[key] = newsegment[key]
+                    newsegments += parts
+                elif newsegment:
+                        newsegments.append(newsegment)
+            line[k] = newsegments
+
+    def concordance (self):
+        "concordance API for Platypus"
+        self.format = 'json'
+        self.process_concordance_query()
+        try:
+            out = self.view(change_gdex=False)
+        except ConcError:
+            return {'concsize': 0, 'fullsize': 0, 'Lines': []}
+        for line in out['Lines']: # reformat the output
+            self.reformat_conc_line(line)
+            for aligned_line in line.get('Align', []):
+                self.reformat_conc_line(aligned_line)
+        out['Availgdexconfs'] = self.cm.gdexdict.keys()
+        return out
+
+    concordance.template = 'view.tmpl'
+
+
+    def view (self, change_gdex=True):
         "kwic view"
         self._cookieattrs.append ('viewmode')
         self.set_default_refs()
@@ -533,7 +616,7 @@ class ConcCGI (UserCGI):
         # GDEX changing and turning on and off
         try: self.gdexcnt = int(self.gdexcnt)
         except: self.gdexcnt = 100
-        if self.gdex_enabled and self.gdexcnt:
+        if change_gdex and self.gdex_enabled and self.gdexcnt:
             gdex_set = 0
             for i in range(1,len(self.q)):
                 if self.q[i][0] == 'e':
@@ -541,7 +624,7 @@ class ConcCGI (UserCGI):
                     gdex_set = 1
             if not gdex_set:
                 self.q.append('e%s %s' % (str(self.gdexcnt), self.gdexconf))
-        else:
+        elif change_gdex:
             i = 0
             while i < len(self.q):
                 if self.q[i].startswith('s*') or self.q[i][0] == 'e':
@@ -570,7 +653,7 @@ class ConcCGI (UserCGI):
                 labelmap = anot.labelmap
             elif self.can_annotate:
                 self.storeconc (self.annotconc)
-                labelmap = conclib.get_conc_labelmap (self._storeconc_path()
+                labelmap = annotlib.get_conc_labelmap (self._storeconc_path()
                                                       + '.info')
             else:
                 self._cookieattrs.append ('annotconc')
@@ -624,16 +707,19 @@ class ConcCGI (UserCGI):
         out['gdex_scores'] = conc.gdex_scores
         out['sc_strcts'] = [(st, self._corp().get_conf(st + '.LABEL') or st)
                 for st in self._corp().get_conf('STRUCTLIST').split(',') if st]
+        out['q'] = self.q
         return out
     add_vars['view'] = ['orig_query']
 
     def first_form(self):
         out = {}
+        if not self.corpname: self.corpname = 'susanne'
         if self._corp().get_conf ('ALIGNED'):
             out['Aligned'] = []
             for al in self._corp().get_conf ('ALIGNED').split(','):
                 alcorp = conclib.manatee.Corpus(al)
                 out['Aligned'].append({'label': alcorp.get_conf('NAME') or al,
+                                       'lang': alcorp.get_conf('LANGUAGE'),
                                        'n': al})
                 attrlist = alcorp.get_conf('ATTRLIST').split(',')
                 poslist = corpconf_pairs (alcorp, 'WPOSLIST')
@@ -761,18 +847,25 @@ class ConcCGI (UserCGI):
         "sort concordance form"
         return {'Pos_ctxs': conclib.pos_ctxs(1,1)}
 
-    def sortx (self, sattr='word', skey='rc', spos=3, sicase='', sbward=''):
+    # sortx options
+    sattr = 'word'
+    spos = 3
+    skey = u'rc'
+    sicase = u''
+    sbward = u''
+
+    def sortx (self, return_q=False):
         "simple sort concordance"
-        if skey == 'lc':
-            ctx = '-1<0~-%i<0' % spos
-        elif skey == 'kw':
+        if self.skey == 'lc':
+            ctx = '-1<0~-%i<0' % self.spos
+        elif self.skey == 'kw':
             ctx = '0<0~0>0'
-        elif skey == 'rc':
-            ctx = '1>0~%i>0' % spos
-        if '.' in sattr:
+        elif self.skey == 'rc':
+            ctx = '1>0~%i>0' % self.spos
+        if '.' in self.sattr:
             ctx = ctx.split('~')[0]
-        lastq = 's%s/%s%s %s' % (sattr, sicase, sbward, ctx)
-        if self.return_q:
+        lastq = 's%s/%s%s %s' % (self.sattr, self.sicase, self.sbward, ctx)
+        if return_q:
             return lastq
         self.q.append (lastq)
         return self.view()
@@ -785,6 +878,7 @@ class ConcCGI (UserCGI):
           ml3attr='word', ml3pos=1, ml3icase='', ml3bward='', ml3fcode='rc',
           sortlevel=1, ml1ctx='', ml2ctx='', ml3ctx=''):
         "multiple level sort concordance"
+        # obsolete, replaced with multilevel_sort for Platypus
 
         crit = onelevelcrit ('s', ml1attr, ml1ctx, ml1pos, ml1fcode,
                              ml1icase, ml1bward)
@@ -794,9 +888,6 @@ class ConcCGI (UserCGI):
             if sortlevel > 2:
                 crit += onelevelcrit (' ', ml3attr, ml3ctx, ml3pos, ml3fcode,
                                       ml3icase, ml3bward)
-                                      
-        if self.return_q:
-            return crit
         self.q.append (crit)
         return self.view()
 
@@ -970,15 +1061,8 @@ class ConcCGI (UserCGI):
     query.template = 'view.tmpl'
 
 
-    def set_first_query (self, fc_lemword_window_type='',
-                               fc_lemword_wsize=0,
-                               fc_lemword_type='',
-                               fc_lemword='',
-                               fc_pos_window_type='',
-                               fc_pos_wsize=0,
-                               fc_pos_type='',
-                               fc_pos=[]):
-        'first query screen'
+    def set_first_query (self):
+
         def append_filter (attrname, items, ctx, fctxtype):
             if not items:
                 return
@@ -1021,99 +1105,93 @@ class ConcCGI (UserCGI):
             if not pq or wnot: nopq.append(al_corpname)
         self.q = [qbase + self._compile_query() + ttquery + par_query]
 
-        if fc_lemword_window_type == 'left':
+        if self.fc_lemword_window_type == 'left':
             append_filter (lemmaattr,
-                           fc_lemword.split(),
-                           '-%i -1 -1' % fc_lemword_wsize,
-                           fc_lemword_type)
-        elif fc_lemword_window_type == 'right':
+                           self.fc_lemword.split(),
+                           '-%i -1 -1' % self.fc_lemword_wsize,
+                           self.fc_lemword_type)
+        elif self.fc_lemword_window_type == 'right':
             append_filter (lemmaattr,
-                           fc_lemword.split(),
-                           '1 %i 1' % fc_lemword_wsize,
-                           fc_lemword_type)
-        elif fc_lemword_window_type == 'both':
+                           self.fc_lemword.split(),
+                           '1 %i 1' % self.fc_lemword_wsize,
+                           self.fc_lemword_type)
+        elif self.fc_lemword_window_type == 'both':
             append_filter (lemmaattr,
-                           fc_lemword.split(),
-                           '-%i %i 1' % (fc_lemword_wsize, fc_lemword_wsize),
-                           fc_lemword_type)
-        if fc_pos_window_type == 'left':
+                           self.fc_lemword.split(),
+                           '-%i %i 1' % (self.fc_lemword_wsize,
+                                         self.fc_lemword_wsize),
+                           self.fc_lemword_type)
+        if self.fc_pos_window_type == 'left':
             append_filter ('tag',
-                           [wposlist.get(t,'') for t in fc_pos],
-                           '-%i -1 -1' % fc_pos_wsize,
-                           fc_pos_type)
-        elif fc_pos_window_type == 'right':
+                           [wposlist.get(t,'') for t in self.fc_pos],
+                           '-%i -1 -1' % self.fc_pos_wsize,
+                           self.fc_pos_type)
+        elif self.fc_pos_window_type == 'right':
             append_filter ('tag',
-                           [wposlist.get(t,'') for t in fc_pos],
-                           '1 %i 1' % fc_pos_wsize,
-                           fc_pos_type)
-        elif fc_pos_window_type == 'both':
+                           [wposlist.get(t,'') for t in self.fc_pos],
+                           '1 %i 1' % self.fc_pos_wsize,
+                           self.fc_pos_type)
+        elif self.fc_pos_window_type == 'both':
             append_filter ('tag',
-                           [wposlist.get(t,'') for t in fc_pos],
-                           '-%i %i 1' % (fc_pos_wsize, fc_pos_wsize),
-                           fc_pos_type)
+                           [wposlist.get(t,'') for t in self.fc_pos],
+                           '-%i %i 1' % (self.fc_pos_wsize, self.fc_pos_wsize),
+                           self.fc_pos_type)
         for al_corpname in self.sel_aligned:
             if al_corpname in nopq and getattr(self,
                                          'filter_nonempty_' + al_corpname, ''):
                 self.q.append('X%s' % al_corpname)
-
-    def first (self, fc_lemword_window_type='',
-                     fc_lemword_wsize=0,
-                     fc_lemword_type='',
-                     fc_lemword='',
-                     fc_pos_window_type='',
-                     fc_pos_wsize=0,
-                     fc_pos_type='',
-                     fc_pos=[]):
-        self.set_first_query(fc_lemword_window_type,
-                             fc_lemword_wsize,
-                             fc_lemword_type,
-                             fc_lemword,
-                             fc_pos_window_type,
-                             fc_pos_wsize,
-                             fc_pos_type,
-                             fc_pos)
         if self.sel_aligned: self.align = ','.join(self.sel_aligned)
+
+
+    def first (self):
+        self.set_first_query()
         return self.view()
     
     first.template = 'view.tmpl'
     add_vars['first'] = ['TextTypeSel', 'LastSubcorp']
 
-    def filter_form (self, within=0):
+    def filter_form (self):
         self.lemma = ''; self.lpos = ''
-        out = {'within': within}
-        if within and not self.error:
-            out['error'] = _('Please specify positive filter to switch')
-        return out
-    add_vars['filter_form'] = ['TextTypeSel', 'LastSubcorp']
+        if self.within and not self.error:
+            return {'error': _('Please specify positive filter to switch')}
+        return {}
 
-    def filter (self, pnfilter='', filfl='f', filfpos='-5', filtpos='5',
-                inclkwic=False, within=0):
+    add_vars['filter_form'] = ['TextTypeSel', 'LastSubcorp']
+    # filter settings
+    pnfilter = u'p'
+    filfl = u'f'
+    filfpos = u'-5'
+    filtpos = u'5'
+    within = 0
+    inclkwic = False
+
+    def filter (self, return_q=False):
         "Positive/Negative filter"
-        if pnfilter not in ('p','n'):
-            raise ConcError (_('Select positive or negative filter type'))
-        if not inclkwic:
-            pnfilter = pnfilter.upper()
-        rank = {'f':1, 'l':-1}.get (filfl, 1)
+        if not self.inclkwic:
+            self.pnfilter = self.pnfilter.upper()
+        rank = {'f':1, 'l':-1}.get (self.filfl, 1)
         texttypes = self._texttype_query()
         try:
             query = self._compile_query(cname=self.maincorp)
         except ConcError:
-            if texttypes: query = '[]'; filfpos='0'; filtpos='0'
+            if texttypes: query = '[]'; self.filfpos='0'; self.filtpos='0'
             else: raise ConcError (_('No query entered.'))
         query +=  ' '.join (['within <%s %s />' % nq for nq in texttypes])
-        if within:
-            wquery = ' within %s:(%s)' % (self.maincorp or self.corpname, query)
+        if self.within:
+            kw = self.pnfilter in 'nN' and ' within! ' or ' within '
+            wquery =  kw + '%s:(%s)' % (self.maincorp or self.corpname, query)
             self.q[0] += wquery
             lastq = 'x-' + (self.maincorp or self.corpname)
         else:
-            lastq = '%s%s %s %i %s' % (pnfilter, filfpos, filtpos, rank, query)
-        if self.return_q:
+            lastq = '%s%s %s %i %s' % (self.pnfilter, self.filfpos,
+                                       self.filtpos, rank, query)
+        if return_q:
             return lastq
         self.q.append(lastq)
         try:
             return self.view()
         except:
-            if within: self.q[0] = self.q[0][:-len(wquery)]
+            if self.within: self.q[0] = self.q[0][:-len(wquery)]
             else: del self.q[-1]
             raise
     filter.template = 'view.tmpl'
@@ -1121,8 +1199,6 @@ class ConcCGI (UserCGI):
 
     def reduce (self, rlines='250'):
         "random sample"
-        if self.return_q:
-            return 'r' + rlines
         self.q.append ('r' + rlines)
         return self.view()
        
@@ -1163,7 +1239,7 @@ class ConcCGI (UserCGI):
     examples = 0
     def freqs (self, fcrit=[], flimit=0, freq_sort='', ml=0, limit=True):
         "display a frequency list"
-        if not self. exceptmethod: self.exceptmethod = 'freq'
+        if not self.exceptmethod: self.exceptmethod = 'freq'
         import operator
         def parse_fcrit(fcrit):
             attrs, marks, ranges = [], [], []
@@ -1173,14 +1249,18 @@ class ConcCGI (UserCGI):
             return attrs, ranges
 
         corp = self._corp()
+        if self.concordance_query: self.process_concordance_query()
         conc = self.call_function (conclib.get_conc, (corp, self.samplesize))
         conc.sync()
         result = {'fcrit': self.urlencode ([('fcrit', self.rec_recode(cr))
                                             for cr in fcrit]),
                   'FCrit': [{'fcrit': cr} for cr in fcrit],
                   'Blocks': [conc.xfreq_dist (cr, flimit, freq_sort, 300, ml,
-                                   self.ftt_include_empty) for cr in fcrit],
-                  'paging': 0,'concsize':conc.size(),'fullsize':conc.fullsize()}
+                                   self.ftt_include_empty, self.wlmaxfreq) for cr in fcrit],
+                  'paging': 0,
+                  'concsize':conc.size(),
+                  'fullsize':conc.fullsize(),
+                  'wllimit': self._wordlist_max_size }
         if not result['Blocks'][0]: raise ConcError(_('Empty list'))
         if len(result['Blocks']) == 1 and not self.examples: # paging
             fstart = (self.fpage - 1) * self.fmaxitems
@@ -1194,6 +1274,12 @@ class ConcCGI (UserCGI):
                result['Blocks'][0]['Items'][fstart:self.fmaxitems-1]
         for b in result['Blocks']:
             if limit: b['Items'] = b['Items'][:5000] # limit number of results
+            if self._wordlist_max_size and (self._wordlist_max_size
+                                                 < len(b['Items'])):
+                b['Items'] = b['Items'][:self._wordlist_max_size]
+                result['lastpage'] = 1
+                b['note'] = _('You are allowed to see only %s items.') \
+                               % self._wordlist_max_size
             for item in b['Items']:
                 item['pfilter'], item['nfilter'] = '', ''
                 item['pfilter_list'] = []
@@ -1315,7 +1401,7 @@ class ConcCGI (UserCGI):
                                         l['ml%dctx'%i], l['ml%dpos'%i],
                                         l['ml%dfcode'%i], l['ml%dicase'%i], 'e')
                          for i in range(1, freqlevel+1)])
-        result = self.freqs ([fcrit], flimit, '', 1)
+        result = self.freqs ([fcrit], flimit, self.freq_sort, 1)
         result['ml'] = 1
         return result
     freqml.template = 'freqs.tmpl'
@@ -1366,6 +1452,7 @@ class ConcCGI (UserCGI):
         self.cbgrfns = ''.join (cbgrfns)
         if not csortfn and cbgrfns:
             self.csortfn = cbgrfns[0]
+        if self.concordance_query: self.process_concordance_query()
         conc = self.call_function (conclib.get_conc, (self._corp(),))
         result = self.call_function (conc.collocs, ())
         if len(result['Items']) < self.cmaxitems:
@@ -1373,6 +1460,12 @@ class ConcCGI (UserCGI):
         else:
             result['lastpage'] = 0;
             result['Items'] = result['Items'][:-1]
+        result['wllimit'] = self._wordlist_max_size
+        if result['wllimit'] and (result['wllimit'] < len(result['Items'])):
+                result['Items'] = result['Items'][:self._wordlist_max_size]
+                result['lastpage'] = 1
+                result['note'] = _('You are allowed to see only %s items.') \
+                                 % self._wordlist_max_size
         result['Items'] = result['Items'][collstart:]
         for item in result['Items']:
             item["pfilter"] = 'q=' + self.urlencode(item["pfilter"])
@@ -1438,22 +1531,34 @@ class ConcCGI (UserCGI):
 
     def freq_distrib(self, fcrit='', flimit=0, res=100, ampl=101, format=''):
         "get data for frequency distribution graph"
-        if format == 'json':
-            self.format = 'json'
+        self.process_concordance_query()
         self.fcrit = fcrit
         conc = self.call_function(conclib.get_conc, (self._corp(),))
         values = conclib.manatee.IntVector([0]*res)
         begs = conclib.manatee.IntVector([0]*res)
         conc.distribution(values, begs, ampl)
-        begs = [conc.beg_at(i) for i in begs]
-        ends = [i-1 for i in begs[1:]] + [begs[-1] + conc.size()/res]
+        begs2 = [j and conc.beg_at(i) or -1 for i, j in zip(begs, values)]
+        ends = [0]*res
+        i, j = 0, 1
+        while j < res:
+            if values[i]:
+                if values[j]:
+                    ends[i] = begs2[j]-1
+                    j += 1
+                    i = j-1
+                else:
+                    j += 1
+            else:
+                j += 1
+                i += 1
+        ends[i] = conc.end_at(conc.size()-1)
         return {
                 'dots': [{
                     'frq': v[0],
                     'pos': i/float(len(values)),
                     'beg': int(v[1]),
                     'end': int(v[2]),
-                    } for i, v in enumerate(zip(values, begs, ends))],
+                    } for i, v in enumerate(zip(values, begs2, ends))],
                 'granularity': res
         }
 
@@ -1526,7 +1631,6 @@ class ConcCGI (UserCGI):
     wlminfreq = 5
     wlmaxfreq = 0
     wlmaxitems = 100
-    wlicase = 0
     wlwords = []
     blacklist = []
     _wordlist_max_size = 0
@@ -1713,7 +1817,8 @@ class ConcCGI (UserCGI):
                     ng['nested'] = True
             ngrams[n].append(item)
         result = ngrams[2]+ngrams[3]+ngrams[4]+ngrams[5]+ngrams[6]
-        result.sort(key=itemgetter('freq'), reverse=True)
+        if self.wlsort == 'f': result.sort(key=itemgetter('freq'), reverse=True)
+        else: result.sort(key=itemgetter('str'))
         for item in result:
             item['str'] = item['str'][2:-2]
         return result
@@ -1723,7 +1828,9 @@ class ConcCGI (UserCGI):
                   ref_corpname='', ref_usesubcorp='', wlpage=1):
         if self.wlusesubcorp: usesubcorp = self.usesubcorp = self.wlusesubcorp
         if not wlpat: self.wlpat = '.*'
-        if self.wlpat != '.*': self.wlpat = '^%s$' % self.wlpat
+        if self.wlpat != '.*':
+            m = re.match(r'(\(\?[a-zA-Z]\))?(.*)', self.wlpat)
+            self.wlpat = '%s^%s$' % (m.group(1) if m.group(1) else "", m.group(2))
         if '.' in self.wlattr: orig_wlnums = self.wlnums
         self.check_wl_compatibility(wltype, ref_usesubcorp)
         result= { 'new_maxitems': self.wlmaxitems,
@@ -1733,7 +1840,7 @@ class ConcCGI (UserCGI):
         self.wlmaxitems =  self.wlmaxitems * wlpage + 1 # +1 = end detection
         if self._wordlist_max_size and (self._wordlist_max_size
                                               < self.wlmaxitems):
-            self.wlmaxitems = self._wordlist_max_size
+            self.wlmaxitems = self._wordlist_max_size + 1
             result['lastpage'] = 1
             result['note'] = _('You are allowed to see only %s items.') \
                                % self._wordlist_max_size
@@ -1772,7 +1879,7 @@ class ConcCGI (UserCGI):
                 elif self.usengrams:
                     if self.nest_ngrams:
                         wlstart = 0
-                        self.wlmaxitems = self.wlpage * 1000
+                        self.wlmaxitems = max(self.wlmaxitems, self.wlpage*1000)
                         if self._wordlist_max_size \
                               and self._wordlist_max_size < self.wlpage * 1000:
                             self.wlmaxitems = self._wordlist_max_size
@@ -1783,6 +1890,7 @@ class ConcCGI (UserCGI):
                             result['note'] = _('You are allowed to see only %s'
                                            ' items.') % self._wordlist_max_size
                         result_list = self.do_nest_ngrams(result_list)
+                        result['nested'] = self.nest_ngrams
                 else:
                     if hasattr(self, 'wlfile') and self.wlpat == '.*':
                         self.wlsort = ''
@@ -2024,8 +2132,12 @@ class ConcCGI (UserCGI):
             if cs:
                 corplib.save_subcdef(path, subcname.encode('utf-8'),
                                 struct or '--NONE--', 'Q:' + '\v'.join(self.q))
+                if self.format == 'json':
+                    return {'subcorp': subcname}
                 return _("Subcorpus saved.")
             else:
+                if self.format == 'json':
+                    raise Exception(_("Nothing saved: empty subcorpus!"))
                 return _("Nothing saved: empty subcorpus!")
         else:
             if not tt_query:
@@ -2205,8 +2317,7 @@ class ConcCGI (UserCGI):
         return out
 
     def _get_annotconc (self):
-        return conclib.get_stored_conc (self._corp(), self.annotconc, 
-                                        self._conc_dir)
+        return annotlib.get_stored_conc(self._corp(), self.annotconc)
 
     def _save_lngroup_log (self, log):
         logf = open (self._storeconc_path() + '.log', 'a')
@@ -2268,8 +2379,8 @@ class ConcCGI (UserCGI):
     def getlngroupmap(self, annotconc='', corpname=''):
         self.format = 'json'
         ipath = self._storeconc_path() + '.info'
-        labelmap = conclib.get_conc_labelmap(ipath)
-        labelmap_f = conclib.format_labelmap(labelmap)
+        labelmap = annotlib.get_conc_labelmap(ipath)
+        labelmap_f = annotlib.format_labelmap(labelmap)
         from Cheetah.Template import Template
         import imp
         file, pathname, description = \
@@ -2345,10 +2456,10 @@ class ConcCGI (UserCGI):
                 return {'error': _('Annotation locked by user') + ' %s' % curr_annotating}
         else:
             self._annotconc_lock()
-        labelmap = conclib.get_conc_labelmap(ipath)
+        labelmap = annotlib.get_conc_labelmap(ipath)
         if not newlabel:
             firstparts =  [int(x[0][1])
-                           for x in [conclib.lngrp_sortcrit(l)
+                           for x in [annotlib.lngrp_sortcrit(l)
                                      for l in labelmap.values() if l]
                            if x[0][0] == 'n']
             if not firstparts:
@@ -2377,7 +2488,7 @@ class ConcCGI (UserCGI):
                 _addlngrouplabel_into_map (newlabel + suff, labelmap)
         except ValueError:
             pass
-        retdict = {'GroupNumbers': conclib.format_labelmap(labelmap),
+        retdict = {'GroupNumbers': annotlib.format_labelmap(labelmap),
                 'error': ''}
         if remote:
             self.format = 'json'
@@ -2392,8 +2503,8 @@ class ConcCGI (UserCGI):
             curr_annotating = self._annotconc_locked()
             if self._user != curr_annotating:
                 return {'error': _('Annotation locked by user') + ' %s' % curr_annotating}
-        labelmap = conclib.get_conc_labelmap(ipath)
-        labelmap = conclib.format_labelmap(labelmap)
+        labelmap = annotlib.get_conc_labelmap(ipath)
+        labelmap = annotlib.format_labelmap(labelmap)
         ids2del = []
         for item in labelmap:
             if item['Pref'] == delpat:
@@ -2515,7 +2626,7 @@ class ConcCGI (UserCGI):
             self.format = 'json'
             return {'LineGroups': [], 'annotverb': annotverb, 'conc': '0'}
         lg = [(labelmap.get(i, '#%s'%i), i, f) for i,f in zip (ids, freqs)]
-        lg = [(conclib.lngrp_sortcrit(n),n,i,f) for n,i,f in lg]
+        lg = [(annotlib.lngrp_sortcrit(n),n,i,f) for n,i,f in lg]
         lg.sort()
         lgs = [{'name': n, 'freq': f, 'id': i} for s,n,i,f in lg]
         if self.enable_sadd and self.lemma:
@@ -2527,7 +2638,8 @@ class ConcCGI (UserCGI):
                 c1.delete_linegroups (str(lg['id']), True)
                 lg['Sketch'] = ws.get_small_word_sketch (self.lemma,
                                                          self.lpos, c1)
-        return {'LineGroups': lgs, 'annotverb': annotverb}
+        return {'LineGroups': lgs, 'annotverb': annotverb,
+                'patcount': annotlib.labelmap2patcount(labelmap)}
 
     minbootscore=0.5
     minbootdiff=0.8
@@ -2714,10 +2826,12 @@ class ConcCGI (UserCGI):
                 out['msg'] = 'General system error'
             return out
 
-    def extract_keywords(self, corpname='', ref_corpname='', simple_n=1.0,
-            attr='lc', stopwords='0', alnum='0', onealpha='1',
+    def extract_keywords(self, ref_corpname='', simple_n=1.0,
+            attr='lc', stopwords='0', alnum='0', onealpha='1', ref_usesubcorp='',
             minfreq=5, max_keywords=100, export=None, lang_code='en'):
-        retdict = {'corpus': corpname, 'ref_corpus': ref_corpname}
+        retdict = {'corpus': self.corpname, 'ref_corpus': ref_corpname}
+        if not ref_corpname:
+            return {'error': "Reference corpus required"}
         if export is None:
             self.format = 'json'
         else:
@@ -2729,37 +2843,45 @@ class ConcCGI (UserCGI):
                 self._headers['Content-Type'] = 'text/plain; charset=utf-8'
             self._headers['Content-Disposition'] =\
                     'attachment; filename="ske_export_%s_%s.%s"' %\
-                    (corpname, self.now(), export)
+                    (self.corpname, self.now(), export)
             retdict['format'] = export
         blacklist = []
         if int(stopwords): blacklist = [] # TODO: get stopwords from CA
         if int(alnum): alnum = True
         if not int(onealpha): onealpha = False
         c = self._corp() # both must have the same encoding
-        rc = conclib.manatee.Corpus(self.abs_corpname(ref_corpname))
         try:
+            rc = self.cm.get_Corpus(self.abs_corpname(ref_corpname),
+                    ref_usesubcorp)
             result = corplib.subc_keywords_onstr(c, rc, wlminfreq=minfreq,
                     wlmaxitems=max_keywords, simple_n=simple_n,
                     blacklist=blacklist, wlattr=attr,
                     onealpha=onealpha, alnum=alnum)
             retlist = []
             for item in result:
-                link = 'view?corpname=%s;q=q[%s="%s"]' % (corpname,attr,item[5])
+                link = 'view?corpname=%s;q=q[%s="%s"]' % (self.corpname,attr,item[5])
                 ref_link = 'view?corpname=%s;q=q[%s="%s"]' %\
                         (ref_corpname, attr, item[5])
                 retlist.append({'item': item[5], 'score': '%.2f' % item[0],
                         'frq1': item[3], 'frq2': item[4], 'link': link,
                         'ref_link': ref_link})
             retdict['keywords'] = retlist
+            retdict['subcorpus'] = self.usesubcorp
+            retdict['ref_subcorpus'] = ref_usesubcorp
             return retdict
+        except corplib.MissingSubCorpFreqFile as e:
+            return corplib.compute_freqfile(self._user, e.args[0], attr, 'frq',
+                    self.get_url())
         except Exception, e:
             return {'error': repr(e)}
     extract_keywords.template = 'export_terms.tmpl'
 
-    def extract_terms(self, corpname='', ref_corpname='', simple_n=1.0,
+    def extract_terms(self, ref_corpname='', simple_n=1.0, ref_usesubcorp='',
             max_terms=100, alnum='0', onealpha='1', minfreq=1, stopwords='0',
             export=None, lang_code='en'):
-        retdict = {'corpus': corpname, 'ref_corpus': ref_corpname}
+        if not ref_corpname:
+            return {'error': "Reference corpus required"}
+        retdict = {'corpus': self.corpname, 'ref_corpus': ref_corpname}
         if export is None:
             self.format = 'json'
         else:
@@ -2771,15 +2893,16 @@ class ConcCGI (UserCGI):
                 self._headers['Content-Type'] = 'text/plain'
             self._headers["Content-Disposition"] =\
                     'attachment; filename="ske_export_%s_%s.%s"' %\
-                    (corpname, self.now(), export)
+                    (self.corpname, self.now(), export)
             retdict['format'] = export
         if int(alnum): alnum = True
         if not int(onealpha): onealpha = False
         blacklist = []
         if int(stopwords): blacklist = [] # TODO: get stopwords from CA
         c = self._corp() # both must have the same encoding
-        rc = conclib.manatee.Corpus(self.abs_corpname(ref_corpname))
         try:
+            rc = self.cm.get_Corpus(self.abs_corpname(ref_corpname),
+                    ref_usesubcorp)
             retlist = []
             result = corplib.ws_keywords(c, rc, wlminfreq=minfreq,
                     simple_n=simple_n, wlattr='ws_terms',
@@ -2787,16 +2910,27 @@ class ConcCGI (UserCGI):
                     wlmaxitems=max_terms*10) # TODO: store only mw terms
             for item in result[:max_terms]:
                 sitem = item[5].split('\t')
-                link = 'view?corpname=%s;q=t%s' % (corpname, sitem[3])
+                link = 'view?corpname=%s;q=t%s' % (self.corpname, sitem[3])
                 ref_link = 'view?corpname=%s;q=t%s' % (ref_corpname, sitem[4])
                 retlist.append({'item': sitem[2].replace('_', ' '),
-                'score': '%.2f' % item[0], 'frq1': item[3], 'frq2': item[4],
-                        'link': link, 'ref_link': ref_link})
+                        'score': '%.2f' % item[0], 'frq1': item[3],
+                        'frq2': item[4], 'link': link, 'ref_link': ref_link,
+                        'seek': sitem[3], 'ref_seek': sitem[4]})
             retdict['terms'] = retlist
+            retdict['subcorpus'] = self.usesubcorp
+            retdict['ref_subcorpus'] = ref_usesubcorp
             return retdict
+        except corplib.MissingSubCorpFreqFile as e:
+            return corplib.compute_freqfile(self._user, e.args[0], 'ws_terms',
+                    'frq', self.get_url())
         except Exception, e:
             return {'error': repr(e)}
     extract_terms.template = 'export_terms.tmpl'
+
+    def translate_words(self, l2_corpname='', data=''):
+        self.format = 'json'
+        return conclib.translate_words(self._corp(),
+                self.abs_corpname(l2_corpname), data)
 
     def translate_kwic(self, bim_corpname='', data=''):
         self.format = 'json'
@@ -2805,20 +2939,30 @@ class ConcCGI (UserCGI):
         return {'toknum2words': result[1], 'dict': result[0], 'corpus': bim_corpname}
 
     def biterms(self, corpname='', l2_corpname=''):
-        # always limit to 1000 items
+        # always limit to 1000 items, biterms are pre-sorted
         limit = 1000
-        biterms = corplib.get_biterms(self.abs_corpname(corpname), l2_corpname, limit)
+        biterms = {}
         if '/' in corpname:
             l2_corpname = corpname.rsplit('/', 1)[0] + '/' + l2_corpname
-        return {'Biterms': biterms, 'aligned_corpname': l2_corpname,
-                'new_maxitems': limit}
+        biterms['aligned_corpname'] = l2_corpname
+        biterms['new_maxitems'] = limit # TODO: only for cheetah templates
+        try:
+            biterms['Biterms'] = list(corplib.get_biterms(self._corp(),
+                    self.cm.get_Corpus(l2_corpname), limit))
+        except Exception as e:
+            biterms['Biterms'] = []
+            biterms['error'] = repr(e)
+            biterms['message'] = _("An error occurred when extracting "\
+                    "bilingual terminology")
+        return biterms
     biterms.template = 'wordlist.tmpl'
 
     def save_biterms(self, corpname='', l2_corpname='', format='txt', limit=1000):
         wms = getattr(self, '_wordlist_max_size', 1000)
         if wms and (limit > wms or not limit):
             limit = wms
-        biterms = corplib.get_biterms(self.abs_corpname(corpname), l2_corpname, limit)
+        biterms = list(corplib.get_biterms(self._corp(),
+                self.cm.get_Corpus(l2_corpname), limit))
         if format == 'tbx':
             self._headers['Content-Type'] = 'application/xml'
         else:
@@ -2847,13 +2991,13 @@ class ConcCGI (UserCGI):
 
     def trends(self, structattr='', trends_attr='word', usesubcorp='',
             trends_method='mkts_all', trends_re='', trends_sort_by='t',
-            filter_capitalized=1, trends_maxp=0.01, filter_nonwords=1,
-            trends_minfreq=5):
+            filter_capitalized=1, trends_maxp=0.1, filter_nonwords=1,
+            trends_minfreq=5, trends_max_items=1000, filter_by_trend=0):
         subcpath = getattr(self._corp(), 'spath', '')
         result, samples = corplib.get_trends(self._corp(), structattr,
                 trends_attr, subcpath, trends_re, trends_sort_by,
                 filter_nonwords, filter_capitalized, trends_method, trends_maxp,
-                trends_minfreq)
+                trends_minfreq, trends_max_items, filter_by_trend)
         if result is None: # trends not computed
             missing_norms = False
             missing_freqs = False
@@ -2882,5 +3026,5 @@ class ConcCGI (UserCGI):
         attr_label = self._corp().get_conf(trends_attr + '.LABEL') or trends_attr
         return {'result': result, 'samples': samples, 'structattr': structattr,
                 'trends_attr': trends_attr, 'usesubcorp': usesubcorp,
-                'trends_attr_label': attr_label,
+                'trends_attr_label': attr_label, 'trends_maxp': trends_maxp,
                 'trends_method': trends_method, 'trends_sort_by':trends_sort_by}
