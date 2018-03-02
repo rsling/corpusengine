@@ -1,4 +1,4 @@
-// Copyright (c) 2011-2016  Pavel Rychly, Milos Jakubicek
+// Copyright (c) 2011-2017  Pavel Rychly, Milos Jakubicek
 
 #include <finlib/writelex.hh>
 #include <finlib/log.hh>
@@ -41,10 +41,11 @@ void compute_orgid (const string& target, int lexsize)
         orgidf(org[id]);
 }
 
-void make_full_lex (VirtualCorpus *vcorp, const string& attrname,
-                    const string& target, const char* defvalue)
+size_t make_full_lex (VirtualCorpus *vcorp, const string& attrname,
+                    const string& target, const char* defvalue, bool verbose)
 {
-    CERR << "lexicon:" << attrname << ", " << target << '\n';
+    if (verbose)
+        CERR << "lexicon:" << attrname << ", " << target << endl;
     size_t first;
     PosAttr *a;
     for (first = 0; first < vcorp->segs.size(); first++) {
@@ -53,12 +54,12 @@ void make_full_lex (VirtualCorpus *vcorp, const string& attrname,
         } catch (AttrNotFound) {
             if (first == vcorp->segs.size() - 1) {
                 CERR << "error: attribute '" << attrname
-                     << "' not present in any corpus\n";
+                     << "' not present in any corpus" << endl;
                 throw;
             } else {
                 CERR << "warning: attribute '" << attrname
                      << "' not present in corpus '"
-                     << vcorp->segs[first].corp->get_conffile() << "'\n";
+                     << vcorp->segs[first].corp->get_conffile() << "'" << endl;
                 continue;
             }
         }
@@ -81,7 +82,8 @@ void make_full_lex (VirtualCorpus *vcorp, const string& attrname,
         newid (wl.str2id (defvalue));
     }
     for (size_t i = first + 1; i < vcorp->segs.size(); i++) {
-        CERR << "lexicon: seg:" << i << '\n';
+        if (verbose)
+            CERR << "lexicon: seg:" << i << endl;
         ToFile<int32_t> newid (target + n2str(i, ".nid"));
 
         try {
@@ -89,13 +91,14 @@ void make_full_lex (VirtualCorpus *vcorp, const string& attrname,
         } catch (AttrNotFound) {
             CERR << "warning: attribute '" << attrname
                  << "' not present in corpus '"
-                 << vcorp->segs[i].corp->get_conffile() << "'\n";
+                 << vcorp->segs[i].corp->get_conffile() << "'" << endl;
             newid (wl.str2id (defvalue));
             continue;
         }
 
         int id, id_range = a->id_range();
-        CERR << "lexicon: adding ids:" << id_range << '\n';
+        if (verbose)
+            CERR << "lexicon: adding ids:" << id_range << endl;
         for (id = 0; id < id_range; id++)
             newid (wl.str2id (a->id2str (id)));
     }
@@ -105,6 +108,31 @@ void make_full_lex (VirtualCorpus *vcorp, const string& attrname,
 
     for (size_t i = 0; i < vcorp->segs.size(); i++)
         compute_orgid (target + n2str(i, ""), wl.size());
+    return wl.size();
+}
+
+void write_full_frq(VirtualCorpus *vcorp, const string &attrname,
+       const string &target, const size_t lexsize)
+{
+    vector<int64_t> freqs(lexsize, 0);
+
+    for(size_t i = 0; i < vcorp->segs.size(); i++) {
+        MapBinFile<int32_t> tonewid(target + n2str(i, ".nid"));
+        try {
+            PosAttr *a = vcorp->segs[i].corp->get_attr(attrname);
+            size_t r = a->id_range();
+            for(size_t j = 0; j < r; j++) {
+                int64_t f = a->freq(j);
+                int ni = tonewid[j];
+                freqs[ni] += f;
+            }
+        } catch (AttrNotFound) {}
+    }
+
+    ToFile<int64_t> frqfile (target + ".frq");
+    for(size_t i = 0; i < lexsize; i++) {
+        frqfile.put(freqs[i]);
+    }
 }
 
 void checked_rename(const string src, const string dst)
@@ -114,9 +142,10 @@ void checked_rename(const string src, const string dst)
                 + strerror(errno));
 }
 
-void prune_lex (PosAttr *pa, const string& target)
+void prune_lex (PosAttr *pa, const string& target, bool verbose)
 {
-    CERR << "lexicon: pruning lexicon\n";
+    if (verbose)
+        CERR << "lexicon: pruning lexicon" << endl;
     const string tmptarget = target + ".tmp";
     {
     int id_range = pa->id_range();
@@ -142,11 +171,13 @@ void prune_lex (PosAttr *pa, const string& target)
 }
 
 void recompute_mappings (VirtualCorpus *vcorp, const string& attr,
-                         const string& target, const char* defvalue)
+                         const string& target, const char* defvalue,
+                         bool verbose)
 {
     map_lexicon wl (target);
     for (size_t i = 0; i < vcorp->segs.size(); i++) {
-        CERR << "lexicon: mapping:" << i << '\n';
+        if (verbose)
+            CERR << "lexicon: mapping:" << i << endl;
         {
         PosAttr *a;
         ToFile<int32_t> newid (target + n2str(i, ".nid"));
@@ -164,9 +195,11 @@ void recompute_mappings (VirtualCorpus *vcorp, const string& attr,
 
 void usage()
 {
-    cerr << "Usage: mkvirt [-d] [-a ATTRLIST] CORPUS\n"
+    cerr << "Usage: mkvirt [-d] [-v] [-a ATTRLIST] CORPUS\n"
          << "Options:\n"
+         << "-v           verbose\n"
          << "-d           skip creating dynamic attributes\n"
+         << "-n           do not prune lexicons (segments cover whole corpora)\n"
          << "-a ATTRLIST  compile only attributes in comma delimited\n"
          << "             ATTRLIST, may contain <struct>.<attr> attributes\n";
 }
@@ -175,11 +208,16 @@ int main (int argc, char **argv)
 {
     string attrlist, structattrlist;
     bool skip_dynamic = false;
+    bool verbose = false;
+    bool prune = true;
     int c;
-    while ((c = getopt (argc, argv, "?hda:")) != -1)
+    while ((c = getopt (argc, argv, "?hvdna:")) != -1)
         switch (c) {
         case 'd':
             skip_dynamic = true;
+            break;
+        case 'v':
+            verbose = true;
             break;
         case 'a':
             {
@@ -197,12 +235,15 @@ int main (int argc, char **argv)
                 structattrlist.erase(structattrlist.length() - 1);
             }
             break;
+        case 'n':
+            prune = false;
+            break;
         case 'h':
         case '?':
             usage();
             return 2;
         default:
-            cerr << "mkvirt: unknown option (" << c << ")\n";
+            cerr << "mkvirt: unknown option (" << c << ")" << endl;
             usage();
             return 2;
         }
@@ -236,7 +277,7 @@ int main (int argc, char **argv)
             #define mkdir_args , S_IRWXU | S_IRWXG | S_IXOTH | S_IROTH
         #endif
             if (mkdir (corp_path.c_str() mkdir_args)) {
-                CERR << "mkvirt: cannot make directory `" << corp_path << "'\n";
+                CERR << "mkvirt: cannot make directory `" << corp_path << "'" << endl;
                 return 1;
             }
         }
@@ -249,9 +290,13 @@ int main (int argc, char **argv)
                 continue;
             const string &defvalue = corp.get_conf(attrname+".DEFAULTVALUE");
             const string path = corp_path + attrname;
-            make_full_lex(vcorp, attrname, path, defvalue.c_str());
-            prune_lex (corp.get_attr (attrname), path);
-            recompute_mappings (vcorp, attrname, path, defvalue.c_str());
+            size_t lexsize = make_full_lex(vcorp, attrname, path, defvalue.c_str(), verbose);
+            if(prune) {
+                prune_lex (corp.get_attr (attrname), path, verbose);
+                recompute_mappings (vcorp, attrname, path, defvalue.c_str(), verbose);
+            } else {
+                write_full_frq(vcorp, attrname, path, lexsize);
+            }
         }
  
         istringstream ss (structattrlist);
@@ -265,10 +310,14 @@ int main (int argc, char **argv)
 
             const string path = corp_path + attrname;
             const string &defvalue = corp.get_conf(attrname+".DEFAULTVALUE");
-            make_full_lex (vscorp, atname, path, defvalue.c_str());
-            Structure *struc = corp.get_struct (strucname);
-            prune_lex (struc->get_attr (atname), path);
-            recompute_mappings (vcorp, attrname, path, defvalue.c_str());
+            size_t lexsize = make_full_lex (vscorp, atname, path, defvalue.c_str(), verbose);
+            if(prune) {
+                Structure *struc = corp.get_struct (strucname);
+                prune_lex (struc->get_attr (atname), path, verbose);
+                recompute_mappings (vcorp, attrname, path, defvalue.c_str(), verbose);
+            } else {
+                write_full_frq(vcorp, attrname, path, lexsize);
+            }
             delete vscorp;
         }
         delete vcorp;
@@ -284,11 +333,11 @@ int main (int argc, char **argv)
                 cmd << "mkdynattr " << corpname << " " << attrname;
                 if (system (cmd.str().c_str()) != 0)
                     CERR << "ERROR: failed to create dynamic attribute "
-                         << attrname << "\n";
+                         << attrname << endl;
             }
         }
     } catch (exception &e) {
-        CERR << "mkvirt error: " << e.what() << '\n';
+        CERR << "mkvirt error: " << e.what() << endl;
         return 1;
     }
     return 0;

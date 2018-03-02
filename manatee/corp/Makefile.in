@@ -91,22 +91,11 @@ PRE_UNINSTALL = :
 POST_UNINSTALL = :
 build_triplet = @build@
 host_triplet = @host@
-@MANATEE_CXXLIB_FALSE@am__append_1 = $(corp_headers)
+@CXXLIB_FALSE@am__append_1 = $(corp_headers)
 @MANATEE_REGISTRY_STR_TRUE@am__append_2 = -DMANATEE_REGISTRY_STR='"@MANATEE_REGISTRY@"'
 subdir = corp
 ACLOCAL_M4 = $(top_srcdir)/aclocal.m4
-am__aclocal_m4_deps =  \
-	$(top_srcdir)/config/ac_cxx_have_ext_hash_map.m4 \
-	$(top_srcdir)/config/ac_jni_include_dir.m4 \
-	$(top_srcdir)/config/ax_absolute_header.m4 \
-	$(top_srcdir)/config/ax_compare_version.m4 \
-	$(top_srcdir)/config/ax_prefix_config_h.m4 \
-	$(top_srcdir)/config/ax_prog_ruby_version.m4 \
-	$(top_srcdir)/config/ax_ruby_devel.m4 \
-	$(top_srcdir)/config/ax_with_perl.m4 \
-	$(top_srcdir)/config/ax_with_prog.m4 \
-	$(top_srcdir)/config/ax_with_ruby.m4 \
-	$(top_srcdir)/config/libtool.m4 \
+am__aclocal_m4_deps = $(top_srcdir)/config/libtool.m4 \
 	$(top_srcdir)/config/ltoptions.m4 \
 	$(top_srcdir)/config/ltsugar.m4 \
 	$(top_srcdir)/config/ltversion.m4 \
@@ -129,7 +118,7 @@ am__libcorp_la_SOURCES_DIST = corpconf.cc corpus.cc dynattr.cc \
 	corpconf.hh posattr.hh bgrstat.hh subcorp.hh virtcorp.hh \
 	utf8.hh excep.hh levels.hh
 am__objects_1 =
-@MANATEE_CXXLIB_FALSE@am__objects_2 = $(am__objects_1)
+@CXXLIB_FALSE@am__objects_2 = $(am__objects_1)
 am_libcorp_la_OBJECTS = corpconf.lo corpus.lo dynattr.lo dynfun.lo \
 	loadconf.lo posattr.lo struct.lo subcorp.lo bgrstat.lo \
 	calign.lo virtcorp.lo utf8.lo corpstat.lo pauniq.lo levels.lo \
@@ -252,8 +241,8 @@ am__DIST_COMMON = $(srcdir)/Makefile.in $(top_srcdir)/config/depcomp
 DISTFILES = $(DIST_COMMON) $(DIST_SOURCES) $(TEXINFOS) $(EXTRA_DIST)
 ACLOCAL = @ACLOCAL@
 AMTAR = @AMTAR@
-AM_CPPFLAGS = @AM_CPPFLAGS@ -I$(top_srcdir)/query -I$(top_srcdir)/stat \
-	$(INCLTDL) $(am__append_2)
+AM_CPPFLAGS = @AM_CPPFLAGS@ -I.. -I$(top_srcdir)/query \
+	-I$(top_srcdir)/stat $(INCLTDL) $(am__append_2)
 AM_CXXFLAGS = @AM_CXXFLAGS@
 AM_DEFAULT_VERBOSITY = @AM_DEFAULT_VERBOSITY@
 AR = @AR@
@@ -282,9 +271,8 @@ ECHO_T = @ECHO_T@
 EGREP = @EGREP@
 EXEEXT = @EXEEXT@
 FGREP = @FGREP@
-FINLIB_LDFLAG = @FINLIB_LDFLAG@
-FINLIB_SUBDIRS = @FINLIB_SUBDIRS@
 GREP = @GREP@
+HAVE_CXX11 = @HAVE_CXX11@
 INSTALL = @INSTALL@
 INSTALL_DATA = @INSTALL_DATA@
 INSTALL_PROGRAM = @INSTALL_PROGRAM@
@@ -318,7 +306,6 @@ PACKAGE_TARNAME = @PACKAGE_TARNAME@
 PACKAGE_URL = @PACKAGE_URL@
 PACKAGE_VERSION = @PACKAGE_VERSION@
 PATH_SEPARATOR = @PATH_SEPARATOR@
-PCRE_LDFLAG = @PCRE_LDFLAG@
 PCRE_SUBDIRS = @PCRE_SUBDIRS@
 PERL = @PERL@
 PERL_CPPFLAGS = @PERL_CPPFLAGS@
@@ -331,7 +318,6 @@ PYTHON_PLATFORM = @PYTHON_PLATFORM@
 PYTHON_PREFIX = @PYTHON_PREFIX@
 PYTHON_VERSION = @PYTHON_VERSION@
 RANLIB = @RANLIB@
-REGEX_LDFLAG = @REGEX_LDFLAG@
 RUBY = @RUBY@
 RUBY_CPPFLAGS = @RUBY_CPPFLAGS@
 RUBY_EXTRA_LIBS = @RUBY_EXTRA_LIBS@
@@ -396,6 +382,7 @@ program_transform_name = @program_transform_name@
 psdir = @psdir@
 pyexecdir = @pyexecdir@
 pythondir = @pythondir@
+regexlibs = @regexlibs@
 sbindir = @sbindir@
 sharedstatedir = @sharedstatedir@
 srcdir = @srcdir@
@@ -415,8 +402,8 @@ libcorp_la_LIBADD = $(LIBLTDL)
 corp_headers = corpus.hh corpconf.hh posattr.hh bgrstat.hh subcorp.hh \
 	virtcorp.hh utf8.hh excep.hh levels.hh
 
-@MANATEE_CXXLIB_TRUE@pkginclude_HEADERS = $(corp_headers)
-EXTRA_DIST = stddynfun.c langcodes.cc corpconf.y regexopt.y regexoptwalker.cc
+@CXXLIB_TRUE@pkginclude_HEADERS = $(corp_headers)
+EXTRA_DIST = stddynfun.c langcodes.cc corpconf.y regexopt.y regexoptwalker.cc tlds.h
 all: all-am
 
 .SUFFIXES:

@@ -10,15 +10,7 @@
 #include "frsop.hh"
 #include <algorithm>
 #include <math.h>
-
-#if defined MANATEE_HAVE_EXT_HASH_MAP
-#include <ext/hash_map>
-#    if defined MANATEE_HAVE_GNU_CXX_NS
-         namespace std {using namespace __gnu_cxx;}
-#    endif
-#else
-#include <hash_map>
-#endif
+#include <unordered_map>
 
 using namespace std;
 
@@ -157,7 +149,7 @@ void Concordance::find_coll (ostream &out, const string &attr,
         *s = 0;
     }
 
-    hash_map<int,NumOfPos> bs;  // (attr_id, count)
+    unordered_map<int,NumOfPos> bs;  // (attr_id, count)
     for (Position i = 0; i < size(); i++) {
         if (rng[i].beg == -1) continue;
         if (fromw < 0) {
@@ -185,7 +177,7 @@ void Concordance::find_coll (ostream &out, const string &attr,
     resvect results;
     double N = corp_size;
     double f_B = viewsize();
-    for (hash_map<int,NumOfPos>::iterator i = bs.begin(); i != bs.end(); ++i) {
+    for (unordered_map<int,NumOfPos>::iterator i = bs.begin(); i != bs.end(); ++i) {
         if ((*i).second < minbgr) continue;
         NumOfPos freq = a->freq ((*i).first);
         results.push_back 
@@ -248,7 +240,7 @@ CollocItems (Concordance *conc, const string &attr_name, char sort_fun_code,
       results (new CollItem [maxitems]), 
       f_B (conc->viewsize()), N (conc->corp_size)
 {
-    hash_map<int,NumOfPos> bs;
+    unordered_map<int,NumOfPos> bs;
     set<int> collocs;
     set<int>::iterator it;
     for (Position i = 0; i < conc->size(); i++) {
@@ -283,7 +275,7 @@ CollocItems (Concordance *conc, const string &attr_name, char sort_fun_code,
 
     bigram_fun *sortfn = code2bigram_fun (sort_fun_code);
     StoreTopItems<CollItem> toponly (maxitems, results);
-    for (hash_map<int,NumOfPos>::iterator i = bs.begin(); i != bs.end(); ++i) {
+    for (unordered_map<int,NumOfPos>::iterator i = bs.begin(); i != bs.end(); ++i) {
         if ((*i).second < minbgr) continue;
         NumOfPos freq = attr->freq ((*i).first);
         toponly (CollItem((*i).first,

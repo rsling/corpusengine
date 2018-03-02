@@ -95,18 +95,7 @@ host_triplet = @host@
 @JAVA_API_ENABLED_TRUE@am__append_1 = libmanatee_jni.la
 subdir = api
 ACLOCAL_M4 = $(top_srcdir)/aclocal.m4
-am__aclocal_m4_deps =  \
-	$(top_srcdir)/config/ac_cxx_have_ext_hash_map.m4 \
-	$(top_srcdir)/config/ac_jni_include_dir.m4 \
-	$(top_srcdir)/config/ax_absolute_header.m4 \
-	$(top_srcdir)/config/ax_compare_version.m4 \
-	$(top_srcdir)/config/ax_prefix_config_h.m4 \
-	$(top_srcdir)/config/ax_prog_ruby_version.m4 \
-	$(top_srcdir)/config/ax_ruby_devel.m4 \
-	$(top_srcdir)/config/ax_with_perl.m4 \
-	$(top_srcdir)/config/ax_with_prog.m4 \
-	$(top_srcdir)/config/ax_with_ruby.m4 \
-	$(top_srcdir)/config/libtool.m4 \
+am__aclocal_m4_deps = $(top_srcdir)/config/libtool.m4 \
 	$(top_srcdir)/config/ltoptions.m4 \
 	$(top_srcdir)/config/ltsugar.m4 \
 	$(top_srcdir)/config/ltversion.m4 \
@@ -153,10 +142,9 @@ am__installdirs = "$(DESTDIR)$(perlsitepkgdir)" \
 	"$(DESTDIR)$(pyexecdir)" "$(DESTDIR)$(perlsitepkgdir)"
 LTLIBRARIES = $(perlsitepkg_LTLIBRARIES) $(pkglib_LTLIBRARIES) \
 	$(pyexec_LTLIBRARIES) $(rubysitepkg_LTLIBRARIES)
-am__DEPENDENCIES_1 =
-am__DEPENDENCIES_2 = $(am__DEPENDENCIES_1) $(am__DEPENDENCIES_1)
+am__DEPENDENCIES_1 = $(top_builddir)/finlib/libfin.la
 _manatee_la_DEPENDENCIES = ../src/libbuiltinmanatee.la \
-	$(am__DEPENDENCIES_2)
+	$(am__DEPENDENCIES_1)
 am__manatee_la_OBJECTS = _manatee_la-manatee_py_wrap.lo
 _manatee_la_OBJECTS = $(am__manatee_la_OBJECTS)
 AM_V_lt = $(am__v_lt_@AM_V@)
@@ -168,7 +156,7 @@ _manatee_la_LINK = $(LIBTOOL) $(AM_V_lt) --tag=CXX $(AM_LIBTOOLFLAGS) \
 	$(CXXFLAGS) $(_manatee_la_LDFLAGS) $(LDFLAGS) -o $@
 @PYTHON_API_ENABLED_TRUE@am__manatee_la_rpath = -rpath $(pyexecdir)
 libmanatee_jni_la_DEPENDENCIES = ../src/libbuiltinmanatee.la \
-	$(am__DEPENDENCIES_2)
+	$(am__DEPENDENCIES_1)
 am_libmanatee_jni_la_OBJECTS = libmanatee_jni_la-manatee_java_wrap.lo
 libmanatee_jni_la_OBJECTS = $(am_libmanatee_jni_la_OBJECTS)
 libmanatee_jni_la_LINK = $(LIBTOOL) $(AM_V_lt) --tag=CXX \
@@ -178,7 +166,7 @@ libmanatee_jni_la_LINK = $(LIBTOOL) $(AM_V_lt) --tag=CXX \
 @JAVA_API_ENABLED_TRUE@am_libmanatee_jni_la_rpath = -rpath \
 @JAVA_API_ENABLED_TRUE@	$(pkglibdir)
 manatee_la_DEPENDENCIES = ../src/libbuiltinmanatee.la \
-	$(am__DEPENDENCIES_2)
+	$(am__DEPENDENCIES_1)
 am_manatee_la_OBJECTS = manatee_la-manatee_pe_wrap.lo
 manatee_la_OBJECTS = $(am_manatee_la_OBJECTS)
 manatee_la_LINK = $(LIBTOOL) $(AM_V_lt) --tag=CXX $(AM_LIBTOOLFLAGS) \
@@ -186,7 +174,7 @@ manatee_la_LINK = $(LIBTOOL) $(AM_V_lt) --tag=CXX $(AM_LIBTOOLFLAGS) \
 	$(CXXFLAGS) $(manatee_la_LDFLAGS) $(LDFLAGS) -o $@
 @PERL_API_ENABLED_TRUE@am_manatee_la_rpath = -rpath $(perlsitepkgdir)
 manatee_ruby_la_DEPENDENCIES = ../src/libbuiltinmanatee.la \
-	$(am__DEPENDENCIES_2)
+	$(am__DEPENDENCIES_1)
 am_manatee_ruby_la_OBJECTS = manatee_ruby_la-manatee_rb_wrap.lo
 manatee_ruby_la_OBJECTS = $(am_manatee_ruby_la_OBJECTS)
 manatee_ruby_la_LINK = $(LIBTOOL) $(AM_V_lt) --tag=CXX \
@@ -299,9 +287,8 @@ ECHO_T = @ECHO_T@
 EGREP = @EGREP@
 EXEEXT = @EXEEXT@
 FGREP = @FGREP@
-FINLIB_LDFLAG = @FINLIB_LDFLAG@
-FINLIB_SUBDIRS = @FINLIB_SUBDIRS@
 GREP = @GREP@
+HAVE_CXX11 = @HAVE_CXX11@
 INSTALL = @INSTALL@
 INSTALL_DATA = @INSTALL_DATA@
 INSTALL_PROGRAM = @INSTALL_PROGRAM@
@@ -335,7 +322,6 @@ PACKAGE_TARNAME = @PACKAGE_TARNAME@
 PACKAGE_URL = @PACKAGE_URL@
 PACKAGE_VERSION = @PACKAGE_VERSION@
 PATH_SEPARATOR = @PATH_SEPARATOR@
-PCRE_LDFLAG = @PCRE_LDFLAG@
 PCRE_SUBDIRS = @PCRE_SUBDIRS@
 PERL = @PERL@
 PERL_CPPFLAGS = @PERL_CPPFLAGS@
@@ -348,7 +334,6 @@ PYTHON_PLATFORM = @PYTHON_PLATFORM@
 PYTHON_PREFIX = @PYTHON_PREFIX@
 PYTHON_VERSION = @PYTHON_VERSION@
 RANLIB = @RANLIB@
-REGEX_LDFLAG = @REGEX_LDFLAG@
 RUBY = @RUBY@
 RUBY_CPPFLAGS = @RUBY_CPPFLAGS@
 RUBY_EXTRA_LIBS = @RUBY_EXTRA_LIBS@
@@ -413,6 +398,7 @@ program_transform_name = @program_transform_name@
 psdir = @psdir@
 pyexecdir = @pyexecdir@
 pythondir = @pythondir@
+regexlibs = @regexlibs@
 sbindir = @sbindir@
 sharedstatedir = @sharedstatedir@
 srcdir = @srcdir@
@@ -425,7 +411,7 @@ top_srcdir = @top_srcdir@
 pkglib_LTLIBRARIES = $(am__append_1)
 dist_bin_SCRIPTS = addwcattr concinfo corpquery decodevert freqs lslexarf \
    lsslex mksubc compilecorp mksizes devirt parencodevert mkstats corpcheck \
-   par2tokens tokens2dict dumpalign mkbidict
+   par2tokens tokens2dict dumpalign mkbidict vertfork parmkdynattr
 
 @PYTHON_API_ENABLED_TRUE@pyexec_LTLIBRARIES = _manatee.la
 @PYTHON_API_ENABLED_TRUE@dist_pyexec_PYTHON = manatee.py
@@ -445,7 +431,7 @@ libmanatee_jni_la_LDFLAGS = -module -avoid-version -no-undefined $(PTHREAD_LIBS)
 SWIGAPI = manatee.i common.i
 JAVA_PACKAGE_NAME = com.sketchengine.manatee
 EXTRA_DIST = corpquery.pl java example.java manatee.i common.i
-NEEDED_LIBS = $(FINLIB_LDFLAG) $(REGEX_LDFLAG)
+NEEDED_LIBS = $(top_builddir)/finlib/libfin.la $(REGEX_LDFLAG)
 _manatee_la_CPPFLAGS = $(AM_CPPFLAGS) $(PYTHON_CPPFLAGS) \
 	-I$(top_srcdir)/corp -I$(top_srcdir)/query \
 	-I$(top_srcdir)/concord -I$(top_srcdir)/stat

@@ -9,27 +9,12 @@
 #include <finlib/srtruns.hh>
 #include "frsop.hh"
 #include <algorithm>
-
-#if defined MANATEE_HAVE_EXT_HASH_MAP
-#include <ext/hash_map>
-#    if defined MANATEE_HAVE_GNU_CXX_NS
-         namespace std {using namespace __gnu_cxx;}
-#    endif
-#else
-#include <hash_map>
-#endif
+#include <unordered_map>
+#include <functional>
 
 using namespace std;
 
-struct string_hash {
-    __gnu_cxx::hash<const char*> h;
-    string_hash() {}
-    size_t operator()(const string &s) const {
-        return h (s.c_str());
-    }
-};
-
-typedef hash_map<string,NumOfPos,string_hash> data_t;
+typedef unordered_map<string,NumOfPos> data_t;
 
 void combine_multivalue_attrs(const string *tocomp, vector<Concordance::criteria*> *cr,
        data_t* data, int cr_idx, vector<string> *multival);

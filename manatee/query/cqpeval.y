@@ -161,6 +161,7 @@ FastStream* concatFs(FastStream* f1, FastStream* f2) {
 }
 
 evalResult queryResult;
+stringstream seek;
 
 %}
 
@@ -183,7 +184,7 @@ evalResult queryResult;
 %type <evalRes> sequence seq atomQuery repetition query
 
 %type <num> NUMBER NNUMBER
-%type <str> wsseek word WORD REGEXP KW_MEET KW_UNION KW_WITHIN KW_CONTAINING KW_WS KW_SWAP KW_CCOLL KW_FREQ KW_TERM
+%type <str> word WORD REGEXP KW_MEET KW_UNION KW_WITHIN KW_CONTAINING KW_WS KW_SWAP KW_CCOLL KW_FREQ KW_TERM
 
 %start list
 
@@ -573,7 +574,7 @@ oneposition:
 thesaurus:
      word TEQ NUMBER REGEXP
      {
-          #ifdef MANATEE_SKETCH_ENGINE
+          #ifdef SKETCH_ENGINE
           $$ = id2thesposs(currCorp, $1, $4, $3);
           #else
           throw EvalQueryException("thesaurus available in NoSketchEngine");
@@ -581,7 +582,7 @@ thesaurus:
      }
 |    word TEQ REGEXP
      {
-          #ifdef MANATEE_SKETCH_ENGINE
+          #ifdef SKETCH_ENGINE
           $$ = id2thesposs(currCorp, $1, $3, 0);
           #else
           throw EvalQueryException("thesaurus not available in NoSketchEngine");
@@ -592,7 +593,7 @@ thesaurus:
 thesaurus_default:
      TEQ NUMBER REGEXP
      {
-          #ifdef MANATEE_SKETCH_ENGINE
+          #ifdef SKETCH_ENGINE
           $$ = id2thesposs(currCorp, "-", $3, $2);
           #else
           throw EvalQueryException("thesaurus not available in NoSketchEngine");
@@ -600,7 +601,7 @@ thesaurus_default:
      }
 |    TEQ REGEXP
      {
-          #ifdef MANATEE_SKETCH_ENGINE
+          #ifdef SKETCH_ENGINE
           $$ = id2thesposs(currCorp, "-", $2, 0);
           #else
           throw EvalQueryException("thesaurus not available in NoSketchEngine");
@@ -685,23 +686,19 @@ word: WORD | KW_MEET | KW_UNION | KW_WITHIN | KW_CONTAINING | KW_FREQ
            | KW_WS | KW_TERM | KW_SWAP | KW_CCOLL
 ;
 
-wsseek:
+wsseekpart:
      NUMBER
      {
-          stringstream seek;
           seek << $1;
-          char *ret = new char[seek.str().size() + 1]();
-          seek.str().copy(ret, seek.str().size());
-          $$ = ret;
      }
-|    NUMBER COLON NUMBER
-     {
-          stringstream seek;
-          seek << $1 << ":" << $3;
-          char *ret = new char[seek.str().size() + 1]();
-          seek.str().copy(ret, seek.str().size());
-          $$ = ret;
+|    {
+          /* empty */
      }
+;
+
+wsseek:
+     wsseekpart
+|    wsseek COLON { seek << ":"; } wsseekpart
 ;
 
 attval:
@@ -759,27 +756,29 @@ attval:
      }
 |    KW_WS LPAREN NUMBER COMMA wsseek RPAREN
      {
-          #ifdef MANATEE_SKETCH_ENGINE
+          #ifdef SKETCH_ENGINE
           int level = $3;
-          $$ = getWMapPoss(currCorp->get_conf("WSBASE"), level, $5);
-          delete [] $5;
+          $$ = getWMapPoss(currCorp->get_conf("WSBASE"), level, seek.str().c_str());
+          seek.str(string());
+          seek.clear();
           #else
           throw EvalQueryException("word sketches not available in NoSketchEngine");
           #endif
      }
 |    KW_TERM LPAREN NUMBER COMMA wsseek RPAREN
      {
-          #ifdef MANATEE_SKETCH_ENGINE
+          #ifdef SKETCH_ENGINE
           int level = $3;
-          $$ = getWMapPoss(currCorp->get_conf("TERMBASE"), level, $5);
-          delete [] $5;
+          $$ = getWMapPoss(currCorp->get_conf("TERMBASE"), level, seek.str().c_str());
+          seek.str(string());
+          seek.clear();
           #else
           throw EvalQueryException("terms not available in NoSketchEngine");
           #endif
      }
 |    KW_WS LPAREN REGEXP COMMA REGEXP COMMA REGEXP RPAREN
      {
-          #ifdef MANATEE_SKETCH_ENGINE
+          #ifdef SKETCH_ENGINE
           const char* gr = $5;
           const char *pat1 = (const char *) $3;
           const char *pat2 = (const char *) $7;
@@ -790,7 +789,7 @@ attval:
      }
 |    KW_TERM LPAREN REGEXP COMMA REGEXP COMMA REGEXP RPAREN
      {
-          #ifdef MANATEE_SKETCH_ENGINE
+          #ifdef SKETCH_ENGINE
           const char* gr = $5;
           const char *pat1 = (const char *) $3;
           const char *pat2 = (const char *) $7;

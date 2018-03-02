@@ -11,10 +11,10 @@ import manatee
 def toks2str (tokens):
     return ' '.join ([x for i,x in enumerate(tokens) if i % 2 == 0])
 
-def print_conc_lines (conc, labels):
-    kl = manatee.KWICLines (conc, '-1:s', '1:s', 'word', 'word', '', '')
+def print_conc_lines (corp, conc, labels):
+    kl = manatee.KWICLines (corp, conc.RS(), '-1:s', '1:s', 'word', 'word', '', '')
     for line in range (conc.size()):
-        if not kl.nextline (line):
+        if not kl.nextline ():
             break
         if kl.get_linegroup():
             print '#%d [%s] %s <%s> %s' % (kl.get_pos(), 
@@ -46,7 +46,7 @@ def print_conc_info (corp, concfile, printlines=False, reducelines=None):
     for id, freq in zip(ids, freqs):
         print '\t%s\t%d' % (labels[id], freq)
     if printlines:
-        print_conc_lines (conc, labels)
+        print_conc_lines (corp, conc, labels)
                                           
 
 

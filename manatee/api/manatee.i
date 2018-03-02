@@ -722,6 +722,8 @@ public:
     void set_opt (const std::string &path, const std::string &val);
     /** Retrieves option from configuration */
     std::string find_opt (const std::string &path);
+    /** Gets structure from configuration */
+    CorpInfo* find_struct (const std::string &path);
 };
 /** Creates CorpInfo object by path/name of corpus */
 CorpInfo *loadCorpInfo (const std::string &corp_name_or_path,

@@ -155,6 +155,131 @@ public:
     virtual NumOfPos size() {return corpsize;}
 };
 
+class CombineFS: public FastStream {
+    std::vector<const std::vector<VirtualCorpus::PosTrans>*> pt;
+    PosAttr *pa;
+    vector<FastStream*> srcs; // for each segment one FastStream*
+    size_t sg, tr;
+    NumOfPos currdelta;
+    Position tranend;
+    void locate () {
+        Position pe, org, trsize;
+        while (sg < srcs.size()) {
+            pe = srcs[sg]->peek();
+            //if (pe < tranend)
+            //    break;
+            if (tr >= pt[sg]->size() -1 // transition end
+                || pe >= srcs[sg]->final()) { // empty stream
+                // forward to next segment
+                sg++;
+                tr = 0;
+                tranend = -1;
+            } else if (pe >= (*pt[sg])[tr+1].orgpos)
+                // forward to next transition
+                tr++;
+            else if (pe < (org=(*pt[sg])[tr].orgpos))
+                // advance source FastStream
+                srcs[sg]->find(org);
+            else if (pe >= ((trsize=(*pt[sg])[tr+1].newpos
+                             - (*pt[sg])[tr].newpos)
+                            + org))
+                // forward to next transition
+                tr++;
+            else {
+                // peek is inside current transition
+                currdelta = (*pt[sg])[tr].newpos - org;
+                tranend = org + trsize;
+                break;
+            }
+        }
+    }
+
+    Position locate_tran (Position pos, size_t &segnum, size_t &trannum) {
+        // locate transition containing newpos pos, returns original position
+        // XXX don't start from 0 for big postrans vectors
+        segnum = trannum = 0;
+        while (segnum < pt.size() &&
+               pos >= pt[segnum]->back().newpos)
+            segnum++;
+        if (segnum >= pt.size())
+            return -1;
+        while (trannum < pt[segnum]->size() -1 &&
+               pos >= (*pt[segnum])[trannum +1].newpos)
+            trannum++;
+        return pos - (*pt[segnum])[trannum].newpos
+            + (*pt[segnum])[trannum].orgpos;
+    }
+
+public:
+    CombineFS (std::vector<const std::vector<VirtualCorpus::PosTrans>*> pt,
+             PosAttr *pa, const vector<FastStream*> &src) 
+        : pt (pt), pa (pa), srcs (src), sg (0), tr (0), tranend(-1) {
+        locate();
+    }
+    ~CombineFS () {
+        for (sg=0; sg < srcs.size(); sg++)
+            delete srcs[sg];
+    }
+    virtual Position peek() {
+        if (sg >= srcs.size())
+            return pa->size();
+        return srcs[sg]->peek() + currdelta;
+    }
+    virtual Position next() {
+        if (sg >= srcs.size())
+            return pa->size();
+        Position ret = srcs[sg]->next() + currdelta;
+        locate();
+        return ret;
+    }
+    virtual Position find (Position pos) {
+        if (sg >= srcs.size())
+            return pa->size();
+        Position org = locate_tran(pos, sg, tr);
+        if (org < 0)
+            return pa->size();
+        srcs[sg]->find(org);
+        locate();
+        if (sg >= srcs.size())
+            return pa->size();
+        return srcs[sg]->peek() + currdelta;
+    }
+    virtual NumOfPos rest_min() {
+        NumOfPos ret = 0;
+        for (size_t i = sg; i < srcs.size(); i++)
+            ret += srcs[sg]->rest_min();
+        return ret;
+    }
+    virtual NumOfPos rest_max() {
+        NumOfPos ret = 0;
+        for (size_t i = sg; i < srcs.size(); i++)
+            ret += srcs[sg]->rest_max();
+        return ret;
+    }
+    virtual Position final() {
+        return pa->size();
+    }
+    virtual void add_labels (Labels &lab) {
+        Labels tmplab;
+        for (size_t i = sg; i < srcs.size(); i++) {
+            tmplab.clear();
+            srcs[sg]->add_labels (tmplab);
+            for (Labels::const_iterator it = tmplab.begin();
+                 it != tmplab.end(); it++)
+                lab.insert (make_pair (it->first, it->second + currdelta));
+        }
+    }
+};
+
+FastStream* VirtualCorpus::combine_poss (PosAttr *pa, vector<FastStream*> &fsv)
+{
+    std::vector<const std::vector<VirtualCorpus::PosTrans>*> pt;
+    pt.reserve(segs.size());
+    for(size_t i = 0; i < segs.size(); i++)
+        pt.push_back(&segs[i].postrans);
+    return new CombineFS (pt, pa, fsv);
+}
+
 template <class NormClass, class FreqClass, class FloatFreqClass>
 class VirtualPosAttr : public PosAttr
 {
@@ -178,12 +303,18 @@ protected:
     vector<Segment> segs;
     MapBinFile<int64_t> freqs;
     friend class VirtualCorpus;
-    friend class CombineFS;
     friend class IDIter;
     NormClass *normf;
     FreqClass *docff;
     FloatFreqClass *arff, *aldff;
 
+    FastStream *combine_poss (vector<FastStream*> &fsv) {
+        std::vector<const std::vector<VirtualCorpus::PosTrans>*> pt;
+        pt.reserve(segs.size());
+        for(size_t i = 0; i < segs.size(); i++)
+            pt.push_back(segs[i].postrans);
+        return new CombineFS(pt, this, fsv);
+    }
 public:
     VirtualPosAttr (const string &path, const string &name, 
                     const vector<VirtualCorpus::Segment> &corpsegs,
@@ -233,7 +364,7 @@ protected:
         // locate transition containing newpos pos, returns original position
         // XXX don't start from 0 for big postrans vectors
         segnum = trannum = 0;
-        while (segnum < segs.size() && 
+        while (segnum < segs.size() &&
                pos >= segs[segnum].postrans->back().newpos)
             segnum++;
         if (segnum >= segs.size())
@@ -241,7 +372,7 @@ protected:
         while (trannum < segs[segnum].postrans->size() -1 &&
                pos >= (*segs[segnum].postrans)[trannum +1].newpos)
             trannum++;
-        return pos - (*segs[segnum].postrans)[trannum].newpos 
+        return pos - (*segs[segnum].postrans)[trannum].newpos
             + (*segs[segnum].postrans)[trannum].orgpos;
     }
     class IDIter: public IDIterator {
@@ -324,102 +455,6 @@ protected:
             return curr->next();
         }
     };
-    class CombineFS: public FastStream {
-        VirtualPosAttr *vpa;
-        vector<FastStream*> srcs; // for each segment one FastStream*
-        size_t sg, tr;
-        NumOfPos currdelta;
-        Position tranend;
-        void locate () {
-            Position pe, org, trsize;
-            while (sg < srcs.size()) {
-                pe = srcs[sg]->peek();
-                //if (pe < tranend)
-                //    break;
-                if (tr >= vpa->segs[sg].postrans->size() -1 // transition end
-                    || pe >= srcs[sg]->final()) { // empty stream
-                    // forward to next segment
-                    sg++;
-                    tr = 0;
-                    tranend = -1;
-                } else if (pe >= (*vpa->segs[sg].postrans)[tr+1].orgpos)
-                    // forward to next transition
-                    tr++;
-                else if (pe < (org=(*vpa->segs[sg].postrans)[tr].orgpos))
-                    // advance source FastStream
-                    srcs[sg]->find(org);
-                else if (pe >= ((trsize=(*vpa->segs[sg].postrans)[tr+1].newpos
-                                 - (*vpa->segs[sg].postrans)[tr].newpos)
-                                + org))
-                    // forward to next transition
-                    tr++;
-                else {
-                    // peek is inside current transition
-                    currdelta = (*vpa->segs[sg].postrans)[tr].newpos - org;
-                    tranend = org + trsize;
-                    break;
-                }
-            }
-        }
-    public:
-        CombineFS (VirtualPosAttr *vpa, const vector<FastStream*> &src) 
-            : vpa (vpa), srcs (src), sg (0), tr (0), tranend(-1) {
-            locate();
-        }
-        ~CombineFS () {
-            for (sg=0; sg < srcs.size(); sg++) 
-                delete srcs[sg];
-        }
-        virtual Position peek() {
-            if (sg >= srcs.size())
-                return vpa->size();
-            return srcs[sg]->peek() + currdelta;
-        }
-        virtual Position next() {
-            if (sg >= srcs.size())
-                return vpa->size();
-            Position ret = srcs[sg]->next() + currdelta;
-            locate();
-            return ret;
-        }
-        virtual Position find (Position pos) {
-            if (sg >= srcs.size())
-                return vpa->size();
-            Position org = vpa->locate_tran(pos, sg, tr);
-            if (org < 0)
-                return vpa->size();
-            srcs[sg]->find(org);
-            locate();
-            if (sg >= srcs.size())
-                return vpa->size();
-            return srcs[sg]->peek() + currdelta;
-        }
-        virtual NumOfPos rest_min() {
-            NumOfPos ret = 0;
-            for (size_t i = sg; i < srcs.size(); i++)
-                ret += srcs[sg]->rest_min();
-            return ret;
-        }
-        virtual NumOfPos rest_max() {
-            NumOfPos ret = 0;
-            for (size_t i = sg; i < srcs.size(); i++)
-                ret += srcs[sg]->rest_max();
-            return ret;
-        }
-        virtual Position final() {
-            return vpa->size();
-        }
-        virtual void add_labels (Labels &lab) {
-            Labels tmplab;
-            for (size_t i = sg; i < srcs.size(); i++) {
-                tmplab.clear();
-                srcs[sg]->add_labels (tmplab);
-                for (Labels::const_iterator it = tmplab.begin();
-                     it != tmplab.end(); it++)
-                    lab.insert (make_pair (it->first, it->second + currdelta));
-            }
-        }
-    };
 public:
     virtual int id_range () {return lex.size();}
     virtual const char* id2str (int id) {return lex.id2str (id);}
@@ -447,20 +482,20 @@ public:
         vector<FastStream*> fss;
         for (size_t s = 0; s < segs.size(); s++)
             fss.push_back(segs[s].src->id2poss((*segs[s].toorgid)[id]));
-        return new CombineFS (this, fss);
+        return combine_poss(fss);
     }
     virtual FastStream *dynid2srcids (int id) {return new EmptyStream();}
     virtual FastStream *compare2poss (const char *pat, int cmp, bool icase) {
         vector<FastStream*> fss;
         for (size_t s = 0; s < segs.size(); s++)
             fss.push_back(segs[s].src->compare2poss(pat, cmp, icase));
-        return new CombineFS (this, fss);
+        return combine_poss(fss);
     }
     virtual FastStream *regexp2poss (const char *pat, bool icase) {
         vector<FastStream*> fss;
         for (size_t s = 0; s < segs.size(); s++)
             fss.push_back(segs[s].src->regexp2poss(pat, icase));
-        return new CombineFS (this, fss);
+        return combine_poss(fss);
     }
     virtual Generator<int> *regexp2ids (const char *pat, bool ignorecase, 
                                         const char *filter) 
@@ -493,11 +528,6 @@ PosAttr* setup_virtposattr (VirtualCorpus *vc, const string &path,
                             const std::string &def, const std::string &doc)
 {
     return new VirtualPosAttr<> (path, name, vc->segs, loc, enc, ownedByCorpus, def, doc);
-}
-
-FastStream *VirtualCorpus::combine_poss (VirtualPosAttr<> *vpa, vector<FastStream*> &fsv)
-{
-    return new VirtualPosAttr<>::CombineFS (vpa, fsv);
 }
 
 // vim: ts=4 sw=4 sta et sts=4 si cindent tw=80:

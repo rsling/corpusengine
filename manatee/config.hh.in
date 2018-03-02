@@ -1,28 +1,22 @@
 /* config.hh.in.  Generated from configure.ac by autoheader.  */
 
-/* Define this to an absolute name of <finlib/config.hh>. */
-#undef ABSOLUTE_FINLIB_CONFIG_HH
-
 /* install C++ libraries */
 #undef CXXLIB
 
 /* MacOS/DARWIN system */
 #undef DARWIN
 
+/* define if the compiler supports basic C++11 syntax */
+#undef HAVE_CXX11
+
 /* Define to 1 if you have the <dlfcn.h> header file. */
 #undef HAVE_DLFCN_H
-
-/* define if the compiler has ext/hash_map */
-#undef HAVE_EXT_HASH_MAP
-
-/* Define to 1 if you have the <finlib/config.hh> header file. */
-#undef HAVE_FINLIB_CONFIG_HH
 
 /* Define to 1 if you have the `getopt' function. */
 #undef HAVE_GETOPT
 
-/* Define to 1 if g++ supports __gnu_cxx namespace */
-#undef HAVE_GNU_CXX_NS
+/* Define to 1 if you have the `getpagesize' function. */
+#undef HAVE_GETPAGESIZE
 
 /* Define to 1 if you have the <inttypes.h> header file. */
 #undef HAVE_INTTYPES_H
@@ -38,6 +32,9 @@
 
 /* Define to 1 if you have the <memory.h> header file. */
 #undef HAVE_MEMORY_H
+
+/* Define to 1 if you have a working `mmap' system call. */
+#undef HAVE_MMAP
 
 /* Define to 1 if you have the pthread library */
 #undef HAVE_PTHREAD
@@ -72,6 +69,9 @@
 
 /* Define to 1 if you have the `strpbrk' function. */
 #undef HAVE_STRPBRK
+
+/* Define to 1 if you have the <sys/param.h> header file. */
+#undef HAVE_SYS_PARAM_H
 
 /* Define to 1 if you have the <sys/stat.h> header file. */
 #undef HAVE_SYS_STAT_H
@@ -113,8 +113,14 @@
 /* Define to 1 if you have the ANSI C header files. */
 #undef STDC_HEADERS
 
-/* Use ICU locales instead of Unix ones (setlocale) */
+/* Define to 1 if using ICU regexps */
 #undef USE_ICU
+
+/* Define to 1 if using pcre regexps */
+#undef USE_PCRE
+
+/* Define to 1 if using standard regexps */
+#undef USE_REGEX
 
 /* Version number of package */
 #undef VERSION
@@ -132,18 +138,3 @@
 
 /* Define for large files, on AIX-style hosts. */
 #undef _LARGE_FILES
-
-/* Define to empty if `const' does not conform to ANSI C. */
-#undef const
-
-/* Define to `__inline__' or `__inline' if that's what the C compiler
-   calls it, or to nothing if 'inline' is not supported under any name.  */
-#ifndef __cplusplus
-#undef inline
-#endif
-
-/* Define to `long int' if <sys/types.h> does not define. */
-#undef off_t
-
-/* Define to `unsigned int' if <sys/types.h> does not define. */
-#undef size_t

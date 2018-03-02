@@ -19,7 +19,6 @@ def error(msg):
     ec = 1
 
 def warning(msg):
-    global ec
     sys.stderr.write("Warning: %s\n" % msg)
 
 def accessible(url):
@@ -98,8 +97,9 @@ language = C.get_conf('LANGUAGE')
 if not language:
     warning("LANGUAGE not specified")
 else:
-    if language not in supported_languages:
-        error("Language '%s' is not supported" % language)
+    defaultlocale = C.get_conf('DEFAULTLOCALE')
+    if language not in supported_languages and defaultlocale == 'C':
+        warning("Language '%s' is not supported and DEFAULTLOCALE is C" % language)
 
 # Check if INFOHREF is set and accessible
 infohref = C.get_conf('INFOHREF')
@@ -145,8 +145,10 @@ if not C.get_conf('VIRTUAL'):
             num_attrs = len([a for a in nondynattrs if '.' not in a])
             sample_lines = [l for l in out.splitlines() if not l.startswith('<')]
             for sample_line in sample_lines:
-                if len(sample_line.split('\t')) != num_attrs:
-                    warning('Number of columns in vertical does not match number of attributes.')
+                sample_line_len = len(sample_line.split('\t'))
+                if sample_line_len != num_attrs:
+                    warning('Number of columns in vertical (%d) does not match number of attributes'
+                        ' (%d) in line "%s".' % (sample_line_len, num_attrs, sample_line.strip()))
                     break
     else:
         if not os.path.isfile(vertical):
@@ -157,8 +159,10 @@ if not C.get_conf('VIRTUAL'):
             num_attrs = len([a for a in nondynattrs if '.' not in a])
             sample_lines = [l for l in out.splitlines() if not l.startswith('<')]
             for sample_line in sample_lines:
-                if len(sample_line.split('\t')) != num_attrs:
-                    warning('Number of columns in vertical does not match number of attributes.')
+                sample_line_len = len(sample_line.split('\t'))
+                if sample_line_len != num_attrs:
+                    warning('Number of columns in vertical (%d) does not match number of attributes'
+                        ' (%d) in line "%s".' % (sample_line_len, num_attrs, sample_line.strip()))
                     break
 
 
@@ -290,16 +294,40 @@ if wsdef:
     wsbase = C.get_conf('WSBASE')
     if not works('parws "%s" "%s" "%s" -1 | tail -n 1 | grep "with 0 errors"' % (corpname, wsdef, wsbase)):
         error("Gramrel lexicon verification ended with errors")
-    elif not os.path.isfile('%s.map0.com' % wsbase):
+    elif not C.get_conf('VIRTUAL') and not os.path.isfile('%s.map0.com' % wsbase):
         warning("old word sketch format")
     else:
         comvec = wmap.IntVector()
-        wmap1 = wmap.WMap(wsbase, 0, 0, 0, corpname)
-        wmap2 = wmap1.nextlevel()
-        wmap3 = wmap2.nextlevel()
-        wmap3.getcommonest(comvec)
-        if comvec and comvec[0] == -1:
-            warning("LCM not compiled")
+        try:
+            wmap1 = wmap.WMap(wsbase, 0, 0, 0, corpname)
+            wmap2 = wmap1.nextlevel()
+            wmap3 = wmap2.nextlevel()
+            wmap3.getcommonest(comvec)
+            if comvec and comvec[0] == -1:
+                warning("LCM not compiled")
+        except RuntimeError as e:
+            if "empty wordmap" in e.message:
+                warning("word sketch is empty")
+            else:
+                raise
+
+
+
+print " * wordcount"
+if doc:
+    wcattr = doc + '.wordcount'
+    if wcattr not in structattrs:
+        warning("%s is present but %s is not!" % (doc, wcattr))
+    else:
+        try:
+            wc = C.get_attr(wcattr)
+            if wc.id_range() <= 1:
+                warning("the number of distinct values of %s is %d" % (wcattr, wc.id_range()))
+            idgen = wc.regexp2ids(".*[^0-9].*", False)
+            if not idgen.end():
+                warning("%s has non-numerical values: %s" % (wcattr, wc.id2str(idgen.next())))
+        except Exception as e:
+            error("checking %s failed: %s" % (wcattr, str(e)))
 
 
 

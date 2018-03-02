@@ -18,7 +18,7 @@
 #include <regex.h>
 #endif
 #include <unistd.h>
-#if defined MANATEE_DARWIN
+#if defined DARWIN
 #include <sys/sysctl.h>
 #endif
 #include <limits>
@@ -223,7 +223,7 @@ long long int available_memory ()
 {
     long long int mem;
     void *x;
-#if defined MANATEE_DARWIN
+#if defined DARWIN
     int mib[2];
     size_t len;
 

@@ -1,4 +1,4 @@
-//  Copyright (c) 1999-2016  Pavel Rychly, Milos Jakubicek
+//  Copyright (c) 1999-2017  Pavel Rychly, Milos Jakubicek
 
 #include "config.hh"
 #include "subcorp.hh"
@@ -27,7 +27,7 @@ inline PosAttr *createDynAttr (CorpInfo::MSS &ao, const string &apath,
 }
 
 
-PosAttr *Corpus::setup_attr (const string &attr_name)
+PosAttr *Corpus::setup_attr (const string &attr_name, bool skip_subcorp)
 {
     try {
         PosAttr* pa;
@@ -43,7 +43,7 @@ PosAttr *Corpus::setup_attr (const string &attr_name)
             pa = createNormPosAttr (get_attr (name), get_attr (norm));
         else if (ao["DYNAMIC"] != "")
             pa = createDynAttr (ao, path + name, name,
-                                get_attr (ao["FROMATTR"]));
+                                setup_attr (ao["FROMATTR"], true));
         else if (virt)
             pa = setup_virtposattr (virt, path + name, name, ao["LOCALE"],
                                     conf->opts["ENCODING"], true,
@@ -51,7 +51,7 @@ PosAttr *Corpus::setup_attr (const string &attr_name)
         else
             pa = createPosAttr (ao["TYPE"], path + name, name, ao["LOCALE"], 
                                 conf->opts["ENCODING"]);
-        if (!conf->opts ["SUBCPATH"].empty()) {
+        if (!skip_subcorp && !conf->opts ["SUBCPATH"].empty()) {
             string spath = conf->opts ["SUBCPATH"];
             size_t slash = path.rfind('/');
             if (slash != string::npos && slash != path.length() - 1)
@@ -206,7 +206,7 @@ const string Corpus::get_sizes()
     return sizes;
 }
 
-const char *manatee_version() {return MANATEE_VERSION_STR;}
+const char *manatee_version() {return VERSION_STR;}
 
 // vim: ts=4 sw=4 sta et sts=4 si cindent tw=80:
 

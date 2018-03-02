@@ -4,7 +4,7 @@ pkglib_LTLIBRARIES =
 
 dist_bin_SCRIPTS = addwcattr concinfo corpquery decodevert freqs lslexarf \
    lsslex mksubc compilecorp mksizes devirt parencodevert mkstats corpcheck \
-   par2tokens tokens2dict dumpalign mkbidict
+   par2tokens tokens2dict dumpalign mkbidict vertfork parmkdynattr
 
 if PYTHON_API_ENABLED
 pyexec_LTLIBRARIES = _manatee.la
@@ -69,7 +69,7 @@ manatee_java_wrap.cc: $(SWIGAPI)
 
 EXTRA_DIST = corpquery.pl java example.java manatee.i common.i
 
-NEEDED_LIBS =  $(FINLIB_LDFLAG) $(REGEX_LDFLAG)
+NEEDED_LIBS =  $(top_builddir)/finlib/libfin.la $(REGEX_LDFLAG)
 
 _manatee_la_CPPFLAGS = $(AM_CPPFLAGS) $(PYTHON_CPPFLAGS) \
 	-I$(top_srcdir)/corp -I$(top_srcdir)/query \

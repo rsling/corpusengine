@@ -29,6 +29,9 @@ protected:
     Tokens outrefs, outleft, outkwic, outright;
     ConcIndex lineidx;
     Labels lab;
+
+    Position reduce_ctxbeg();
+    Position reduce_ctxend();
 public:
     KWICLines (Corpus *corp, RangeStream *r, const char *left,
                const char *right,  const char *kwica, const char *ctxa,

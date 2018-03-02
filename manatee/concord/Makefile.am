@@ -6,7 +6,7 @@ libconcord_la_SOURCES = conccrit.cc concctx.cc concedit.cc concget.cc \
 	concstrm.cc
 concord_headers = concord.hh conccrit.hh concget.hh concstat.hh
 
-if MANATEE_CXXLIB
+if CXXLIB
 pkginclude_HEADERS = $(concord_headers)
 else
 libconcord_la_SOURCES += $(concord_headers)

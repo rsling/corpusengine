@@ -1,6 +1,6 @@
 //  Copyright (c) 1999-2016  Pavel Rychly, Milos Jakubicek
 
-#include "config.hh"
+#include <config.hh>
 #include "corpconf.hh"
 #include "langcodes.cc"
 
@@ -155,7 +155,7 @@ void CorpInfo::set_defaults (CorpInfo *global, type_t d_type) {
             oss << ']';
             opts["SIMPLEQUERY"] = oss.str();
         }
-#ifdef MANATEE_SKETCH_ENGINE
+#ifdef SKETCH_ENGINE
         if (opts["TERMBASE"].empty())
             opts["TERMBASE"] = opts["PATH"] + "terms-ws";
         if (opts["WSMINHITS"].empty())

@@ -1,4 +1,4 @@
-SUBDIRS = $(FINLIB_SUBDIRS) corp query concord src api
+SUBDIRS = finlib corp query concord src api
 ACLOCAL_AMFLAGS = -I config
 
 doxygen:

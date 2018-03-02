@@ -27,7 +27,7 @@ void store_multival (int id, const char *str, const char *multisep,
                      write_lexicon &wl, RevFileConsumer *rev)
 {
     int did;
-    if (!multisep || multisep == '\0') {
+    if (!multisep || *multisep == '\0') {
         // multisep = "" --> store characters
         char value[2];
         value[1] = 0;

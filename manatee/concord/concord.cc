@@ -8,7 +8,7 @@
 #include <cstdlib>
 #include <cstring>
 
-#ifdef MANATEE_HAVE_PTHREAD
+#ifdef HAVE_PTHREAD
     #include <pthread.h>
     #define mutex_t pthread_mutex_t
     #define thread_t pthread_t
@@ -41,14 +41,7 @@
     #define thread_cancel(...)
 #endif
 
-#if defined MANATEE_HAVE_EXT_HASH_MAP
-#include <ext/hash_map>
-#    if defined MANATEE_HAVE_GNU_CXX_NS
-         namespace std {using namespace __gnu_cxx;}
-#    endif
-#else
-#include <hash_map>
-#endif
+#include <unordered_map>
 
 using namespace std;
 
@@ -84,8 +77,8 @@ void *evaluate_colloc (Concordance::set_collocation_data *data);
 void generate_random (vector <ConcIndex> &result, ConcIndex add,
                       ConcIndex sample, ConcIndex max)
 {
-    hash_map <ConcIndex,int> rand_map;
-    rand_map.resize (sample);
+    unordered_map <ConcIndex,int> rand_map;
+    rand_map.reserve (sample);
     for (ConcIndex i = 0; i < sample; i++) {
         ConcIndex randci = max * (rand() / float(RAND_MAX));
         bool inserted = false;
@@ -112,7 +105,7 @@ void generate_random (vector <ConcIndex> &result, ConcIndex add,
         }
     }
     result.reserve (sample);
-    for (hash_map <ConcIndex,int>::const_iterator it = rand_map.begin();
+    for (unordered_map <ConcIndex,int>::const_iterator it = rand_map.begin();
          it != rand_map.end(); ++it)
         result.push_back (add + it->first);
     make_heap (result.begin(), result.end(), greater <ConcIndex>());
@@ -441,8 +434,6 @@ void *evaluate_colloc (Concordance::set_collocation_data *data)
                 cis[idx].beg = cis[idx].end = cnotdef;
         } else if (r > 0) {
             // r-ty
-            if (conc->beg_at(idx) == 20441676)
-                cerr << "XXX\n";
             Position b,e;
             while ((b = src->peek_beg()) >= ctxbeg && 
                    (e = PEEK_END) <= ctxend && r) {

@@ -1,5 +1,5 @@
 #!/bin/bash -e
-# Copyright 2007-2016  Jan Pomikalek, Milos Jakubicek
+# Copyright 2007-2017  Jan Pomikalek, Milos Jakubicek
 
 set -o pipefail
 set -o errtrace
@@ -114,10 +114,8 @@ explicitly requested.
     --no-biterms            do not compile bilingual terminology from parallel corpora
     --no-trends             do not compile trends (diachronic analysis)
     --no-lcm                do not compile longest commonest match
-    --no-parallel           do not parallelize processing
-                            (currently only sketches are parallelized)
+    --no-parallel           do not parallelize processing (this is the default)
     --parallel=N            use maximum N jobs for parallelization
-                            (defaults to one CPU)
 
     -h, --help              print this info"
 
@@ -142,7 +140,7 @@ explicitly requested.
     NO_HISTOGRAMS=0
     NO_SUBCORPORA=0
     NO_SIZES=0
-    NO_PARALLEL=0
+    NO_PARALLEL=1
     DO_BIDICTS=0
     NO_BITERMS=0
     NO_ALIGN=0
@@ -195,7 +193,7 @@ parallel: \
              --no-subcorpora) NO_SUBCORPORA=1; shift;;
              --no-sizes)      NO_SIZES=1; shift;;
              --no-parallel)   NO_PARALLEL=1; shift;;
-             --parallel)      CPUS=$2; shift 2;;
+             --parallel)      CPUS=$2; NO_PARALLEL=0; shift 2;;
              --no-align)      NO_ALIGN=1; NO_ALIGNSIZES=1; shift;;
              --no-alignsizes) NO_ALIGNSIZES=1; shift;;
              --do-bidicts)    DO_BIDICTS=1; shift;;
@@ -285,7 +283,6 @@ parallel: \
     if [ $NO_LCM = 0 ]; then
         HINT="or use --no-lcm"
         checkprogram ske "$HINT" mklcm
-        checkprogram mklcm "$HINT"
         checkprogram dumpws "$HINT"
         checkprogram mkwmrank "$HINT"
     fi
@@ -414,9 +411,15 @@ parallel: \
         fi
         echo "Compiling corpus..."
         if [ "$VIRTUAL" ]; then
-            mkvirt "$@"
-        else
+            if grep -1q ',[0-9]\+\s*$\|^0*[1-9][0-9]*,' "$VIRTUAL"; then
+                mkvirt "$CORPUS"  # some segments are partial
+            else
+                mkvirt -n "$CORPUS"  # do not prune lexicons
+            fi
+        elif [ $NO_PARALLEL = 1 ]; then
             encodevert -c "$@"
+        else
+            parencodevert -j $CPUS -t $TMPDIR "$CORPUS"
         fi
         echo "Compiling frequencies..."
         for ATTR in `echo $ATTRLIST | tr "," " "`; do
@@ -543,11 +546,7 @@ parallel: \
         set -o pipefail
         if [ $LCM_COMPILED = 0 -o $RECOMPILE_LCM = 1 ]; then
             echo "Compiling longest commonest match..."
-            if [ $NO_PARALLEL = 1 ]; then
-                mklcm -c $CORPUS > "$WSBASE".lcm
-            else
-                ske mklcm -c $CORPUS -j "$CPUS" > "$WSBASE".lcm
-            fi
+            ske mklcm -c $CORPUS -j "$CPUS" > "$WSBASE".lcm
             if [ -n "$WSOLDSCORES" ]; then
                 mkwmrank -o "$WSBASE" "$WSBASE".lcm
             else

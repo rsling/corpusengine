@@ -220,6 +220,13 @@ private:
 			if (isFirst)
 				add(firstNode);
 			f = walk(tree->first, false, false);
+			if (hasNodes()) {
+				if (f != NULL) {
+					f = new QAndNode(f, nodes2fs());
+				} else {
+					f = nodes2fs();
+				}
+			}
 			// if (isLast)
 			//	add(lastNode);
 			break;

@@ -232,9 +232,10 @@ FastStream* concatFs(FastStream* f1, FastStream* f2) {
 }
 
 evalResult queryResult;
+stringstream seek;
 
 
-#line 238 "cqpeval.cc" /* yacc.c:339  */
+#line 239 "cqpeval.cc" /* yacc.c:339  */
 
 # ifndef YY_NULLPTR
 #  if defined __cplusplus && 201103L <= __cplusplus
@@ -361,7 +362,7 @@ extern int cqldebug;
 
 union CQLSTYPE
 {
-#line 167 "cqpeval.y" /* yacc.c:355  */
+#line 168 "cqpeval.y" /* yacc.c:355  */
 
      long long num;
      const char* str;
@@ -372,7 +373,7 @@ union CQLSTYPE
      globOp globop;
      int i;
 
-#line 376 "cqpeval.cc" /* yacc.c:355  */
+#line 377 "cqpeval.cc" /* yacc.c:355  */
 };
 
 typedef union CQLSTYPE CQLSTYPE;
@@ -389,7 +390,7 @@ int cqlparse (void);
 
 /* Copy the second part of user declarations.  */
 
-#line 393 "cqpeval.cc" /* yacc.c:358  */
+#line 394 "cqpeval.cc" /* yacc.c:358  */
 
 #ifdef short
 # undef short
@@ -631,16 +632,16 @@ union yyalloc
 /* YYFINAL -- State number of the termination state.  */
 #define YYFINAL  40
 /* YYLAST -- Last index in YYTABLE.  */
-#define YYLAST   354
+#define YYLAST   362
 
 /* YYNTOKENS -- Number of terminals.  */
 #define YYNTOKENS  42
 /* YYNNTS -- Number of nonterminals.  */
-#define YYNNTS  33
+#define YYNNTS  35
 /* YYNRULES -- Number of rules.  */
-#define YYNRULES  114
+#define YYNRULES  117
 /* YYNSTATES -- Number of states.  */
-#define YYNSTATES  232
+#define YYNSTATES  234
 
 /* YYTRANSLATE[YYX] -- Symbol number corresponding to YYX as returned
    by yylex, with out-of-bounds checking.  */
@@ -690,18 +691,18 @@ static const yytype_uint8 yytranslate[] =
   /* YYRLINE[YYN] -- Source line where rule number YYN was defined.  */
 static const yytype_uint16 yyrline[] =
 {
-       0,   203,   203,   207,   214,   218,   222,   229,   233,   237,
-     244,   248,   255,   260,   265,   270,   275,   280,   285,   290,
-     298,   302,   308,   312,   318,   322,   326,   332,   336,   340,
-     347,   351,   355,   362,   370,   370,   384,   384,   398,   402,
-     406,   410,   417,   421,   428,   432,   449,   454,   458,   466,
-     470,   474,   481,   486,   491,   496,   501,   506,   511,   519,
-     524,   523,   536,   540,   547,   551,   555,   559,   563,   567,
-     574,   582,   593,   601,   612,   616,   623,   627,   645,   649,
-     656,   663,   667,   674,   678,   684,   684,   684,   684,   684,
-     684,   685,   685,   685,   685,   689,   697,   708,   712,   717,
-     721,   726,   730,   735,   739,   744,   748,   752,   756,   760,
-     770,   780,   791,   802,   808
+       0,   204,   204,   208,   215,   219,   223,   230,   234,   238,
+     245,   249,   256,   261,   266,   271,   276,   281,   286,   291,
+     299,   303,   309,   313,   319,   323,   327,   333,   337,   341,
+     348,   352,   356,   363,   371,   371,   385,   385,   399,   403,
+     407,   411,   418,   422,   429,   433,   450,   455,   459,   467,
+     471,   475,   482,   487,   492,   497,   502,   507,   512,   520,
+     525,   524,   537,   541,   548,   552,   556,   560,   564,   568,
+     575,   583,   594,   602,   613,   617,   624,   628,   646,   650,
+     657,   664,   668,   675,   679,   685,   685,   685,   685,   685,
+     685,   686,   686,   686,   686,   690,   694,   700,   701,   701,
+     705,   709,   714,   718,   723,   727,   732,   736,   741,   745,
+     749,   753,   757,   768,   779,   790,   801,   807
 };
 #endif
 
@@ -722,7 +723,7 @@ static const char *const yytname[] =
   "sequence", "seq", "repetition", "atomQuery", "repOpt", "structure",
   "$@3", "position", "oneposition", "thesaurus", "thesaurus_default",
   "muPart", "meetOp", "integer", "unionOp", "attvallist", "attvaland",
-  "word", "wsseek", "attval", YY_NULLPTR
+  "word", "wsseekpart", "wsseek", "$@4", "attval", YY_NULLPTR
 };
 #endif
 
@@ -753,30 +754,30 @@ static const yytype_uint16 yytoknum[] =
      STATE-NUM.  */
 static const yytype_int16 yypact[] =
 {
-     110,   171,   234,    22,   -97,   197,     5,   123,   251,    15,
-      18,    92,    44,    69,   -97,   138,   123,   -97,   127,   -97,
-     -97,   -97,   -97,   -97,   234,   234,    61,   -97,   -97,   -97,
-     -97,    93,    97,   125,   -97,   131,   133,   124,   307,   -97,
-     -97,   -97,   165,     8,   284,   218,   218,    92,   172,   136,
-     182,   190,   123,    45,   -97,   -97,   -97,   -97,     9,    42,
-     -97,   169,   103,   159,    36,    85,   -13,   248,   -97,   149,
-     -97,   -97,   -97,   -97,   121,   -97,   173,    25,   175,   194,
-      26,   234,   234,   180,    81,    82,   206,   236,   -97,   -97,
-      30,   195,   218,   218,   -97,   -97,   -97,   -97,   227,   -97,
-     239,   234,   -97,   -97,   130,   130,   181,    18,   -97,   -97,
-     -97,   228,   225,   181,   -97,   -97,   233,   250,   123,   123,
-     231,     3,   -97,   -97,   237,   238,   252,   254,   255,   256,
-     124,   -97,   271,   289,   -97,   296,   -97,   297,   -97,   -97,
-     -97,   298,   209,   -97,   -97,   -97,   133,   287,   -97,   -97,
-     285,   -97,   -97,   -97,   -97,   -97,   -97,    45,   283,   123,
-     304,   -97,    12,   312,   294,   234,   295,   319,   294,   -97,
-     -97,   -97,   -97,   -97,   -97,   -97,   209,   -97,   171,   230,
-     299,   -97,   -97,   317,   303,   305,   321,   162,   308,   309,
-     322,   -97,   171,   228,   302,   306,    45,   -97,   331,   310,
-     -97,   -97,   234,   333,   -97,   228,   311,   314,   334,   335,
-     -97,   164,   336,    45,    45,   293,   -97,   -97,   -97,   -97,
-     -97,   235,   -97,   -97,   -97,   -97,   -97,   -97,   315,   -97,
-     -97,   -97
+     174,   195,   235,    22,   -97,   198,     5,   123,   252,    15,
+      67,    92,     9,    44,   -97,   208,   123,   -97,   127,   -97,
+     -97,   -97,   -97,   -97,   235,   235,   102,   -97,   -97,   -97,
+     -97,   104,   131,   135,   -97,   137,   133,   138,   288,   -97,
+     -97,   -97,   175,    81,   236,   150,   150,    92,   180,   244,
+     183,   185,   123,    45,   -97,   -97,   -97,   -97,    42,    68,
+     -97,   199,   103,   206,    36,    85,   -13,   249,   -97,   149,
+     -97,   -97,   -97,   -97,   121,   -97,   212,    25,   194,   215,
+      26,   235,   235,   229,    82,   100,   224,   257,   -97,   -97,
+      30,   226,   150,   150,   -97,   -97,   -97,   -97,   259,   -97,
+     261,   235,   -97,   -97,   130,   130,   182,    67,   -97,   -97,
+     -97,   263,   280,   182,   -97,   -97,   282,   303,   123,   123,
+     283,     3,   -97,   -97,   286,   287,   289,   290,   291,   294,
+     138,   -97,   313,   314,   -97,   316,   -97,   317,   -97,   -97,
+     -97,   318,   251,   -97,   -97,   -97,   133,   166,   -97,   -97,
+     297,   -97,   -97,   -97,   -97,   -97,   -97,    45,   295,   123,
+     319,   -97,    12,   320,   296,   235,   298,   323,   296,   -97,
+     -97,   -97,   -97,   -97,   -97,   -97,   251,   -97,   195,   292,
+     304,   -97,   -97,   322,   305,   -97,   -97,     6,   164,   308,
+     309,    18,   -97,   195,   263,   306,   307,    45,   -97,   331,
+     -97,   -97,   -97,   235,   334,   -97,   263,   312,   315,   332,
+     333,   296,   176,   335,    45,    45,   281,   -97,   -97,   -97,
+     -97,   -97,   -97,   293,   -97,   -97,   -97,   -97,   -97,   -97,
+     321,   -97,   -97,   -97
 };
 
   /* YYDEFACT[STATE-NUM] -- Default reduction number in state STATE-NUM.
@@ -791,41 +792,41 @@ static const yytype_uint8 yydefact[] =
        1,    69,     0,     0,     0,     0,     0,     0,     6,     4,
        0,     0,    39,     0,    91,    93,    94,    92,     0,    60,
       73,     0,     0,     0,     0,     0,     0,     0,    43,     0,
-      52,    53,    54,    45,     0,   107,   105,     0,     0,     0,
+      52,    53,    54,    45,     0,   110,   108,     0,     0,     0,
        0,     0,     0,     0,     0,     0,     0,     0,    66,    65,
        0,     0,     0,     0,    51,    50,    74,    75,     0,    46,
        0,     0,    72,    63,     0,     0,     0,    33,    20,    30,
       24,    32,     0,     0,    22,    27,     0,     0,     0,    40,
-       0,     0,   108,   106,     0,     0,     0,     0,     0,     0,
-      82,    84,     0,     0,    97,     0,    98,     0,   101,   103,
+       0,     0,   111,   109,     0,     0,     0,     0,     0,     0,
+      82,    84,     0,     0,   100,     0,   101,     0,   104,   106,
       71,     0,    76,    80,    48,    47,    61,     0,    21,    26,
        0,    23,    29,    31,    25,    34,    28,     0,     0,    41,
-       0,    55,     0,     0,     0,     0,     0,     0,     0,   102,
-     104,    99,   100,    70,    79,    78,     0,    36,     0,     0,
-       0,    57,    58,     0,     0,    95,     0,     0,     0,     0,
-       0,    77,     0,    35,     0,     0,     0,    56,     0,     0,
-     109,   113,     0,     0,   110,    37,     0,     0,     0,     0,
-      96,     0,     0,     0,     0,     0,   111,   114,   112,     7,
-       8,     0,    12,    13,    14,    15,    16,    18,     0,    19,
-      17,     9
+       0,    55,     0,     0,    96,     0,     0,     0,    96,   105,
+     107,   102,   103,    70,    79,    78,     0,    36,     0,     0,
+       0,    57,    58,     0,     0,    95,    97,     0,     0,     0,
+       0,     0,    77,     0,    35,     0,     0,     0,    56,     0,
+     112,    98,   116,     0,     0,   113,    37,     0,     0,     0,
+       0,    96,     0,     0,     0,     0,     0,   114,    99,   117,
+     115,     7,     8,     0,    12,    13,    14,    15,    16,    18,
+       0,    19,    17,     9
 };
 
   /* YYPGOTO[NTERM-NUM].  */
 static const yytype_int16 yypgoto[] =
 {
-     -97,   -97,   342,   -97,   -97,   -97,   343,   -52,   -96,   276,
-     -97,   -80,   -97,     1,    -2,   -12,   -97,   -97,   300,   -97,
-     -37,   288,   -97,   -97,   -97,   -97,   176,   -97,    -4,   270,
-      -5,   186,   -19
+     -97,   -97,   340,   -97,   -97,   -97,   341,   -52,   -96,   284,
+     -97,   -80,   -97,     1,    -2,   -12,   -97,   -97,   299,   -97,
+     -37,   300,   -97,   -97,   -97,   -97,   172,   -97,    -4,   269,
+      -5,   140,   186,   -97,   -19
 };
 
   /* YYDEFGOTO[NTERM-NUM].  */
 static const yytype_int16 yydefgoto[] =
 {
-      -1,     3,    11,    12,    13,   228,    14,   108,   109,   110,
-     178,   149,   192,   111,    16,    17,    18,    73,    58,   101,
+      -1,     3,    11,    12,    13,   230,    14,   108,   109,   110,
+     178,   149,   193,   111,    16,    17,    18,    73,    58,   101,
       19,    20,    42,    21,    22,    50,   176,    51,    36,    37,
-      38,   186,    39
+      38,   186,   187,   211,    39
 };
 
   /* YYTABLE[YYPACT[STATE-NUM]] -- What to do in state STATE-NUM.  If
@@ -834,81 +835,83 @@ static const yytype_int16 yydefgoto[] =
 static const yytype_int16 yytable[] =
 {
       44,    43,    15,    59,    68,    52,    75,    49,    92,    93,
-     153,     4,     5,   114,     6,   161,    89,   153,     7,   116,
-      74,    60,    40,     8,   182,   152,   154,   117,    99,    81,
-     162,   124,   128,   156,   100,     9,   140,    10,    45,    46,
-      68,    23,     4,     5,   183,     6,    62,    61,    59,   106,
+     153,     4,     5,   114,     6,   161,   200,   153,     7,   116,
+      74,    60,    40,     8,   182,   152,   154,   117,   205,   -10,
+     162,   124,   128,   156,   201,     9,   140,    10,    45,    46,
+      68,    23,     4,     5,   183,     6,   201,    61,    59,   106,
       23,   153,   148,   151,     8,   142,   143,   125,   129,   112,
-     112,   -59,   141,   131,   -10,   119,     9,   -59,   107,    27,
+     112,    99,   141,   131,    66,   119,     9,   100,   107,    27,
       28,    29,    30,    54,    55,    56,    34,    57,    27,    28,
-      29,    30,    54,    55,    56,    34,    57,   134,   136,    66,
-      23,     4,     5,    76,     6,   135,   137,   146,   113,   150,
-     150,   150,    77,     8,    52,    63,    78,    68,   150,     4,
-       5,    52,    91,     1,     2,     9,   159,   107,    27,    28,
+      29,    30,    54,    55,    56,    34,    57,   -59,   134,    89,
+      23,     4,     5,   -59,     6,    62,   135,   146,   113,   150,
+     150,   150,    81,     8,    52,    63,   136,    68,   150,     4,
+       5,    52,    91,    77,   137,     9,   159,   107,    27,    28,
       29,    30,    54,    55,    56,    34,    57,    64,    65,     4,
-       5,   122,     6,     9,    79,    23,     4,     5,    69,     6,
-      80,     8,    81,   147,    82,    52,    95,    68,     8,    70,
-      71,    72,   179,     9,    81,    10,   -11,    67,   -11,    67,
-       9,   187,   107,    27,    28,    29,    30,    54,    55,    56,
-      34,    57,   201,    88,   217,   102,   120,     4,     5,   193,
-       6,   121,    94,    81,     7,    81,    23,     4,     5,     8,
-       6,   208,    96,   205,   104,   105,   132,   133,   211,     8,
-      97,     9,    23,    10,   123,    41,    24,   126,   219,   220,
-      25,     9,   138,   107,    27,    28,    29,    30,    54,    55,
-      56,    34,    57,    26,     4,     5,   127,    91,    45,    46,
-      27,    28,    29,    30,    31,    32,    33,    34,    35,    23,
-     174,   175,   139,    24,   194,   195,   144,    25,     9,    67,
-      10,   229,   230,   155,     4,     5,    23,     6,   145,   158,
-      26,   118,   157,   160,   163,   164,     8,    27,    28,    29,
-      30,    31,    32,    33,    34,    35,    53,   169,     9,   165,
-      10,   166,   167,   168,    27,    28,    29,    30,    54,    55,
-      56,    34,    57,     4,     5,   170,     6,    83,    84,    85,
-      86,    87,   171,   172,   173,     8,   221,   222,   223,   224,
-     225,   226,   227,   177,    90,   180,   181,     9,   184,   107,
-      83,    84,    85,    86,    87,   189,   185,   188,   196,   197,
-     198,   200,   204,   199,   206,   202,   203,   209,   207,   212,
-     213,   115,   210,   214,   215,   216,   218,   231,    47,    48,
-     103,   130,   191,    98,   190
+       5,   122,     6,     9,    76,    23,     4,     5,    69,     6,
+      78,     8,    81,   147,    79,    52,    80,    68,     8,    70,
+      71,    72,   179,     9,    81,    10,     4,     5,    82,    91,
+       9,   188,   107,    27,    28,    29,    30,    54,    55,    56,
+      34,    57,     4,     5,   202,     6,   120,     1,     2,   194,
+       9,   121,    10,    88,     8,    81,   219,    23,     4,     5,
+      94,     6,   209,    96,   206,    97,     9,    81,   107,   212,
+       8,     4,     5,    23,     6,   102,    41,    24,     7,   221,
+     222,    25,     9,     8,   107,    27,    28,    29,    30,    54,
+      55,    56,    34,    57,    26,     9,   126,    10,   -11,    67,
+     138,    27,    28,    29,    30,    31,    32,    33,    34,    35,
+      23,   104,   105,   123,    24,   132,   133,   127,    25,    83,
+      84,    85,    86,    87,    95,     4,     5,    23,     6,    45,
+      46,    26,   118,   139,   -11,    67,    90,     8,    27,    28,
+      29,    30,    31,    32,    33,    34,    35,    53,   144,     9,
+     145,    10,   174,   175,    67,    27,    28,    29,    30,    54,
+      55,    56,    34,    57,   223,   224,   225,   226,   227,   228,
+     229,    83,    84,    85,    86,    87,   195,   196,   155,   231,
+     232,   157,   158,   163,   164,   160,   165,   166,   167,   169,
+     170,   168,   171,   172,   173,   177,   184,   180,   185,   190,
+     189,   181,   199,   197,   198,   203,   204,   210,   207,   208,
+     213,   214,   216,   217,   215,   220,    47,    48,   192,   115,
+     130,   218,    98,   233,   191,     0,     0,     0,     0,     0,
+       0,     0,   103
 };
 
-static const yytype_uint8 yycheck[] =
+static const yytype_int16 yycheck[] =
 {
        5,     5,     1,     8,    16,     7,    25,     6,    45,    46,
-     106,     6,     7,    65,     9,    12,     8,   113,    13,    32,
-      24,     6,     0,    18,    12,   105,   106,    40,    19,    21,
-      27,     6,     6,   113,    25,    30,     6,    32,    33,    34,
+     106,     6,     7,    65,     9,    12,    10,   113,    13,    32,
+      24,     6,     0,    18,    12,   105,   106,    40,    10,    20,
+      27,     6,     6,   113,    28,    30,     6,    32,    33,    34,
       52,     5,     6,     7,    32,     9,    28,    32,    53,    13,
        5,   147,   104,   105,    18,    92,    93,    32,    32,    64,
       65,    19,    32,    82,    20,    67,    30,    25,    32,    33,
       34,    35,    36,    37,    38,    39,    40,    41,    33,    34,
-      35,    36,    37,    38,    39,    40,    41,     6,     6,    20,
-       5,     6,     7,    32,     9,    14,    14,   101,    13,   104,
-     105,   106,     9,    18,   106,    13,     9,   119,   113,     6,
-       7,   113,     9,     3,     4,    30,   118,    32,    33,    34,
+      35,    36,    37,    38,    39,    40,    41,    19,     6,     8,
+       5,     6,     7,    25,     9,    28,    14,   101,    13,   104,
+     105,   106,    21,    18,   106,    13,     6,   119,   113,     6,
+       7,   113,     9,     9,    14,    30,   118,    32,    33,    34,
       35,    36,    37,    38,    39,    40,    41,    35,    36,     6,
-       7,    10,     9,    30,     9,     5,     6,     7,    11,     9,
-       9,    18,    21,    13,    20,   147,    10,   159,    18,    22,
-      23,    24,   157,    30,    21,    32,    20,    21,    20,    21,
+       7,    10,     9,    30,    32,     5,     6,     7,    11,     9,
+       9,    18,    21,    13,     9,   147,     9,   159,    18,    22,
+      23,    24,   157,    30,    21,    32,     6,     7,    20,     9,
       30,   165,    32,    33,    34,    35,    36,    37,    38,    39,
-      40,    41,    10,     8,    10,     6,    27,     6,     7,   178,
-       9,    32,    10,    21,    13,    21,     5,     6,     7,    18,
-       9,   196,    10,   192,    35,    36,    16,    17,   202,    18,
-      10,    30,     5,    32,    31,     8,     9,    32,   213,   214,
-      13,    30,     6,    32,    33,    34,    35,    36,    37,    38,
-      39,    40,    41,    26,     6,     7,    32,     9,    33,    34,
-      33,    34,    35,    36,    37,    38,    39,    40,    41,     5,
-      31,    32,     6,     9,    14,    15,    19,    13,    30,    21,
-      32,    16,    17,    28,     6,     7,     5,     9,    19,     9,
-      26,    13,    29,    32,    27,    27,    18,    33,    34,    35,
-      36,    37,    38,    39,    40,    41,    25,     6,    30,    27,
-      32,    27,    27,    27,    33,    34,    35,    36,    37,    38,
-      39,    40,    41,     6,     7,     6,     9,    13,    14,    15,
-      16,    17,     6,     6,     6,    18,    13,    14,    15,    16,
-      17,    18,    19,    28,    30,    32,    12,    30,     6,    32,
-      13,    14,    15,    16,    17,     6,    32,    32,    29,    12,
-      27,    10,    10,    28,    32,    27,    27,     6,    32,     6,
-      29,    65,    32,    29,    10,    10,    10,    32,     6,     6,
-      62,    81,   176,    53,   168
+      40,    41,     6,     7,    10,     9,    27,     3,     4,   178,
+      30,    32,    32,     8,    18,    21,    10,     5,     6,     7,
+      10,     9,   197,    10,   193,    10,    30,    21,    32,   203,
+      18,     6,     7,     5,     9,     6,     8,     9,    13,   214,
+     215,    13,    30,    18,    32,    33,    34,    35,    36,    37,
+      38,    39,    40,    41,    26,    30,    32,    32,    20,    21,
+       6,    33,    34,    35,    36,    37,    38,    39,    40,    41,
+       5,    35,    36,    31,     9,    16,    17,    32,    13,    13,
+      14,    15,    16,    17,    10,     6,     7,     5,     9,    33,
+      34,    26,    13,     6,    20,    21,    30,    18,    33,    34,
+      35,    36,    37,    38,    39,    40,    41,    25,    19,    30,
+      19,    32,    31,    32,    21,    33,    34,    35,    36,    37,
+      38,    39,    40,    41,    13,    14,    15,    16,    17,    18,
+      19,    13,    14,    15,    16,    17,    14,    15,    28,    16,
+      17,    29,     9,    27,    27,    32,    27,    27,    27,     6,
+       6,    27,     6,     6,     6,    28,     6,    32,    32,     6,
+      32,    12,    27,    29,    12,    27,    27,     6,    32,    32,
+       6,    29,    10,    10,    29,    10,     6,     6,   176,    65,
+      81,   211,    53,    32,   168,    -1,    -1,    -1,    -1,    -1,
+      -1,    -1,    62
 };
 
   /* YYSTOS[STATE-NUM] -- The (internal number of the) accessing
@@ -918,27 +921,27 @@ static const yytype_uint8 yystos[] =
        0,     3,     4,    43,     6,     7,     9,    13,    18,    30,
       32,    44,    45,    46,    48,    55,    56,    57,    58,    62,
       63,    65,    66,     5,     9,    13,    26,    33,    34,    35,
-      36,    37,    38,    39,    40,    41,    70,    71,    72,    74,
+      36,    37,    38,    39,    40,    41,    70,    71,    72,    76,
        0,     8,    64,    70,    72,    33,    34,    44,    48,    55,
       67,    69,    56,    25,    37,    38,    39,    41,    60,    72,
        6,    32,    28,    13,    35,    36,    20,    21,    57,    11,
-      22,    23,    24,    59,    70,    74,    32,     9,     9,     9,
+      22,    23,    24,    59,    70,    76,    32,     9,     9,     9,
        9,    21,    20,    13,    14,    15,    16,    17,     8,     8,
       30,     9,    62,    62,    10,    10,    10,    10,    60,    19,
       25,    61,     6,    63,    35,    36,    13,    32,    49,    50,
       51,    55,    72,    13,    49,    51,    32,    40,    13,    56,
       27,    32,    10,    31,     6,    32,    32,    32,     6,    32,
-      71,    74,    16,    17,     6,    14,     6,    14,     6,     6,
+      71,    76,    16,    17,     6,    14,     6,    14,     6,     6,
        6,    32,    62,    62,    19,    19,    70,    13,    49,    53,
       72,    49,    53,    50,    53,    28,    53,    29,     9,    56,
       32,    12,    27,    27,    27,    27,    27,    27,    27,     6,
        6,     6,     6,     6,    31,    32,    68,    28,    52,    72,
-      32,    12,    12,    32,     6,    32,    73,    70,    32,     6,
-      73,    68,    54,    55,    14,    15,    29,    12,    27,    28,
-      10,    10,    27,    27,    10,    55,    32,    32,    72,     6,
-      32,    70,     6,    29,    29,    10,    10,    10,    10,    72,
-      72,    13,    14,    15,    16,    17,    18,    19,    47,    16,
-      17,    32
+      32,    12,    12,    32,     6,    32,    73,    74,    70,    32,
+       6,    74,    68,    54,    55,    14,    15,    29,    12,    27,
+      10,    28,    10,    27,    27,    10,    55,    32,    32,    72,
+       6,    75,    70,     6,    29,    29,    10,    10,    73,    10,
+      10,    72,    72,    13,    14,    15,    16,    17,    18,    19,
+      47,    16,    17,    32
 };
 
   /* YYR1[YYN] -- Symbol number of symbol that rule YYN derives.  */
@@ -953,9 +956,9 @@ static const yytype_uint8 yyr1[] =
       61,    60,    62,    62,    63,    63,    63,    63,    63,    63,
       64,    64,    65,    65,    66,    66,    67,    67,    68,    68,
       69,    70,    70,    71,    71,    72,    72,    72,    72,    72,
-      72,    72,    72,    72,    72,    73,    73,    74,    74,    74,
-      74,    74,    74,    74,    74,    74,    74,    74,    74,    74,
-      74,    74,    74,    74,    74
+      72,    72,    72,    72,    72,    73,    73,    74,    75,    74,
+      76,    76,    76,    76,    76,    76,    76,    76,    76,    76,
+      76,    76,    76,    76,    76,    76,    76,    76
 };
 
   /* YYR2[YYN] -- Number of symbols on the right hand side of rule YYN.  */
@@ -970,9 +973,9 @@ static const yytype_uint8 yyr2[] =
        0,     3,     1,     3,     1,     3,     3,     1,     1,     2,
        4,     3,     3,     2,     3,     3,     3,     5,     1,     1,
        3,     1,     3,     1,     3,     1,     1,     1,     1,     1,
-       1,     1,     1,     1,     1,     1,     3,     3,     3,     4,
-       4,     3,     4,     3,     4,     2,     3,     2,     3,     6,
-       6,     8,     8,     6,     8
+       1,     1,     1,     1,     1,     1,     0,     1,     0,     4,
+       3,     3,     4,     4,     3,     4,     3,     4,     2,     3,
+       2,     3,     6,     6,     8,     8,     6,     8
 };
 
 
@@ -1649,368 +1652,368 @@ yyreduce:
   switch (yyn)
     {
         case 2:
-#line 204 "cqpeval.y" /* yacc.c:1646  */
+#line 205 "cqpeval.y" /* yacc.c:1646  */
     {
           queryResult = (yyvsp[0].evalRes);
      }
-#line 1657 "cqpeval.cc" /* yacc.c:1646  */
+#line 1660 "cqpeval.cc" /* yacc.c:1646  */
     break;
 
   case 3:
-#line 208 "cqpeval.y" /* yacc.c:1646  */
+#line 209 "cqpeval.y" /* yacc.c:1646  */
     {
           queryResult = createEvalResult((yyvsp[0].fs));
      }
-#line 1665 "cqpeval.cc" /* yacc.c:1646  */
+#line 1668 "cqpeval.cc" /* yacc.c:1646  */
     break;
 
   case 4:
-#line 215 "cqpeval.y" /* yacc.c:1646  */
+#line 216 "cqpeval.y" /* yacc.c:1646  */
     {
           (yyval.evalRes) = (yyvsp[0].evalRes);
      }
-#line 1673 "cqpeval.cc" /* yacc.c:1646  */
+#line 1676 "cqpeval.cc" /* yacc.c:1646  */
     break;
 
   case 5:
-#line 219 "cqpeval.y" /* yacc.c:1646  */
+#line 220 "cqpeval.y" /* yacc.c:1646  */
     {
           (yyval.evalRes) = createEvalResult((yyvsp[0].rs));
      }
-#line 1681 "cqpeval.cc" /* yacc.c:1646  */
+#line 1684 "cqpeval.cc" /* yacc.c:1646  */
     break;
 
   case 6:
-#line 223 "cqpeval.y" /* yacc.c:1646  */
+#line 224 "cqpeval.y" /* yacc.c:1646  */
     {
           (yyval.evalRes) = createEvalResult((yyvsp[0].rs));
      }
-#line 1689 "cqpeval.cc" /* yacc.c:1646  */
+#line 1692 "cqpeval.cc" /* yacc.c:1646  */
     break;
 
   case 7:
-#line 230 "cqpeval.y" /* yacc.c:1646  */
+#line 231 "cqpeval.y" /* yacc.c:1646  */
     {
           (yyval.rs) = new RQFilterPos((yyvsp[-8].rs), getAttr((yyvsp[-4].str)), getAttr((yyvsp[0].str)), RQFilterPos::F_EQ, (yyvsp[-6].num), (yyvsp[-2].num));
      }
-#line 1697 "cqpeval.cc" /* yacc.c:1646  */
+#line 1700 "cqpeval.cc" /* yacc.c:1646  */
     break;
 
   case 8:
-#line 234 "cqpeval.y" /* yacc.c:1646  */
+#line 235 "cqpeval.y" /* yacc.c:1646  */
     {
           (yyval.rs) = new RQFilterPos((yyvsp[-8].rs), getAttr((yyvsp[-4].str)), getAttr((yyvsp[0].str)), RQFilterPos::F_NEQ, (yyvsp[-6].num), (yyvsp[-2].num));
      }
-#line 1705 "cqpeval.cc" /* yacc.c:1646  */
+#line 1708 "cqpeval.cc" /* yacc.c:1646  */
     break;
 
   case 9:
-#line 238 "cqpeval.y" /* yacc.c:1646  */
+#line 239 "cqpeval.y" /* yacc.c:1646  */
     {
           (yyval.rs) = new RQFilterFreq((yyvsp[-9].rs), getAttr((yyvsp[-3].str)), (yyvsp[-1].globop).op, (yyvsp[-1].globop).neg, (yyvsp[-5].num), (yyvsp[0].num));
      }
-#line 1713 "cqpeval.cc" /* yacc.c:1646  */
+#line 1716 "cqpeval.cc" /* yacc.c:1646  */
     break;
 
   case 10:
-#line 245 "cqpeval.y" /* yacc.c:1646  */
+#line 246 "cqpeval.y" /* yacc.c:1646  */
     {
           (yyval.rs) = (yyvsp[0].rs);
      }
-#line 1721 "cqpeval.cc" /* yacc.c:1646  */
+#line 1724 "cqpeval.cc" /* yacc.c:1646  */
     break;
 
   case 11:
-#line 249 "cqpeval.y" /* yacc.c:1646  */
+#line 250 "cqpeval.y" /* yacc.c:1646  */
     {
           (yyval.rs) = (yyvsp[0].evalRes).toRangeStream();
      }
-#line 1729 "cqpeval.cc" /* yacc.c:1646  */
+#line 1732 "cqpeval.cc" /* yacc.c:1646  */
     break;
 
   case 12:
-#line 256 "cqpeval.y" /* yacc.c:1646  */
+#line 257 "cqpeval.y" /* yacc.c:1646  */
     {
           (yyval.globop).op = RQFilterFreq::F_EQ;
           (yyval.globop).neg = 0;
      }
-#line 1738 "cqpeval.cc" /* yacc.c:1646  */
+#line 1741 "cqpeval.cc" /* yacc.c:1646  */
     break;
 
   case 13:
-#line 261 "cqpeval.y" /* yacc.c:1646  */
+#line 262 "cqpeval.y" /* yacc.c:1646  */
     {
           (yyval.globop).op = RQFilterFreq::F_EQ;
           (yyval.globop).neg = 1;
      }
-#line 1747 "cqpeval.cc" /* yacc.c:1646  */
+#line 1750 "cqpeval.cc" /* yacc.c:1646  */
     break;
 
   case 14:
-#line 266 "cqpeval.y" /* yacc.c:1646  */
+#line 267 "cqpeval.y" /* yacc.c:1646  */
     {
           (yyval.globop).op = RQFilterFreq::F_LEQ;
           (yyval.globop).neg = 0;
      }
-#line 1756 "cqpeval.cc" /* yacc.c:1646  */
+#line 1759 "cqpeval.cc" /* yacc.c:1646  */
     break;
 
   case 15:
-#line 271 "cqpeval.y" /* yacc.c:1646  */
+#line 272 "cqpeval.y" /* yacc.c:1646  */
     {
           (yyval.globop).op = RQFilterFreq::F_GEQ;
           (yyval.globop).neg = 0;
      }
-#line 1765 "cqpeval.cc" /* yacc.c:1646  */
+#line 1768 "cqpeval.cc" /* yacc.c:1646  */
     break;
 
   case 16:
-#line 276 "cqpeval.y" /* yacc.c:1646  */
+#line 277 "cqpeval.y" /* yacc.c:1646  */
     {
           (yyval.globop).op = RQFilterFreq::F_GEQ;
           (yyval.globop).neg = 1;
      }
-#line 1774 "cqpeval.cc" /* yacc.c:1646  */
+#line 1777 "cqpeval.cc" /* yacc.c:1646  */
     break;
 
   case 17:
-#line 281 "cqpeval.y" /* yacc.c:1646  */
+#line 282 "cqpeval.y" /* yacc.c:1646  */
     {
           (yyval.globop).op = RQFilterFreq::F_GEQ;
           (yyval.globop).neg = 1;
      }
-#line 1783 "cqpeval.cc" /* yacc.c:1646  */
+#line 1786 "cqpeval.cc" /* yacc.c:1646  */
     break;
 
   case 18:
-#line 286 "cqpeval.y" /* yacc.c:1646  */
+#line 287 "cqpeval.y" /* yacc.c:1646  */
     {
           (yyval.globop).op = RQFilterFreq::F_LEQ;
           (yyval.globop).neg = 1;
      }
-#line 1792 "cqpeval.cc" /* yacc.c:1646  */
+#line 1795 "cqpeval.cc" /* yacc.c:1646  */
     break;
 
   case 19:
-#line 291 "cqpeval.y" /* yacc.c:1646  */
+#line 292 "cqpeval.y" /* yacc.c:1646  */
     {
           (yyval.globop).op = RQFilterFreq::F_LEQ;
           (yyval.globop).neg = 1;
      }
-#line 1801 "cqpeval.cc" /* yacc.c:1646  */
+#line 1804 "cqpeval.cc" /* yacc.c:1646  */
     break;
 
   case 20:
-#line 299 "cqpeval.y" /* yacc.c:1646  */
+#line 300 "cqpeval.y" /* yacc.c:1646  */
     {
           (yyval.rs) = new RQinNode((yyvsp[-2].evalRes).toRangeStream(), (yyvsp[0].rs));
      }
-#line 1809 "cqpeval.cc" /* yacc.c:1646  */
+#line 1812 "cqpeval.cc" /* yacc.c:1646  */
     break;
 
   case 21:
-#line 303 "cqpeval.y" /* yacc.c:1646  */
+#line 304 "cqpeval.y" /* yacc.c:1646  */
     {
           (yyval.rs) = new RQnotInNode((yyvsp[-3].evalRes).toRangeStream(), (yyvsp[0].rs));
      }
-#line 1817 "cqpeval.cc" /* yacc.c:1646  */
+#line 1820 "cqpeval.cc" /* yacc.c:1646  */
     break;
 
   case 22:
-#line 309 "cqpeval.y" /* yacc.c:1646  */
+#line 310 "cqpeval.y" /* yacc.c:1646  */
     {
           (yyval.rs) = new RQcontainNode((yyvsp[-2].evalRes).toRangeStream(), (yyvsp[0].rs));
      }
-#line 1825 "cqpeval.cc" /* yacc.c:1646  */
+#line 1828 "cqpeval.cc" /* yacc.c:1646  */
     break;
 
   case 23:
-#line 313 "cqpeval.y" /* yacc.c:1646  */
+#line 314 "cqpeval.y" /* yacc.c:1646  */
     {
           (yyval.rs) = new RQnotContainNode((yyvsp[-3].evalRes).toRangeStream(), (yyvsp[0].rs));
      }
-#line 1833 "cqpeval.cc" /* yacc.c:1646  */
+#line 1836 "cqpeval.cc" /* yacc.c:1646  */
     break;
 
   case 24:
-#line 319 "cqpeval.y" /* yacc.c:1646  */
+#line 320 "cqpeval.y" /* yacc.c:1646  */
     {
           (yyval.rs) = new RQinNode((yyvsp[-2].evalRes).toRangeStream(), (yyvsp[0].rs));
      }
-#line 1841 "cqpeval.cc" /* yacc.c:1646  */
+#line 1844 "cqpeval.cc" /* yacc.c:1646  */
     break;
 
   case 25:
-#line 323 "cqpeval.y" /* yacc.c:1646  */
+#line 324 "cqpeval.y" /* yacc.c:1646  */
     {
           (yyval.rs) = new RQnotInNode((yyvsp[-3].evalRes).toRangeStream(), (yyvsp[0].rs));
      }
-#line 1849 "cqpeval.cc" /* yacc.c:1646  */
+#line 1852 "cqpeval.cc" /* yacc.c:1646  */
     break;
 
   case 26:
-#line 327 "cqpeval.y" /* yacc.c:1646  */
+#line 328 "cqpeval.y" /* yacc.c:1646  */
     {
           (yyval.rs) = new RQnotInNode((yyvsp[-3].evalRes).toRangeStream(), (yyvsp[0].rs));
      }
-#line 1857 "cqpeval.cc" /* yacc.c:1646  */
+#line 1860 "cqpeval.cc" /* yacc.c:1646  */
     break;
 
   case 27:
-#line 333 "cqpeval.y" /* yacc.c:1646  */
+#line 334 "cqpeval.y" /* yacc.c:1646  */
     {
           (yyval.rs) = new RQcontainNode((yyvsp[-2].evalRes).toRangeStream(), (yyvsp[0].rs));
      }
-#line 1865 "cqpeval.cc" /* yacc.c:1646  */
+#line 1868 "cqpeval.cc" /* yacc.c:1646  */
     break;
 
   case 28:
-#line 337 "cqpeval.y" /* yacc.c:1646  */
+#line 338 "cqpeval.y" /* yacc.c:1646  */
     {
           (yyval.rs) = new RQnotContainNode((yyvsp[-3].evalRes).toRangeStream(), (yyvsp[0].rs));
      }
-#line 1873 "cqpeval.cc" /* yacc.c:1646  */
+#line 1876 "cqpeval.cc" /* yacc.c:1646  */
     break;
 
   case 29:
-#line 341 "cqpeval.y" /* yacc.c:1646  */
+#line 342 "cqpeval.y" /* yacc.c:1646  */
     {
           (yyval.rs) = new RQnotContainNode((yyvsp[-3].evalRes).toRangeStream(), (yyvsp[0].rs));
      }
-#line 1881 "cqpeval.cc" /* yacc.c:1646  */
+#line 1884 "cqpeval.cc" /* yacc.c:1646  */
     break;
 
   case 30:
-#line 348 "cqpeval.y" /* yacc.c:1646  */
+#line 349 "cqpeval.y" /* yacc.c:1646  */
     {
           (yyval.rs) = (yyvsp[0].rs);
      }
-#line 1889 "cqpeval.cc" /* yacc.c:1646  */
+#line 1892 "cqpeval.cc" /* yacc.c:1646  */
     break;
 
   case 31:
-#line 352 "cqpeval.y" /* yacc.c:1646  */
+#line 353 "cqpeval.y" /* yacc.c:1646  */
     {
           (yyval.rs) = new RQoutsideNode((yyvsp[0].rs), defaultCorp->size());
      }
-#line 1897 "cqpeval.cc" /* yacc.c:1646  */
+#line 1900 "cqpeval.cc" /* yacc.c:1646  */
     break;
 
   case 32:
-#line 356 "cqpeval.y" /* yacc.c:1646  */
+#line 357 "cqpeval.y" /* yacc.c:1646  */
     {
           (yyval.rs) = (yyvsp[0].evalRes).toRangeStream();
      }
-#line 1905 "cqpeval.cc" /* yacc.c:1646  */
+#line 1908 "cqpeval.cc" /* yacc.c:1646  */
     break;
 
   case 33:
-#line 363 "cqpeval.y" /* yacc.c:1646  */
+#line 364 "cqpeval.y" /* yacc.c:1646  */
     {
           FastStream* f = new SequenceStream(0, lastPosition, defaultCorp->size());
           (yyval.rs) = new RQRepeatFSNode(f, (yyvsp[0].num), (yyvsp[0].num));
      }
-#line 1914 "cqpeval.cc" /* yacc.c:1646  */
+#line 1917 "cqpeval.cc" /* yacc.c:1646  */
     break;
 
   case 34:
-#line 370 "cqpeval.y" /* yacc.c:1646  */
+#line 371 "cqpeval.y" /* yacc.c:1646  */
     {
           tmpCorp = currCorp;
           alCorp = currCorp->get_aligned((yyvsp[-1].str));
           alCorp->set_default_attr(currCorp->get_default_attr()->name);
           currCorp = alCorp;
      }
-#line 1925 "cqpeval.cc" /* yacc.c:1646  */
+#line 1928 "cqpeval.cc" /* yacc.c:1646  */
     break;
 
   case 35:
-#line 377 "cqpeval.y" /* yacc.c:1646  */
+#line 378 "cqpeval.y" /* yacc.c:1646  */
     {
           currCorp = tmpCorp;
           (yyval.rs) = currCorp->map_aligned(alCorp, (yyvsp[0].evalRes).toRangeStream(), true);
      }
-#line 1934 "cqpeval.cc" /* yacc.c:1646  */
+#line 1937 "cqpeval.cc" /* yacc.c:1646  */
     break;
 
   case 36:
-#line 384 "cqpeval.y" /* yacc.c:1646  */
+#line 385 "cqpeval.y" /* yacc.c:1646  */
     {
           tmpCorp = currCorp;
           alCorp = currCorp->get_aligned((yyvsp[-1].str));
           alCorp->set_default_attr(currCorp->get_default_attr()->name);
           currCorp = alCorp;
      }
-#line 1945 "cqpeval.cc" /* yacc.c:1646  */
+#line 1948 "cqpeval.cc" /* yacc.c:1646  */
     break;
 
   case 37:
-#line 391 "cqpeval.y" /* yacc.c:1646  */
+#line 392 "cqpeval.y" /* yacc.c:1646  */
     {
           currCorp = tmpCorp;
           (yyval.rs) = currCorp->map_aligned(alCorp, (yyvsp[0].evalRes).toRangeStream(), false);
      }
-#line 1954 "cqpeval.cc" /* yacc.c:1646  */
+#line 1957 "cqpeval.cc" /* yacc.c:1646  */
     break;
 
   case 38:
-#line 399 "cqpeval.y" /* yacc.c:1646  */
+#line 400 "cqpeval.y" /* yacc.c:1646  */
     {
           (yyval.evalRes) = (yyvsp[0].evalRes);
      }
-#line 1962 "cqpeval.cc" /* yacc.c:1646  */
+#line 1965 "cqpeval.cc" /* yacc.c:1646  */
     break;
 
   case 39:
-#line 403 "cqpeval.y" /* yacc.c:1646  */
+#line 404 "cqpeval.y" /* yacc.c:1646  */
     {
           (yyval.evalRes) = (yyvsp[0].evalRes).complement();
      }
-#line 1970 "cqpeval.cc" /* yacc.c:1646  */
+#line 1973 "cqpeval.cc" /* yacc.c:1646  */
     break;
 
   case 40:
-#line 407 "cqpeval.y" /* yacc.c:1646  */
+#line 408 "cqpeval.y" /* yacc.c:1646  */
     {
           (yyval.evalRes) = operationOr((yyvsp[-2].evalRes), (yyvsp[0].evalRes));
      }
-#line 1978 "cqpeval.cc" /* yacc.c:1646  */
+#line 1981 "cqpeval.cc" /* yacc.c:1646  */
     break;
 
   case 41:
-#line 411 "cqpeval.y" /* yacc.c:1646  */
+#line 412 "cqpeval.y" /* yacc.c:1646  */
     {
           (yyval.evalRes) = operationOr((yyvsp[-3].evalRes), (yyvsp[0].evalRes).complement());
      }
-#line 1986 "cqpeval.cc" /* yacc.c:1646  */
+#line 1989 "cqpeval.cc" /* yacc.c:1646  */
     break;
 
   case 42:
-#line 418 "cqpeval.y" /* yacc.c:1646  */
+#line 419 "cqpeval.y" /* yacc.c:1646  */
     {
           (yyval.evalRes) = (yyvsp[0].evalRes);
      }
-#line 1994 "cqpeval.cc" /* yacc.c:1646  */
+#line 1997 "cqpeval.cc" /* yacc.c:1646  */
     break;
 
   case 43:
-#line 422 "cqpeval.y" /* yacc.c:1646  */
+#line 423 "cqpeval.y" /* yacc.c:1646  */
     {
           (yyval.evalRes) = concat((yyvsp[-1].evalRes), (yyvsp[0].evalRes));
      }
-#line 2002 "cqpeval.cc" /* yacc.c:1646  */
+#line 2005 "cqpeval.cc" /* yacc.c:1646  */
     break;
 
   case 44:
-#line 429 "cqpeval.y" /* yacc.c:1646  */
+#line 430 "cqpeval.y" /* yacc.c:1646  */
     {
           (yyval.evalRes) = (yyvsp[0].evalRes);
      }
-#line 2010 "cqpeval.cc" /* yacc.c:1646  */
+#line 2013 "cqpeval.cc" /* yacc.c:1646  */
     break;
 
   case 45:
-#line 433 "cqpeval.y" /* yacc.c:1646  */
+#line 434 "cqpeval.y" /* yacc.c:1646  */
     {
           RangeStream* r = NULL;
           if ((yyvsp[0].repData).min == 0 && (yyvsp[0].repData).max == 1) {
@@ -2027,286 +2030,286 @@ yyreduce:
           }
           (yyval.evalRes) = createEvalResult(r);
      }
-#line 2031 "cqpeval.cc" /* yacc.c:1646  */
+#line 2034 "cqpeval.cc" /* yacc.c:1646  */
     break;
 
   case 46:
-#line 450 "cqpeval.y" /* yacc.c:1646  */
+#line 451 "cqpeval.y" /* yacc.c:1646  */
     {
           FastStream* begs = new BegsOfRStream((yyvsp[-1].rs));
           (yyval.evalRes) = createEvalResult(new Pos2Range(begs, 0, 0));
      }
-#line 2040 "cqpeval.cc" /* yacc.c:1646  */
+#line 2043 "cqpeval.cc" /* yacc.c:1646  */
     break;
 
   case 47:
-#line 455 "cqpeval.y" /* yacc.c:1646  */
+#line 456 "cqpeval.y" /* yacc.c:1646  */
     {
           (yyval.evalRes) = createEvalResult((yyvsp[-2].rs));
      }
-#line 2048 "cqpeval.cc" /* yacc.c:1646  */
+#line 2051 "cqpeval.cc" /* yacc.c:1646  */
     break;
 
   case 48:
-#line 459 "cqpeval.y" /* yacc.c:1646  */
+#line 460 "cqpeval.y" /* yacc.c:1646  */
     {
           FastStream* ends = new EndsOfRStream((yyvsp[-1].rs));
           (yyval.evalRes) = createEvalResult(new Pos2Range(ends, 0, 0));
      }
-#line 2057 "cqpeval.cc" /* yacc.c:1646  */
+#line 2060 "cqpeval.cc" /* yacc.c:1646  */
     break;
 
   case 49:
-#line 467 "cqpeval.y" /* yacc.c:1646  */
+#line 468 "cqpeval.y" /* yacc.c:1646  */
     {
           (yyval.evalRes) = createEvalResult((yyvsp[0].fs));
      }
-#line 2065 "cqpeval.cc" /* yacc.c:1646  */
+#line 2068 "cqpeval.cc" /* yacc.c:1646  */
     break;
 
   case 50:
-#line 471 "cqpeval.y" /* yacc.c:1646  */
+#line 472 "cqpeval.y" /* yacc.c:1646  */
     {
           (yyval.evalRes) = (yyvsp[-1].evalRes);
      }
-#line 2073 "cqpeval.cc" /* yacc.c:1646  */
+#line 2076 "cqpeval.cc" /* yacc.c:1646  */
     break;
 
   case 51:
-#line 475 "cqpeval.y" /* yacc.c:1646  */
+#line 476 "cqpeval.y" /* yacc.c:1646  */
     {
           (yyval.evalRes) = createEvalResult((yyvsp[-1].rs));
      }
-#line 2081 "cqpeval.cc" /* yacc.c:1646  */
+#line 2084 "cqpeval.cc" /* yacc.c:1646  */
     break;
 
   case 52:
-#line 482 "cqpeval.y" /* yacc.c:1646  */
+#line 483 "cqpeval.y" /* yacc.c:1646  */
     {
           (yyval.repData).min = 0;
           (yyval.repData).max = -1;
      }
-#line 2090 "cqpeval.cc" /* yacc.c:1646  */
+#line 2093 "cqpeval.cc" /* yacc.c:1646  */
     break;
 
   case 53:
-#line 487 "cqpeval.y" /* yacc.c:1646  */
+#line 488 "cqpeval.y" /* yacc.c:1646  */
     {
           (yyval.repData).min = 1;
           (yyval.repData).max = -1;
      }
-#line 2099 "cqpeval.cc" /* yacc.c:1646  */
+#line 2102 "cqpeval.cc" /* yacc.c:1646  */
     break;
 
   case 54:
-#line 492 "cqpeval.y" /* yacc.c:1646  */
+#line 493 "cqpeval.y" /* yacc.c:1646  */
     {
           (yyval.repData).min = 0;
           (yyval.repData).max = 1;
      }
-#line 2108 "cqpeval.cc" /* yacc.c:1646  */
+#line 2111 "cqpeval.cc" /* yacc.c:1646  */
     break;
 
   case 55:
-#line 497 "cqpeval.y" /* yacc.c:1646  */
+#line 498 "cqpeval.y" /* yacc.c:1646  */
     {
           (yyval.repData).min = (yyvsp[-1].num);
           (yyval.repData).max = (yyvsp[-1].num);
      }
-#line 2117 "cqpeval.cc" /* yacc.c:1646  */
+#line 2120 "cqpeval.cc" /* yacc.c:1646  */
     break;
 
   case 56:
-#line 502 "cqpeval.y" /* yacc.c:1646  */
+#line 503 "cqpeval.y" /* yacc.c:1646  */
     {
           (yyval.repData).min = (yyvsp[-3].num);
           (yyval.repData).max = (yyvsp[-1].num);
      }
-#line 2126 "cqpeval.cc" /* yacc.c:1646  */
+#line 2129 "cqpeval.cc" /* yacc.c:1646  */
     break;
 
   case 57:
-#line 507 "cqpeval.y" /* yacc.c:1646  */
+#line 508 "cqpeval.y" /* yacc.c:1646  */
     {
           (yyval.repData).min = 0;
           (yyval.repData).max = (yyvsp[-1].num);
      }
-#line 2135 "cqpeval.cc" /* yacc.c:1646  */
+#line 2138 "cqpeval.cc" /* yacc.c:1646  */
     break;
 
   case 58:
-#line 512 "cqpeval.y" /* yacc.c:1646  */
+#line 513 "cqpeval.y" /* yacc.c:1646  */
     {
           (yyval.repData).min = (yyvsp[-2].num);
           (yyval.repData).max = -1;
      }
-#line 2144 "cqpeval.cc" /* yacc.c:1646  */
+#line 2147 "cqpeval.cc" /* yacc.c:1646  */
     break;
 
   case 59:
-#line 520 "cqpeval.y" /* yacc.c:1646  */
+#line 521 "cqpeval.y" /* yacc.c:1646  */
     {
           (yyval.rs) = currCorp->get_struct((yyvsp[0].str))->rng->whole();
      }
-#line 2152 "cqpeval.cc" /* yacc.c:1646  */
+#line 2155 "cqpeval.cc" /* yacc.c:1646  */
     break;
 
   case 60:
-#line 524 "cqpeval.y" /* yacc.c:1646  */
+#line 525 "cqpeval.y" /* yacc.c:1646  */
     {
           currStruc = currCorp->get_struct((yyvsp[0].str));
           currCorp = currStruc;
      }
-#line 2161 "cqpeval.cc" /* yacc.c:1646  */
+#line 2164 "cqpeval.cc" /* yacc.c:1646  */
     break;
 
   case 61:
-#line 529 "cqpeval.y" /* yacc.c:1646  */
+#line 530 "cqpeval.y" /* yacc.c:1646  */
     {
           (yyval.rs) = currStruc->rng->part((yyvsp[0].fs));
           currCorp = defaultCorp;
      }
-#line 2170 "cqpeval.cc" /* yacc.c:1646  */
+#line 2173 "cqpeval.cc" /* yacc.c:1646  */
     break;
 
   case 62:
-#line 537 "cqpeval.y" /* yacc.c:1646  */
+#line 538 "cqpeval.y" /* yacc.c:1646  */
     {
           (yyval.fs) = (yyvsp[0].fs);
      }
-#line 2178 "cqpeval.cc" /* yacc.c:1646  */
+#line 2181 "cqpeval.cc" /* yacc.c:1646  */
     break;
 
   case 63:
-#line 541 "cqpeval.y" /* yacc.c:1646  */
+#line 542 "cqpeval.y" /* yacc.c:1646  */
     {
           (yyval.fs) = new AddLabel((yyvsp[0].fs), (yyvsp[-2].num));
      }
-#line 2186 "cqpeval.cc" /* yacc.c:1646  */
+#line 2189 "cqpeval.cc" /* yacc.c:1646  */
     break;
 
   case 64:
-#line 548 "cqpeval.y" /* yacc.c:1646  */
+#line 549 "cqpeval.y" /* yacc.c:1646  */
     {
           (yyval.fs) = currCorp->get_default_attr()->regexp2poss((yyvsp[0].str), ignoreCase);
      }
-#line 2194 "cqpeval.cc" /* yacc.c:1646  */
+#line 2197 "cqpeval.cc" /* yacc.c:1646  */
     break;
 
   case 65:
-#line 552 "cqpeval.y" /* yacc.c:1646  */
+#line 553 "cqpeval.y" /* yacc.c:1646  */
     {
           (yyval.fs) = (yyvsp[-1].fs);
      }
-#line 2202 "cqpeval.cc" /* yacc.c:1646  */
+#line 2205 "cqpeval.cc" /* yacc.c:1646  */
     break;
 
   case 66:
-#line 556 "cqpeval.y" /* yacc.c:1646  */
+#line 557 "cqpeval.y" /* yacc.c:1646  */
     {
           (yyval.fs) = (yyvsp[-1].fs);
      }
-#line 2210 "cqpeval.cc" /* yacc.c:1646  */
+#line 2213 "cqpeval.cc" /* yacc.c:1646  */
     break;
 
   case 67:
-#line 560 "cqpeval.y" /* yacc.c:1646  */
+#line 561 "cqpeval.y" /* yacc.c:1646  */
     {
           (yyval.fs) = (yyvsp[0].fs);
      }
-#line 2218 "cqpeval.cc" /* yacc.c:1646  */
+#line 2221 "cqpeval.cc" /* yacc.c:1646  */
     break;
 
   case 68:
-#line 564 "cqpeval.y" /* yacc.c:1646  */
+#line 565 "cqpeval.y" /* yacc.c:1646  */
     {
           (yyval.fs) = (yyvsp[0].fs);
      }
-#line 2226 "cqpeval.cc" /* yacc.c:1646  */
+#line 2229 "cqpeval.cc" /* yacc.c:1646  */
     break;
 
   case 69:
-#line 568 "cqpeval.y" /* yacc.c:1646  */
+#line 569 "cqpeval.y" /* yacc.c:1646  */
     {
           (yyval.fs) = new SequenceStream(0, lastPosition, defaultCorp->size());
      }
-#line 2234 "cqpeval.cc" /* yacc.c:1646  */
+#line 2237 "cqpeval.cc" /* yacc.c:1646  */
     break;
 
   case 70:
-#line 575 "cqpeval.y" /* yacc.c:1646  */
+#line 576 "cqpeval.y" /* yacc.c:1646  */
     {
-          #ifdef MANATEE_SKETCH_ENGINE
+          #ifdef SKETCH_ENGINE
           (yyval.fs) = id2thesposs(currCorp, (yyvsp[-3].str), (yyvsp[0].str), (yyvsp[-1].num));
           #else
           throw EvalQueryException("thesaurus available in NoSketchEngine");
           #endif
      }
-#line 2246 "cqpeval.cc" /* yacc.c:1646  */
+#line 2249 "cqpeval.cc" /* yacc.c:1646  */
     break;
 
   case 71:
-#line 583 "cqpeval.y" /* yacc.c:1646  */
+#line 584 "cqpeval.y" /* yacc.c:1646  */
     {
-          #ifdef MANATEE_SKETCH_ENGINE
+          #ifdef SKETCH_ENGINE
           (yyval.fs) = id2thesposs(currCorp, (yyvsp[-2].str), (yyvsp[0].str), 0);
           #else
           throw EvalQueryException("thesaurus not available in NoSketchEngine");
           #endif
      }
-#line 2258 "cqpeval.cc" /* yacc.c:1646  */
+#line 2261 "cqpeval.cc" /* yacc.c:1646  */
     break;
 
   case 72:
-#line 594 "cqpeval.y" /* yacc.c:1646  */
+#line 595 "cqpeval.y" /* yacc.c:1646  */
     {
-          #ifdef MANATEE_SKETCH_ENGINE
+          #ifdef SKETCH_ENGINE
           (yyval.fs) = id2thesposs(currCorp, "-", (yyvsp[0].str), (yyvsp[-1].num));
           #else
           throw EvalQueryException("thesaurus not available in NoSketchEngine");
           #endif
      }
-#line 2270 "cqpeval.cc" /* yacc.c:1646  */
+#line 2273 "cqpeval.cc" /* yacc.c:1646  */
     break;
 
   case 73:
-#line 602 "cqpeval.y" /* yacc.c:1646  */
+#line 603 "cqpeval.y" /* yacc.c:1646  */
     {
-          #ifdef MANATEE_SKETCH_ENGINE
+          #ifdef SKETCH_ENGINE
           (yyval.fs) = id2thesposs(currCorp, "-", (yyvsp[0].str), 0);
           #else
           throw EvalQueryException("thesaurus not available in NoSketchEngine");
           #endif
      }
-#line 2282 "cqpeval.cc" /* yacc.c:1646  */
+#line 2285 "cqpeval.cc" /* yacc.c:1646  */
     break;
 
   case 74:
-#line 613 "cqpeval.y" /* yacc.c:1646  */
+#line 614 "cqpeval.y" /* yacc.c:1646  */
     {
           (yyval.fs) = (yyvsp[-1].fs);
      }
-#line 2290 "cqpeval.cc" /* yacc.c:1646  */
+#line 2293 "cqpeval.cc" /* yacc.c:1646  */
     break;
 
   case 75:
-#line 617 "cqpeval.y" /* yacc.c:1646  */
+#line 618 "cqpeval.y" /* yacc.c:1646  */
     {
           (yyval.fs) = (yyvsp[-1].fs);
      }
-#line 2298 "cqpeval.cc" /* yacc.c:1646  */
+#line 2301 "cqpeval.cc" /* yacc.c:1646  */
     break;
 
   case 76:
-#line 624 "cqpeval.y" /* yacc.c:1646  */
+#line 625 "cqpeval.y" /* yacc.c:1646  */
     {
           (yyval.fs) = concatFs((yyvsp[-1].fs), (yyvsp[0].fs));
      }
-#line 2306 "cqpeval.cc" /* yacc.c:1646  */
+#line 2309 "cqpeval.cc" /* yacc.c:1646  */
     break;
 
   case 77:
-#line 628 "cqpeval.y" /* yacc.c:1646  */
+#line 629 "cqpeval.y" /* yacc.c:1646  */
     {
           int num1 = (yyvsp[-1].num);
           int num2 = (yyvsp[0].num);
@@ -2321,221 +2324,221 @@ yyreduce:
                (yyval.fs) = new BegsOfRStream(new RQinNode(r1, r2));
           }
      }
-#line 2325 "cqpeval.cc" /* yacc.c:1646  */
+#line 2328 "cqpeval.cc" /* yacc.c:1646  */
     break;
 
   case 78:
-#line 646 "cqpeval.y" /* yacc.c:1646  */
+#line 647 "cqpeval.y" /* yacc.c:1646  */
     {
           (yyval.num) = (yyvsp[0].num);
      }
-#line 2333 "cqpeval.cc" /* yacc.c:1646  */
+#line 2336 "cqpeval.cc" /* yacc.c:1646  */
     break;
 
   case 79:
-#line 650 "cqpeval.y" /* yacc.c:1646  */
+#line 651 "cqpeval.y" /* yacc.c:1646  */
     {
           (yyval.num) = (yyvsp[0].num);
      }
-#line 2341 "cqpeval.cc" /* yacc.c:1646  */
+#line 2344 "cqpeval.cc" /* yacc.c:1646  */
     break;
 
   case 80:
-#line 657 "cqpeval.y" /* yacc.c:1646  */
+#line 658 "cqpeval.y" /* yacc.c:1646  */
     {
           (yyval.fs) = new QOrNode((yyvsp[-1].fs), (yyvsp[0].fs));
      }
-#line 2349 "cqpeval.cc" /* yacc.c:1646  */
+#line 2352 "cqpeval.cc" /* yacc.c:1646  */
     break;
 
   case 81:
-#line 664 "cqpeval.y" /* yacc.c:1646  */
+#line 665 "cqpeval.y" /* yacc.c:1646  */
     {
           (yyval.fs) = (yyvsp[0].fs);
      }
-#line 2357 "cqpeval.cc" /* yacc.c:1646  */
+#line 2360 "cqpeval.cc" /* yacc.c:1646  */
     break;
 
   case 82:
-#line 668 "cqpeval.y" /* yacc.c:1646  */
+#line 669 "cqpeval.y" /* yacc.c:1646  */
     {
           (yyval.fs) = new QOrNode((yyvsp[-2].fs), (yyvsp[0].fs));
      }
-#line 2365 "cqpeval.cc" /* yacc.c:1646  */
+#line 2368 "cqpeval.cc" /* yacc.c:1646  */
     break;
 
   case 83:
-#line 675 "cqpeval.y" /* yacc.c:1646  */
+#line 676 "cqpeval.y" /* yacc.c:1646  */
     {
           (yyval.fs) = (yyvsp[0].fs);
      }
-#line 2373 "cqpeval.cc" /* yacc.c:1646  */
+#line 2376 "cqpeval.cc" /* yacc.c:1646  */
     break;
 
   case 84:
-#line 679 "cqpeval.y" /* yacc.c:1646  */
+#line 680 "cqpeval.y" /* yacc.c:1646  */
     {
           (yyval.fs) = new QAndNode((yyvsp[-2].fs), (yyvsp[0].fs));
      }
-#line 2381 "cqpeval.cc" /* yacc.c:1646  */
+#line 2384 "cqpeval.cc" /* yacc.c:1646  */
     break;
 
   case 95:
-#line 690 "cqpeval.y" /* yacc.c:1646  */
+#line 691 "cqpeval.y" /* yacc.c:1646  */
     {
-          stringstream seek;
           seek << (yyvsp[0].num);
-          char *ret = new char[seek.str().size() + 1]();
-          seek.str().copy(ret, seek.str().size());
-          (yyval.str) = ret;
      }
-#line 2393 "cqpeval.cc" /* yacc.c:1646  */
+#line 2392 "cqpeval.cc" /* yacc.c:1646  */
     break;
 
   case 96:
-#line 698 "cqpeval.y" /* yacc.c:1646  */
+#line 694 "cqpeval.y" /* yacc.c:1646  */
     {
-          stringstream seek;
-          seek << (yyvsp[-2].num) << ":" << (yyvsp[0].num);
-          char *ret = new char[seek.str().size() + 1]();
-          seek.str().copy(ret, seek.str().size());
-          (yyval.str) = ret;
+          /* empty */
      }
-#line 2405 "cqpeval.cc" /* yacc.c:1646  */
-    break;
-
-  case 97:
-#line 709 "cqpeval.y" /* yacc.c:1646  */
-    {
-          (yyval.fs) = getAttr((yyvsp[-2].str))->regexp2poss((yyvsp[0].str), ignoreCase);
-     }
-#line 2413 "cqpeval.cc" /* yacc.c:1646  */
+#line 2400 "cqpeval.cc" /* yacc.c:1646  */
     break;
 
   case 98:
-#line 713 "cqpeval.y" /* yacc.c:1646  */
+#line 701 "cqpeval.y" /* yacc.c:1646  */
+    { seek << ":"; }
+#line 2406 "cqpeval.cc" /* yacc.c:1646  */
+    break;
+
+  case 100:
+#line 706 "cqpeval.y" /* yacc.c:1646  */
+    {
+          (yyval.fs) = getAttr((yyvsp[-2].str))->regexp2poss((yyvsp[0].str), ignoreCase);
+     }
+#line 2414 "cqpeval.cc" /* yacc.c:1646  */
+    break;
+
+  case 101:
+#line 710 "cqpeval.y" /* yacc.c:1646  */
     {
           FastStream* f = getAttr((yyvsp[-2].str))->regexp2poss((yyvsp[0].str), ignoreCase);
           (yyval.fs) = new QNotNode(f, defaultCorp->size());
      }
-#line 2422 "cqpeval.cc" /* yacc.c:1646  */
+#line 2423 "cqpeval.cc" /* yacc.c:1646  */
     break;
 
-  case 99:
-#line 718 "cqpeval.y" /* yacc.c:1646  */
+  case 102:
+#line 715 "cqpeval.y" /* yacc.c:1646  */
     {
           (yyval.fs) = exactMatch((yyvsp[-3].str), (yyvsp[0].str));
      }
-#line 2430 "cqpeval.cc" /* yacc.c:1646  */
+#line 2431 "cqpeval.cc" /* yacc.c:1646  */
     break;
 
-  case 100:
-#line 722 "cqpeval.y" /* yacc.c:1646  */
+  case 103:
+#line 719 "cqpeval.y" /* yacc.c:1646  */
     {
           FastStream* f = exactMatch((yyvsp[-3].str), (yyvsp[0].str));
           (yyval.fs) = new QNotNode(f, defaultCorp->size());
      }
-#line 2439 "cqpeval.cc" /* yacc.c:1646  */
+#line 2440 "cqpeval.cc" /* yacc.c:1646  */
     break;
 
-  case 101:
-#line 727 "cqpeval.y" /* yacc.c:1646  */
+  case 104:
+#line 724 "cqpeval.y" /* yacc.c:1646  */
     {
           (yyval.fs) = getAttr((yyvsp[-2].str))->compare2poss((yyvsp[0].str), WORD_LESS_OR_EQUALS, ignoreCase);
      }
-#line 2447 "cqpeval.cc" /* yacc.c:1646  */
+#line 2448 "cqpeval.cc" /* yacc.c:1646  */
     break;
 
-  case 102:
-#line 731 "cqpeval.y" /* yacc.c:1646  */
+  case 105:
+#line 728 "cqpeval.y" /* yacc.c:1646  */
     {
           FastStream* f = getAttr((yyvsp[-3].str))->compare2poss((yyvsp[0].str), WORD_LESS_OR_EQUALS, ignoreCase);
           (yyval.fs) = new QNotNode(f, defaultCorp->size());
      }
-#line 2456 "cqpeval.cc" /* yacc.c:1646  */
+#line 2457 "cqpeval.cc" /* yacc.c:1646  */
     break;
 
-  case 103:
-#line 736 "cqpeval.y" /* yacc.c:1646  */
+  case 106:
+#line 733 "cqpeval.y" /* yacc.c:1646  */
     {
           (yyval.fs) = getAttr((yyvsp[-2].str))->compare2poss((yyvsp[0].str), WORD_GREATER_OR_EQUALS, ignoreCase);
      }
-#line 2464 "cqpeval.cc" /* yacc.c:1646  */
+#line 2465 "cqpeval.cc" /* yacc.c:1646  */
     break;
 
-  case 104:
-#line 740 "cqpeval.y" /* yacc.c:1646  */
+  case 107:
+#line 737 "cqpeval.y" /* yacc.c:1646  */
     {
           FastStream* f = getAttr((yyvsp[-3].str))->compare2poss((yyvsp[0].str), WORD_GREATER_OR_EQUALS, ignoreCase);
           (yyval.fs) = new QNotNode(f, defaultCorp->size());
      }
-#line 2473 "cqpeval.cc" /* yacc.c:1646  */
-    break;
-
-  case 105:
-#line 745 "cqpeval.y" /* yacc.c:1646  */
-    {
-          (yyval.fs) = new SequenceStream((yyvsp[0].num), (yyvsp[0].num), defaultCorp->size());
-     }
-#line 2481 "cqpeval.cc" /* yacc.c:1646  */
-    break;
-
-  case 106:
-#line 749 "cqpeval.y" /* yacc.c:1646  */
-    {
-          (yyval.fs) = new SequenceStream((yyvsp[-1].num), -1*(yyvsp[0].num), defaultCorp->size());
-     }
-#line 2489 "cqpeval.cc" /* yacc.c:1646  */
-    break;
-
-  case 107:
-#line 753 "cqpeval.y" /* yacc.c:1646  */
-    {
-          (yyval.fs) = new QNotNode((yyvsp[0].fs), defaultCorp->size());
-     }
-#line 2497 "cqpeval.cc" /* yacc.c:1646  */
+#line 2474 "cqpeval.cc" /* yacc.c:1646  */
     break;
 
   case 108:
-#line 757 "cqpeval.y" /* yacc.c:1646  */
+#line 742 "cqpeval.y" /* yacc.c:1646  */
     {
-          (yyval.fs) = (yyvsp[-1].fs);
+          (yyval.fs) = new SequenceStream((yyvsp[0].num), (yyvsp[0].num), defaultCorp->size());
      }
-#line 2505 "cqpeval.cc" /* yacc.c:1646  */
+#line 2482 "cqpeval.cc" /* yacc.c:1646  */
     break;
 
   case 109:
-#line 761 "cqpeval.y" /* yacc.c:1646  */
+#line 746 "cqpeval.y" /* yacc.c:1646  */
     {
-          #ifdef MANATEE_SKETCH_ENGINE
+          (yyval.fs) = new SequenceStream((yyvsp[-1].num), -1*(yyvsp[0].num), defaultCorp->size());
+     }
+#line 2490 "cqpeval.cc" /* yacc.c:1646  */
+    break;
+
+  case 110:
+#line 750 "cqpeval.y" /* yacc.c:1646  */
+    {
+          (yyval.fs) = new QNotNode((yyvsp[0].fs), defaultCorp->size());
+     }
+#line 2498 "cqpeval.cc" /* yacc.c:1646  */
+    break;
+
+  case 111:
+#line 754 "cqpeval.y" /* yacc.c:1646  */
+    {
+          (yyval.fs) = (yyvsp[-1].fs);
+     }
+#line 2506 "cqpeval.cc" /* yacc.c:1646  */
+    break;
+
+  case 112:
+#line 758 "cqpeval.y" /* yacc.c:1646  */
+    {
+          #ifdef SKETCH_ENGINE
           int level = (yyvsp[-3].num);
-          (yyval.fs) = getWMapPoss(currCorp->get_conf("WSBASE"), level, (yyvsp[-1].str));
-          delete [] (yyvsp[-1].str);
+          (yyval.fs) = getWMapPoss(currCorp->get_conf("WSBASE"), level, seek.str().c_str());
+          seek.str(string());
+          seek.clear();
           #else
           throw EvalQueryException("word sketches not available in NoSketchEngine");
           #endif
      }
-#line 2519 "cqpeval.cc" /* yacc.c:1646  */
+#line 2521 "cqpeval.cc" /* yacc.c:1646  */
     break;
 
-  case 110:
-#line 771 "cqpeval.y" /* yacc.c:1646  */
+  case 113:
+#line 769 "cqpeval.y" /* yacc.c:1646  */
     {
-          #ifdef MANATEE_SKETCH_ENGINE
+          #ifdef SKETCH_ENGINE
           int level = (yyvsp[-3].num);
-          (yyval.fs) = getWMapPoss(currCorp->get_conf("TERMBASE"), level, (yyvsp[-1].str));
-          delete [] (yyvsp[-1].str);
+          (yyval.fs) = getWMapPoss(currCorp->get_conf("TERMBASE"), level, seek.str().c_str());
+          seek.str(string());
+          seek.clear();
           #else
           throw EvalQueryException("terms not available in NoSketchEngine");
           #endif
      }
-#line 2533 "cqpeval.cc" /* yacc.c:1646  */
+#line 2536 "cqpeval.cc" /* yacc.c:1646  */
     break;
 
-  case 111:
-#line 781 "cqpeval.y" /* yacc.c:1646  */
+  case 114:
+#line 780 "cqpeval.y" /* yacc.c:1646  */
     {
-          #ifdef MANATEE_SKETCH_ENGINE
+          #ifdef SKETCH_ENGINE
           const char* gr = (yyvsp[-3].str);
           const char *pat1 = (const char *) (yyvsp[-5].str);
           const char *pat2 = (const char *) (yyvsp[-1].str);
@@ -2544,13 +2547,13 @@ yyreduce:
           throw EvalQueryException("word sketches not available in NoSketchEngine");
           #endif
      }
-#line 2548 "cqpeval.cc" /* yacc.c:1646  */
+#line 2551 "cqpeval.cc" /* yacc.c:1646  */
     break;
 
-  case 112:
-#line 792 "cqpeval.y" /* yacc.c:1646  */
+  case 115:
+#line 791 "cqpeval.y" /* yacc.c:1646  */
     {
-          #ifdef MANATEE_SKETCH_ENGINE
+          #ifdef SKETCH_ENGINE
           const char* gr = (yyvsp[-3].str);
           const char *pat1 = (const char *) (yyvsp[-5].str);
           const char *pat2 = (const char *) (yyvsp[-1].str);
@@ -2559,32 +2562,32 @@ yyreduce:
           throw EvalQueryException("terms not available in NoSketchEngine");
           #endif
      }
-#line 2563 "cqpeval.cc" /* yacc.c:1646  */
+#line 2566 "cqpeval.cc" /* yacc.c:1646  */
     break;
 
-  case 113:
-#line 803 "cqpeval.y" /* yacc.c:1646  */
+  case 116:
+#line 802 "cqpeval.y" /* yacc.c:1646  */
     {
           FastStream* src = (yyvsp[-1].fs);
           int coll = (yyvsp[-3].num);
           (yyval.fs) = new SwapKwicColl(src, coll);
      }
-#line 2573 "cqpeval.cc" /* yacc.c:1646  */
+#line 2576 "cqpeval.cc" /* yacc.c:1646  */
     break;
 
-  case 114:
-#line 809 "cqpeval.y" /* yacc.c:1646  */
+  case 117:
+#line 808 "cqpeval.y" /* yacc.c:1646  */
     {
           FastStream* src = (yyvsp[-1].fs);
           int from = (yyvsp[-5].num);
           int to = (yyvsp[-3].num);
           (yyval.fs) = new ChangeLabel(src, from, to);
      }
-#line 2584 "cqpeval.cc" /* yacc.c:1646  */
+#line 2587 "cqpeval.cc" /* yacc.c:1646  */
     break;
 
 
-#line 2588 "cqpeval.cc" /* yacc.c:1646  */
+#line 2591 "cqpeval.cc" /* yacc.c:1646  */
       default: break;
     }
   /* User semantic actions sometimes alter yychar, and that requires
@@ -2812,7 +2815,7 @@ yyreturn:
 #endif
   return yyresult;
 }
-#line 817 "cqpeval.y" /* yacc.c:1906  */
+#line 816 "cqpeval.y" /* yacc.c:1906  */
 
 
 char cqlCurrChar() {

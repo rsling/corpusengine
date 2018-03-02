@@ -22,18 +22,12 @@ and modified manually:
 (*lc) ["-- other (UTF-8) --"] = "C";
 */
 
+#include <config.hh>
 #include <string>
 #include <cstdio>
 #include <cstring>
-
-#if defined MANATEE_HAVE_EXT_HASH_MAP
-#include <ext/hash_map>
-#    if defined MANATEE_HAVE_GNU_CXX_NS
-         namespace std {using namespace __gnu_cxx;}
-#    endif
-#else
-#include <hash_map>
-#endif
+#include <unordered_map>
+#include <functional>
 
 using namespace std;
 struct eqstr {
@@ -41,7 +35,7 @@ struct eqstr {
         return strcmp(s1, s2) == 0;
     }
 };
-typedef hash_map <const char *, const char *, __gnu_cxx::hash<const char*>, eqstr> ss_map;
+typedef unordered_map <const char *, const char *, hash<const char*>, eqstr> ss_map;
 
 ss_map* init_langcodes() {
     ss_map *lc = new ss_map;

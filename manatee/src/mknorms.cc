@@ -5,15 +5,7 @@
 #include "subcorp.hh"
 #include <iostream>
 #include <cstdlib>
-
-#if defined MANATEE_HAVE_EXT_HASH_MAP
-#include <ext/hash_map>
-#    if defined MANATEE_HAVE_GNU_CXX_NS
-         namespace std {using namespace __gnu_cxx;}
-#    endif
-#else
-#include <hash_map>
-#endif
+#include <unordered_map>
 
 using namespace std;
 
@@ -32,7 +24,7 @@ int main (int argc, char **argv)
             cerr << "Norm structure must not be NESTED, exiting.\n";
             return 3;
         }
-        hash_map<uint64_t,uint64_t> norms;
+        unordered_map<uint64_t,uint64_t> norms;
         string normattrname;
         
         // init norms hash

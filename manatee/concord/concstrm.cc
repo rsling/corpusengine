@@ -116,8 +116,8 @@ inline Position ConcStream::get_curr (Position pos) const
     if (pos == -1)
         pos = curr;
     if (useview)
-        return (*conc->view)[curr];
-    return curr;
+        return (*conc->view)[pos];
+    return pos;
 }
 
 RangeStream * Concordance::RS (bool useview, ConcIndex beg, ConcIndex end)

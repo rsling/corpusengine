@@ -6,15 +6,9 @@ from os.path import basename
 from manatee import Corpus, new_TokenLevel, full_level, MLTStream
 
 G_TAG = '<g/>'
-d1s = None
-d1id = -1
-separate_docs = False
 
 def print_aligned (al1_struc, al2_struc, al1_attr, al2_attr, al1_beg, al1_end,
-                   al2_beg, al2_end, g1_struc, g2_struc):
-    global d1s
-    global d1id
-
+        al2_beg, al2_end, g1_struc, g2_struc, separate_docs, d):
     al1_begpos = al1_struc.beg (al1_beg)
     al2_begpos = al2_struc.beg (al2_beg)
     al1_endpos = al1_struc.end (al1_end)
@@ -23,8 +17,8 @@ def print_aligned (al1_struc, al2_struc, al1_attr, al2_attr, al1_beg, al1_end,
     al2_it = al2_attr.textat (al2_begpos)
     g1 = []
 
-    if d1id < 0:
-        d1id = d1s.num_at_pos(al1_endpos)
+    if d[1] < 0:
+        d[1] = d[0].num_at_pos(al1_endpos)
 
     if g1_struc:
         g1_struc_rs = g1_struc.whole()
@@ -46,14 +40,15 @@ def print_aligned (al1_struc, al2_struc, al1_attr, al2_attr, al1_beg, al1_end,
     for i in xrange(len(g2)):
         al2_tokens.insert (g2[i] - al2_begpos + i, G_TAG)
 
-    if separate_docs and al1_endpos > d1s.end(d1id):
+    if separate_docs and al1_endpos > d[0].end(d[1]):
         print '<doc>'
-        d1id = d1s.num_at_pos(al1_endpos)
+        d[1] = d[0].num_at_pos(al1_endpos)
 
     print " ".join(al1_tokens).replace(" %s " % G_TAG, "")
     print " ".join(al2_tokens).replace(" %s " % G_TAG, "")
 
-def process_MLTStream (al1_struc, al2_struc, al1_attr, al2_attr, g1_struc, g2_struc, map_file):
+def process_MLTStream (al1_struc, al2_struc, al1_attr, al2_attr, g1_struc,
+        g2_struc, map_file, separate_docs, d):
     mlts = full_level (new_TokenLevel (map_file))
     while not mlts.end():
         al1_num = mlts.orgpos()
@@ -62,13 +57,14 @@ def process_MLTStream (al1_struc, al2_struc, al1_attr, al2_attr, g1_struc, g2_st
             for i in xrange(mlts.change_size()): # change_size = change_newsize
                print_aligned (al1_struc,al2_struc, al1_attr, al2_attr,
                               al1_num, al1_num, al2_num, al2_num, g1_struc,
-                              g2_struc)
+                              g2_struc, separate_docs, d)
                al1_num += 1
                al2_num += 1
         elif mlts.change_type() == MLTStream.MORPH:
             print_aligned (al1_struc, al2_struc, al1_attr, al2_attr, al1_num,
                            al1_num + mlts.change_size() - 1, al2_num,
-                           al2_num + mlts.change_newsize() - 1, g1_struc, g2_struc)
+                           al2_num + mlts.change_newsize() - 1, g1_struc,
+                           g2_struc, separate_docs, d)
         mlts.next()
 
 if __name__ == "__main__":
@@ -84,11 +80,8 @@ Use --sepdoc to print "<doc>" at document boundaries.""" % sys.argv[0]
     al2_struc = al2.get_struct (al2.get_conf ("ALIGNSTRUCT"))
     al1_attr = al1.get_attr (al1.get_conf ("DEFAULTATTR"))
     al2_attr = al2.get_attr (al2.get_conf ("DEFAULTATTR"))
-    global d1s
-    d1s = al1.get_struct(al1.get_conf('DOCSTRUCTURE'))
-    global separate_docs
-    if '--sepdoc' in sys.argv:
-        separate_docs = True
+    d = [al1.get_struct(al1.get_conf('DOCSTRUCTURE')), -1]
+    separate_docs = '--sepdoc' in sys.argv
     try:
         g1_struc = al1.get_struct ("g")
     except:
@@ -99,9 +92,11 @@ Use --sepdoc to print "<doc>" at document boundaries.""" % sys.argv[0]
         g2_struc = None
     if al1.get_conf('ALIGNDEF'): # m:n
         map_file = "%s/align.%s" % (al1.get_conf("PATH"), basename(sys.argv[2]))
-        process_MLTStream (al1_struc, al2_struc, al1_attr, al2_attr, g1_struc, g2_struc, map_file)
+        process_MLTStream (al1_struc, al2_struc, al1_attr, al2_attr, g1_struc,
+                g2_struc, map_file, separate_docs, d)
     else: # 1:1
         for i in xrange(min(al1_struc.size(), al2_struc.size())):
-            print_aligned (al1_struc, al2_struc, al1_attr, al2_attr, i, i, i, i, g1_struc, g2_struc)
+            print_aligned (al1_struc, al2_struc, al1_attr, al2_attr, i, i, i, i,
+                    g1_struc, g2_struc, separate_docs, d)
 
 # vim: ts=4 sw=4 sta et sts=4 si cindent tw=80:

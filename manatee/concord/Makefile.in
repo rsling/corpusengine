@@ -91,21 +91,10 @@ PRE_UNINSTALL = :
 POST_UNINSTALL = :
 build_triplet = @build@
 host_triplet = @host@
-@MANATEE_CXXLIB_FALSE@am__append_1 = $(concord_headers)
+@CXXLIB_FALSE@am__append_1 = $(concord_headers)
 subdir = concord
 ACLOCAL_M4 = $(top_srcdir)/aclocal.m4
-am__aclocal_m4_deps =  \
-	$(top_srcdir)/config/ac_cxx_have_ext_hash_map.m4 \
-	$(top_srcdir)/config/ac_jni_include_dir.m4 \
-	$(top_srcdir)/config/ax_absolute_header.m4 \
-	$(top_srcdir)/config/ax_compare_version.m4 \
-	$(top_srcdir)/config/ax_prefix_config_h.m4 \
-	$(top_srcdir)/config/ax_prog_ruby_version.m4 \
-	$(top_srcdir)/config/ax_ruby_devel.m4 \
-	$(top_srcdir)/config/ax_with_perl.m4 \
-	$(top_srcdir)/config/ax_with_prog.m4 \
-	$(top_srcdir)/config/ax_with_ruby.m4 \
-	$(top_srcdir)/config/libtool.m4 \
+am__aclocal_m4_deps = $(top_srcdir)/config/libtool.m4 \
 	$(top_srcdir)/config/ltoptions.m4 \
 	$(top_srcdir)/config/ltsugar.m4 \
 	$(top_srcdir)/config/ltversion.m4 \
@@ -125,7 +114,7 @@ am__libconcord_la_SOURCES_DIST = conccrit.cc concctx.cc concedit.cc \
 	concstat.cc concfreq.cc concstrm.cc concord.hh conccrit.hh \
 	concget.hh concstat.hh
 am__objects_1 =
-@MANATEE_CXXLIB_FALSE@am__objects_2 = $(am__objects_1)
+@CXXLIB_FALSE@am__objects_2 = $(am__objects_1)
 am_libconcord_la_OBJECTS = conccrit.lo concctx.lo concedit.lo \
 	concget.lo concgrp.lo concord.lo concsave.lo concsort.lo \
 	concstat.lo concfreq.lo concstrm.lo $(am__objects_2)
@@ -277,9 +266,8 @@ ECHO_T = @ECHO_T@
 EGREP = @EGREP@
 EXEEXT = @EXEEXT@
 FGREP = @FGREP@
-FINLIB_LDFLAG = @FINLIB_LDFLAG@
-FINLIB_SUBDIRS = @FINLIB_SUBDIRS@
 GREP = @GREP@
+HAVE_CXX11 = @HAVE_CXX11@
 INSTALL = @INSTALL@
 INSTALL_DATA = @INSTALL_DATA@
 INSTALL_PROGRAM = @INSTALL_PROGRAM@
@@ -313,7 +301,6 @@ PACKAGE_TARNAME = @PACKAGE_TARNAME@
 PACKAGE_URL = @PACKAGE_URL@
 PACKAGE_VERSION = @PACKAGE_VERSION@
 PATH_SEPARATOR = @PATH_SEPARATOR@
-PCRE_LDFLAG = @PCRE_LDFLAG@
 PCRE_SUBDIRS = @PCRE_SUBDIRS@
 PERL = @PERL@
 PERL_CPPFLAGS = @PERL_CPPFLAGS@
@@ -326,7 +313,6 @@ PYTHON_PLATFORM = @PYTHON_PLATFORM@
 PYTHON_PREFIX = @PYTHON_PREFIX@
 PYTHON_VERSION = @PYTHON_VERSION@
 RANLIB = @RANLIB@
-REGEX_LDFLAG = @REGEX_LDFLAG@
 RUBY = @RUBY@
 RUBY_CPPFLAGS = @RUBY_CPPFLAGS@
 RUBY_EXTRA_LIBS = @RUBY_EXTRA_LIBS@
@@ -391,6 +377,7 @@ program_transform_name = @program_transform_name@
 psdir = @psdir@
 pyexecdir = @pyexecdir@
 pythondir = @pythondir@
+regexlibs = @regexlibs@
 sbindir = @sbindir@
 sharedstatedir = @sharedstatedir@
 srcdir = @srcdir@
@@ -405,7 +392,7 @@ libconcord_la_SOURCES = conccrit.cc concctx.cc concedit.cc concget.cc \
 	concgrp.cc concord.cc concsave.cc concsort.cc concstat.cc \
 	concfreq.cc concstrm.cc $(am__append_1)
 concord_headers = concord.hh conccrit.hh concget.hh concstat.hh
-@MANATEE_CXXLIB_TRUE@pkginclude_HEADERS = $(concord_headers)
+@CXXLIB_TRUE@pkginclude_HEADERS = $(concord_headers)
 all: all-am
 
 .SUFFIXES:

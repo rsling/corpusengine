@@ -2,7 +2,7 @@
 
 #include "corpus.hh"
 #include "config.hh"
-#ifdef MANATEE_SKETCH_ENGINE
+#ifdef SKETCH_ENGINE
 #include "ngram.hh"
 #endif
 #include <finlib/fromtof.hh>
@@ -34,7 +34,7 @@ public:
     IDPosIterator* idposat (Position pos) {return attr->idposat (pos);}
 };
 
-#ifdef MANATEE_SKETCH_ENGINE
+#ifdef SKETCH_ENGINE
 class NGramStatAttr : public StatAttr {
     NGram *ngr;
 public:
@@ -87,7 +87,7 @@ void write_freqs (NumOfPos size, const string &path, FreqArray freqs) {
 }
 
 StatAttr * open_attr (const char *attr, Corpus *c) {
-#ifdef MANATEE_SKETCH_ENGINE
+#ifdef SKETCH_ENGINE
     size_t len = strlen (attr);
     if (len < 5 || strcmp(attr + len - 4, ".ngr"))
         return new PosStatAttr (c->get_attr (attr));

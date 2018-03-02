@@ -1,4 +1,4 @@
-//  Copyright (c) 1999-2016  Pavel Rychly, Milos Jakubicek
+//  Copyright (c) 1999-2017  Pavel Rychly, Milos Jakubicek
 
 #ifndef CORPUS_HH
 #define CORPUS_HH
@@ -37,7 +37,7 @@ protected:
     int maxctx;
     int hardcut;
     VirtualCorpus *virt;
-    virtual PosAttr *setup_attr (const string &name);
+    virtual PosAttr *setup_attr (const string &name, bool skip_subcorp = false);
     virtual Structure *setup_struct (const string &name);
     PosAttr *get_struct_pos_attr (const string &strname,
                                   const string &attname);

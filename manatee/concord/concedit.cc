@@ -36,6 +36,10 @@ void Concordance::reduce_lines (const char *crit)
         delete view;
         view = NULL;
     }
+    if (linegroup) {
+        delete linegroup;
+        linegroup = NULL;
+    }
 
     vector<ConcData> concdata;
     for (unsigned i = 0; i < aligned.size(); i++)
@@ -136,6 +140,10 @@ void Concordance::delete_pnfilter (int collnum, bool positive)
             (*revview)[(*view)[i]] = i;
         delete view;
         view = new vector<ConcIndex>(vs, -1);
+    }
+    if (linegroup) {
+        delete linegroup;
+        linegroup = NULL;
     }
 
     for (unsigned c = 0; c < aligned.size(); c++)
@@ -372,6 +380,10 @@ void Concordance::filter_aligned (const char *corpname)
     }
     if (!data)
         return;
+    if (linegroup) {
+        delete linegroup;
+        linegroup = NULL;
+    }
 
     vector<ConcIndex> *revview = NULL;
     if (view) {
@@ -481,6 +493,10 @@ void Concordance::delete_subparts ()
         delete view;
         view = new vector<ConcIndex>(vs, -1);
     }
+    if (linegroup) {
+        delete linegroup;
+        linegroup = NULL;
+    }
 
     for (unsigned c = 0; c < aligned.size(); c++)
         delete_subpart_lines (aligned[c], NULL, NULL);
@@ -555,6 +571,10 @@ void Concordance::delete_struct_repeats (const char *struc)
             (*revview)[(*view)[i]] = i;
         delete view;
         view = new vector<ConcIndex>(vs, -1);
+    }
+    if (linegroup) {
+        delete linegroup;
+        linegroup = NULL;
     }
 
     for (unsigned c = 0; c < aligned.size(); c++)

@@ -205,7 +205,7 @@ int main (int argc, const char **argv)
         if (argc > 1) {
             const char *o = argv[1];
             if (*(o++) == '-' && *o == 'v') {
-                cout << MANATEE_VERSION_STR << '\n';
+                cout << VERSION_STR << '\n';
                 return 2;
             }
         }

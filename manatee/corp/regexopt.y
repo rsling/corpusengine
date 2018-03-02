@@ -191,8 +191,8 @@ FastStream *optimize_regex (PosAttr *attr, const char *regexPattern, const char 
 	if (regexPattern == NULL || regexPattern[0] == '\0') {
     	return new EmptyStream();
     }
-	if (!strncmp("(?i)", regexPattern, 4) || utf8_with_supp_plane (regexPattern)
-        || strstr(regexPattern, "\\x") || getenv ("MANATEE_NOREGEXOPT") != NULL)
+	if (strstr(regexPattern, "(?") || utf8_with_supp_plane (regexPattern)
+        || strstr(regexPattern, "\\p") || strstr(regexPattern, "\\x") || getenv ("MANATEE_NOREGEXOPT") != NULL)
         return NULL;
     pattern = regexPattern;
     pos = 0;

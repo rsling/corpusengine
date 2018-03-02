@@ -1,10 +1,5 @@
 // Copyright (c) 1999-2014  Pavel Rychly, Milos Jakubicek
 
-#include <string.h>
-#include <ctype.h>
-#include <locale.h>
-#include <iconv.h>
-
 const char * getnchar (const char* x, int n)
 {
     static char ch[2] = " ";
@@ -128,6 +123,10 @@ const char * lowercase (const char* x, const char *locale)
     return result;
 }
 
+const char * url3domain (const char* url, int level) {
+    return _url3domain(url, level);
+}
+
 const char * url2domain (const char* url, int level)
 {
     static char *result = NULL;
@@ -161,6 +160,7 @@ const char * url2domain (const char* url, int level)
     result[len] = '\0';
     return result;
 }
+
 
 const char * ascii (const char *x, const char *encoding, const char *locale)
 {

@@ -6,7 +6,7 @@
 #include "concord.hh"
 #include "cqpeval.hh"
 
-#ifdef MANATEE_SKETCH_ENGINE
+#ifdef SKETCH_ENGINE
 #include "wmap.hh"
 #include "frsop.hh"
 #include <finlib/fsop.hh>
@@ -19,7 +19,7 @@
 
 using namespace std;
 
-#ifdef MANATEE_SKETCH_ENGINE
+#ifdef SKETCH_ENGINE
 void output_ws (ostream &out, PosAttr *attr, WMap *ws, const char *word, 
                 int minfreq=3, int maxitems=20);
 void output_ws_diff (ostream &out, PosAttr *attr, WMap *ws, const char *word1,
@@ -603,7 +603,7 @@ void CorpusManager::run (istream &in, ostream &out)
                         output_aligned_part (out, ac, n, 0, 0, acname);
                     }
                 }
-#ifdef MANATEE_SKETCH_ENGINE
+#ifdef SKETCH_ENGINE
             } else if (cmd == "showws") {
                 Corpus *c = get_corp (args);
                 string word;
@@ -734,7 +734,7 @@ void CorpusManager::run (istream &in, ostream &out)
 
                 }
             } else if (cmd == "version") {
-                out << MANATEE_VERSION_STR << '\n';
+                out << VERSION_STR << '\n';
             } else if (cmd == "exit") {
                 out << "\v\n" << flush;
                 return;
@@ -758,7 +758,7 @@ int main (int argc, char **argv)
         const char *o = argv[1];
         if (*(o++) == '-' && (*o == 'v' || *o == 'V' || 
                               (*o == '-' && (o[1] == 'v' || o[1] == 'V')))) {
-            cout << MANATEE_VERSION_STR << '\n';
+            cout << VERSION_STR << '\n';
             return 2;
         }
         if (*argv[1] == '+')

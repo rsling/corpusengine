@@ -8,7 +8,7 @@ libquery_la_SOURCES = cqpeval.cc frconcat.cc frstream.cc parsop.cc \
 
 query_headers = cqpeval.hh
 
-if MANATEE_CXXLIB
+if CXXLIB
 pkginclude_HEADERS = $(query_headers)
 else
 libquery_la_SOURCES += $(query_headers)

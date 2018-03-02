@@ -1,5 +1,5 @@
 #!/bin/bash -e
-# Copyright 2013  Milos Jakubicek
+# Copyright 2013-2017  Milos Jakubicek
 set -o pipefail
 
 USAGE="Usage: $0 [ OPTIONS ] CORPUS [ FILENAME ]
@@ -13,8 +13,9 @@ Options:
 
 JOBS=`nproc`
 TMP_DIR=/tmp
+VERBOSE=
 
-OPTS=`getopt -n $THIS -o hj:t: "$@"`
+OPTS=`getopt -n $THIS -o vhj:t: "$@"`
 
 if [ $? != 0 ]; then
     echo "$USAGE"
@@ -27,6 +28,7 @@ while true; do
     case $1 in
         -j) JOBS=$2; shift 2;;
         -t) TMP_DIR=$2; shift 2;;
+        -v) VERBOSE="-v"; shift 2;;
         -h) echo "$USAGE"; exit 0;;
         --) shift; break;;
         *) echo "Internal error!"; exit 1;;
@@ -45,7 +47,8 @@ fi
 
 CORPUS=$1
 INPUT_FILE=$2
-TMP_PREF=`mktemp --tmpdir="$TMP_DIR" $CORPUS.par.XXXXX`
+CORPFILE=`basename $CORPUS`
+TMP_PREF=`mktemp --tmpdir="$TMP_DIR" $CORPFILE.par.XXXXX`
 if [ "$2" ]; then
     if [ "$2" == "-" ]; then
         VERTICAL="$TMP_PREF".vert
@@ -59,45 +62,40 @@ fi
 DOCSTRUCTURE=`corpinfo -g DOCSTRUCTURE $CORPUS`
 PATH_=`corpinfo -p $CORPUS`
 CONFFILE=`python -c "import manatee; c=manatee.Corpus(\"$CORPUS\"); print c.get_confpath();"`
-SCALE=`python -c "import math; print int(math.ceil(math.log10($JOBS))) or 1"`
-ZEROS=`printf '0%.0s' {1..$SCALE}`
-
-echo "Preparing vertical files..."
-
-if [[ "$VERTICAL" =~ ^[[:space:]]*\| ]]; then
-    TMP_VERT="$TMP_PREF".vert
-    `echo "$VERTICAL "| sed 's/[[:space:]]*|//'` > $TMP_VERT
-else
-    TMP_VERT="$VERTICAL"
-fi
-
 if [ -z $DOCSTRUCTURE ]; then
-    split -a $SCALE -n $JOBS "$TMP_VERT" "$TMP_VERT"
-else
-    split_vertical "$TMP_VERT" $JOBS $DOCSTRUCTURE
+    echo "Cannot parallelize: DOCSTRUCTURE empty"
+    exit 2;
 fi
 
 echo "Preparing configuration files..."
 
-for i in `seq -w $ZEROS $((JOBS-1))`; do
+for i in `seq 0 $((JOBS-1))`; do
     CONF="$TMP_PREF".conf.$i
     sed -r "s/^[[:space:]]*(PATH|VERTICAL|DEFAULTATTR).*//" "$CONFFILE" > "$CONF"
     # we remove DEFAULTATTR so that it cannot be set to a dynamic attribute
     # which we do not compile
     echo "PATH \"$TMP_PREF.dir.$i\"" >> "$CONF"
-    echo "VERTICAL \"$TMP_VERT.$i\"" >> "$CONF"
 done
 
 echo "Compiling corpus parts..."
 
-{ find "$TMP_DIR" -wholename "$TMP_PREF.conf.*" 2>/dev/null || : ; } |\
-parallel -v --gnu --tmpdir "$TMP_DIR" -j $JOBS --joblog "$TMP_PREF.encodevert.joblog" encodevert -d -c
+LOGDIR="$TMP_PREF.log"
+mkdir -p "$LOGDIR"
+if [[ "$VERTICAL" =~ ^[[:space:]]*\| ]]; then
+    VERTICAL=`echo "$VERTICAL "| sed 's/[[:space:]]*|//'`
+    $VERTICAL | vertfork $VERBOSE -t $DOCSTRUCTURE -T $DOCSTRUCTURE -l "$LOGDIR" -b 1000000 $JOBS encodevert -n -r -d -c $TMP_PREF.conf.@JOBID
+else
+    vertfork $VERBOSE -t $DOCSTRUCTURE -T $DOCSTRUCTURE -l "$LOGDIR" -b 1000000 $JOBS encodevert -n -r -d -c $TMP_PREF.conf.@JOBID < "$VERTICAL"
+fi
+
+JOBS=`ls -1 "$LOGDIR" | wc -l` # there might be less jobs in the end because there was not enough input
 
 echo "Creating virtual corpus..."
 
 VIRTDEF="$TMP_PREF".virt
 echo "#Temporary virtual corpus created by parencodevert" > $VIRTDEF
-for i in `seq -w $ZEROS $((JOBS-1))`; do
+for i in `seq 0 $((JOBS-1))`; do
+    [ `corpinfo -s "$TMP_PREF".conf.$i` -eq 0 ] && continue;
     echo "=$TMP_PREF".conf.$i >> $VIRTDEF
     echo "0,$" >> $VIRTDEF
 done
@@ -113,14 +111,22 @@ ATTRS=`corpinfo -g ATTRLIST $VIRTCONF`
 STRUCTATTRS=`corpinfo -g STRUCTATTRLIST $VIRTCONF`
 ATTRS=$ATTRS,$STRUCTATTRS
 ( IFS=$','; for ATTR in $ATTRS; do
-    [ -z `corpinfo -g $ATTR.DYNAMIC $CORPUS` ] && echo mkvirt -d -a $ATTR "$TMP_PREF".conf.virt
-done ) | parallel -v --gnu --tmpdir "$TMP_DIR" -j $JOBS --joblog "$TMP_PREF.mkvirt.joblog"
+    [ -z `corpinfo -g $ATTR.DYNAMIC $CORPUS` ] && echo mkvirt $VERBOSE -d -a $ATTR $VIRTCONF
+done ) | parallel $VERBOSE --gnu --tmpdir "$TMP_DIR" -j $JOBS --joblog "$TMP_PREF.mkvirt.joblog"
 
 echo "Devirtualizing corpus..."
 
-devirt "$TMP_PREF".conf.virt "$PATH_" --dry-run |\
-grep -- '---DRY-RUN---' | sed 's/---DRY-RUN---//' |\
-parallel -v --gnu --tmpdir "$TMP_DIR" -j $JOBS --joblog "$TMP_PREF.devirt.joblog"
+devirt $VIRTCONF "$PATH_" --dry-run |\
+grep -- '---DRY-RUN---' | egrep -v "mkdynattr|mkregexattr" | sed 's/---DRY-RUN---//' |\
+parallel $VERBOSE --gnu --tmpdir "$TMP_DIR" -j $JOBS --joblog "$TMP_PREF.devirt.joblog"
+
+echo "Compiling dynamic attributes..."
+parmkdynattr $CORPUS $JOBS
+
+echo "Compiling regular expression optimization attributes..."
+( IFS=$','; for ATTR in $ATTRS; do
+    echo mkregexattr $CORPUS $ATTR;
+done ) | parallel $VERBOSE --gnu --tmpdir "$TMP_DIR" -j $JOBS --joblog "$TMP_PREF.mkregexattr.joblog"
 
 echo "Parallel compilation finished."
 

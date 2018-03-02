@@ -36,8 +36,8 @@ public:
 
     virtual Position size() {return segs.back().postrans.back().newpos;}
     virtual ~VirtualCorpus();
-    FastStream *combine_poss (VirtualPosAttr<> *vpa, std::vector<FastStream*> &fsv);
     VirtualCorpus(bool oc = true) : ownes_corpora (oc){}
+    FastStream *combine_poss (PosAttr *pa, std::vector<FastStream*> &fsv);
 };
 
 VirtualCorpus* setup_virtcorp (const std::string &filename);

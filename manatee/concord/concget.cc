@@ -503,6 +503,38 @@ bool KWICLines::is_defined ()
     return kwbeg != Concordance::kwicnotdef;
 }
 
+Position KWICLines::reduce_ctxbeg()
+{
+    vector<int32_t> lctxlens;
+    lctxlens.reserve(kwbeg - ctxbeg);
+    TextIterator *lctxwordi = ctxattrs[0]->textat (ctxbeg);
+    for(Position p = ctxbeg; p < kwbeg; p++)
+        if (inutf8) lctxlens.push_back(utf8len(lctxwordi->next()));
+        else lctxlens.push_back(strlen(lctxwordi->next()));
+    delete lctxwordi;
+
+    for(int64_t i = lctxlens.size() - 1, clen = 0; i >= 0; i--)
+        if ((clen += lctxlens[i]) > leftctx->chars)
+            return ctxbeg + i + 1;
+    return ctxbeg;
+}
+
+Position KWICLines::reduce_ctxend()
+{
+    TextIterator *rctxwordi = ctxattrs[0]->textat (kwend);
+    for(int64_t p = kwend, clen = 0; p < ctxend; p++) {
+        if (inutf8) clen += utf8len(rctxwordi->next());
+        else clen += strlen(rctxwordi->next());
+        if (clen > rightctx->chars) {
+            delete rctxwordi;
+            return p;
+        }
+    }
+
+    delete rctxwordi;
+    return ctxend;
+}
+
 bool KWICLines::nextline () {
     outleft.clear();
     outkwic.clear();
@@ -514,6 +546,9 @@ bool KWICLines::nextline () {
     if (ctxbeg >= ctxend || !is_defined())
         return true;
 
+    if(leftctx->chars) ctxbeg = reduce_ctxbeg();
+    if(rightctx->chars) ctxend = reduce_ctxend();
+
     vector<pos_event> events;
     events.push_back (pos_event (ev_BEG, ctxbeg, 0));
     events.push_back (pos_event (ev_END, ctxend, 0));
@@ -524,7 +559,6 @@ bool KWICLines::nextline () {
     for (OSvec::iterator i = structs.begin(); i < structs.end(); i++, prior++)
         (*i)->add_struct_events (prior * 15, ctxbeg, ctxend, events);
 
-    Labels::iterator end = lab.find (Concordance::lngroup_labidx);
     for (Labels::const_iterator i = lab.upper_bound(0);
          i != lab.lower_bound(100); ++i) {
         Position p = i->second;
@@ -572,46 +606,12 @@ bool KWICLines::nextline () {
         case ev_BEG:
             inside = true; break;
         case ev_END:
-            if (rightctx->chars) {
-                int maxchars = rightctx->chars;
-                VSit beg = partstr.begin(), end = partstr.end();
-                for (; beg != end; ++beg) {
-                    if (maxchars <= 0) {
-                        parttag.erase (beg - partstr.begin() + parttag.begin(),
-                                       parttag.end());
-                        partstr.erase (beg, end);
-                        break;
-                    }
-                    if (inutf8)
-                        maxchars -= utf8len((*beg).c_str());
-                    else
-                        maxchars -= (*beg).size();
-                }
-            }
             fill_segment (partstr, parttag, outright);
             break;
         case ev_BKW:
             currattrs = &kwicattrs;
             tags.insert ("col0");
             tags.insert ("coll");
-            if (leftctx->chars) {
-                int maxchars = leftctx->chars;
-                VSit beg = partstr.begin(), end = partstr.end();
-                while (beg != end) {
-                    if (maxchars <= 0) {
-                        parttag.erase (parttag.begin(),
-                                       end - partstr.end() + parttag.end());
-                        partstr.erase (beg, end);
-                        break;
-                    }
-                    --end;
-                    if (inutf8)
-                        maxchars -= utf8len((*end).c_str());
-                    else
-                        maxchars -= (*end).size();
-                }
-
-            }
             fill_segment (partstr, parttag, outleft);
             break;
         case ev_EKW:

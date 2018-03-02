@@ -1,5 +1,6 @@
-#!/bin/bash -e
+#!/bin/bash -eu
 # Copyright 2013-2015  Milos Jakubicek
+set -o pipefail
 
 if [ $# = 1 ]; then
     NO_ALIGNSIZES=0
@@ -32,6 +33,7 @@ if [ "$VIRTUAL" ]; then
 		echo "warning: you should virtualize $DOCSTRUCTURE.wordcount and rerun this script"
 	fi
 	RECOMPILE=0
+	SEGMENTS=
 	while read LINE; do
 		if echo $LINE | egrep -q '^#|^[[:space:]]*$'; then
 			continue;
@@ -50,6 +52,7 @@ if [ "$VIRTUAL" ]; then
 	done < $VIRTUAL
 	if [ $RECOMPILE -ne 1 ]; then
 		echo "Computing sizes from segments of the virtual corpus"
+		SIZEFILES=
 		for SEG in $SEGMENTS; do
 			SEGPATH=`corpinfo -g PATH $SEG`
 			if [ ! -f $SEGPATH/sizes ]; then
@@ -78,7 +81,7 @@ elif [ `corpinfo -g $DOCSTRUCTURE.PATH "$CORPUS" 2>/dev/null` ]; then
 	mv $ADDWCTMPDIR/$DOCSTRUCTURE.wordcount.* "$PATH_"
 	TMPCORP=$CORPUS
 	if [ -z "$WORDCOUNTATTR" ]; then
-		echo "warning: $DOCSTRUCTURE does not have attribute 'wordcount'; add the following line to the '$DOCSTRUCTURE' structure in your corpus configuration file."
+		echo "warning: $DOCSTRUCTURE does not have attribute 'wordcount' which has just been automatically computed; add the following line to the '$DOCSTRUCTURE' structure in your corpus configuration file."
 		echo 'ATTRIBUTE "wordcount"'
 		TMPCORP=`mktemp "$TMPDIR"/mknormscorpus.XXXXXXXXX`
 		echo "PATH \"$PATH_\"" > $TMPCORP
@@ -104,9 +107,9 @@ PARCOUNT=`python -c "from manatee import Corpus; c=Corpus('$CORPUS'); print c.ge
 SENTCOUNT=`python -c "from manatee import Corpus; c=Corpus('$CORPUS'); print c.get_struct('s').size()" 2>/dev/null || echo 0`
 [ -z $SENTCOUNT ] && SENTCOUNT=0
 echo -e "doccount $DOCCOUNT\nparcount $PARCOUNT\nsentcount $SENTCOUNT" >> $COMPILED_SIZES_FILE
-SMALLESTNORM=`ls -rS $PATH_/$DOCSTRUCTURE.*.norm |head -n 1`
-if [ $SMALLESTNORM ]; then
-	NORMSUM=`od -td8 -w8 -Anone $SMALLESTNORM | awk '{s+=$1}; END{print s}'`
+SMALLESTNORM=`(ls -rS $PATH_/$DOCSTRUCTURE.*.norm || : ) | head -n 1`
+if [ "$SMALLESTNORM" ]; then
+	NORMSUM=`od -td8 -w8 -Anone "$SMALLESTNORM" | awk '{s+=$1}; END{print s}'`
         echo -e "normsum $NORMSUM" >> $COMPILED_SIZES_FILE
 fi
 ALIGNED="`corpinfo -g ALIGNED "$CORPUS"`"

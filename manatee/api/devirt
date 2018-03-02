@@ -86,10 +86,11 @@ for STRUCTATTR in $STRUCTATTRLIST; do
     echo "done."
 done
 
-echo "Processing dynamic attributes..."
+echo "Processing regexp optimization and dynamic attributes..."
 
 ATTRLIST=$ATTRLIST,$STRUCTATTRLIST
 for ATTR in $ATTRLIST; do
+    dry_run "mkregexattr $CONFFILE.devirted $ATTR"
     [ `corpinfo -g $ATTR.DYNAMIC $CORPUS` ] || continue;
     echo "Processing dynamic attribute '$ATTR'..."
     dry_run "mkdynattr $CONFFILE.devirted $ATTR"

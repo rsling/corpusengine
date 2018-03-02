@@ -1,18 +1,18 @@
 # Process this file with autoconf to produce a configure script.
-# Copyright (c) 2003-2017  Pavel Rychly, Milos Jakubicek
+# Copyright (c) 2003-2018  Pavel Rychly, Milos Jakubicek
 
-AC_COPYRIGHT([Copyright (c) 2003-2017, Pavel Rychly, Milos Jakubicek])
-AC_INIT(manatee, open-2.151.5, pary@fi.muni.cz)
-FINLIB_MINVERSION="2.35"
+AC_COPYRIGHT([Copyright (c) 2003-2018, Pavel Rychly, Milos Jakubicek])
+AC_INIT(manatee, open-2.158.8, pary@fi.muni.cz)
 AC_CONFIG_AUX_DIR(config)
 AC_CONFIG_MACRO_DIR(config)
 AC_CONFIG_SRCDIR(corp/corpus.hh)
 AM_INIT_AUTOMAKE
-AX_PREFIX_CONFIG_H(config.hh, MANATEE, config.hh)
+AM_CONFIG_HEADER(config.hh)
 
 # Checks for programs.
 AC_PROG_CXX
-AC_LANG_CPLUSPLUS
+AC_LANG([C++])
+AX_CXX_COMPILE_STDCXX_11
 
 # Check for ln -s, fall back to cp -p
 AC_PROG_LN_S
@@ -41,15 +41,11 @@ AC_HEADER_STDC
 AC_CHECK_HEADERS([locale.h stdlib.h string.h unistd.h])
 
 # Checks for typedefs, structures, and compiler characteristics.
-AC_C_CONST
-AC_C_INLINE
-AC_TYPE_SIZE_T
-AC_TYPE_OFF_T
 AC_SYS_LARGEFILE
-AC_CXX_HAVE_EXT_HASH_MAP
 
 # Checks for library functions.
 AC_FUNC_STAT
+AC_FUNC_MMAP
 AC_CHECK_FUNCS([memmove setlocale strchr strdup strerror strpbrk])
 AC_REPLACE_FUNCS([getopt])
 
@@ -59,45 +55,6 @@ case $host_os in
                AC_DEFINE([DARWIN], [1], [MacOS/DARWIN system]) ;;
     * )        AM_CONDITIONAL(ADDPCREPOSIX, false) ;;
 esac
-
-# Pcre
-if test -f pcre/configure; then
-	AC_CONFIG_SUBDIRS([pcre])
-	AC_SUBST([PCRE_SUBDIRS],[pcre])
-	AC_SUBST([PCRE_LDFLAG],[["$top_builddir"/pcre/libpcre.la]])
-	CPPFLAGS="$CPPFLAGS -I${top_srcdir}/pcre"
-else
-	AC_CHECK_LIB([pcre],[regcomp],[AC_SUBST([PCRE_LDFLAG],[-lpcre])])
-fi
-AC_MSG_NOTICE([PCRE from $PCRE_LDFLAG])
-
-# FinLib
-AC_ARG_WITH([finlib],[AS_HELP_STRING([--with-finlib=[[PATH]]], use finlib from (absolute) PATH)])
-if test $with_finlib; then
-	flags="-L${with_finlib}/finlib -L${with_finlib}/finlib/.libs/ -Wl,-rpath,${with_finlib}/finlib/.libs/ -Wl,-rpath,${with_finlib}/finlib/ -lfin"
-	saved_LDFLAGS=$LDFLAGS
-	LDFLAGS="$LDFLAGS $flags"
-	CPPFLAGS="$CPPFLAGS -I${with_finlib}"
-	AC_CHECK_HEADER(finlib/config.hh,,[AC_MSG_ERROR([no finlib/config.hh found])])
-	AC_CHECK_LIB([fin],[finlib_version],[AC_SUBST([FINLIB_LDFLAG],[$flags])],[AC_MSG_ERROR([no Finlib found])])
-else if test -f finlib2/configure; then
-	AC_CONFIG_SUBDIRS([finlib2])
-	AC_SUBST([FINLIB_SUBDIRS],[finlib2])
-	AC_SUBST([FINLIB_LDFLAG],[["$top_builddir"/finlib2/finlib/libfin.la]])
-	CPPFLAGS="$CPPFLAGS -I${top_srcdir}/finlib2"
-else if test -f ../finlib2/finlib/libfin.la; then
-	AC_SUBST([FINLIB_LDFLAG],[$(top_srcdir)/../finlib2/finlib/libfin.la])
-	CPPFLAGS="$CPPFLAGS -I../../finlib2"
-else
-	AC_CHECK_HEADER(finlib/config.hh,,[AC_MSG_ERROR([no finlib/config.hh found])])
-	AC_CHECK_LIB([fin],[finlib_version],[AC_SUBST([FINLIB_LDFLAG],[-lfin])],[AC_MSG_ERROR([no Finlib found])])
-fi
-fi
-fi
-AC_MSG_NOTICE([finlib from $FINLIB_LDFLAG])
-AX_ABSOLUTE_HEADER([finlib/config.hh])
-FINLIB_VERSION=`grep '#define *FINLIB_VERSION' $gl_cv_absolute_finlib_config_hh | sed 's#.*FINLIB_VERSION *"\([^"]\+\)".*#\1#'`
-AX_COMPARE_VERSION($FINLIB_VERSION,[ge],$FINLIB_MINVERSION,[AC_MSG_NOTICE([Found Finlib version $FINLIB_VERSION])],[AC_MSG_ERROR([Need Finlib version >= $FINLIB_MINVERSION, found $FINLIB_VERSION])])
 
 # Swig
 AC_PATH_PROGS(SWIG, [swig-1.3 swig])
@@ -130,14 +87,18 @@ AM_CONDITIONAL([PYTHON_API_ENABLED], [test "x$enable_python" = "xyes"])
 # Java
 AC_ARG_ENABLE(java,[AS_HELP_STRING([--enable-java],[enable the java API])],enable_java="yes",)
 if test "x$enable_java" = "xyes"; then
-    if test -z "$JAVA_CPPFLAGS" ; then
-        AC_JNI_INCLUDE_DIR
-    fi
+    AX_JNI_INCLUDE_DIR
     saved_CPPFLAGS=$CPPFLAGS
-    CPPFLAGS="$CPPFLAGS $JAVA_CPPFLAGS"
-    AC_CHECK_HEADER(jni.h, [enable_java=yes], [
+    for JNI_INCLUDE_DIR in $JNI_INCLUDE_DIRS ; do
+        JAVA_CPPFLAGS="$JAVA_CPPFLAGS -I$JNI_INCLUDE_DIR "
+    done
+	CPPFLAGS="$CPPFLAGS $JAVA_CPPFLAGS"
+    AC_CHECK_HEADER(jni.h, [
+		AC_SUBST(JAVA_CPPFLAGS)
+		enable_java=yes
+	], [
         enable_java=no
-	AC_MSG_WARN([cannot find Java include path, set JAVA_CPPFLAGS])])
+	AC_MSG_WARN([cannot find Java include path])])
     CPPFLAGS=$saved_CPPFLAGS
 
 fi
@@ -162,7 +123,7 @@ AM_CONDITIONAL([RUBY_API_ENABLED], [test "x$enable_ruby" = "xyes"])
 AC_ARG_ENABLE(perl,[AS_HELP_STRING([--enable-perl],[enable the perl API])],enable_perl="yes",)
 if test "x$enable_perl" = "xyes"; then
 	# locate perl binary
-	AX_WITH_PERL
+	AX_WITH_PROG(PERL,perl)
 
 	if test -z "$PERL_CPPFLAGS" ; then
 		# locate header directory
@@ -195,25 +156,66 @@ AM_CONDITIONAL([PERL_API_ENABLED], [test "x$enable_perl" = "xyes"])
 AC_ARG_VAR(MANATEE_REGISTRY, [default MANATEE_REGISTRY path])
 AM_CONDITIONAL(MANATEE_REGISTRY_STR, test -n "$MANATEE_REGISTRY")
 
-regexplib=pcre
-# --with-icu
-AC_ARG_WITH(icu,[AS_HELP_STRING([--with-icu],[use ICU locales [default no]])],
+
+case $host_os in
+    *darwin* ) AC_DEFINE([DARWIN], [1], [MacOS/DARWIN system]) ;;
+esac
+
+# Regexp implementation selection (--with-icu, --with-pcre)
+regexpimpl=regex
+AC_ARG_WITH(icu,AS_HELP_STRING([--with-icu],[Use ICU regexps]),
 [
-  if test $with_icu = yes; then
-     AC_DEFINE(USE_ICU, 1, [Use ICU locales instead of Unix ones (setlocale)])
-     AC_MSG_NOTICE([selected ICU locales instead of Unix ones (setlocale)])
-     regexplib=icu
-  fi
+   case "${withval}" in
+       yes)
+       AC_DEFINE(USE_ICU, 1, [Define to 1 if using ICU regexps])
+       AC_MSG_NOTICE([selecting ICU regexps])
+       regexlibs="-licuuc -licui18n"
+       regexpimpl=icu
+    ;;
+       no)  ;;
+       *) AC_MSG_ERROR(bad value ${withval} for --with-icu) ;;
+   esac
+])
+AC_ARG_WITH(pcre,AS_HELP_STRING([--with-pcre],[Use PCRE regexps]),
+[
+   case "${withval}" in
+       yes)
+       AC_DEFINE(USE_PCRE, 1, [Define to 1 if using pcre regexps])
+       AC_MSG_NOTICE([selecting pcre regexps])
+       if test $regexpimpl = icu; then
+          AC_MSG_ERROR([cannot use both ICU and pcre regexps, select one])
+       fi
+       test $PCRE_VERSION || PCRE_VERSION=`pcre-config --version` || AC_MSG_ERROR([pcre-config not found, export PCRE_VERSION=<pcreversion>])
+       AX_COMPARE_VERSION([$PCRE_VERSION],[ge],[8.10],[AC_MSG_NOTICE([Found PCRE version $PCRE_VERSION])],[AC_MSG_ERROR([Need PCRE version >= 8.10])])
+       regexpimpl=pcre
+
+       # find pcre library
+       if test -f pcre/configure; then
+          AC_CONFIG_SUBDIRS([pcre])
+          AC_SUBST([PCRE_SUBDIRS],[pcre])
+          regexlibs='$(top_builddir)'/pcre/libpcre.la
+          CPPFLAGS="$CPPFLAGS -I\$(top_srcdir)/pcre"
+       else if test -f ../pcre/configure; then
+          regexlibs='$(top_builddir)'/../pcre/libpcre.la
+          CPPFLAGS="$CPPFLAGS -I\$(top_srcdir)/../pcre"
+       else
+          regexlibs=-lpcre
+       fi
+       fi
+       AC_MSG_NOTICE([PCRE from $regexlibs])
+    ;;
+       no)  ;;
+       *) AC_MSG_ERROR(bad value ${withval} for --with-pcre) ;;
+   esac
 ])
 
-
-if test $regexplib = icu; then
-     AC_MSG_NOTICE([selected ICU regexps])
-     AC_SUBST([REGEX_LDFLAG], [['-licuuc -licui18n']])
-else
-     AC_SUBST([REGEX_LDFLAG], [$PCRE_LDFLAG])
+if test $regexpimpl = regex; then
+     AC_DEFINE(USE_REGEX, 1, [Define to 1 if using standard regexps])
+     AC_MSG_NOTICE([selecting standard regexps])
+     regexlibs=
 fi
-AC_MSG_NOTICE([regexp from $REGEX_LDFLAG])
+AC_SUBST(regexlibs)
+AC_MSG_NOTICE(regexlibs is ${regexlibs})
 
 
 AC_DEFINE_UNQUOTED(VERSION_STR, ["$PACKAGE_VERSION"], [Manatee version number])
@@ -230,9 +232,9 @@ AC_ARG_ENABLE(cxxlib,[AS_HELP_STRING([--enable-cxxlib],[install C++ libraries])]
        *) AC_MSG_ERROR(bad value ${enableval} for --enable-cxxlib) ;;
      esac
 ],[cxxlib=false])
-AM_CONDITIONAL(MANATEE_CXXLIB, test x$cxxlib = xtrue)
+AM_CONDITIONAL(CXXLIB, test x$cxxlib = xtrue)
 
 
-AC_CONFIG_FILES(Makefile src/Makefile corp/Makefile concord/Makefile query/Makefile api/Makefile config/dpkg-control)
+AC_CONFIG_FILES(Makefile finlib/Makefile src/Makefile corp/Makefile concord/Makefile query/Makefile api/Makefile config/dpkg-control)
 
 AC_OUTPUT

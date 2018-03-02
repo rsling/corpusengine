@@ -17,6 +17,7 @@
 # Copyright (c) 2003-2016  Pavel Rychly, Milos Jakubicek
 
 
+
 VPATH = @srcdir@
 am__is_gnu_make = { \
   if test -z '$(MAKELEVEL)'; then \
@@ -96,30 +97,22 @@ bin_PROGRAMS = manateesrv$(EXEEXT) corpinfo$(EXEEXT) \
 	lsclex$(EXEEXT) mknorms$(EXEEXT) mkvirt$(EXEEXT) \
 	mkalign$(EXEEXT) dumpattrtext$(EXEEXT) dumpattrrev$(EXEEXT) \
 	dumpstructrng$(EXEEXT) mkregexattr$(EXEEXT) lsalsize$(EXEEXT) \
-	mknormattr$(EXEEXT)
+	mknormattr$(EXEEXT) mkdrev$(EXEEXT) mkdtext$(EXEEXT) \
+	mkbgr$(EXEEXT) mklex$(EXEEXT) lslex$(EXEEXT) lsbgr$(EXEEXT) \
+	dumpdtext$(EXEEXT) dumpdrev$(EXEEXT) dumpbits$(EXEEXT)
 noinst_PROGRAMS = tstcqpgr$(EXEEXT) dumplevel$(EXEEXT) \
 	dumpvirt$(EXEEXT) tstregexopt$(EXEEXT)
 subdir = src
 ACLOCAL_M4 = $(top_srcdir)/aclocal.m4
-am__aclocal_m4_deps =  \
-	$(top_srcdir)/config/ac_cxx_have_ext_hash_map.m4 \
-	$(top_srcdir)/config/ac_jni_include_dir.m4 \
-	$(top_srcdir)/config/ax_absolute_header.m4 \
-	$(top_srcdir)/config/ax_compare_version.m4 \
-	$(top_srcdir)/config/ax_prefix_config_h.m4 \
-	$(top_srcdir)/config/ax_prog_ruby_version.m4 \
-	$(top_srcdir)/config/ax_ruby_devel.m4 \
-	$(top_srcdir)/config/ax_with_perl.m4 \
-	$(top_srcdir)/config/ax_with_prog.m4 \
-	$(top_srcdir)/config/ax_with_ruby.m4 \
-	$(top_srcdir)/config/libtool.m4 \
+am__aclocal_m4_deps = $(top_srcdir)/config/libtool.m4 \
 	$(top_srcdir)/config/ltoptions.m4 \
 	$(top_srcdir)/config/ltsugar.m4 \
 	$(top_srcdir)/config/ltversion.m4 \
 	$(top_srcdir)/config/lt~obsolete.m4 $(top_srcdir)/configure.ac
 am__configure_deps = $(am__aclocal_m4_deps) $(CONFIGURE_DEPENDENCIES) \
 	$(ACLOCAL_M4)
-DIST_COMMON = $(srcdir)/Makefile.am $(am__DIST_COMMON)
+DIST_COMMON = $(srcdir)/Makefile.am $(noinst_HEADERS) \
+	$(am__DIST_COMMON)
 mkinstalldirs = $(install_sh) -d
 CONFIG_HEADER = $(top_builddir)/config.hh
 CONFIG_CLEAN_FILES =
@@ -163,29 +156,43 @@ AM_V_lt = $(am__v_lt_@AM_V@)
 am__v_lt_ = $(am__v_lt_@AM_DEFAULT_V@)
 am__v_lt_0 = --silent
 am__v_lt_1 = 
-am__DEPENDENCIES_1 =
 libmanatee_la_DEPENDENCIES = $(top_builddir)/concord/libconcord.la \
 	$(top_builddir)/query/libquery.la \
-	$(top_builddir)/corp/libcorp.la $(am__DEPENDENCIES_1) \
-	$(am__DEPENDENCIES_1)
+	$(top_builddir)/corp/libcorp.la \
+	$(top_builddir)/finlib/libfin.la
 am_libmanatee_la_OBJECTS =
 libmanatee_la_OBJECTS = $(am_libmanatee_la_OBJECTS)
 PROGRAMS = $(bin_PROGRAMS) $(noinst_PROGRAMS)
 am_corpinfo_OBJECTS = corpinfo.$(OBJEXT)
 corpinfo_OBJECTS = $(am_corpinfo_OBJECTS)
 corpinfo_LDADD = $(LDADD)
-corpinfo_DEPENDENCIES = libbuiltinmanatee.la $(am__DEPENDENCIES_1) \
-	$(am__DEPENDENCIES_1)
+corpinfo_DEPENDENCIES = libbuiltinmanatee.la \
+	$(top_builddir)/finlib/libfin.la
 am_dumpattrrev_OBJECTS = dumpattrrev.$(OBJEXT)
 dumpattrrev_OBJECTS = $(am_dumpattrrev_OBJECTS)
 dumpattrrev_LDADD = $(LDADD)
-dumpattrrev_DEPENDENCIES = libbuiltinmanatee.la $(am__DEPENDENCIES_1) \
-	$(am__DEPENDENCIES_1)
+dumpattrrev_DEPENDENCIES = libbuiltinmanatee.la \
+	$(top_builddir)/finlib/libfin.la
 am_dumpattrtext_OBJECTS = dumpattrtext.$(OBJEXT)
 dumpattrtext_OBJECTS = $(am_dumpattrtext_OBJECTS)
 dumpattrtext_LDADD = $(LDADD)
-dumpattrtext_DEPENDENCIES = libbuiltinmanatee.la $(am__DEPENDENCIES_1) \
-	$(am__DEPENDENCIES_1)
+dumpattrtext_DEPENDENCIES = libbuiltinmanatee.la \
+	$(top_builddir)/finlib/libfin.la
+am_dumpbits_OBJECTS = dumpbits.$(OBJEXT)
+dumpbits_OBJECTS = $(am_dumpbits_OBJECTS)
+dumpbits_LDADD = $(LDADD)
+dumpbits_DEPENDENCIES = libbuiltinmanatee.la \
+	$(top_builddir)/finlib/libfin.la
+am_dumpdrev_OBJECTS = dumpdrev.$(OBJEXT)
+dumpdrev_OBJECTS = $(am_dumpdrev_OBJECTS)
+dumpdrev_LDADD = $(LDADD)
+dumpdrev_DEPENDENCIES = libbuiltinmanatee.la \
+	$(top_builddir)/finlib/libfin.la
+am_dumpdtext_OBJECTS = dumpdtext.$(OBJEXT)
+dumpdtext_OBJECTS = $(am_dumpdtext_OBJECTS)
+dumpdtext_LDADD = $(LDADD)
+dumpdtext_DEPENDENCIES = libbuiltinmanatee.la \
+	$(top_builddir)/finlib/libfin.la
 am_dumplevel_OBJECTS = dumplevel.$(OBJEXT)
 dumplevel_OBJECTS = $(am_dumplevel_OBJECTS)
 dumplevel_DEPENDENCIES = $(top_builddir)/corp/libcorp.la
@@ -193,79 +200,110 @@ am_dumpstructrng_OBJECTS = dumpstructrng.$(OBJEXT)
 dumpstructrng_OBJECTS = $(am_dumpstructrng_OBJECTS)
 dumpstructrng_LDADD = $(LDADD)
 dumpstructrng_DEPENDENCIES = libbuiltinmanatee.la \
-	$(am__DEPENDENCIES_1) $(am__DEPENDENCIES_1)
+	$(top_builddir)/finlib/libfin.la
 am_dumpvirt_OBJECTS = dumpvirt.$(OBJEXT)
 dumpvirt_OBJECTS = $(am_dumpvirt_OBJECTS)
 dumpvirt_DEPENDENCIES = $(top_builddir)/corp/libcorp.la \
-	$(am__DEPENDENCIES_1) $(top_builddir)/query/libquery.la
+	$(top_builddir)/finlib/libfin.la \
+	$(top_builddir)/query/libquery.la
 am_encodevert_OBJECTS = encodevert.$(OBJEXT)
 encodevert_OBJECTS = $(am_encodevert_OBJECTS)
-am__DEPENDENCIES_2 = libbuiltinmanatee.la $(am__DEPENDENCIES_1) \
-	$(am__DEPENDENCIES_1)
-@ADDPCREPOSIX_FALSE@encodevert_DEPENDENCIES = $(am__DEPENDENCIES_2)
-@ADDPCREPOSIX_TRUE@encodevert_DEPENDENCIES = $(am__DEPENDENCIES_2) \
-@ADDPCREPOSIX_TRUE@	$(am__DEPENDENCIES_1)
+am__DEPENDENCIES_1 = libbuiltinmanatee.la \
+	$(top_builddir)/finlib/libfin.la
+@ADDPCREPOSIX_FALSE@encodevert_DEPENDENCIES = $(am__DEPENDENCIES_1)
+@ADDPCREPOSIX_TRUE@encodevert_DEPENDENCIES = $(am__DEPENDENCIES_1)
 am_lsalsize_OBJECTS = lsalsize.$(OBJEXT)
 lsalsize_OBJECTS = $(am_lsalsize_OBJECTS)
 lsalsize_LDADD = $(LDADD)
-lsalsize_DEPENDENCIES = libbuiltinmanatee.la $(am__DEPENDENCIES_1) \
-	$(am__DEPENDENCIES_1)
+lsalsize_DEPENDENCIES = libbuiltinmanatee.la \
+	$(top_builddir)/finlib/libfin.la
+am_lsbgr_OBJECTS = lsbgr.$(OBJEXT) message.$(OBJEXT)
+lsbgr_OBJECTS = $(am_lsbgr_OBJECTS)
+lsbgr_LDADD = $(LDADD)
+lsbgr_DEPENDENCIES = libbuiltinmanatee.la \
+	$(top_builddir)/finlib/libfin.la
 am_lscbgr_OBJECTS = lscbgr.$(OBJEXT)
 lscbgr_OBJECTS = $(am_lscbgr_OBJECTS)
 lscbgr_LDADD = $(LDADD)
-lscbgr_DEPENDENCIES = libbuiltinmanatee.la $(am__DEPENDENCIES_1) \
-	$(am__DEPENDENCIES_1)
+lscbgr_DEPENDENCIES = libbuiltinmanatee.la \
+	$(top_builddir)/finlib/libfin.la
 am_lsclex_OBJECTS = lsclex.$(OBJEXT)
 lsclex_OBJECTS = $(am_lsclex_OBJECTS)
 lsclex_LDADD = $(LDADD)
-lsclex_DEPENDENCIES = libbuiltinmanatee.la $(am__DEPENDENCIES_1) \
-	$(am__DEPENDENCIES_1)
+lsclex_DEPENDENCIES = libbuiltinmanatee.la \
+	$(top_builddir)/finlib/libfin.la
+am_lslex_OBJECTS = lslex.$(OBJEXT) message.$(OBJEXT)
+lslex_OBJECTS = $(am_lslex_OBJECTS)
+lslex_LDADD = $(LDADD)
+lslex_DEPENDENCIES = libbuiltinmanatee.la \
+	$(top_builddir)/finlib/libfin.la
 am_manateesrv_OBJECTS = manateesrv.$(OBJEXT)
 manateesrv_OBJECTS = $(am_manateesrv_OBJECTS)
-manateesrv_DEPENDENCIES = $(am__DEPENDENCIES_2) $(am__DEPENDENCIES_1)
+am__DEPENDENCIES_2 =
+manateesrv_DEPENDENCIES = $(am__DEPENDENCIES_1) $(am__DEPENDENCIES_2)
 manateesrv_LINK = $(LIBTOOL) $(AM_V_lt) --tag=CXX $(AM_LIBTOOLFLAGS) \
 	$(LIBTOOLFLAGS) --mode=link $(CXXLD) $(AM_CXXFLAGS) \
 	$(CXXFLAGS) $(manateesrv_LDFLAGS) $(LDFLAGS) -o $@
 am_mkalign_OBJECTS = mkalign.$(OBJEXT)
 mkalign_OBJECTS = $(am_mkalign_OBJECTS)
 mkalign_LDADD = $(LDADD)
-mkalign_DEPENDENCIES = libbuiltinmanatee.la $(am__DEPENDENCIES_1) \
-	$(am__DEPENDENCIES_1)
+mkalign_DEPENDENCIES = libbuiltinmanatee.la \
+	$(top_builddir)/finlib/libfin.la
+am_mkbgr_OBJECTS = mkbgr.$(OBJEXT) message.$(OBJEXT)
+mkbgr_OBJECTS = $(am_mkbgr_OBJECTS)
+mkbgr_LDADD = $(LDADD)
+mkbgr_DEPENDENCIES = libbuiltinmanatee.la \
+	$(top_builddir)/finlib/libfin.la
+am_mkdrev_OBJECTS = mkdrev.$(OBJEXT)
+mkdrev_OBJECTS = $(am_mkdrev_OBJECTS)
+mkdrev_LDADD = $(LDADD)
+mkdrev_DEPENDENCIES = libbuiltinmanatee.la \
+	$(top_builddir)/finlib/libfin.la
+am_mkdtext_OBJECTS = mkdtext.$(OBJEXT)
+mkdtext_OBJECTS = $(am_mkdtext_OBJECTS)
+mkdtext_LDADD = $(LDADD)
+mkdtext_DEPENDENCIES = libbuiltinmanatee.la \
+	$(top_builddir)/finlib/libfin.la
 am_mkdynattr_OBJECTS = mkdynattr.$(OBJEXT)
 mkdynattr_OBJECTS = $(am_mkdynattr_OBJECTS)
 mkdynattr_LDADD = $(LDADD)
-mkdynattr_DEPENDENCIES = libbuiltinmanatee.la $(am__DEPENDENCIES_1) \
-	$(am__DEPENDENCIES_1)
+mkdynattr_DEPENDENCIES = libbuiltinmanatee.la \
+	$(top_builddir)/finlib/libfin.la
+am_mklex_OBJECTS = mklex.$(OBJEXT)
+mklex_OBJECTS = $(am_mklex_OBJECTS)
+mklex_LDADD = $(LDADD)
+mklex_DEPENDENCIES = libbuiltinmanatee.la \
+	$(top_builddir)/finlib/libfin.la
 am_mknormattr_OBJECTS = mknormattr.$(OBJEXT)
 mknormattr_OBJECTS = $(am_mknormattr_OBJECTS)
 mknormattr_LDADD = $(LDADD)
-mknormattr_DEPENDENCIES = libbuiltinmanatee.la $(am__DEPENDENCIES_1) \
-	$(am__DEPENDENCIES_1)
+mknormattr_DEPENDENCIES = libbuiltinmanatee.la \
+	$(top_builddir)/finlib/libfin.la
 am_mknorms_OBJECTS = mknorms.$(OBJEXT)
 mknorms_OBJECTS = $(am_mknorms_OBJECTS)
 mknorms_LDADD = $(LDADD)
-mknorms_DEPENDENCIES = libbuiltinmanatee.la $(am__DEPENDENCIES_1) \
-	$(am__DEPENDENCIES_1)
+mknorms_DEPENDENCIES = libbuiltinmanatee.la \
+	$(top_builddir)/finlib/libfin.la
 am_mkregexattr_OBJECTS = mkregexattr.$(OBJEXT)
 mkregexattr_OBJECTS = $(am_mkregexattr_OBJECTS)
 mkregexattr_LDADD = $(LDADD)
-mkregexattr_DEPENDENCIES = libbuiltinmanatee.la $(am__DEPENDENCIES_1) \
-	$(am__DEPENDENCIES_1)
+mkregexattr_DEPENDENCIES = libbuiltinmanatee.la \
+	$(top_builddir)/finlib/libfin.la
 am_mkvirt_OBJECTS = mkvirt.$(OBJEXT)
 mkvirt_OBJECTS = $(am_mkvirt_OBJECTS)
 mkvirt_LDADD = $(LDADD)
-mkvirt_DEPENDENCIES = libbuiltinmanatee.la $(am__DEPENDENCIES_1) \
-	$(am__DEPENDENCIES_1)
+mkvirt_DEPENDENCIES = libbuiltinmanatee.la \
+	$(top_builddir)/finlib/libfin.la
 am_tstcqpgr_OBJECTS = tstcqpgr.$(OBJEXT)
 tstcqpgr_OBJECTS = $(am_tstcqpgr_OBJECTS)
 tstcqpgr_DEPENDENCIES = $(top_builddir)/query/libquery.la \
-	$(top_builddir)/corp/libcorp.la $(am__DEPENDENCIES_1) \
-	$(am__DEPENDENCIES_1)
+	$(top_builddir)/corp/libcorp.la \
+	$(top_builddir)/finlib/libfin.la
 am_tstregexopt_OBJECTS = tstregexopt.$(OBJEXT)
 tstregexopt_OBJECTS = $(am_tstregexopt_OBJECTS)
 tstregexopt_DEPENDENCIES = $(top_builddir)/corp/libcorp.la \
-	$(top_builddir)/query/libquery.la $(am__DEPENDENCIES_1) \
-	$(am__DEPENDENCIES_1)
+	$(top_builddir)/query/libquery.la \
+	$(top_builddir)/finlib/libfin.la
 AM_V_P = $(am__v_P_@AM_V@)
 am__v_P_ = $(am__v_P_@AM_DEFAULT_V@)
 am__v_P_0 = false
@@ -320,20 +358,26 @@ am__v_CCLD_0 = @echo "  CCLD    " $@;
 am__v_CCLD_1 = 
 SOURCES = $(libbuiltinmanatee_la_SOURCES) $(libmanatee_la_SOURCES) \
 	$(corpinfo_SOURCES) $(dumpattrrev_SOURCES) \
-	$(dumpattrtext_SOURCES) $(dumplevel_SOURCES) \
+	$(dumpattrtext_SOURCES) $(dumpbits_SOURCES) \
+	$(dumpdrev_SOURCES) $(dumpdtext_SOURCES) $(dumplevel_SOURCES) \
 	$(dumpstructrng_SOURCES) $(dumpvirt_SOURCES) \
-	$(encodevert_SOURCES) $(lsalsize_SOURCES) $(lscbgr_SOURCES) \
-	$(lsclex_SOURCES) $(manateesrv_SOURCES) $(mkalign_SOURCES) \
-	$(mkdynattr_SOURCES) $(mknormattr_SOURCES) $(mknorms_SOURCES) \
+	$(encodevert_SOURCES) $(lsalsize_SOURCES) $(lsbgr_SOURCES) \
+	$(lscbgr_SOURCES) $(lsclex_SOURCES) $(lslex_SOURCES) \
+	$(manateesrv_SOURCES) $(mkalign_SOURCES) $(mkbgr_SOURCES) \
+	$(mkdrev_SOURCES) $(mkdtext_SOURCES) $(mkdynattr_SOURCES) \
+	$(mklex_SOURCES) $(mknormattr_SOURCES) $(mknorms_SOURCES) \
 	$(mkregexattr_SOURCES) $(mkvirt_SOURCES) $(tstcqpgr_SOURCES) \
 	$(tstregexopt_SOURCES)
 DIST_SOURCES = $(libbuiltinmanatee_la_SOURCES) \
 	$(libmanatee_la_SOURCES) $(corpinfo_SOURCES) \
 	$(dumpattrrev_SOURCES) $(dumpattrtext_SOURCES) \
+	$(dumpbits_SOURCES) $(dumpdrev_SOURCES) $(dumpdtext_SOURCES) \
 	$(dumplevel_SOURCES) $(dumpstructrng_SOURCES) \
 	$(dumpvirt_SOURCES) $(encodevert_SOURCES) $(lsalsize_SOURCES) \
-	$(lscbgr_SOURCES) $(lsclex_SOURCES) $(manateesrv_SOURCES) \
-	$(mkalign_SOURCES) $(mkdynattr_SOURCES) $(mknormattr_SOURCES) \
+	$(lsbgr_SOURCES) $(lscbgr_SOURCES) $(lsclex_SOURCES) \
+	$(lslex_SOURCES) $(manateesrv_SOURCES) $(mkalign_SOURCES) \
+	$(mkbgr_SOURCES) $(mkdrev_SOURCES) $(mkdtext_SOURCES) \
+	$(mkdynattr_SOURCES) $(mklex_SOURCES) $(mknormattr_SOURCES) \
 	$(mknorms_SOURCES) $(mkregexattr_SOURCES) $(mkvirt_SOURCES) \
 	$(tstcqpgr_SOURCES) $(tstregexopt_SOURCES)
 am__can_run_installinfo = \
@@ -341,6 +385,7 @@ am__can_run_installinfo = \
     n|no|NO) false;; \
     *) (install-info --version) >/dev/null 2>&1;; \
   esac
+HEADERS = $(noinst_HEADERS)
 am__tagged_files = $(HEADERS) $(SOURCES) $(TAGS_FILES) $(LISP)
 # Read a list of newline-separated strings from the standard input,
 # and print each of them once, without duplicates.  Input order is
@@ -394,9 +439,8 @@ ECHO_T = @ECHO_T@
 EGREP = @EGREP@
 EXEEXT = @EXEEXT@
 FGREP = @FGREP@
-FINLIB_LDFLAG = @FINLIB_LDFLAG@
-FINLIB_SUBDIRS = @FINLIB_SUBDIRS@
 GREP = @GREP@
+HAVE_CXX11 = @HAVE_CXX11@
 INSTALL = @INSTALL@
 INSTALL_DATA = @INSTALL_DATA@
 INSTALL_PROGRAM = @INSTALL_PROGRAM@
@@ -430,7 +474,6 @@ PACKAGE_TARNAME = @PACKAGE_TARNAME@
 PACKAGE_URL = @PACKAGE_URL@
 PACKAGE_VERSION = @PACKAGE_VERSION@
 PATH_SEPARATOR = @PATH_SEPARATOR@
-PCRE_LDFLAG = @PCRE_LDFLAG@
 PCRE_SUBDIRS = @PCRE_SUBDIRS@
 PERL = @PERL@
 PERL_CPPFLAGS = @PERL_CPPFLAGS@
@@ -443,7 +486,6 @@ PYTHON_PLATFORM = @PYTHON_PLATFORM@
 PYTHON_PREFIX = @PYTHON_PREFIX@
 PYTHON_VERSION = @PYTHON_VERSION@
 RANLIB = @RANLIB@
-REGEX_LDFLAG = @REGEX_LDFLAG@
 RUBY = @RUBY@
 RUBY_CPPFLAGS = @RUBY_CPPFLAGS@
 RUBY_EXTRA_LIBS = @RUBY_EXTRA_LIBS@
@@ -508,6 +550,7 @@ program_transform_name = @program_transform_name@
 psdir = @psdir@
 pyexecdir = @pyexecdir@
 pythondir = @pythondir@
+regexlibs = @regexlibs@
 sbindir = @sbindir@
 sharedstatedir = @sharedstatedir@
 srcdir = @srcdir@
@@ -536,32 +579,42 @@ dumplevel_SOURCES = dumplevel.cc
 dumplevel_LDADD = $(top_builddir)/corp/libcorp.la
 dumpvirt_SOURCES = dumpvirt.cc
 dumpvirt_LDADD = $(top_builddir)/corp/libcorp.la \
-	$(FINLIB_LDFLAG) $(top_builddir)/query/libquery.la
+	$(top_builddir)/finlib/libfin.la $(top_builddir)/query/libquery.la
 
 lib_LTLIBRARIES = libmanatee.la
 libmanatee_la_SOURCES = 
 libmanatee_la_LIBADD = $(top_builddir)/concord/libconcord.la \
 	$(top_builddir)/query/libquery.la $(top_builddir)/corp/libcorp.la \
-	$(FINLIB_LDFLAG) $(REGEX_LDFLAG)
+	$(top_builddir)/finlib/libfin.la $(REGEX_LDFLAG)
 
 noinst_LTLIBRARIES = libbuiltinmanatee.la
 libbuiltinmanatee_la_SOURCES = 
 libbuiltinmanatee_la_LIBADD = $(top_builddir)/concord/libconcord.la \
 	$(top_builddir)/query/libquery.la $(top_builddir)/corp/libcorp.la
 
-LDADD = libbuiltinmanatee.la $(FINLIB_LDFLAG) $(REGEX_LDFLAG)
+LDADD = libbuiltinmanatee.la $(top_builddir)/finlib/libfin.la $(REGEX_LDFLAG)
 manateesrv_LDADD = $(LDADD) $(PTHREAD_LIBS)
 manateesrv_LDFLAGS = $(LDFLAGS) 
 tstcqpgr_SOURCES = tstcqpgr.cc
 tstcqpgr_LDADD = $(top_builddir)/query/libquery.la $(top_builddir)/corp/libcorp.la \
-	$(FINLIB_LDFLAG) $(REGEX_LDFLAG)
+	$(top_builddir)/finlib/libfin.la $(REGEX_LDFLAG)
 
 tstregexopt_SOURCES = tstregexopt.cc
 tstregexopt_LDADD = $(top_builddir)/corp/libcorp.la $(top_builddir)/query/libquery.la \
-	$(FINLIB_LDFLAG) $(REGEX_LDFLAG)
+	$(top_builddir)/finlib/libfin.la $(REGEX_LDFLAG)
 
 @ADDPCREPOSIX_FALSE@encodevert_LDADD = $(LDADD)
 @ADDPCREPOSIX_TRUE@encodevert_LDADD = $(LDADD) -lpcreposix $(PCRE_LDFLAG)
+noinst_HEADERS = message.hh
+mkdrev_SOURCES = mkdrev.cc
+mkdtext_SOURCES = mkdtext.cc
+mklex_SOURCES = mklex.cc
+mkbgr_SOURCES = mkbgr.cc message.cc
+lslex_SOURCES = lslex.cc message.cc
+lsbgr_SOURCES = lsbgr.cc message.cc
+dumpdtext_SOURCES = dumpdtext.cc
+dumpdrev_SOURCES = dumpdrev.cc
+dumpbits_SOURCES = dumpbits.cc
 all: all-am
 
 .SUFFIXES:
@@ -718,6 +771,18 @@ dumpattrtext$(EXEEXT): $(dumpattrtext_OBJECTS) $(dumpattrtext_DEPENDENCIES) $(EX
 	@rm -f dumpattrtext$(EXEEXT)
 	$(AM_V_CXXLD)$(CXXLINK) $(dumpattrtext_OBJECTS) $(dumpattrtext_LDADD) $(LIBS)
 
+dumpbits$(EXEEXT): $(dumpbits_OBJECTS) $(dumpbits_DEPENDENCIES) $(EXTRA_dumpbits_DEPENDENCIES) 
+	@rm -f dumpbits$(EXEEXT)
+	$(AM_V_CXXLD)$(CXXLINK) $(dumpbits_OBJECTS) $(dumpbits_LDADD) $(LIBS)
+
+dumpdrev$(EXEEXT): $(dumpdrev_OBJECTS) $(dumpdrev_DEPENDENCIES) $(EXTRA_dumpdrev_DEPENDENCIES) 
+	@rm -f dumpdrev$(EXEEXT)
+	$(AM_V_CXXLD)$(CXXLINK) $(dumpdrev_OBJECTS) $(dumpdrev_LDADD) $(LIBS)
+
+dumpdtext$(EXEEXT): $(dumpdtext_OBJECTS) $(dumpdtext_DEPENDENCIES) $(EXTRA_dumpdtext_DEPENDENCIES) 
+	@rm -f dumpdtext$(EXEEXT)
+	$(AM_V_CXXLD)$(CXXLINK) $(dumpdtext_OBJECTS) $(dumpdtext_LDADD) $(LIBS)
+
 dumplevel$(EXEEXT): $(dumplevel_OBJECTS) $(dumplevel_DEPENDENCIES) $(EXTRA_dumplevel_DEPENDENCIES) 
 	@rm -f dumplevel$(EXEEXT)
 	$(AM_V_CXXLD)$(CXXLINK) $(dumplevel_OBJECTS) $(dumplevel_LDADD) $(LIBS)
@@ -738,6 +803,10 @@ lsalsize$(EXEEXT): $(lsalsize_OBJECTS) $(lsalsize_DEPENDENCIES) $(EXTRA_lsalsize
 	@rm -f lsalsize$(EXEEXT)
 	$(AM_V_CXXLD)$(CXXLINK) $(lsalsize_OBJECTS) $(lsalsize_LDADD) $(LIBS)
 
+lsbgr$(EXEEXT): $(lsbgr_OBJECTS) $(lsbgr_DEPENDENCIES) $(EXTRA_lsbgr_DEPENDENCIES) 
+	@rm -f lsbgr$(EXEEXT)
+	$(AM_V_CXXLD)$(CXXLINK) $(lsbgr_OBJECTS) $(lsbgr_LDADD) $(LIBS)
+
 lscbgr$(EXEEXT): $(lscbgr_OBJECTS) $(lscbgr_DEPENDENCIES) $(EXTRA_lscbgr_DEPENDENCIES) 
 	@rm -f lscbgr$(EXEEXT)
 	$(AM_V_CXXLD)$(CXXLINK) $(lscbgr_OBJECTS) $(lscbgr_LDADD) $(LIBS)
@@ -745,6 +814,10 @@ lscbgr$(EXEEXT): $(lscbgr_OBJECTS) $(lscbgr_DEPENDENCIES) $(EXTRA_lscbgr_DEPENDE
 lsclex$(EXEEXT): $(lsclex_OBJECTS) $(lsclex_DEPENDENCIES) $(EXTRA_lsclex_DEPENDENCIES) 
 	@rm -f lsclex$(EXEEXT)
 	$(AM_V_CXXLD)$(CXXLINK) $(lsclex_OBJECTS) $(lsclex_LDADD) $(LIBS)
+
+lslex$(EXEEXT): $(lslex_OBJECTS) $(lslex_DEPENDENCIES) $(EXTRA_lslex_DEPENDENCIES) 
+	@rm -f lslex$(EXEEXT)
+	$(AM_V_CXXLD)$(CXXLINK) $(lslex_OBJECTS) $(lslex_LDADD) $(LIBS)
 
 manateesrv$(EXEEXT): $(manateesrv_OBJECTS) $(manateesrv_DEPENDENCIES) $(EXTRA_manateesrv_DEPENDENCIES) 
 	@rm -f manateesrv$(EXEEXT)
@@ -754,9 +827,25 @@ mkalign$(EXEEXT): $(mkalign_OBJECTS) $(mkalign_DEPENDENCIES) $(EXTRA_mkalign_DEP
 	@rm -f mkalign$(EXEEXT)
 	$(AM_V_CXXLD)$(CXXLINK) $(mkalign_OBJECTS) $(mkalign_LDADD) $(LIBS)
 
+mkbgr$(EXEEXT): $(mkbgr_OBJECTS) $(mkbgr_DEPENDENCIES) $(EXTRA_mkbgr_DEPENDENCIES) 
+	@rm -f mkbgr$(EXEEXT)
+	$(AM_V_CXXLD)$(CXXLINK) $(mkbgr_OBJECTS) $(mkbgr_LDADD) $(LIBS)
+
+mkdrev$(EXEEXT): $(mkdrev_OBJECTS) $(mkdrev_DEPENDENCIES) $(EXTRA_mkdrev_DEPENDENCIES) 
+	@rm -f mkdrev$(EXEEXT)
+	$(AM_V_CXXLD)$(CXXLINK) $(mkdrev_OBJECTS) $(mkdrev_LDADD) $(LIBS)
+
+mkdtext$(EXEEXT): $(mkdtext_OBJECTS) $(mkdtext_DEPENDENCIES) $(EXTRA_mkdtext_DEPENDENCIES) 
+	@rm -f mkdtext$(EXEEXT)
+	$(AM_V_CXXLD)$(CXXLINK) $(mkdtext_OBJECTS) $(mkdtext_LDADD) $(LIBS)
+
 mkdynattr$(EXEEXT): $(mkdynattr_OBJECTS) $(mkdynattr_DEPENDENCIES) $(EXTRA_mkdynattr_DEPENDENCIES) 
 	@rm -f mkdynattr$(EXEEXT)
 	$(AM_V_CXXLD)$(CXXLINK) $(mkdynattr_OBJECTS) $(mkdynattr_LDADD) $(LIBS)
+
+mklex$(EXEEXT): $(mklex_OBJECTS) $(mklex_DEPENDENCIES) $(EXTRA_mklex_DEPENDENCIES) 
+	@rm -f mklex$(EXEEXT)
+	$(AM_V_CXXLD)$(CXXLINK) $(mklex_OBJECTS) $(mklex_LDADD) $(LIBS)
 
 mknormattr$(EXEEXT): $(mknormattr_OBJECTS) $(mknormattr_DEPENDENCIES) $(EXTRA_mknormattr_DEPENDENCIES) 
 	@rm -f mknormattr$(EXEEXT)
@@ -791,16 +880,26 @@ distclean-compile:
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/corpinfo.Po@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/dumpattrrev.Po@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/dumpattrtext.Po@am__quote@
+@AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/dumpbits.Po@am__quote@
+@AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/dumpdrev.Po@am__quote@
+@AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/dumpdtext.Po@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/dumplevel.Po@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/dumpstructrng.Po@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/dumpvirt.Po@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/encodevert.Po@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/lsalsize.Po@am__quote@
+@AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/lsbgr.Po@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/lscbgr.Po@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/lsclex.Po@am__quote@
+@AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/lslex.Po@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/manateesrv.Po@am__quote@
+@AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/message.Po@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/mkalign.Po@am__quote@
+@AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/mkbgr.Po@am__quote@
+@AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/mkdrev.Po@am__quote@
+@AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/mkdtext.Po@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/mkdynattr.Po@am__quote@
+@AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/mklex.Po@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/mknormattr.Po@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/mknorms.Po@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/mkregexattr.Po@am__quote@
@@ -919,7 +1018,7 @@ distdir: $(DISTFILES)
 	done
 check-am: all-am
 check: check-am
-all-am: Makefile $(LTLIBRARIES) $(PROGRAMS)
+all-am: Makefile $(LTLIBRARIES) $(PROGRAMS) $(HEADERS)
 install-binPROGRAMS: install-libLTLIBRARIES
 
 installdirs:
@@ -1054,6 +1153,9 @@ test:
 	./tstquery.sh testsuite_susanne
 	./tstquery.sh testsuite_dcep_cs_1to1 testsuite_dcep_en_1to1
 	./tstquery.sh testsuite_dcep_cs_n2m testsuite_dcep_en_n2m
+
+#AM_CPPFLAGS += -I$(top_srcdir) -I$(top_builddir)
+#LDADD = $(top_builddir)/finlib/libfin.la
 
 # Tell versions [3.59,3.63) of GNU make to not export all variables.
 # Otherwise a system limit (for SysV at least) may be exceeded.

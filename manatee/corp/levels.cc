@@ -184,7 +184,7 @@ protected:
 
     void locate() {
         Position speek = src->peek();
-        if (speek >= src->final()) {
+        if (speek >= src->final() || levels->orgpos() >= src->final()) {
             curr = levels->newfinal();
             return;
         }
