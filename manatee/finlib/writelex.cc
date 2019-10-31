@@ -1,4 +1,4 @@
-// Copyright (c) 2001-2016  Pavel Rychly, Milos Jakubicek
+// Copyright (c) 2001-2019  Pavel Rychly, Milos Jakubicek
 
 #ifdef USE_CREATEFILE
 #undef USE_CREATEFILE
@@ -54,6 +54,8 @@ write_lexicon::write_lexicon (const string &filename, int maxitems, bool app)
     if (nextid > 0)
         lex = new map_lexicon(filename);
     last_lexf_ovf = numeric_limits<lexpos>::max();
+    while(lexftell > last_lexf_ovf)
+        last_lexf_ovf += numeric_limits<lexpos>::max();
 }
 
 write_lexicon::~write_lexicon ()
@@ -95,6 +97,7 @@ int write_lexicon::new_item (const char *str)
         if (!lovff)
             lovff = new ToFile<lexpos>(filename + ".lex.ovf", append);
         lovff->put (id);
+        lovff->flush();
         last_lexf_ovf += numeric_limits<lexpos>::max();
     }
     lsrtf->put (id);
@@ -182,9 +185,9 @@ int make_lex_srt_file (const string &filename)
     delete tmplex;
 
 #ifdef HAVE_MMAP
-    if (msync ((caddr_t) srtfile, st.st_size, MS_SYNC) == -1)
+    if (msync ((void *) srtfile, st.st_size, MS_SYNC) == -1)
         throw FileAccessError (fname, "make_lex_srt_file:msync"); 
-    if (munmap ((caddr_t) srtfile, st.st_size) == -1)
+    if (munmap ((void *) srtfile, st.st_size) == -1)
         throw FileAccessError (fname, "make_lex_srt_file:munmap"); 
 #else // HAVE_MMAP
     if (fseeko (f, 0, SEEK_SET))
@@ -253,6 +256,7 @@ int write_unique_lexicon::str2id (const char *str)
         if (!lovff)
             lovff = new ToFile<lexpos>(filename + ".lex.ovf", true);
         lovff->put (id);
+        lovff->flush();
         last_lexf_ovf += numeric_limits<lexpos>::max();
     }
     fwrite (str, len +1, 1, lexf);

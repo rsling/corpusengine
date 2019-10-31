@@ -54,7 +54,6 @@ public:
     public:
         MLTS_FromFile (TokenLevel *level) : level (level), rb (NULL) {
             reset();
-            next();
         }
         MLTS_FromFile (TokenLevel *level, int segment)
             : level(level), csize(0), newsize(0), 
@@ -86,10 +85,10 @@ public:
         }
         virtual void next() {
             // read next change
-            if (npos >= level->levelsize)
-                return;
             opos += csize;
             npos += newsize;
+            if (npos >= level->levelsize)
+                return;
             ctype = (MLTStream::change_type_t)rb->gamma();
             csize = rb->delta();
             switch (ctype) {
@@ -197,9 +196,14 @@ protected:
                 return;
             case MLTStream::DELETE:
                 changeend = levels->orgpos() + levels->change_size();
-                do
+                do {
                     src->next();
-                while ((speek = src->peek()) < changeend); 
+                    speek = src->peek();
+                } while (speek < changeend && speek < src->final());
+                if(speek >= src->final()) {
+                    curr = levels->newfinal();
+                    return;
+                }
                 levels->find_org(speek);
                 break;
             case MLTStream::INSERT:

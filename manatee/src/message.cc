@@ -23,7 +23,7 @@ message::~message ()
 
 void message::setup(const char *prog, const char *id, FILE *out)
 {
-    char s[256];
+    char s[1024];
     const char *p;
     p = strrchr (prog, '/');
     if (p == NULL)

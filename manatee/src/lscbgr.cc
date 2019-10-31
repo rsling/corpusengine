@@ -19,7 +19,7 @@ void usage (const char *progname)
          << "     -n BGR_FILE_PATH     path to data files\n"
          << "                          [default CORPPATH/ATTR_NAME.bgr]\n"
          << "     -f                   lists frequencies of both tokens\n"
-         << "     -s t|mi|mi3|ll|ms|s  compute statistics:\n"
+         << "     -s t|mi|mi3|ll|ms|d  compute statistics:\n"
          << "             t     T score\n"
          << "             mi    MI score\n"
          << "             mi3   MI^3 score\n"
@@ -65,8 +65,8 @@ int main(int argc, char **argv)
                     *cstat++ = 'l';
                 else if (!strcmp (optarg, "ms"))
                     *cstat++ = 's';
-                else if (!strcmp (optarg, "s"))
-                    *cstat++ = 'c';
+                else if (!strcmp (optarg, "d"))
+                    *cstat++ = 'd';
                 else
                     cerr << "Unknown statistics (" << optarg << ")\n";
                 break;

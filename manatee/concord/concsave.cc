@@ -45,14 +45,22 @@ enum {conctype_creating, conctype_ok};
  * *3) may repeat for further aligned corpora
  */
 
-Concordance::Concordance (Corpus *corp, int fileno) {
+Concordance::Concordance (Corpus *corp, int fileno) : Concordance() {
+    load_from_fileno(corp, fileno);
+}
+
+Concordance::Concordance (Corpus *corp, const char *filename) : Concordance() {
+    load_from_file(corp, filename);
+}
+
+void Concordance::load_from_file(Corpus *corp, const char *filename) {
+    load_file (corp, fopen (filename, "rb"), filename);
+}
+
+void Concordance::load_from_fileno(Corpus *corp, int fileno) {
     stringstream fname;
     fname << "<file descriptor:" << fileno << ">";
     load_file (corp, fdopen (fileno,  "rb"), fname.str());
-}
-
-Concordance::Concordance (Corpus *corp, const char *filename) {
-    load_file (corp, fopen (filename, "rb"), filename);
 }
 
 void Concordance::load_file (Corpus *corpus, FILE *f, const string fname) {

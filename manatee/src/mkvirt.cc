@@ -51,7 +51,7 @@ size_t make_full_lex (VirtualCorpus *vcorp, const string& attrname,
     for (first = 0; first < vcorp->segs.size(); first++) {
         try {
             a = vcorp->segs[first].corp->get_attr(attrname);
-        } catch (AttrNotFound) {
+        } catch (AttrNotFound&) {
             if (first == vcorp->segs.size() - 1) {
                 CERR << "error: attribute '" << attrname
                      << "' not present in any corpus" << endl;
@@ -88,7 +88,7 @@ size_t make_full_lex (VirtualCorpus *vcorp, const string& attrname,
 
         try {
             a = vcorp->segs[i].corp->get_attr(attrname);
-        } catch (AttrNotFound) {
+        } catch (AttrNotFound&) {
             CERR << "warning: attribute '" << attrname
                  << "' not present in corpus '"
                  << vcorp->segs[i].corp->get_conffile() << "'" << endl;
@@ -126,7 +126,7 @@ void write_full_frq(VirtualCorpus *vcorp, const string &attrname,
                 int ni = tonewid[j];
                 freqs[ni] += f;
             }
-        } catch (AttrNotFound) {}
+        } catch (AttrNotFound&) {}
     }
 
     ToFile<int64_t> frqfile (target + ".frq");
@@ -185,7 +185,7 @@ void recompute_mappings (VirtualCorpus *vcorp, const string& attr,
             a = vcorp->segs[i].corp->get_attr (attr);
             for (int id = 0; id < a->id_range(); id++)
                 newid (wl.str2id (a->id2str (id)));
-        } catch (AttrNotFound) {
+        } catch (AttrNotFound&) {
             newid (wl.str2id (defvalue));
         }
         } // newid

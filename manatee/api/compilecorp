@@ -116,6 +116,7 @@ explicitly requested.
     --no-lcm                do not compile longest commonest match
     --no-parallel           do not parallelize processing (this is the default)
     --parallel=N            use maximum N jobs for parallelization
+    --lexicon-cache=BYTES   use at most BYTES of memory when encoding lexicons
 
     -h, --help              print this info"
 
@@ -149,6 +150,7 @@ explicitly requested.
     NO_TRENDS=0
     NO_LCM=0
     NO_CHECK=0
+    LEXICON_CACHE=0
 
     OPTS=`getopt -n $THIS -o h -l help,recompile-corpus,recompile-sketches,\
 recompile-thesaurus,recompile-histograms,recompile-subcorpora,recompile-sizes,\
@@ -156,7 +158,7 @@ recompile-align,recompile-hashws,recompile-terms,recompile-bidicts,\
 recompile-biterms,recompile-trends,recompile-lcm,no-hashws,no-sketches,\
 no-thesaurus,no-histograms,no-subcorpora,no-sizes,no-parallel,no-align,\
 no-alignsizes,do-bidicts,no-biterms,no-terms,no-trends,no-lcm,no-check,\
-parallel: \
+parallel:,lexicon-cache: \
 -- "$@"`|| return 1
 
     eval set -- "$OPTS"
@@ -194,6 +196,7 @@ parallel: \
              --no-sizes)      NO_SIZES=1; shift;;
              --no-parallel)   NO_PARALLEL=1; shift;;
              --parallel)      CPUS=$2; NO_PARALLEL=0; shift 2;;
+             --lexicon-cache) LEXICON_CACHE=$2; shift 2;;
              --no-align)      NO_ALIGN=1; NO_ALIGNSIZES=1; shift;;
              --no-alignsizes) NO_ALIGNSIZES=1; shift;;
              --do-bidicts)    DO_BIDICTS=1; shift;;
@@ -297,7 +300,7 @@ parallel: \
     # check whether the corpus exists
     corpinfo "$CORPUS" >/dev/null
 
-    MANATEE_VERSION=`python -c 'import manatee; print manatee.version()'`
+    MANATEE_VERSION=`corpinfo -v`
     echo "Manatee version: $MANATEE_VERSION"
 
     echo "Reading corpus configuration..."
@@ -318,6 +321,7 @@ parallel: \
     TERMBASE="`corpinfo -g TERMBASE "$CORPUS"`"
     ATTRLIST="`corpinfo -g ATTRLIST "$CORPUS"`"
     DIACHRONIC="`corpinfo -g DIACHRONIC "$CORPUS"`"
+    SUBCBASE="`corpinfo -g SUBCBASE "$CORPUS"`"
 
     # print settings
     echo "PATH=$PATH_"
@@ -336,6 +340,7 @@ parallel: \
     echo "TERMBASE=$TERMBASE"
     echo "ATTRLIST=$ATTRLIST"
     echo "DIACHRONIC=$DIACHRONIC"
+    echo "SUBCBASE=$SUBCBASE"
 
     # create and store log filepath
     PATH_="`corpinfo -p "$CORPUS"`"
@@ -417,9 +422,9 @@ parallel: \
                 mkvirt -n "$CORPUS"  # do not prune lexicons
             fi
         elif [ $NO_PARALLEL = 1 ]; then
-            encodevert -c "$@"
+            encodevert -m $LEXICON_CACHE -c "$@"
         else
-            parencodevert -j $CPUS -t $TMPDIR "$CORPUS"
+            parencodevert -m $LEXICON_CACHE -j $CPUS -t $TMPDIR "$CORPUS"
         fi
         echo "Compiling frequencies..."
         for ATTR in `echo $ATTRLIST | tr "," " "`; do
@@ -432,8 +437,6 @@ parallel: \
 
     # SUBCORPORA ################################################################
 
-    SUBCDIR="$PATH_"/subcorp/
-
     if [ $NO_SUBCORPORA = 1 ]; then
         echo "Compiling subcorpora disabled; skipping..."
     elif [ $CORPUS_COMPILED = 0 ]; then
@@ -443,10 +446,10 @@ parallel: \
     else
         if [ $RECOMPILE_SUBCORPORA = 1 ]; then
             echo "Deleting existing subcorpora..."
-            rm -rf "$SUBCDIR"
+            rm -rf "$SUBCBASE"
         fi
         echo "Compiling subcorpora..."
-        mksubc -s frq,arf,docf,aldf "$CORPUS" "$SUBCDIR" "$SUBCDEF"
+        mksubc -s frq,arf,docf,aldf "$CORPUS" "$SUBCBASE" "$SUBCDEF"
     fi
 
     # WORD SKETCHES ############################################################
@@ -829,20 +832,23 @@ parallel: \
     elif [ -z "$ALIGNED" ]; then
         echo "No parallel corpora specified in ALIGNED; skipping bilingual dictionaries..."
     else
-        BIDICT_ATTR=lemma_lc
+        BIDICTATTR=`corpinfo -g BIDICTATTR $CORPUS`
         ALIGNS=(`echo $ALIGNED | sed 's/,/ /g'`)
         if [ $RECOMPILE_BIDICTS = 1 ]; then
             echo "Deleting existing bilingual dictionaries..."
             rm -rf "$PATH_"/bidict.*
         fi
         for I in `seq 0 ${#ALIGNS[*]} | head -n -1`; do
-            AL_WSBASE=`corpinfo -g WSBASE ${ALIGNS[$I]}`
+            AL_PATH=`corpinfo -g PATH ${ALIGNS[$I]}`
+            AL_BIDICTATTR=`corpinfo -g BIDICTATTR ${ALIGNS[$I]}`
             echo -n "Compiling bilingual dictionary for corpus ${ALIGNS[$I]}..."
-            if [ -f $PATH_/bidict.${ALIGNS[$I]}.$BIDICT_ATTR.$BIDICT_ATTR ]; then
+            if [ -f $PATH_/bidict.${ALIGNS[$I]}.$BIDICTATTR.$AL_BIDICTATTR ]; then
                 echo " already compiled; skipping..."
-            else
-                mkbidict $CORPUS ${ALIGNS[$I]} $BIDICT_ATTR $BIDICT_ATTR
+            elif [ -e "$AL_PATH/$AL_BIDICTATTR.lex" ]; then
+                mkbidict $CORPUS ${ALIGNS[$I]} $BIDICTATTR $AL_BIDICTATTR
                 echo " done."
+            else
+                echo "aligned corpus not compiled, skipping..."
             fi
         done
     fi

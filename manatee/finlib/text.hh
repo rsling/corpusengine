@@ -168,6 +168,9 @@ typedef giga_delta_text<BinCachedFile<uint8_t> > file_giga_delta_text;
 typedef giga_delta_text<BinCachedFile<uint8_t>,
 			BinFile<uint16_t>,
 			BinFile<uint32_t> > file_file_giga_delta_text;
+typedef giga_delta_text<MapBinFile<uint8_t>,
+			MapBinFile<uint16_t>,
+			MapBinFile<uint32_t> > map_map_giga_delta_text;
 
 
 class cqp_text: public MapNetIntFile {

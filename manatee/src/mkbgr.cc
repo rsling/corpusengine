@@ -316,7 +316,7 @@ int main (int argc, char **argv)
                 }
                 
                 for (int i = start_num; i < num_of_files; i++) {
-                    char s[256];
+                    char s[1024];
                     sprintf (s, "%s#%i", outname, i);
                     bss.push_back (new BigramStream(s));
                 }

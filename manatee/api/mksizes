@@ -100,11 +100,11 @@ else
 fi
 TOKENCOUNT=`corpinfo -s "$CORPUS"`
 echo -e "tokencount $TOKENCOUNT\nwordcount $WORDCOUNT" > $COMPILED_SIZES_FILE
-DOCCOUNT=`python -c "from manatee import Corpus; c=Corpus('$CORPUS'); print c.get_struct('$DOCSTRUCTURE').size()" 2>/dev/null || echo 0`
+DOCCOUNT=`corpinfo -t "$DOCSTRUCTURE" "$CORPUS" 2>/dev/null || echo 0`
 [ -z $DOCCOUNT ] && DOCCOUNT=0
-PARCOUNT=`python -c "from manatee import Corpus; c=Corpus('$CORPUS'); print c.get_struct('p').size()" 2>/dev/null || echo 0`
+PARCOUNT=`corpinfo -t p "$CORPUS" 2>/dev/null || echo 0`
 [ -z $PARCOUNT ] && PARCOUNT=0
-SENTCOUNT=`python -c "from manatee import Corpus; c=Corpus('$CORPUS'); print c.get_struct('s').size()" 2>/dev/null || echo 0`
+SENTCOUNT=`corpinfo -t s "$CORPUS" 2>/dev/null || echo 0`
 [ -z $SENTCOUNT ] && SENTCOUNT=0
 echo -e "doccount $DOCCOUNT\nparcount $PARCOUNT\nsentcount $SENTCOUNT" >> $COMPILED_SIZES_FILE
 SMALLESTNORM=`(ls -rS $PATH_/$DOCSTRUCTURE.*.norm || : ) | head -n 1`

@@ -1,5 +1,7 @@
-#!/usr/bin/python
+#!/usr/bin/env python
 #  Copyright (c) 2014  Pavel Rychly
+from __future__ import print_function
+from __future__ import unicode_literals
 
 """Decode a corpus -- creates a vertical file from encoded data
 """
@@ -8,6 +10,16 @@ import sys
 import manatee
 
 import bisect
+
+try:
+    range = xrange
+except:
+    pass
+
+try:
+    binary_stdout = sys.stdout.buffer
+except AttributeError:
+    binary_stdout = sys.stdout
 
 class PriorityQueue:
     def __init__ (self):
@@ -86,20 +98,24 @@ def decode_corpus (corp, attrs=None, structs=None, fromtok=None, totok=None):
     for s in structs:
         nextstruct.put(s.next_event())
     
-    for tok in xrange (fromtok, totok):
+    for tok in range (fromtok, totok):
         while nextstruct.top()[0] <= tok:
             _, _, line, s = nextstruct.get()
-            print line
+            binary_stdout.write(line.encode('UTF-8'))
+            binary_stdout.write(b'\n')
             nextstruct.put (s.next_event())
             
-        print '\t'.join ([a.next() for a in attrs])
+        binary_stdout.write('\t'.join(a.next() for a in attrs).encode('UTF-8'))
+        binary_stdout.write(b'\n')
     while nextstruct.size() and nextstruct.top()[0] == totok:
         _, _, line, s = nextstruct.get()
-        print line
+        binary_stdout.write(line.encode('UTF-8'))
+        binary_stdout.write(b'\n')
             
 if __name__ == "__main__":
     if sys.argv[1:]:
+        manatee.setEncoding("UTF-8")
         decode_corpus (manatee.Corpus(sys.argv[1]))
     else:
-        print "Usage: %s CORPUS" % sys.argv[0]
-        print "Decodes a corpus -- creates a vertical file from encoded data"
+        print("Usage: %s CORPUS" % sys.argv[0], file=sys.stderr)
+        print("Decodes a corpus -- creates a vertical file from encoded data", file=sys.stderr)

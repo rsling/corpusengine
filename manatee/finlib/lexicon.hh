@@ -93,7 +93,7 @@ gen_map_lexicon<intStore>::gen_map_lexicon (const std::string &filename)
       lovff (NULL), lsrtf (filename + ".lex.srt")
 {
     try { lovff = new MapBinFile<lexpos> (filename + ".lex.ovf"); }
-    catch (FileAccessError) {}
+    catch (FileAccessError&) { errno = 0; }
 }
 
 template <class intStore>

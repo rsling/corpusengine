@@ -330,11 +330,11 @@ public:
             try {
                 s->src = corpsegs[i].corp->get_attr(name);
                 s->ownedByCorpus = ownedByCorpus;
-            } catch (AttrNotFound) {
+            } catch (AttrNotFound&) {
                 NumOfPos docsize = 0;
                 try {
                     docsize = corpsegs[i].corp->get_struct(doc)->size();
-                } catch (AttrNotFound) {}
+                } catch (AttrNotFound&) {}
                 s->src = new SingleValueAttr(path, name, locale, enc, def,
                                              corpsegs[i].corp->size(), docsize);
                 s->ownedByCorpus = false;
@@ -345,16 +345,16 @@ public:
         }
         try {
             normf = new NormClass (path + ".norm");
-        } catch (FileAccessError) {errno = 0;}
+        } catch (FileAccessError&) {errno = 0;}
         try {
             docff = new FreqClass (path + ".docf");
-        } catch (FileAccessError) {errno = 0;}
+        } catch (FileAccessError&) {errno = 0;}
         try {
             arff = new FloatFreqClass (path + ".arf");
-        } catch (FileAccessError) {errno = 0;}
+        } catch (FileAccessError&) {errno = 0;}
         try {
             aldff = new FloatFreqClass (path + ".aldf");
-        } catch (FileAccessError) {errno = 0;}
+        } catch (FileAccessError&) {errno = 0;}
     }
     virtual ~VirtualPosAttr()
         {delete normf; delete docff; delete arff; delete aldff;}

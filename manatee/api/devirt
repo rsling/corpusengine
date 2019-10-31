@@ -16,7 +16,7 @@ ATTRLIST=`corpinfo -g ATTRLIST $CORPUS`
 STRUCTLIST=`corpinfo -g STRUCTLIST $CORPUS`
 STRUCTATTRLIST=`corpinfo -g STRUCTATTRLIST $CORPUS`
 CPATH=`corpinfo -p $CORPUS`
-CONFFILE=`python -c "import manatee; c=manatee.Corpus(\"$CORPUS\"); print c.get_confpath();"`
+CONFFILE=`corpinfo -c $CORPUS`
 
 [ -d "$OUTDIR" ] || mkdir -p "$OUTDIR"
 

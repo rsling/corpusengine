@@ -47,6 +47,7 @@ public:
         } catch (FileAccessError &e) {
             if (e.err != ENOENT)
                 throw;
+            else errno = 0;
         }
     }
     //~delta_revidx ();
@@ -74,6 +75,7 @@ public:
             maxid_val = cntf.size();
         return maxid_val;
     }
+    int id_range() {return maxid();}
     off_t data_size () const {return crevf.size();}
     Position maxpos() const {return maxpos_val;}
 };
@@ -83,6 +85,8 @@ typedef delta_revidx<MapBinFile<uint64_t> > map_delta_revidx;
 typedef delta_revidx<BinCachedFile<uint64_t> > file_delta_revidx;
 typedef delta_revidx<BinCachedFile<uint64_t>,
                      BinFile<uint32_t> > file_file_delta_revidx;
+typedef delta_revidx<MapBinFile<uint64_t>,
+                     MapBinFile<uint32_t> > map_map_delta_revidx;
     
 
 #endif

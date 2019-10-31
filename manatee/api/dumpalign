@@ -1,9 +1,17 @@
-#!/usr/bin/python
+#!/usr/bin/env python
 # Copyright (c) 2014-2016  Milos Jakubicek
+from __future__ import print_function
+from __future__ import unicode_literals
 
 import sys
 from os.path import basename
-from manatee import Corpus, new_TokenLevel, full_level, MLTStream
+from manatee import Corpus, new_TokenLevel, full_level, MLTStream, setEncoding
+
+try: range = xrange
+except NameError: pass
+
+try: binary_stdout = sys.stdout.buffer
+except AttributeError: binary_stdout = sys.stdout
 
 G_TAG = '<g/>'
 
@@ -33,19 +41,21 @@ def print_aligned (al1_struc, al2_struc, al1_attr, al2_attr, al1_beg, al1_end,
         while g2_pos < al2_endpos and not g2_struc_rs.end():
             g2.append (g2_pos)
             g2_pos = g2_struc_rs.find_beg (g2_pos + 1)
-    al1_tokens = [al1_it.next() for i in xrange (al1_endpos - al1_begpos)]
-    al2_tokens = [al2_it.next() for i in xrange (al2_endpos - al2_begpos)]
-    for i in xrange(len(g1)):
+    al1_tokens = [al1_it.next() for i in range (al1_endpos - al1_begpos)]
+    al2_tokens = [al2_it.next() for i in range (al2_endpos - al2_begpos)]
+    for i in range(len(g1)):
         al1_tokens.insert (g1[i] - al1_begpos + i, G_TAG)
-    for i in xrange(len(g2)):
+    for i in range(len(g2)):
         al2_tokens.insert (g2[i] - al2_begpos + i, G_TAG)
 
     if separate_docs and al1_endpos > d[0].end(d[1]):
-        print '<doc>'
+        binary_stdout.write('<doc>')
         d[1] = d[0].num_at_pos(al1_endpos)
 
-    print " ".join(al1_tokens).replace(" %s " % G_TAG, "")
-    print " ".join(al2_tokens).replace(" %s " % G_TAG, "")
+    binary_stdout.write(" ".join(al1_tokens).replace(" %s " % G_TAG, "").encode('utf-8'))
+    binary_stdout.write("\n")
+    binary_stdout.write(" ".join(al2_tokens).replace(" %s " % G_TAG, "").encode('utf-8'))
+    binary_stdout.write("\n")
 
 def process_MLTStream (al1_struc, al2_struc, al1_attr, al2_attr, g1_struc,
         g2_struc, map_file, separate_docs, d):
@@ -54,7 +64,7 @@ def process_MLTStream (al1_struc, al2_struc, al1_attr, al2_attr, g1_struc,
         al1_num = mlts.orgpos()
         al2_num = mlts.newpos()
         if mlts.change_type() == MLTStream.KEEP:
-            for i in xrange(mlts.change_size()): # change_size = change_newsize
+            for i in range(mlts.change_size()): # change_size = change_newsize
                print_aligned (al1_struc,al2_struc, al1_attr, al2_attr,
                               al1_num, al1_num, al2_num, al2_num, g1_struc,
                               g2_struc, separate_docs, d)
@@ -69,13 +79,15 @@ def process_MLTStream (al1_struc, al2_struc, al1_attr, al2_attr, g1_struc,
 
 if __name__ == "__main__":
     if len(sys.argv) < 3:
-        print """Usage: %s <SRC_CORPUS> <DST_CORPUS> [--sepdoc]
+        print("""Usage: %s <SRC_CORPUS> <DST_CORPUS> [--sepdoc]
 Print aligned structures in corpora using mapping from <SRC_CORPUS> to
 <DST_CORPUS>.
-Use --sepdoc to print "<doc>" at document boundaries.""" % sys.argv[0]
+Use --sepdoc to print "<doc>" at document boundaries.""" % sys.argv[0],
+            file=sys.stderr)
         sys.exit(1)
     al1 = Corpus (sys.argv[1])
     al2 = Corpus (sys.argv[2])
+    setEncoding(al1.get_conf("ENCODING"))
     al1_struc = al1.get_struct (al1.get_conf ("ALIGNSTRUCT"))
     al2_struc = al2.get_struct (al2.get_conf ("ALIGNSTRUCT"))
     al1_attr = al1.get_attr (al1.get_conf ("DEFAULTATTR"))
@@ -95,7 +107,7 @@ Use --sepdoc to print "<doc>" at document boundaries.""" % sys.argv[0]
         process_MLTStream (al1_struc, al2_struc, al1_attr, al2_attr, g1_struc,
                 g2_struc, map_file, separate_docs, d)
     else: # 1:1
-        for i in xrange(min(al1_struc.size(), al2_struc.size())):
+        for i in range(min(al1_struc.size(), al2_struc.size())):
             print_aligned (al1_struc, al2_struc, al1_attr, al2_attr, i, i, i, i,
                     g1_struc, g2_struc, separate_docs, d)
 

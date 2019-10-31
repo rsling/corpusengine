@@ -30,6 +30,7 @@ bool create_subcorpus (const char *subcpath, Corpus *corp,
                        const char *structname, const char *query);
 void find_subcorpora (const char *subcdir, std::map<std::string,
                       std::pair<std::string,std::string> > &scs);
+void merge_subcorpora(const char *subc1, const char *subc2, const char *subcout);
 
 #endif
 

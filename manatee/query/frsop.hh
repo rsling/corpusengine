@@ -330,5 +330,15 @@ public:
     REQUIRED_RangeStream_METHODS;
 };
 
+class FlattenRS: public RangeStream {
+    RangeStream *src;
+    Position curbeg, curend;
+public:
+    FlattenRS (RangeStream *source) : src (source), curbeg(final()),
+         curend(final()) {next();}
+    virtual ~FlattenRS () {delete src;}
+    REQUIRED_RangeStream_METHODS;
+};
+
 #endif
 // vim: ts=4 sw=4 sta et sts=4 si cindent tw=80:

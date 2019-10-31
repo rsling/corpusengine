@@ -37,13 +37,13 @@ public:
     {
         try {
             docff = new FreqClass (attrpath + ".docf");
-        } catch (FileAccessError) {errno = 0;}
+        } catch (FileAccessError&) {errno = 0;}
         try {
             arff = new FloatFreqClass (attrpath + ".arf");
-        } catch (FileAccessError) {errno = 0;}
+        } catch (FileAccessError&) {errno = 0;}
         try {
             aldff = new FloatFreqClass (attrpath + ".aldf");
-        } catch (FileAccessError) {errno = 0;}
+        } catch (FileAccessError&) {errno = 0;}
     }
     virtual ~DynAttr () {
         delete fun;
@@ -131,14 +131,14 @@ public:
     {
         try {
             ridx = new MapBinFile<lexpos> (attrpath + ".lex.ridx");
-        } catch (FileAccessError) {errno = 0;}
+        } catch (FileAccessError&) {errno = 0;}
         size_t len = n.size();
         if (len < 7 || strcmp (n.c_str() + len - 6, ".regex")) {
             try {
             DynFun *fun = createDynFun ("", "internal", "lowercase"); // lowercase = dummy here
             regex = createDynAttr ("index", attrpath + ".regex", n + ".regex",
                                    fun, this, loc, false);
-            } catch (FileAccessError) {errno = 0;}
+            } catch (FileAccessError&) {errno = 0;}
         }
 
     }
@@ -219,6 +219,7 @@ FastStream *DynAttr_withIndex::ID_list2poss (FastStream *ids)
 }
 
 NumOfPos DynAttr_withIndex::freq (int id) {
+    if (id < 0) return 0;
     NumOfPos count = 0;
     FastStream *fs = rev.id2poss (id);
     while (fs->peek() < fs->final())
@@ -228,6 +229,7 @@ NumOfPos DynAttr_withIndex::freq (int id) {
 }
 
 NumOfPos DynAttr_withIndex::norm (int id) {
+    if (id < 0) return 0;
     NumOfPos count = 0;
     FastStream *fs = rev.id2poss (id);
     while (fs->peek() < fs->final())
@@ -249,11 +251,11 @@ public:
         freqf = new NormClass (attrpath + ".freq");
         try {
             normf = new NormClass (attrpath + ".norm");
-        } catch (FileAccessError) {errno = 0;}
+        } catch (FileAccessError&) {errno = 0;}
     }
     ~DynAttr_withFreq() {delete freqf; delete normf;}
-    virtual NumOfPos freq (int id) {return (*freqf)[id];}
-    virtual NumOfPos norm (int id) {return normf ? (*normf)[id] : -1LL;}
+    virtual NumOfPos freq (int id) {if (id < 0) return 0; return (*freqf)[id];}
+    virtual NumOfPos norm (int id) {if (id < 0) return 0; return normf ? (*normf)[id] : -1LL;}
 };
 
 

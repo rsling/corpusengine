@@ -111,12 +111,18 @@ public:
     Corpus * corp;
     NumOfPos corp_size;
 
+    Concordance ();
     Concordance (Corpus *corp, RangeStream *query, int inccolln=0,
                  ConcIndex sample_size=0, NumOfPos full_size=0);
     Concordance (Concordance &x);
     Concordance (Corpus *corp, int fileno);
     Concordance (Corpus *corp, const char *filename);
     ~Concordance ();
+    void load_from_file(Corpus *corp, const char *filename);
+    void load_from_fileno(Corpus *corp, int fileno);
+    void load_from_rs(Corpus *corp, RangeStream *rs,
+                 ConcIndex sample_size, NumOfPos full_size);
+    Concordance* copy();
     void save (int fileno, bool save_linegroup=false,
                bool partial=false, bool append=false);
     void save (const char *filename, bool save_linegroup=false,
@@ -178,7 +184,7 @@ public:
     }
     void get_linegroup_stat (std::map<short int,ConcIndex> &lgs);
     int get_new_linegroup_id();
-    void delete_linegroups (const char *grps, bool invert=false);
+    void delete_linegroups (const char *grps, bool invert);
 
 
     //-------------------- KWICLines --------------------

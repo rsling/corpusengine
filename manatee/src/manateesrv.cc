@@ -249,7 +249,7 @@ void CorpusManager::run (istream &in, ostream &out)
                         out << s << '\n';
                     else
                         out << "UNKNOWN\n";
-                } catch (ConcNotFound) {
+                } catch (ConcNotFound&) {
                     out << "0 0\n";
                 }
             } else if (cmd == "pend") {
@@ -487,7 +487,7 @@ void CorpusManager::run (istream &in, ostream &out)
                 Concordance *c = get_conc (args);
                 string grps;
                 getline (args, grps);
-                c->delete_linegroups (grps.c_str());
+                c->delete_linegroups (grps.c_str(), false);
             } else if (cmd == "subcorp") {
                 if (subcorpdir) {
                     string subcname, corpname, struc, query;

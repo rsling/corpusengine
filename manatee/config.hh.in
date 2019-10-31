@@ -39,6 +39,9 @@
 /* Define to 1 if you have the pthread library */
 #undef HAVE_PTHREAD
 
+/* If available, contains the Python version number currently in use. */
+#undef HAVE_PYTHON
+
 /* Define to 1 if you have the `setlocale' function. */
 #undef HAVE_SETLOCALE
 

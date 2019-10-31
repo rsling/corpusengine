@@ -105,6 +105,9 @@ void CorpInfo::set_defaults (CorpInfo *global, type_t d_type) {
                 opts ["PATH"] = path;
             }
         }
+        if (opts["SUBCBASE"] == "") {
+            opts["SUBCBASE"] = opts["PATH"] + "subcorp/";
+        }
         if ((opts["ENCODING"] == "utf-8") || 
             !strcasecmp(opts["ENCODING"].c_str(), "utf8")) {
             opts["ENCODING"] = "UTF-8";
@@ -154,6 +157,35 @@ void CorpInfo::set_defaults (CorpInfo *global, type_t d_type) {
                 oss << " | lemma=\"%s\"";
             oss << ']';
             opts["SIMPLEQUERY"] = oss.str();
+        }
+        if (opts["FREQTTATTRS"].empty()) {
+            opts["FREQTTATTRS"] = opts["SUBCORPATTRS"];
+        }
+        if (opts["BIDICTATTR"].empty()) {
+            while (1) {
+                try {
+                    find_sub ("lemma_lc", attrs);
+                    opts["BIDICTATTR"] = "lemma_lc";
+                    break;
+                } catch (CorpInfoNotFound &e){}
+                try {
+                    find_sub ("lemma", attrs);
+                    opts["BIDICTATTR"] = "lemma";
+                    break;
+                } catch (CorpInfoNotFound &e){}
+                try {
+                    find_sub ("lc", attrs);
+                    opts["BIDICTATTR"] = "lc";
+                    break;
+                } catch (CorpInfoNotFound &e){}
+                try {
+                    find_sub ("word", attrs);
+                    opts["BIDICTATTR"] = "word";
+                    break;
+                } catch (CorpInfoNotFound &e){}
+                opts["BIDICTATTR"] = opts["DEFAULTATTR"];
+                break;
+            }
         }
 #ifdef SKETCH_ENGINE
         if (opts["TERMBASE"].empty())
@@ -218,11 +250,10 @@ void CorpInfo::set_defaults (CorpInfo *global, type_t d_type) {
                 break;
             }
             if (!global->opts["LANGUAGE"].empty()) {
-                const char* langcode =
-                    (*langcodes) [global->opts["LANGUAGE"].c_str()];
-                if (langcode)
+                auto langcode = langcodes.find(global->opts["LANGUAGE"]);
+                if (langcode != langcodes.end())
                     try {
-                        opts["LOCALE"] = string(langcode) + "." +
+                        opts["LOCALE"] = langcode->second + "." +
                                          global->opts["ENCODING"];
                         locale(opts["LOCALE"].c_str()); // test availability
                         global->opts["DEFAULTLOCALE"] = opts["LOCALE"];
@@ -403,13 +434,13 @@ string &CorpInfo::find_opt (const string &path)
             } else if (path == "SHORTREF") {
                 string doc = find_opt ("DOCSTRUCTURE");
                 try {
-                    find_attr(doc + ".id");
-                    val = '=' + doc + ".id";
-                } catch (CorpInfoNotFound) {
+                    find_attr(doc + ".website");
+                    val = '=' + doc + ".website";
+                } catch (CorpInfoNotFound&) {
                     try {
                         find_struct(doc);
                         val = doc;
-                    } catch (CorpInfoNotFound) {
+                    } catch (CorpInfoNotFound&) {
                         string refs = find_opt ("STRUCTATTRLIST");
                         if ((i = refs.find (',')) >= 0)
                             refs.erase (i);

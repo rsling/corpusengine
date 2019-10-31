@@ -164,8 +164,8 @@ void *eval_query_thread (void *concordance) {
                 cdata->added_align = false;
                 conc->aligned.push_back (cdata);
                 REALLOC (ConcItem, cdata->rng, conc->allocated);
-                memset(cdata->rng, Concordance::kwicnotdef,
-                       conc->allocated * sizeof(ConcItem));
+                for(int i = 0; i < conc->allocated; i++)
+                    cdata->rng[i].beg = cdata->rng[i].end = Concordance::kwicnotdef;
             }
             if (int(cdata->colls.size()) < labi->first % 100) {
                 cdata->colls.push_back (NULL);
@@ -273,23 +273,19 @@ void *eval_query_thread (void *concordance) {
     return NULL;
 }
 
+// create empty concordance that should be set up by `load_from_*` methods
+Concordance::Concordance (): rng (NULL), allocated (0), used (0), view (NULL),
+    linegroup (NULL), query (NULL), is_finished (false), sample_size (0),
+    full_size (0), label (0), added_align (false), corp(NULL), corp_size(0) {
+    ;
+}
+
 // inccolln is kept for backward compatibility and ignored
 Concordance::Concordance (Corpus *corp, RangeStream *q, int inccolln,
                           ConcIndex sample_size, NumOfPos full_size)
-    : rng (NULL), allocated (0), used (0), 
-      view (NULL), linegroup (NULL), query (q), is_finished (false),
-      sample_size (sample_size), full_size (full_size), label (0),
-      added_align (false), corp (corp), corp_size (corp->size())
+    : Concordance()
 {
-    if (!query)
-        return;
-    maxkwic = atoll (corp->get_conf("MAXKWIC").c_str());
-    if (!sample_size)
-        sample_size = corp->get_hardcut();
-    thread_id = new thread_t;
-    rng_mutex = new mutex_t;
-    mutex_init((mutex_t *) rng_mutex, NULL);
-    thread_create((thread_t *) thread_id, NULL, eval_query_thread, this);
+    this->load_from_rs(corp, q, sample_size, full_size);
 }
 
 Concordance::Concordance (Concordance &x)
@@ -322,6 +318,28 @@ Concordance::Concordance (Concordance &x)
             memcpy (colls[i], x.colls[i], x.size() * sizeof (collocitem));
         }
     }
+}
+
+void Concordance::load_from_rs(Corpus *corp, RangeStream *rs,
+                 ConcIndex sample_size, NumOfPos full_size) {
+    this->sample_size = sample_size;
+    this->full_size = full_size;
+    this->corp = corp;
+    corp_size = corp->size();
+    query = rs;
+    if (!query)
+        return;
+    this->maxkwic = atoll (corp->get_conf("MAXKWIC").c_str());
+    if (!sample_size)
+        this->sample_size = corp->get_hardcut();
+    thread_id = new thread_t;
+    rng_mutex = new mutex_t;
+    mutex_init((mutex_t *) rng_mutex, NULL);
+    thread_create((thread_t *) thread_id, NULL, eval_query_thread, this);
+}
+
+Concordance* Concordance::copy() {
+    return new Concordance(*this);
 }
 
 void Concordance::lock() {

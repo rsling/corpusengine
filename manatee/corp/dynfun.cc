@@ -24,6 +24,9 @@ struct fun_item {
 #include <unordered_set>
 #include <vector>
 
+#include <system_error>
+#include <regex>
+
 #define TLD(tld) tld,
 static const std::unordered_set<std::string> tlds = {
     #include "tlds.h"
@@ -113,25 +116,56 @@ static fun_item internal_funs [] = {
 };
 #undef DEFFN
 
-//-------------------- DynFun --------------------
+//-------------------- DynFun_pipe --------------------
 
-const char * DynFun::operator () (const char *x) 
-{
-    static const char *defval = "";
-    if (fn)
-        return call (x);
-    else
-        return defval;
-}
+class DynFun_pipe: public DynFun {
+    std::string cmd;
+    char *line = 0;
+    size_t linesize = 0;
+    std::regex quote_re;
+public:
+    DynFun_pipe(const char *command) : cmd(command), quote_re("'") {};
+
+    virtual const char *operator() (const char *x) {
+#if GCC_VERSION < 40900
+        std::string replace = "'\\''", search = "'", escaped = x;
+        size_t pos = 0;
+        while((pos = escaped.find(search, pos)) != std::string::npos) {
+            escaped.replace(pos, search.length(), replace);
+            pos += replace.length();
+        }
+#else
+        std::string escaped = std::regex_replace(x, quote_re, "'\\''");
+#endif
+        std::string command = "echo '" + escaped + "'|" + cmd;
+        FILE *fd = popen(command.c_str(), "r");
+        if(!fd) throw std::system_error(errno, std::generic_category());
+        int ret = getline(&line, &linesize, fd);
+        if(ret < 0) {  // no output or I/O error
+            pclose(fd);
+            if(errno) throw std::system_error(errno, std::generic_category());
+            throw std::runtime_error("no output from dynamic attribute pipeline");
+        }
+        char *eolpos;
+        if((eolpos = strchr(line, '\n'))) *eolpos = 0;
+        pclose(fd);  // XXX can fail, print warning?
+        return line;
+    };
+    virtual ~DynFun_pipe() {
+        free(line);
+    };
+};
 
 //-------------------- DynFun_base --------------------
 
 class DynFun_base: public DynFun {
 protected:
+    void *fn;
     lt_dlhandle module;
 public:
     DynFun_base (const char *libpath, const char *funname);
     virtual ~DynFun_base();
+    const char * operator () (const char *x) = 0;
 };
 
 static bool initialized_libltdl = false;
@@ -187,7 +221,7 @@ public:
     typedef const char * (*type)(const char *);
     DynFun_0 (const char *libpath, const char *funname)
         : DynFun_base(libpath, funname) {}
-    virtual const char * call (const char *x)
+    virtual const char * operator() (const char *x)
         {return type(fn)(x);}
 };
 
@@ -198,7 +232,7 @@ public:
     ArgType op;
     DynFun_1 (const char *libpath, const char *funname, ArgType op)
         : DynFun_base(libpath, funname), op(op) {}
-    virtual const char * call (const char *x)
+    virtual const char * operator() (const char *x)
         {return type(fn)(x, op);}
 };
 
@@ -211,7 +245,7 @@ public:
     DynFun_2 (const char *libpath, const char *funname, 
               Arg1Type op1, Arg2Type op2)
         : DynFun_base(libpath, funname), op1(op1), op2(op2) {}
-    virtual const char * call (const char *x)
+    virtual const char * operator() (const char *x)
         {return type(fn)(x, op1, op2);}
 };
 
@@ -235,6 +269,9 @@ typedef DynFun_2<const char*, const char*> DynFun_ss;
 DynFun *createDynFun (const char *type, const char *libpath, 
                       const char *funname, ...)
 {
+    if (strcmp(libpath, "pipe") == 0)
+        return new DynFun_pipe (funname);
+
     if (type[0] == '\0' || (type[1] == '\0' && type[0] == '0'))
         return new DynFun_0 (libpath, funname);
 

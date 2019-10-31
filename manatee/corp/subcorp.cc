@@ -8,6 +8,7 @@
 #include <iostream>
 #include <sys/stat.h>
 #include <stdint.h>
+#include <memory>
 
 using namespace std;
 
@@ -104,7 +105,7 @@ bool create_subcorpus (const char *subcpath, RangeStream *r, Structure *struc)
 {
     if (struc)
         r = new RQcontainNode (struc->rng->whole(), r);
-    r = new NonEmptyRS (r);
+    r = new FlattenRS(new NonEmptyRS (r));
     if (r->end()) {
         delete r;
         return false;
@@ -196,23 +197,23 @@ public:
         const string path = subcpath + pa->name;
         try {
             freqf = new FreqClass (path + ".frq");
-        } catch (FileAccessError) {
+        } catch (FileAccessError&) {
             try {
                 freq64f = new NormClass (path + ".frq64");
-            } catch (FileAccessError) {errno = 0;}
+            } catch (FileAccessError&) {errno = 0;}
         }
         try {
             normf = new NormClass (path + ".norm");
-        } catch (FileAccessError) {errno = 0;}
+        } catch (FileAccessError&) {errno = 0;}
         try {
             docff = new FreqClass (path + ".docf");
-        } catch (FileAccessError) {errno = 0;}
+        } catch (FileAccessError&) {errno = 0;}
         try {
             arff = new FloatFreqClass (path + ".arf");
-        } catch (FileAccessError) {errno = 0;}
+        } catch (FileAccessError&) {errno = 0;}
         try {
             aldff = new FloatFreqClass (path + ".aldf");
-        } catch (FileAccessError) {errno = 0;}
+        } catch (FileAccessError&) {errno = 0;}
     }
     virtual ~SubCorpPosAttr () {
         delete attr;
@@ -250,6 +251,15 @@ public:
 PosAttr * createSubCorpPosAttr (PosAttr *pa, const string &subcpath,
                                 bool complement) {
     return new SubCorpPosAttr<> (pa, subcpath, complement);
+}
+
+void merge_subcorpora(const char *subc1, const char *subc2, const char *subcout)
+{
+    std::unique_ptr<ranges> r1 (create_ranges (subc1, "map64"));
+    std::unique_ptr<ranges> r2 (create_ranges (subc2, "map64"));
+
+    RangeStream *rs = new RQUnionNode(r1->whole(), r2->whole());
+    create_subcorpus(subcout, rs, NULL);
 }
 
 // vim: ts=4 sw=4 sta et sts=4 si cindent tw=80:

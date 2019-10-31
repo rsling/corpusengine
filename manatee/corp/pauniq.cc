@@ -37,12 +37,12 @@ public:
     {
         try {
             normf = new  MapBinFile<int64_t> (path + ".norm");
-        } catch (FileAccessError) {errno = 0;}
+        } catch (FileAccessError&) {errno = 0;}
         try {
             DynFun *fun = createDynFun ("", "internal", "lowercase"); // lowercase = dummy here
             regex = createDynAttr ("index", path + ".regex", n + ".regex", fun,
                                    this, locale, false);
-        } catch (FileAccessError) {errno = 0;}
+        } catch (FileAccessError&) {errno = 0;}
     }
     virtual ~UniqPosAttr () {delete normf; delete regex;}
 

@@ -193,6 +193,8 @@ Position whole_range<IntRanges>::peek_end () const
 template <class IntRanges>
 Position whole_range<IntRanges>::find_beg (Position pos)
 {
+    if (not (curr < last))
+        return finval;
     typename IntRanges::rng_iter prev = curr;
     off_t incr = 1;
     while ((curr + incr) < last && (*(curr + incr)).beg <= pos) {
@@ -221,6 +223,8 @@ Position whole_range<IntRanges>::find_beg (Position pos)
 template <class IntRanges>
 Position whole_range<IntRanges>::find_end (Position pos)
 {
+    if (not (curr < last))
+        return finval;
     typename IntRanges::rng_iter prev = curr;
     off_t incr = 1;
     while ((curr + incr) < last && abs((*(curr + incr)).end) <= pos) {

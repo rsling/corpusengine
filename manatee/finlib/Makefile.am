@@ -12,6 +12,6 @@ pkginclude_HEADERS = bitio.hh bititer.hh binfile.hh \
 	consumer.hh seek.hh # config.hh
 
 AM_CPPFLAGS += -I.. # $(top_srcdir) -I$(top_builddir)
-libfin_la_LIBADD = -lpcre # $(regexlibs)
+libfin_la_LIBADD = $(regexlibs)
 # libfin_la_LIBADD = $(REGEX_LDFLAG)
 # libfin_la_LDFLAGS = -version-info $(CURRENT):$(REVISION):$(AGE)

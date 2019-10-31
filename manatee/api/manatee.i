@@ -136,6 +136,12 @@ public:
     %newobject regexp2ids;
     /** Translates a regular expression over attribute value to a FastStream of IDs */
     virtual Generator<int> *regexp2ids (const char *pat, bool ignorecase, const char *filter_pat = NULL);
+    %extend {
+        %newobject regexp2ids_filtered;
+        virtual Generator<int> *regexp2ids_filtered (const char *pat, const char *filter_pat) {
+            return self->regexp2ids(pat, false, filter_pat);
+        }
+    }
     /** Gets frequency of a given ID */
     virtual NumOfPos freq (int id);
     /** Gets document frequency of a given ID */
@@ -204,6 +210,8 @@ public:
     const std::string get_confpath ();
     /** Sets default attribute to attname */
     void set_default_attr (const char *attname) throw (AttrNotFound);
+    /** Sets the refence corpus to refcorp */
+    void set_reference_corpus (const char *refcorp) throw (AttrNotFound);
     %newobject filter_query;
     /** Filters the given RangeStream by this (sub)corpus */
     RangeStream *filter_query (DisownRangeStream *s);
@@ -241,8 +249,18 @@ public:
     %newobject eval_query;
     %newobject filter_fstream;
     %extend {
+        /** Creates PosAttr for the given corpus structure positional attribute name */
+        PosAttr* get_struct_attr (const char *name)
+            throw (AttrNotFound) {
+            return self->get_attr(name, true);
+        }
         /** freq_dist() variant for FastStream */
         void freq_dist (DisownFastStream *r, const char *crit, int limit,
+                        Tokens &words, std::vector<NumOfPos> &freqs,
+                        std::vector<NumOfPos> &norms) {
+            self->freq_dist (new Pos2Range(r),crit,limit,words,freqs,norms);
+        }
+        void freq_dist_from_fs (DisownFastStream *r, const char *crit, int limit,
                         Tokens &words, std::vector<NumOfPos> &freqs,
                         std::vector<NumOfPos> &norms) {
             self->freq_dist (new Pos2Range(r),crit,limit,words,freqs,norms);
@@ -271,6 +289,24 @@ public:
             delete rs;
             return cnt;
         }
+
+        /** Gets the frequencies of structure attribute values */
+        void count_structattr_vals(const char* structname, const char *saname,
+                bool docsizes, std::vector<NumOfPos> &freqs) {
+            Structure *struc = self->get_struct(structname);
+            PosAttr *wlattr = struc->get_attr(saname);
+            freqs.resize(wlattr->id_range());
+            for (ssize_t i = 0; i < wlattr->id_range(); i++) {
+                RangeStream *rs =
+                    self->filter_query(struc->rng->part(wlattr->id2poss(i)));
+                while(!rs->end()) {
+                    if(docsizes) freqs[i] += 1;
+                    else freqs[i] += rs->peek_end() - rs->peek_beg();
+                    rs->next();
+                }
+                delete rs;
+            }
+        }
     }
 };
 
@@ -279,6 +315,8 @@ typedef std::vector<std::string> Tokens;
 /** Corpus concordance */
 class Concordance {
 public:
+    /** Create empty concordance that should be set up by `load_from_*` methods */
+    Concordance ();
     /** Load saved corpus concordance from a file
      * @param[in] corp Corpus object
      * @param[in] filename Concordance file to load from
@@ -297,6 +335,32 @@ public:
     Concordance (Corpus *corp, DisownRangeStream *rs, ConcIndex inccoll=0) throw (FileAccessError);
     /** Copy concordance object */
     Concordance (Concordance &x);
+    /** Load saved corpus concordance from a file
+     * (use only with the empty constructor)
+     * @param[in] corp Corpus object
+     * @param[in] filename Concordance file to load from
+     */
+    void load_from_file(Corpus *corp, const char *filename) throw (FileAccessError, ConcNotFound);
+    /** Load saved corpus concordance from a file descriptor
+     * (use only with the empty constructor)
+     * @param[in] corp Corpus object
+     * @param[in] fileno Concordance file descriptor to load from
+     */
+    void load_from_fileno(Corpus *corp, int fileno) throw (FileAccessError, ConcNotFound);
+    /** Create new concordance from a RangeStream
+     * (use only with the empty constructor)
+     * @param[in] corp Corpus object
+     * @param[in] rs input RangeStream (e.g. result of query)
+     * @param[in] sample_size Size of the sample to be created,
+     * 0 means ignore (no sample, whole result), any positive number means
+     * create a sample of that size.
+     * @param[in] full_size Size of result, 0 means ignore (samples are
+     * created from the beginning of the result), -1 is like 0 but size of the
+     * result should be computed, any positive number indicates the result size
+     * and samples are created randomly from that range.
+     */
+    void load_from_rs(Corpus *corp, DisownRangeStream *rs,
+                 ConcIndex sample_size, NumOfPos full_size) throw (FileAccessError);
     /** Save corpus concordance into a file
      * @param[in] filename Concordance file to save to
      * @param[in] save_linegroup Whether to save line annotations
@@ -315,6 +379,30 @@ public:
      */
     void save (int fileno, bool save_linegroup=false,
                bool partial=false, bool append=false);
+
+    %extend {
+        /** Save corpus concordance into a file without line annotations (linegroup)
+         * @param[in] filename Concordance file to save to
+         */
+        void save_with_linegroup (const char *filename) {
+            self->save(filename, false, false, false);
+        }
+        /** Save corpus concordance into a file with line annotations (linegroup)
+         * @param[in] filename Concordance file to save to
+         */
+        void save_without_linegroup (const char *filename) {
+            self->save(filename, true, false, false);
+        }
+        /** Save corpus concordance into a file
+         * @param[in] fileno File descriptor to write to
+         * @param[in] save_linegroup Whether to save line annotations
+         * @param[in] partial Whether to save partial (incomplete) concordance or
+         * wait for it to finish
+         */
+        void save_fileno (int fileno, bool save_linegroup, bool partial) {
+            self->save(fileno, save_linegroup, partial, false);
+        }
+    }
     /** Gets concordance size (number of lines */
     ConcIndex size();
     /** Gets number of collocations */
@@ -322,7 +410,7 @@ public:
     /** Gets concordance view size */
     ConcIndex viewsize();
     /** Gets full size of the input stream (differs from size in case of sampled concordance */
-    ConcIndex fullsize();
+    NumOfPos fullsize();
     /** Tests whether the concordance has been finished */
     bool finished();
     /** Waits for the concordance to finish */
@@ -372,7 +460,7 @@ public:
      * @param[in] firstCharOnly Whether to consider only first character
      */
     void sort_idx (const char *crit,Tokens &chars,std::vector<int> &idxs,
-                   bool firstCharOnly = true);
+                   bool firstCharOnly);
     /** Compute distribution over the corpus
      * @param[out] vals Resulting values
      * @param[out] vals Resulting beginnings
@@ -393,7 +481,7 @@ public:
     /** Gets a new (unused) annotation group ID */
     int get_new_linegroup_id();
     /** Deletes selected linegroups, or all others iff invert is true */
-    void delete_linegroups (const char *grps, bool invert=false);
+    void delete_linegroups (const char *grps, bool invert);
     %newobject begs_FS;
     /** Creates FastStream of concordance line beginnings */
     FastStream *begs_FS();
@@ -455,6 +543,49 @@ public:
         throw (FileAccessError) {
         return new Concordance (corp, corp->filter_query (new Pos2Range (fs)),
                                 inccoll);
+    }
+    /** Create RangeStream from concordance using the view */
+    RangeStream *RS_using_view () {
+        return self->RS (true);
+    }
+    /** Create RangeStream from limited concordance using the view */
+    RangeStream *RS_using_view_limited (ConcIndex beg, ConcIndex end) {
+        return self->RS (true, beg, end);
+    }
+    /** Create new concordance from a FastStream
+     * (use only with the empty constructor)
+     * @param[in] corp Corpus object
+     * @param[in] fs input FastStream
+     * @param[in] sample_size Size of the sample to be created,
+     * 0 means ignore (no sample, whole result), any positive number means
+     * create a sample of that size.
+     * @param[in] full_size Size of result, 0 means ignore (samples are
+     * created from the beginning of the result), -1 is like 0 but size of the
+     * result should be computed, any positive number indicates the result size
+     * and samples are created randomly from that range.
+     */
+    void load_from_fs(Corpus *corp, DisownFastStream *fs,
+                 ConcIndex sample_size, NumOfPos full_size)
+        throw (FileAccessError) {
+        self->load_from_rs(corp, new Pos2Range(fs), sample_size, full_size);
+    }
+    /** Create new concordance from a FastStream
+     * (use only with the empty constructor)
+     * @param[in] corp Corpus object
+     * @param[in] fs input FastStream
+     * @param[in] sample_size Size of the sample to be created,
+     * 0 means ignore (no sample, whole result), any positive number means
+     * create a sample of that size.
+     * @param[in] full_size Size of result, 0 means ignore (samples are
+     * created from the beginning of the result), -1 is like 0 but size of the
+     * result should be computed, any positive number indicates the result size
+     * and samples are created randomly from that range.
+     */
+    void load_from_query(Corpus *corp, std::string query,
+                 ConcIndex sample_size, NumOfPos full_size) throw (FileAccessError) {
+        query += ';';
+        RangeStream *rs = corp->filter_query (eval_cqpquery (query.c_str(), corp));
+        self->load_from_rs (corp, rs, sample_size, full_size);
     }
     /**
      * Get annotation group statistics
@@ -612,22 +743,49 @@ void find_subcorpora (const char *subcdir, std::vector<std::string> &scs)
  *              (equals <s/> containing [RangeStream aka CQL result]
  */
 bool create_subcorpus (const char *subcpath, DisownRangeStream *r,
-                       Structure *s = NULL)
+                       Structure *s)
     throw (FileAccessError, EvalQueryException);
 /** Creates new subcorpus from a CQL query filtering a structure
  * @param[in] subcpath Path where the subcorpus should be saved to
  * @param[in] corp Corpus object
  * @param[in] structname Name of the structure defining the subcorpus
  * @param[in] CQL query on structname
+ * @deprecated use create_subcorpus_from_query
  */
 bool create_subcorpus (const char *subcpath, Corpus *corp, 
                        const char *structname, const char *query)
     throw (FileAccessError, AttrNotFound, CorpInfoNotFound, EvalQueryException);
+
+%{
+    bool create_subcorpus_from_query (const char *subcpath, Corpus *corp,
+                       const char *structname, const char *query)
+    throw (FileAccessError, AttrNotFound, CorpInfoNotFound, EvalQueryException) {
+        return create_subcorpus (subcpath, corp, structname, query);
+    }
+%}
+
+/** Creates new subcorpus from a CQL query filtering a structure
+ * @param[in] subcpath Path where the subcorpus should be saved to
+ * @param[in] corp Corpus object
+ * @param[in] structname Name of the structure defining the subcorpus
+ * @param[in] CQL query on structname
+ */
+bool create_subcorpus_from_query (const char *subcpath, Corpus *corp,
+                   const char *structname, const char *query)
+throw (FileAccessError, AttrNotFound, CorpInfoNotFound, EvalQueryException);
+
 /** Retrieve list of available subcorpora
  * @param[in] subcdir Subcorpus directory
  * @param[out] scs List of found subcorpora
  */
 void find_subcorpora (const char *subcdir, std::vector<std::string> &scs);
+
+/** Create a union subcorpus from two subcopora
+ * @param[in] subc1 Path of the first source subcorpus
+ * @param[in] subc1 Path of the second source subcorpus
+ * @param[in] subcout Path of the union subcorpus to be created
+ */
+void merge_subcorpora(const char *subc1, const char *subc2, const char *subcout);
 
 /** A memory mapping of Bigram file */
 class map_int_sort_bigrams {
@@ -711,24 +869,65 @@ public:
     /** Dumps the configuration in proper format to a string */
     std::string dump (int indent=0);
     /** Adds attribute to configuration */
-    CorpInfo* add_attr (const std::string &path);
+    CorpInfo* add_attr (const char *path);
     /** Adds structure to configuration */
-    CorpInfo* add_struct (const std::string &path);
+    CorpInfo* add_struct (const char *path);
     /** Removes attribute from configuration */
-    void remove_attr (const std::string &path);
+    void remove_attr (const char *path);
     /** Removes attribute from configuration */
-    void remove_struct (const std::string &path);
+    void remove_struct (const char *path);
     /** Sets option in configuration */
-    void set_opt (const std::string &path, const std::string &val);
+    void set_opt (const char *path, const char *val);
     /** Retrieves option from configuration */
-    std::string find_opt (const std::string &path);
+    std::string find_opt (const char *path);
     /** Gets structure from configuration */
-    CorpInfo* find_struct (const std::string &path);
+    CorpInfo* find_struct (const char *path);
 };
-/** Creates CorpInfo object by path/name of corpus */
-CorpInfo *loadCorpInfo (const std::string &corp_name_or_path,
+/** Creates CorpInfo object by path/name of corpus
+ * @deprecated use loadCorpInfoDefaults or loadCorpInfoNoDefaults instead
+ */
+CorpInfo *loadCorpInfo (const char *corp_name_or_path,
                         bool no_defaults = false);
 
+/** Creates CorpInfo object by path/name of corpus while inserting default values */
+CorpInfo *loadCorpInfoDefaults (const char *corp_name_or_path);
+
+/** Creates CorpInfo object by path/name of corpus only using the registry contents */
+CorpInfo *loadCorpInfoNoDefaults (const char *corp_name_or_path);
+
+
+class TokenLevel;
+
+class MLTStream {
+public:
+    typedef enum {KEEP=1, CONCAT=2, DELETE=3, INSERT=4, MORPH=5} change_type_t;
+    // KEEP -- keep tokens -- 1-1 mapping of the whole region [n*(1-1)]
+    // CONCAT -- concatenate the whole range into one token  [n-1]
+    // DELETE -- delete all tokens in the region  [n-0]
+    // INSERT -- insert new tokens  [0-n]
+    // MORPH -- n->m change of tokens  [n-m]
+
+    // info about the current change
+    virtual change_type_t change_type() =0;
+    virtual NumOfPos change_size() =0;
+    virtual NumOfPos change_newsize() =0;
+    virtual int concat_value(int attrn) =0;
+    //  -- defined for CONCAT type only
+    //     0=concatenate; 1,2,...=from that token
+    //     -n = attribute value n [id2str(n)]
+    virtual Position orgpos() =0;
+    virtual Position newpos() =0;
+
+    virtual bool end() =0;
+    virtual Position newfinal() =0;
+    virtual void next() =0;
+    virtual Position find_org(Position pos) =0;
+    virtual Position find_new(Position pos) =0;
+    virtual ~MLTStream() {};
+};
+
+TokenLevel *new_TokenLevel (const char *path);
+MLTStream *full_level (TokenLevel *level);
 
 // vim: ts=4 sw=4 sta et sts=4 si cindent tw=80:
 

@@ -1,8 +1,8 @@
 # Process this file with autoconf to produce a configure script.
-# Copyright (c) 2003-2018  Pavel Rychly, Milos Jakubicek
+# Copyright (c) 2003-2019  Pavel Rychly, Milos Jakubicek, Ondrej Herman, Jan Michelfeit
 
-AC_COPYRIGHT([Copyright (c) 2003-2018, Pavel Rychly, Milos Jakubicek])
-AC_INIT(manatee, open-2.158.8, pary@fi.muni.cz)
+AC_COPYRIGHT([Copyright (c) 2003-2019, Pavel Rychly, Milos Jakubicek, Ondrej Herman, Jan Michelfeit])
+AC_INIT(manatee, open-2.167.8, pary@fi.muni.cz)
 AC_CONFIG_AUX_DIR(config)
 AC_CONFIG_MACRO_DIR(config)
 AC_CONFIG_SRCDIR(corp/corpus.hh)
@@ -57,30 +57,14 @@ case $host_os in
 esac
 
 # Swig
-AC_PATH_PROGS(SWIG, [swig-1.3 swig])
+AX_PKG_SWIG([1.3], [], [ AC_MSG_ERROR([SWIG is required to build.]) ])
 
 # Python
 AC_ARG_ENABLE(python,[AS_HELP_STRING([--disable-python],[disable the python API])],,
 		    enable_python="yes")
 if test "x$enable_python" = "xyes" ; then
     AM_PATH_PYTHON
-    if test -z "$PYTHON_CPPFLAGS" ; then
-	AC_MSG_CHECKING([for Python include path])
-	python_path=${PYTHON%/bin*}
-	for i in "$python_path/include/python$PYTHON_VERSION" "$python_path/include/python" "$python_path/" ; do
-	    if test -f "$i/Python.h"; then
-	        AC_SUBST([PYTHON_CPPFLAGS],[-I$i])
-		AC_MSG_RESULT([$i])
-		break
-	    fi        
-	 done
-    fi
-    saved_CPPFLAGS=$CPPFLAGS
-    CPPFLAGS="$CPPFLAGS $PYTHON_CPPFLAGS"
-    AC_CHECK_HEADER(Python.h, [enable_python=yes], [
-        enable_python=no
-	AC_MSG_WARN([cannot find Python include path, set PYTHON_CPPFLAGS])])
-    CPPFLAGS=$saved_CPPFLAGS
+    AX_SWIG_PYTHON
 fi
 AM_CONDITIONAL([PYTHON_API_ENABLED], [test "x$enable_python" = "xyes"])
 
@@ -169,7 +153,12 @@ AC_ARG_WITH(icu,AS_HELP_STRING([--with-icu],[Use ICU regexps]),
        yes)
        AC_DEFINE(USE_ICU, 1, [Define to 1 if using ICU regexps])
        AC_MSG_NOTICE([selecting ICU regexps])
-       regexlibs="-licuuc -licui18n"
+       AC_PATH_PROG(icu_config, icu-config, no)
+       if test "$icu_config" = no; then
+           AC_MSG_ERROR([Unable to find icu-config but ICU regexps were requested.])
+       fi
+	   CPPFLAGS="$CPPFLAGS `$icu_config --cppflags`"
+       regexlibs=`$icu_config --ldflags`
        regexpimpl=icu
     ;;
        no)  ;;

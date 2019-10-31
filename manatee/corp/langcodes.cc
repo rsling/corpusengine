@@ -5,21 +5,21 @@ Obtained from http://unicode.org/repos/cldr/trunk/common/supplemental/likelySubt
 by the following:
 
 grep '<likelySubtag ' likelySubtags.xml | grep -v und |
-sed 's#.* to="\([^"_]\+\)_\([^"_]\+_\)\?\([^"_]\+\)"/> <!--{ \([^;]\+\).*#lc ["\4"] = "\1_\3";#'
+sed 's#.* to="\([^"_]\+\)_\([^"_]\+_\)\?\([^"_]\+\)"/> <!--{ \([^;]\+\).*#{"\4", "\1_\3"},#'
 
 and modified manually:
 
-(*lc) ["Chinese"] = "zh_CN";
-(*lc) ["Chinese Simplified"] = "zh_CN";
-(*lc) ["Chinese Traditional"] = "zh_TW";
-(*lc) ["Setswana"] = "tn_ZA";
-(*lc) ["Frisian"] = "fy_NL";
-(*lc) ["Maldivian"] = "dv_MV";
-(*lc) ["Norwegian"] = "no_NO";
-(*lc) ["Yiddish"] = "yi_US";
-(*lc) ["Kyrgyz"] = "ky_KG";
-(*lc) ["Esperanto"] = "C";
-(*lc) ["-- other (UTF-8) --"] = "C";
+{"Chinese", "zh_CN"},
+{"Chinese Simplified", "zh_CN"},
+{"Chinese Traditional", "zh_TW"},
+{"Setswana", "tn_ZA"},
+{"Frisian", "fy_NL"},
+{"Maldivian", "dv_MV"},
+{"Norwegian", "no_NO"},
+{"Yiddish", "yi_US"},
+{"Kyrgyz", "ky_KG"},
+{"Esperanto", "C"},
+{"-- other (UTF-8) --"] = "C"},
 */
 
 #include <config.hh>
@@ -30,312 +30,303 @@ and modified manually:
 #include <functional>
 
 using namespace std;
-struct eqstr {
-    bool operator()(const char* s1, const char* s2) const {
-        return strcmp(s1, s2) == 0;
-    }
-};
-typedef unordered_map <const char *, const char *, hash<const char*>, eqstr> ss_map;
+typedef unordered_map <string, const string> ss_map;
 
-ss_map* init_langcodes() {
-    ss_map *lc = new ss_map;
-    (*lc) ["Afar"] = "aa_ET";
-    (*lc) ["Abkhazian"] = "ab_GE";
-    (*lc) ["Adyghe"] = "ady_RU";
-    (*lc) ["Afrikaans"] = "af_ZA";
-    (*lc) ["Aghem"] = "agq_CM";
-    (*lc) ["Akan"] = "ak_GH";
-    (*lc) ["Amharic"] = "am_ET";
-    (*lc) ["Arabic"] = "ar_EG";
-    (*lc) ["Assamese"] = "as_IN";
-    (*lc) ["Asu"] = "asa_TZ";
-    (*lc) ["Asturian"] = "ast_ES";
-    (*lc) ["Avaric"] = "av_RU";
-    (*lc) ["Aymara"] = "ay_BO";
-    (*lc) ["Azerbaijani"] = "az_AZ";
-    (*lc) ["Azerbaijani"] = "az_IR";
-    (*lc) ["Azerbaijani"] = "az_IR";
-    (*lc) ["Bashkir"] = "ba_RU";
-    (*lc) ["Basaa"] = "bas_CM";
-    (*lc) ["Belarusian"] = "be_BY";
-    (*lc) ["Bemba"] = "bem_ZM";
-    (*lc) ["Bena"] = "bez_TZ";
-    (*lc) ["Bulgarian"] = "bg_BG";
-    (*lc) ["Bislama"] = "bi_VU";
-    (*lc) ["Bambara"] = "bm_ML";
-    (*lc) ["Bengali"] = "bn_BD";
-    (*lc) ["Tibetan"] = "bo_CN";
-    (*lc) ["Breton"] = "br_FR";
-    (*lc) ["Bodo"] = "brx_IN";
-    (*lc) ["Bosnian"] = "bs_BA";
-    (*lc) ["Blin"] = "byn_ER";
-    (*lc) ["Catalan"] = "ca_ES";
-    (*lc) ["Atsam"] = "cch_NG";
-    (*lc) ["Chechen"] = "ce_RU";
-    (*lc) ["Cebuano"] = "ceb_PH";
-    (*lc) ["Chiga"] = "cgg_UG";
-    (*lc) ["Chamorro"] = "ch_GU";
-    (*lc) ["Chuukese"] = "chk_FM";
-    (*lc) ["Cherokee"] = "chr_US";
-    (*lc) ["Czech"] = "cs_CZ";
-    (*lc) ["Welsh"] = "cy_GB";
-    (*lc) ["Danish"] = "da_DK";
-    (*lc) ["Taita"] = "dav_KE";
-    (*lc) ["German"] = "de_DE";
-    (*lc) ["Zarma"] = "dje_NE";
-    (*lc) ["Duala"] = "dua_CM";
-    (*lc) ["Divehi"] = "dv_MV";
-    (*lc) ["Maldivian"] = "dv_MV";
-    (*lc) ["Jola-Fonyi"] = "dyo_SN";
-    (*lc) ["Dzongkha"] = "dz_BT";
-    (*lc) ["Embu"] = "ebu_KE";
-    (*lc) ["Ewe"] = "ee_GH";
-    (*lc) ["Efik"] = "efi_NG";
-    (*lc) ["Greek"] = "el_GR";
-    (*lc) ["English"] = "en_US";
-    (*lc) ["Spanish"] = "es_ES";
-    (*lc) ["Estonian"] = "et_EE";
-    (*lc) ["Basque"] = "eu_ES";
-    (*lc) ["Ewondo"] = "ewo_CM";
-    (*lc) ["Persian"] = "fa_IR";
-    (*lc) ["Fulah"] = "ff_SN";
-    (*lc) ["Finnish"] = "fi_FI";
-    (*lc) ["Filipino"] = "fil_PH";
-    (*lc) ["Fijian"] = "fj_FJ";
-    (*lc) ["Faroese"] = "fo_FO";
-    (*lc) ["French"] = "fr_FR";
-    (*lc) ["Friulian"] = "fur_IT";
-    (*lc) ["Frisian"] = "fy_NL";
-    (*lc) ["Western Frisian"] = "fy_NL";
-    (*lc) ["Irish"] = "ga_IE";
-    (*lc) ["Ga"] = "gaa_GH";
-    (*lc) ["Gagauz"] = "gag_MD";
-    (*lc) ["Scottish Gaelic"] = "gd_GB";
-    (*lc) ["Gilbertese"] = "gil_KI";
-    (*lc) ["Galician"] = "gl_ES";
-    (*lc) ["Guarani"] = "gn_PY";
-    (*lc) ["Swiss German"] = "gsw_CH";
-    (*lc) ["Gujarati"] = "gu_IN";
-    (*lc) ["Gusii"] = "guz_KE";
-    (*lc) ["Manx"] = "gv_GB";
-    (*lc) ["Hausa"] = "ha_NG";
-    (*lc) ["Hawaiian"] = "haw_US";
-    (*lc) ["Hebrew"] = "he_IL";
-    (*lc) ["Hindi"] = "hi_IN";
-    (*lc) ["Hiligaynon"] = "hil_PH";
-    (*lc) ["Hiri Motu"] = "ho_PG";
-    (*lc) ["Croatian"] = "hr_HR";
-    (*lc) ["Haitian"] = "ht_HT";
-    (*lc) ["Hungarian"] = "hu_HU";
-    (*lc) ["Armenian"] = "hy_AM";
-    (*lc) ["Indonesian"] = "id_ID";
-    (*lc) ["Igbo"] = "ig_NG";
-    (*lc) ["Sichuan Yi"] = "ii_CN";
-    (*lc) ["Iloko"] = "ilo_PH";
-    (*lc) ["Ingush"] = "inh_RU";
-    (*lc) ["Icelandic"] = "is_IS";
-    (*lc) ["Italian"] = "it_IT";
-    (*lc) ["Japanese"] = "ja_JP";
-    (*lc) ["Machame"] = "jmc_TZ";
-    (*lc) ["Javanese"] = "jv_ID";
-    (*lc) ["Georgian"] = "ka_GE";
-    (*lc) ["Kabyle"] = "kab_DZ";
-    (*lc) ["Jju"] = "kaj_NG";
-    (*lc) ["Kamba"] = "kam_KE";
-    (*lc) ["Kabardian"] = "kbd_RU";
-    (*lc) ["Tyap"] = "kcg_NG";
-    (*lc) ["Makonde"] = "kde_TZ";
-    (*lc) ["Kabuverdianu"] = "kea_CV";
-    (*lc) ["Kongo"] = "kg_CD";
-    (*lc) ["Khasi"] = "kha_IN";
-    (*lc) ["Koyra Chiini"] = "khq_ML";
-    (*lc) ["Kikuyu"] = "ki_KE";
-    (*lc) ["Kuanyama"] = "kj_NA";
-    (*lc) ["Kazakh"] = "kk_KZ";
-    (*lc) ["Kalaallisut"] = "kl_GL";
-    (*lc) ["Kalenjin"] = "kln_KE";
-    (*lc) ["Khmer"] = "km_KH";
-    (*lc) ["Kannada"] = "kn_IN";
-    (*lc) ["Korean"] = "ko_KR";
-    (*lc) ["Komi-Permyak"] = "koi_RU";
-    (*lc) ["Konkani"] = "kok_IN";
-    (*lc) ["Kosraean"] = "kos_FM";
-    (*lc) ["Kpelle"] = "kpe_LR";
-    (*lc) ["Komi-Zyrian"] = "kpv_RU";
-    (*lc) ["Karachay-Balkar"] = "krc_RU";
-    (*lc) ["Kashmiri"] = "ks_IN";
-    (*lc) ["Shambala"] = "ksb_TZ";
-    (*lc) ["Bafia"] = "ksf_CM";
-    (*lc) ["Colognian"] = "ksh_DE";
-    (*lc) ["Kurdish"] = "ku_IQ";
-    (*lc) ["Kurdish"] = "ku_TR";
-    (*lc) ["Kurdish"] = "ku_SY";
-    (*lc) ["Kurdish"] = "ku_TR";
-    (*lc) ["Kumyk"] = "kum_RU";
-    (*lc) ["Cornish"] = "kw_GB";
-    (*lc) ["Kirghiz"] = "ky_KG";
-    (*lc) ["Kyrgyz"] = "ky_KG";
-    (*lc) ["Latin"] = "la_VA";
-    (*lc) ["Langi"] = "lag_TZ";
-    (*lc) ["Lahnda"] = "lah_PK";
-    (*lc) ["Luxembourgish"] = "lb_LU";
-    (*lc) ["Lak"] = "lbe_RU";
-    (*lc) ["Lezghian"] = "lez_RU";
-    (*lc) ["Ganda"] = "lg_UG";
-    (*lc) ["Lingala"] = "ln_CD";
-    (*lc) ["Lao"] = "lo_LA";
-    (*lc) ["Limburgish"] = "li_NL";
-    (*lc) ["Lithuanian"] = "lt_LT";
-    (*lc) ["Luba-Katanga"] = "lu_CD";
-    (*lc) ["Luba-Lulua"] = "lua_CD";
-    (*lc) ["Luo"] = "luo_KE";
-    (*lc) ["Luyia"] = "luy_KE";
-    (*lc) ["Latvian"] = "lv_LV";
-    (*lc) ["Maithili"] = "mai_IN";
-    (*lc) ["Masai"] = "mas_KE";
-    (*lc) ["Moksha"] = "mdf_RU";
-    (*lc) ["Maguindanaon"] = "mdh_PH";
-    (*lc) ["Meru"] = "mer_KE";
-    (*lc) ["Morisyen"] = "mfe_MU";
-    (*lc) ["Malagasy"] = "mg_MG";
-    (*lc) ["Makhuwa-Meetto"] = "mgh_MZ";
-    (*lc) ["Marshallese"] = "mh_MH";
-    (*lc) ["Maori"] = "mi_NZ";
-    (*lc) ["Macedonian"] = "mk_MK";
-    (*lc) ["Malayalam"] = "ml_IN";
-    (*lc) ["Mongolian"] = "mn_MN";
-    (*lc) ["Mongolian"] = "mn_CN";
-    (*lc) ["Mongolian"] = "mn_CN";
-    (*lc) ["Marathi"] = "mr_IN";
-    (*lc) ["Malay"] = "ms_MY";
-    (*lc) ["Maltese"] = "mt_MT";
-    (*lc) ["Burmese"] = "my_MM";
-    (*lc) ["Erzya"] = "myv_RU";
-    (*lc) ["Nauru"] = "na_NR";
-    (*lc) ["Nama"] = "naq_NA";
-    (*lc) ["Norwegian"] = "no_NO";
-    (*lc) ["Norwegian Bokmål"] = "nb_NO";
-    (*lc) ["North Ndebele"] = "nd_ZW";
-    (*lc) ["Low German"] = "nds_DE";
-    (*lc) ["Nepali"] = "ne_NP";
-    (*lc) ["Niuean"] = "niu_NU";
-    (*lc) ["Dutch"] = "nl_NL";
-    (*lc) ["Kwasio"] = "nmg_CM";
-    (*lc) ["Norwegian Nynorsk"] = "nn_NO";
-    (*lc) ["South Ndebele"] = "nr_ZA";
-    (*lc) ["Northern Sotho"] = "nso_ZA";
-    (*lc) ["Nuer"] = "nus_SD";
-    (*lc) ["Nyanja"] = "ny_MW";
-    (*lc) ["Nyankole"] = "nyn_UG";
-    (*lc) ["Occitan"] = "oc_FR";
-    (*lc) ["Oromo"] = "om_ET";
-    (*lc) ["Oriya"] = "or_IN";
-    (*lc) ["Ossetic"] = "os_GE";
-    (*lc) ["Punjabi"] = "pa_IN";
-    (*lc) ["Punjabi"] = "pa_PK";
-    (*lc) ["Punjabi"] = "pa_PK";
-    (*lc) ["Pangasinan"] = "pag_PH";
-    (*lc) ["Papiamento"] = "pap_AN";
-    (*lc) ["Palauan"] = "pau_PW";
-    (*lc) ["Polish"] = "pl_PL";
-    (*lc) ["Pohnpeian"] = "pon_FM";
-    (*lc) ["Pashto"] = "ps_AF";
-    (*lc) ["Portuguese"] = "pt_BR";
-    (*lc) ["Quechua"] = "qu_PE";
-    (*lc) ["Romansh"] = "rm_CH";
-    (*lc) ["Romanian"] = "ro_RO";
-    (*lc) ["Rombo"] = "rof_TZ";
-    (*lc) ["Russian"] = "ru_RU";
-    (*lc) ["Kinyarwanda"] = "rw_RW";
-    (*lc) ["Rwa"] = "rwk_TZ";
-    (*lc) ["Sanskrit"] = "sa_IN";
-    (*lc) ["Sakha"] = "sah_RU";
-    (*lc) ["Samburu"] = "saq_KE";
-    (*lc) ["Santali"] = "sat_IN";
-    (*lc) ["Sangu"] = "sbp_TZ";
-    (*lc) ["Sindhi"] = "sd_IN";
-    (*lc) ["Northern Sami"] = "se_NO";
-    (*lc) ["Sena"] = "seh_MZ";
-    (*lc) ["Koyraboro Senni"] = "ses_ML";
-    (*lc) ["Sango"] = "sg_CF";
-    (*lc) ["Tachelhit"] = "shi_MA";
-    (*lc) ["Sinhala"] = "si_LK";
-    (*lc) ["Sidamo"] = "sid_ET";
-    (*lc) ["Slovak"] = "sk_SK";
-    (*lc) ["Slovenian"] = "sl_SI";
-    (*lc) ["Samoan"] = "sm_WS";
-    (*lc) ["Shona"] = "sn_ZW";
-    (*lc) ["Somali"] = "so_SO";
-    (*lc) ["Albanian"] = "sq_AL";
-    (*lc) ["Serbian"] = "sr_RS";
-    (*lc) ["Serbian"] = "sr_RS";
-    (*lc) ["Serbian"] = "sr_ME";
-    (*lc) ["Setswana"] = "tn_ZA";
-    (*lc) ["Swati"] = "ss_ZA";
-    (*lc) ["Saho"] = "ssy_ER";
-    (*lc) ["Southern Sotho"] = "st_ZA";
-    (*lc) ["Swedish"] = "sv_SE";
-    (*lc) ["Swahili"] = "sw_TZ";
-    (*lc) ["Congo Swahili"] = "swc_CD";
-    (*lc) ["Tamil"] = "ta_IN";
-    (*lc) ["Telugu"] = "te_IN";
-    (*lc) ["Teso"] = "teo_UG";
-    (*lc) ["Tetum"] = "tet_TL";
-    (*lc) ["Tajik"] = "tg_TJ";
-    (*lc) ["Thai"] = "th_TH";
-    (*lc) ["Tigrinya"] = "ti_ET";
-    (*lc) ["Tigre"] = "tig_ER";
-    (*lc) ["Turkmen"] = "tk_TM";
-    (*lc) ["Tokelau"] = "tkl_TK";
-    (*lc) ["Tswana"] = "tn_ZA";
-    (*lc) ["Tonga"] = "to_TO";
-    (*lc) ["Tok Pisin"] = "tpi_PG";
-    (*lc) ["Turkish"] = "tr_TR";
-    (*lc) ["Taroko"] = "trv_TW";
-    (*lc) ["Tsonga"] = "ts_ZA";
-    (*lc) ["Tausug"] = "tsg_PH";
-    (*lc) ["Tatar"] = "tt_RU";
-    (*lc) ["Tuvalu"] = "tvl_TV";
-    (*lc) ["Tasawaq"] = "twq_NE";
-    (*lc) ["Tahitian"] = "ty_PF";
-    (*lc) ["Tuvinian"] = "tyv_RU";
-    (*lc) ["Central Morocco Tamazight"] = "tzm_MA";
-    (*lc) ["Udmurt"] = "udm_RU";
-    (*lc) ["Uighur"] = "ug_CN";
-    (*lc) ["Ukrainian"] = "uk_UA";
-    (*lc) ["Ulithian"] = "uli_FM";
-    (*lc) ["Urdu"] = "ur_PK";
-    (*lc) ["Uzbek"] = "uz_UZ";
-    (*lc) ["Uzbek"] = "uz_AF";
-    (*lc) ["Uzbek"] = "uz_AF";
-    (*lc) ["Vai"] = "vai_LR";
-    (*lc) ["Venda"] = "ve_ZA";
-    (*lc) ["Vietnamese"] = "vi_VN";
-    (*lc) ["Vunjo"] = "vun_TZ";
-    (*lc) ["Walser"] = "wae_CH";
-    (*lc) ["Walamo"] = "wal_ET";
-    (*lc) ["Waray"] = "war_PH";
-    (*lc) ["Wolof"] = "wo_SN";
-    (*lc) ["Xhosa"] = "xh_ZA";
-    (*lc) ["Soga"] = "xog_UG";
-    (*lc) ["Yapese"] = "yap_FM";
-    (*lc) ["Yangben"] = "yav_CM";
-    (*lc) ["Yiddish"] = "yi_US";
-    (*lc) ["Yoruba"] = "yo_NG";
-    (*lc) ["Zhuang"] = "za_CN";
-    (*lc) ["Chinese"] = "zh_CN";
-    (*lc) ["Chinese Simplified"] = "zh_CN";
-    (*lc) ["Chinese Traditional"] = "zh_TW";
-    (*lc) ["Zulu"] = "zu_ZA";
-    (*lc) ["Esperanto"] = "C";
-    (*lc) ["-- other (UTF-8) --"] = "C";
-    return lc;
-}
-
-static ss_map *langcodes = init_langcodes();
+static const ss_map langcodes({
+    {"Afar", "aa_ET"},
+    {"Abkhazian", "ab_GE"},
+    {"Adyghe", "ady_RU"},
+    {"Afrikaans", "af_ZA"},
+    {"Aghem", "agq_CM"},
+    {"Akan", "ak_GH"},
+    {"Amharic", "am_ET"},
+    {"Arabic", "ar_EG"},
+    {"Assamese", "as_IN"},
+    {"Asu", "asa_TZ"},
+    {"Asturian", "ast_ES"},
+    {"Avaric", "av_RU"},
+    {"Aymara", "ay_BO"},
+    {"Azerbaijani", "az_AZ"},
+    {"Azerbaijani", "az_IR"},
+    {"Azerbaijani", "az_IR"},
+    {"Bashkir", "ba_RU"},
+    {"Basaa", "bas_CM"},
+    {"Belarusian", "be_BY"},
+    {"Bemba", "bem_ZM"},
+    {"Bena", "bez_TZ"},
+    {"Bulgarian", "bg_BG"},
+    {"Bislama", "bi_VU"},
+    {"Bambara", "bm_ML"},
+    {"Bengali", "bn_BD"},
+    {"Tibetan", "bo_CN"},
+    {"Breton", "br_FR"},
+    {"Bodo", "brx_IN"},
+    {"Bosnian", "bs_BA"},
+    {"Blin", "byn_ER"},
+    {"Catalan", "ca_ES"},
+    {"Atsam", "cch_NG"},
+    {"Chechen", "ce_RU"},
+    {"Cebuano", "ceb_PH"},
+    {"Chiga", "cgg_UG"},
+    {"Chamorro", "ch_GU"},
+    {"Chuukese", "chk_FM"},
+    {"Cherokee", "chr_US"},
+    {"Czech", "cs_CZ"},
+    {"Welsh", "cy_GB"},
+    {"Danish", "da_DK"},
+    {"Taita", "dav_KE"},
+    {"German", "de_DE"},
+    {"Zarma", "dje_NE"},
+    {"Duala", "dua_CM"},
+    {"Divehi", "dv_MV"},
+    {"Maldivian", "dv_MV"},
+    {"Jola-Fonyi", "dyo_SN"},
+    {"Dzongkha", "dz_BT"},
+    {"Embu", "ebu_KE"},
+    {"Ewe", "ee_GH"},
+    {"Efik", "efi_NG"},
+    {"Greek", "el_GR"},
+    {"English", "en_US"},
+    {"Spanish", "es_ES"},
+    {"Estonian", "et_EE"},
+    {"Basque", "eu_ES"},
+    {"Ewondo", "ewo_CM"},
+    {"Persian", "fa_IR"},
+    {"Fulah", "ff_SN"},
+    {"Finnish", "fi_FI"},
+    {"Filipino", "fil_PH"},
+    {"Fijian", "fj_FJ"},
+    {"Faroese", "fo_FO"},
+    {"French", "fr_FR"},
+    {"Friulian", "fur_IT"},
+    {"Frisian", "fy_NL"},
+    {"Western Frisian", "fy_NL"},
+    {"Irish", "ga_IE"},
+    {"Ga", "gaa_GH"},
+    {"Gagauz", "gag_MD"},
+    {"Scottish Gaelic", "gd_GB"},
+    {"Gilbertese", "gil_KI"},
+    {"Galician", "gl_ES"},
+    {"Guarani", "gn_PY"},
+    {"Swiss German", "gsw_CH"},
+    {"Gujarati", "gu_IN"},
+    {"Gusii", "guz_KE"},
+    {"Manx", "gv_GB"},
+    {"Hausa", "ha_NG"},
+    {"Hawaiian", "haw_US"},
+    {"Hebrew", "he_IL"},
+    {"Hindi", "hi_IN"},
+    {"Hiligaynon", "hil_PH"},
+    {"Hiri Motu", "ho_PG"},
+    {"Croatian", "hr_HR"},
+    {"Haitian", "ht_HT"},
+    {"Hungarian", "hu_HU"},
+    {"Armenian", "hy_AM"},
+    {"Indonesian", "id_ID"},
+    {"Igbo", "ig_NG"},
+    {"Sichuan Yi", "ii_CN"},
+    {"Iloko", "ilo_PH"},
+    {"Ingush", "inh_RU"},
+    {"Icelandic", "is_IS"},
+    {"Italian", "it_IT"},
+    {"Japanese", "ja_JP"},
+    {"Machame", "jmc_TZ"},
+    {"Javanese", "jv_ID"},
+    {"Georgian", "ka_GE"},
+    {"Kabyle", "kab_DZ"},
+    {"Jju", "kaj_NG"},
+    {"Kamba", "kam_KE"},
+    {"Kabardian", "kbd_RU"},
+    {"Tyap", "kcg_NG"},
+    {"Makonde", "kde_TZ"},
+    {"Kabuverdianu", "kea_CV"},
+    {"Kongo", "kg_CD"},
+    {"Khasi", "kha_IN"},
+    {"Koyra Chiini", "khq_ML"},
+    {"Kikuyu", "ki_KE"},
+    {"Kuanyama", "kj_NA"},
+    {"Kazakh", "kk_KZ"},
+    {"Kalaallisut", "kl_GL"},
+    {"Kalenjin", "kln_KE"},
+    {"Khmer", "km_KH"},
+    {"Kannada", "kn_IN"},
+    {"Korean", "ko_KR"},
+    {"Komi-Permyak", "koi_RU"},
+    {"Konkani", "kok_IN"},
+    {"Kosraean", "kos_FM"},
+    {"Kpelle", "kpe_LR"},
+    {"Komi-Zyrian", "kpv_RU"},
+    {"Karachay-Balkar", "krc_RU"},
+    {"Kashmiri", "ks_IN"},
+    {"Shambala", "ksb_TZ"},
+    {"Bafia", "ksf_CM"},
+    {"Colognian", "ksh_DE"},
+    {"Kurdish", "ku_IQ"},
+    {"Kurdish", "ku_TR"},
+    {"Kurdish", "ku_SY"},
+    {"Kurdish", "ku_TR"},
+    {"Kumyk", "kum_RU"},
+    {"Cornish", "kw_GB"},
+    {"Kirghiz", "ky_KG"},
+    {"Kyrgyz", "ky_KG"},
+    {"Latin", "la_VA"},
+    {"Langi", "lag_TZ"},
+    {"Lahnda", "lah_PK"},
+    {"Luxembourgish", "lb_LU"},
+    {"Lak", "lbe_RU"},
+    {"Lezghian", "lez_RU"},
+    {"Ganda", "lg_UG"},
+    {"Lingala", "ln_CD"},
+    {"Lao", "lo_LA"},
+    {"Limburgish", "li_NL"},
+    {"Lithuanian", "lt_LT"},
+    {"Luba-Katanga", "lu_CD"},
+    {"Luba-Lulua", "lua_CD"},
+    {"Luo", "luo_KE"},
+    {"Luyia", "luy_KE"},
+    {"Latvian", "lv_LV"},
+    {"Maithili", "mai_IN"},
+    {"Masai", "mas_KE"},
+    {"Moksha", "mdf_RU"},
+    {"Maguindanaon", "mdh_PH"},
+    {"Meru", "mer_KE"},
+    {"Morisyen", "mfe_MU"},
+    {"Malagasy", "mg_MG"},
+    {"Makhuwa-Meetto", "mgh_MZ"},
+    {"Marshallese", "mh_MH"},
+    {"Maori", "mi_NZ"},
+    {"Macedonian", "mk_MK"},
+    {"Malayalam", "ml_IN"},
+    {"Mongolian", "mn_MN"},
+    {"Mongolian", "mn_CN"},
+    {"Mongolian", "mn_CN"},
+    {"Marathi", "mr_IN"},
+    {"Malay", "ms_MY"},
+    {"Maltese", "mt_MT"},
+    {"Burmese", "my_MM"},
+    {"Erzya", "myv_RU"},
+    {"Nauru", "na_NR"},
+    {"Nama", "naq_NA"},
+    {"Norwegian", "no_NO"},
+    {"Norwegian Bokmål", "nb_NO"},
+    {"North Ndebele", "nd_ZW"},
+    {"Low German", "nds_DE"},
+    {"Nepali", "ne_NP"},
+    {"Niuean", "niu_NU"},
+    {"Dutch", "nl_NL"},
+    {"Kwasio", "nmg_CM"},
+    {"Norwegian Nynorsk", "nn_NO"},
+    {"South Ndebele", "nr_ZA"},
+    {"Northern Sotho", "nso_ZA"},
+    {"Nuer", "nus_SD"},
+    {"Nyanja", "ny_MW"},
+    {"Nyankole", "nyn_UG"},
+    {"Occitan", "oc_FR"},
+    {"Oromo", "om_ET"},
+    {"Oriya", "or_IN"},
+    {"Ossetic", "os_GE"},
+    {"Punjabi", "pa_IN"},
+    {"Punjabi", "pa_PK"},
+    {"Punjabi", "pa_PK"},
+    {"Pangasinan", "pag_PH"},
+    {"Papiamento", "pap_AN"},
+    {"Palauan", "pau_PW"},
+    {"Polish", "pl_PL"},
+    {"Pohnpeian", "pon_FM"},
+    {"Pashto", "ps_AF"},
+    {"Portuguese", "pt_BR"},
+    {"Quechua", "qu_PE"},
+    {"Romansh", "rm_CH"},
+    {"Romanian", "ro_RO"},
+    {"Rombo", "rof_TZ"},
+    {"Russian", "ru_RU"},
+    {"Kinyarwanda", "rw_RW"},
+    {"Rwa", "rwk_TZ"},
+    {"Sanskrit", "sa_IN"},
+    {"Sakha", "sah_RU"},
+    {"Samburu", "saq_KE"},
+    {"Santali", "sat_IN"},
+    {"Sangu", "sbp_TZ"},
+    {"Sindhi", "sd_IN"},
+    {"Northern Sami", "se_NO"},
+    {"Sena", "seh_MZ"},
+    {"Koyraboro Senni", "ses_ML"},
+    {"Sango", "sg_CF"},
+    {"Tachelhit", "shi_MA"},
+    {"Sinhala", "si_LK"},
+    {"Sidamo", "sid_ET"},
+    {"Slovak", "sk_SK"},
+    {"Slovenian", "sl_SI"},
+    {"Samoan", "sm_WS"},
+    {"Shona", "sn_ZW"},
+    {"Somali", "so_SO"},
+    {"Albanian", "sq_AL"},
+    {"Serbian", "sr_RS"},
+    {"Serbian", "sr_RS"},
+    {"Serbian", "sr_ME"},
+    {"Setswana", "tn_ZA"},
+    {"Swati", "ss_ZA"},
+    {"Saho", "ssy_ER"},
+    {"Southern Sotho", "st_ZA"},
+    {"Swedish", "sv_SE"},
+    {"Swahili", "sw_TZ"},
+    {"Congo Swahili", "swc_CD"},
+    {"Tamil", "ta_IN"},
+    {"Telugu", "te_IN"},
+    {"Teso", "teo_UG"},
+    {"Tetum", "tet_TL"},
+    {"Tajik", "tg_TJ"},
+    {"Thai", "th_TH"},
+    {"Tigrinya", "ti_ET"},
+    {"Tigre", "tig_ER"},
+    {"Turkmen", "tk_TM"},
+    {"Tokelau", "tkl_TK"},
+    {"Tswana", "tn_ZA"},
+    {"Tonga", "to_TO"},
+    {"Tok Pisin", "tpi_PG"},
+    {"Turkish", "tr_TR"},
+    {"Taroko", "trv_TW"},
+    {"Tsonga", "ts_ZA"},
+    {"Tausug", "tsg_PH"},
+    {"Tatar", "tt_RU"},
+    {"Tuvalu", "tvl_TV"},
+    {"Tasawaq", "twq_NE"},
+    {"Tahitian", "ty_PF"},
+    {"Tuvinian", "tyv_RU"},
+    {"Central Morocco Tamazight", "tzm_MA"},
+    {"Udmurt", "udm_RU"},
+    {"Uighur", "ug_CN"},
+    {"Ukrainian", "uk_UA"},
+    {"Ulithian", "uli_FM"},
+    {"Urdu", "ur_PK"},
+    {"Uzbek", "uz_UZ"},
+    {"Uzbek", "uz_AF"},
+    {"Uzbek", "uz_AF"},
+    {"Vai", "vai_LR"},
+    {"Venda", "ve_ZA"},
+    {"Vietnamese", "vi_VN"},
+    {"Vunjo", "vun_TZ"},
+    {"Walser", "wae_CH"},
+    {"Walamo", "wal_ET"},
+    {"Waray", "war_PH"},
+    {"Wolof", "wo_SN"},
+    {"Xhosa", "xh_ZA"},
+    {"Soga", "xog_UG"},
+    {"Yapese", "yap_FM"},
+    {"Yangben", "yav_CM"},
+    {"Yiddish", "yi_US"},
+    {"Yoruba", "yo_NG"},
+    {"Zhuang", "za_CN"},
+    {"Chinese", "zh_CN"},
+    {"Chinese Simplified", "zh_CN"},
+    {"Chinese Traditional", "zh_TW"},
+    {"Zulu", "zu_ZA"},
+    {"Esperanto", "C"},
+    {"-- other (UTF-8) --", "C"}
+});
 
 void languages (vector<string> &out) {
-    for (ss_map::iterator i = langcodes->begin(); i != langcodes->end(); i++)
+    for (ss_map::const_iterator i = langcodes.cbegin(); i != langcodes.cend(); i++)
         out.push_back (i->first);
 }
 

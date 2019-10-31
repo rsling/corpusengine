@@ -28,7 +28,9 @@ using namespace std;
     #define REGPAT_ICASE PCRE_CASELESS
     #define REGPAT_UTF8 ( PCRE_UTF8 | PCRE_UCP )
 #elif defined USE_ICU
+    #define REGPAT_OPTS 0
     #define REGPAT_ICASE UREGEX_CASE_INSENSITIVE
+    #define REGPAT_UTF8 0
 #else
     #define REGPAT_OPTS 0
     #define REGPAT_ICASE 0

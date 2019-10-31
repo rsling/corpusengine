@@ -6,13 +6,10 @@
 
 
 class DynFun {
-protected:
-    void *fn;
 public:
-    DynFun () : fn (0) {}
+    DynFun () {}
     virtual ~DynFun (){}
-    const char * operator () (const char *x);
-    virtual const char * call (const char *x) =0;
+    virtual const char * operator () (const char *x) = 0;
 };
 
 DynFun *createDynFun (const char *type, const char *libpath, 

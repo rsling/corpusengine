@@ -1,10 +1,18 @@
-#! /usr/bin/python
+#!/usr/bin/env python
 #  Copyright (c) 2008-2013  Pavel Rychly, Milos Jakubicek
+from __future__ import print_function
+from __future__ import unicode_literals
 
 import sys
 import os
-import manatee
 import array
+
+import manatee
+
+try:
+    range = xrange
+except:
+    pass
 
 stat_names = ["frq", "arf", "docf", "fid", "aldf"]
 
@@ -55,8 +63,8 @@ def compile_fid (corp, attr):
         compile_frq (corp, attr)
         corp = open_corpus() # must reopen freq files
     attr = corp.get_attr (attr)
-    freqs = [attr.freq(i) for i in xrange(attr.id_range())]
-    frqids = zip (freqs, xrange(len(freqs)))
+    freqs = [attr.freq(i) for i in range(attr.id_range())]
+    frqids = zip (freqs, range(len(freqs)))
     frqids.sort(reverse=True)
     fidfile = "%s%s.fid" % (corp.get_conf("SUBCPATH") or corp.get_conf("PATH"),
                             attr.name)
@@ -77,13 +85,13 @@ def compile_docf (corp, attr):
     corp.compile_docf (attr, doc.name)
 
 def usage():
-    print 'Usage: mkstats CORPNAME ATTR STAT [ SUBCORP_FILE ]'
-    print 'Compiles the given statistics for an attribute\n'
-    print 'CORPNAME      corpus configuration file'
-    print 'ATTR          attribute name (append .ngr for n-grams)'
-    print 'STAT          statistics to be compiled, may be one of: '\
-                         + ', '.join (stat_names)
-    print 'SUBCORP_FILE  subcorpus (.subc) file'
+    print('Usage: mkstats CORPNAME ATTR STAT [ SUBCORP_FILE ]')
+    print('Compiles the given statistics for an attribute\n')
+    print('CORPNAME      corpus configuration file')
+    print('ATTR          attribute name (append .ngr for n-grams)')
+    print('STAT          statistics to be compiled, may be one of: '\
+                         + ', '.join (stat_names))
+    print('SUBCORP_FILE  subcorpus (.subc) file')
     sys.exit(1)
 
 if __name__ == "__main__":

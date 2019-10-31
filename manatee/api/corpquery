@@ -1,24 +1,38 @@
-#!/usr/bin/python
+#!/usr/bin/env python
 # Copyright 2007-2016  Pavel Rychly, Milos Jakubicek
+from __future__ import unicode_literals
+from __future__ import print_function
+
+import sys
+
+try: binary_stdout = sys.stdout.buffer
+except AttributeError: binary_stdout = sys.stdout
 
 import manatee
 
 def print_region(region):
     for i in range(0, len(region), 2):
-        print "%s" % region[i],
+        binary_stdout.write(("%s " % region[i]).encode('utf8'))
 
 def print_result(kw_beg, kw_end, refattr, corp, attrs, structs, lrCtxSize,
                  attrdelim, posdelim, kwicdelim, colls):
+    # SWIG workaround: char function arguments take only bytes in Py2
+    # and only unicode in Py3
+    posdelim = str(posdelim)
+    attrdelim = str(attrdelim)
+
     kwicbeg, kwicend = kwicdelim.split(",")
     if refattr:
         try:
             ref = corp.get_attr (refattr)
-            print '#%i,%s' % (kw_beg, ref.pos2str (kw_beg)),
+            binary_stdout.write(('#%i,%s ' % (kw_beg, ref.pos2str(kw_beg)))
+                .encode('utf8'))
         except manatee.AttrNotFound:
             ref = corp.get_struct (refattr)
-            print '#%i,%s' % (kw_beg, ref.num_at_pos (kw_beg)),
+            binary_stdout.write(('#%i,%s ' % (kw_beg, ref.num_at_pos(kw_beg)))
+                .encode('utf8'))
     else:
-        print '#%i' % kw_beg,
+        binary_stdout.write(('#%i ' % kw_beg).encode('utf8'))
 
     corpRegion = manatee.CorpRegion(corp, attrs, structs)
     collposs = {}
@@ -31,9 +45,9 @@ def print_result(kw_beg, kw_end, refattr, corp, attrs, structs, lrCtxSize,
     reg = corpRegion.region(reg_beg, kw_beg, posdelim, attrdelim)
     print_region (reg)
     if rel_end == 0: # structure
-        print kwicbeg + kwicend,
+        binary_stdout.write((kwicbeg + kwicend + " ").encode('utf8'))
     else:
-        print kwicbeg,
+        binary_stdout.write((kwicbeg + " ").encode('utf8'))
     # XXX collocations should be handled in CorpRegion so as not to interfere
     # with structures
     if len(collposs) > 0:
@@ -41,19 +55,20 @@ def print_result(kw_beg, kw_end, refattr, corp, attrs, structs, lrCtxSize,
         for c in sorted(collposs.keys()):
             reg = corpRegion.region(reg_beg, kw_beg + c, posdelim, attrdelim)
             print_region (reg)
-            print "%s%d:" % (kwicbeg, collposs[c]),
+            binary_stdout.write(("%s%d: " % (kwicbeg, collposs[c]))
+                    .encode("utf8"))
             reg = corpRegion.region(kw_beg + c, kw_beg + c + 1, posdelim, attrdelim)
             print_region (reg)
-            print kwicend,
+            binary_stdout.write((kwicend + " ").encode('utf8'))
             reg_beg = kw_beg + c + 1
     else:
         reg = corpRegion.region(kw_beg, kw_end, posdelim, attrdelim)
         print_region (reg)
     if rel_end != 0:
-        print kwicend,
+        binary_stdout.write((kwicend + " ").encode('utf8'))
     last = corpRegion.region(kw_end, kw_end+lrCtxSize[1], posdelim, attrdelim)
     print_region(last)
-    print
+    binary_stdout.write(b"\n")
 
 def corp_query (corp, query, refattr, ctxSize, hardcut, attrs, structs,
                 defattr, gdex_conf, attrdelim, posdelim, kwicdelim, onlyhits):
@@ -71,7 +86,7 @@ def corp_query (corp, query, refattr, ctxSize, hardcut, attrs, structs,
     corp.set_default_attr(defattr)
     result = corp.eval_query (query)
     if onlyhits != False:
-        print result.count_rest()
+        print(result.count_rest())
         import sys
         sys.exit(0)
     colls = manatee.IntVector()
@@ -83,9 +98,10 @@ def corp_query (corp, query, refattr, ctxSize, hardcut, attrs, structs,
         except:
             import gdex_old as gdex
         result.thisown = False
-        conc = manatee.Concordance (corp, result, numofcolls)
+        conc = manatee.Concordance()
+        conc.load_from_rs (corp, result)
         conc.sync()
-        if gdex_conf == "-":
+        if gdex_conf == b"-":
             gdex_conf = None
         try:
             G = gdex.GDEX (corp, gdex_conf)
@@ -97,7 +113,7 @@ def corp_query (corp, query, refattr, ctxSize, hardcut, attrs, structs,
         G_sort = G.best_k (hardcut, hardcut) # compute and return sorted list
         for _, concnum in G_sort:
             colls = []
-            for i in xrange(1, conc.numofcolls() + 1):
+            for i in range(1, conc.numofcolls() + 1):
                 collpos = conc.coll_beg_at (i, concnum)
                 if collpos != -1:
                     colls.append (i)
@@ -141,14 +157,15 @@ if __name__ == '__main__':
         if args["-k"].count(",") > 1:
             raise Exception("KWIC delimiter must not contain a comma")
         corp = manatee.Corpus (argv[1])
-        if args.has_key("-u"):
+        manatee.setEncoding(corp.get_conf("ENCODING"))
+        if "-u" in args:
             corp = manatee.SubCorpus (corp, args["-u"])
         path.insert(0, args["-m"])
         corp_query(corp, argv[2], args["-r"], args["-c"], int(args["-h"]),
                    args["-a"], args["-s"], args["-d"], args["-g"], args["-e"],
                    args["-l"], args["-k"], args["-n"])
     else:
-        print '''Usage: corpquery.py CORPUSNAME QUERY [ OPTIONS ]\n
+        print('''Usage: corpquery.py CORPUSNAME QUERY [ OPTIONS ]\n
 Options:\n
   -r ATTR               reference attribute
                         (default: %s)
@@ -174,6 +191,6 @@ Options:\n
   -k BEGIN,END          mark beginning/end of KWIC by BEGIN/END (default: %s)
   -n                    only count and print number of hits
 ''' % (args["-r"], args["-c"], args["-h"], args["-a"], args["-s"], args["-d"], args["-g"],
-        args["-m"], args["-e"], args["-l"], args["-k"])
+        args["-m"], args["-e"], args["-l"], args["-k"]), file=sys.stderr)
 
 # vim: ts=4 sw=4 sta et sts=4 si tw=80:

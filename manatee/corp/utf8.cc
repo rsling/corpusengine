@@ -61,15 +61,12 @@ int64_t utf8char (const char *bytes, int n)
 const char * utf8suffix (const char *bytes, int n)
 {
     size_t len = strlen(bytes);
-    if (!len)
-        return bytes;
-    const char *end = bytes + len - 1;
-    while (end != bytes && n) {
-        if (is_utf8char_begin(*end))
+    while (len && n) {
+        len--;
+        if (is_utf8char_begin(bytes[len]))
             n--;
-        end--;
     }
-    return end;
+    return bytes + len;
 }
 
 unsigned int utf82uni (const unsigned char *&bytes)
@@ -266,6 +263,7 @@ const unsigned char * utf8capital (const unsigned char *bytes)
         if (!result)
             throw std::bad_alloc();
     }
+    if (!*bytes) return (unsigned char *) "";
     unsigned char *r = result;
     uni2utf8 (uni_toupper(utf82uni (bytes)), r);
     strcpy ((char *) r, (const char *) bytes);

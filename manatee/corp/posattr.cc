@@ -78,21 +78,21 @@ public:
     {
         try {
             normf = new NormClass (path + ".norm");
-        } catch (FileAccessError) {errno = 0;}
+        } catch (FileAccessError&) {errno = 0;}
         try {
             docff = new FreqClass (path + ".docf");
-        } catch (FileAccessError) {errno = 0;}
+        } catch (FileAccessError&) {errno = 0;}
         try {
             arff = new FloatFreqClass (path + ".arf");
-        } catch (FileAccessError) {errno = 0;}
+        } catch (FileAccessError&) {errno = 0;}
         try {
             aldff = new FloatFreqClass (path + ".aldf");
-        } catch (FileAccessError) {errno = 0;}
+        } catch (FileAccessError&) {errno = 0;}
         try {
             DynFun *fun = createDynFun ("", "internal", "lowercase"); // lowercase = dummy here
             regex = createDynAttr ("index", path + ".regex", n + ".regex", fun,
                                    this, locale, false);
-        } catch (FileAccessError) {errno = 0;}
+        } catch (FileAccessError&) {errno = 0;}
     }
     virtual ~GenPosAttr ()
         {delete normf; delete docff; delete arff; delete aldff; delete regex;}
@@ -142,22 +142,22 @@ public:
 
 typedef GenPosAttr<map_delta_revidx, giga_delta_text<MapBinFile<uint8_t> >, map_lexicon>
         MD_MGD_PosAttr;
-typedef GenPosAttr<map_delta_revidx, map_delta_text, map_lexicon> 
+typedef GenPosAttr<map_delta_revidx, map_delta_text, map_lexicon>
         MD_MD_PosAttr;
-typedef GenPosAttr<file_delta_revidx, map_delta_text, map_lexicon> 
+typedef GenPosAttr<map_delta_revidx, map_delta_text, map_lexicon>
         FD_MD_PosAttr;
-typedef GenPosAttr<file_delta_revidx, file_delta_text, map_lexicon> 
+typedef GenPosAttr<map_delta_revidx, map_delta_text, map_lexicon>
         FD_FD_PosAttr;
-typedef GenPosAttr<file_file_delta_revidx, file_delta_text, map_lexicon> 
+typedef GenPosAttr<map_map_delta_revidx, map_delta_text, map_lexicon>
         FFD_FD_PosAttr;
-typedef GenPosAttr<file_delta_revidx, file_big_delta_text, map_lexicon> 
+typedef GenPosAttr<map_delta_revidx, map_big_delta_text, map_lexicon>
         FD_FBD_PosAttr;
-typedef GenPosAttr<file_delta_revidx, file_giga_delta_text, map_lexicon> 
+typedef GenPosAttr<map_delta_revidx, giga_delta_text<MapBinFile<uint8_t> >, map_lexicon>
         FD_FGD_PosAttr;
-typedef GenPosAttr<file_file_delta_revidx, file_file_giga_delta_text, 
+typedef GenPosAttr<map_map_delta_revidx, map_map_giga_delta_text,
                    map_lexicon, BinFile<int> > NoMem_PosAttr;
 typedef GenPosAttr<map_delta_revidx, int_text, map_lexicon> MD_MI_PosAttr;
-typedef GenPosAttr<file_delta_revidx, int_text, map_lexicon> FD_MI_PosAttr;
+typedef GenPosAttr<map_delta_revidx, int_text, map_lexicon> FD_MI_PosAttr;
 
 PosAttr *createPosAttr (string &typecode, const string &path, const string &n,
                         const string &locale, const string &encoding, 

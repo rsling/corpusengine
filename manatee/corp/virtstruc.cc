@@ -287,13 +287,15 @@ protected:
             Position p = vr->locate_tran_pos (pos, sg, tr);
             if (p < 0)
                 return vr->finval;
-            NumOfPos orgidx = vr->segs[sg].src->num_next_pos(p);
+            NumOfPos orgidx = vr->segs[sg].src->num_next_pos(p - 1);
             if (vr->org2newpos(vr->segs[sg].src->beg_at(orgidx), sg, tr) < pos)
                 orgidx++;
             currnum = vr->org2newnum (orgidx, sg, tr);
-            if (locate())
+            if (locate()) {
+                orgidx = vr->new2orgnum (currnum, sg, tr);
                 return vr->org2newpos (vr->segs[sg].src->beg_at(orgidx), 
                                        sg, tr);
+            }
             return vr->finval;
         }
         virtual Position find_end (Position pos) {
@@ -302,13 +304,15 @@ protected:
             Position p = vr->locate_tran_pos (pos, sg, tr);
             if (p < 0)
                 return vr->finval;
-            NumOfPos orgidx = vr->segs[sg].src->num_next_pos(p);
+            NumOfPos orgidx = vr->segs[sg].src->num_next_pos(p - 1);
             if (vr->org2newpos(vr->segs[sg].src->end_at(orgidx), sg, tr) < pos)
                 orgidx++;
             currnum = vr->org2newnum (orgidx, sg, tr);
-            if (locate())
+            if (locate()) {
+                orgidx = vr->new2orgnum (currnum, sg, tr);
                 return vr->org2newpos (vr->segs[sg].src->beg_at(orgidx), 
                                        sg, tr);
+            }
             return vr->finval;
         }
         virtual NumOfPos rest_min () const {return 0;}

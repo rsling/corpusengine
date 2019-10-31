@@ -60,7 +60,7 @@ PosAttr *Corpus::setup_attr (const string &attr_name, bool skip_subcorp)
         }
         attrs.push_back (pair<string,PosAttr*> (name, pa));
         return pa;
-    } catch (CorpInfoNotFound) {
+    } catch (CorpInfoNotFound&) {
         throw AttrNotFound (attr_name);
     }
 }
@@ -82,7 +82,7 @@ Structure *Corpus::setup_struct (const string &name)
         s->complement = is_complement();
         s->conf->conffile = conf->conffile;
         return s;
-    } catch (CorpInfoNotFound) {
+    } catch (CorpInfoNotFound&) {
         throw AttrNotFound (name);
     }
 }
@@ -173,6 +173,10 @@ void Corpus::set_default_attr (const string &attname)
     defaultattr = get_attr (attname);
 }
 
+void Corpus::set_reference_corpus (const string &refcorpname)
+{
+    conf->opts["REFCORPUS"] = refcorpname;
+}
 
 Structure* Corpus::get_struct (const string &name)
 {

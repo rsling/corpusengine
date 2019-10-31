@@ -823,9 +823,6 @@ public:
 
 FILE* open_source (const char *in_name, CorpInfo *ci)
 {
-    if (in_name == NULL && ci && !ci->opts ["VERTICAL"].empty()) {
-        in_name = ci->opts ["VERTICAL"].c_str();
-    } 
     if (in_name == NULL || (in_name[0] == '-' && in_name[1] == '\0')) {
         infilename = "(standard input)";
         return stdin;
@@ -919,6 +916,9 @@ int encode (const string &corp_name, const string &corp_path,
     VWA attrs;
     
     // input file
+    if (in_name == NULL && ci && !ci->opts ["VERTICAL"].empty()) {
+        in_name = ci->opts ["VERTICAL"].c_str();
+    }
     FILE *in_file = open_source (in_name, ci);
     if (!in_file)
         return 1;
@@ -1080,8 +1080,18 @@ int encode (const string &corp_name, const string &corp_path,
     }
 
     free(line);
-    if (in_file != stdin)
-        fclose(in_file);
+
+    bool pipe_failed = false;
+    if (in_file != stdin) {
+        if (in_name && in_name[0] == '|') {
+            int ret = pclose(in_file);
+            if (ret) {
+                CERR << "ERROR: child process"
+                   " exited abnormally: status " << ret << endl;
+                pipe_failed = true;
+            }
+        } else fclose(in_file);
+    }
 
     CERR << "Reading input file finished." << endl;
     Position finalpos = attrs[0]->get_pos();
@@ -1153,7 +1163,8 @@ int encode (const string &corp_name, const string &corp_path,
     if (!verbose)
         CERR << "Only first 100 occurrencies emitted, use -v to emit each occurrence.\n";
 
-    return 0;
+    if (pipe_failed) return 1;
+    else return 0;
 }
 
 void usage (const char *progname) {
@@ -1163,7 +1174,7 @@ void usage (const char *progname) {
          << "    -p CORPDIR    path to the corpus directory\n"
          << "    -v            verbose messages\n"
          << "    -e            append data to the end of an existing corpus\n"
-         << "    -m MEM        use at most MEM MB of memory\n"
+         << "    -m MEM        use at most MEM bytes of memory for lexicon caches\n"
          << "    -d            do NOT compile dynamic attributes\n"
          << "    -n            do NOT compile mapping to normalization attributes\n"
          << "    -r            do NOT compile regular expression optimization attributes\n"
@@ -1222,7 +1233,7 @@ int main (int argc, char **argv)
                 break;
             case 'm':
                 max_memory = atol(optarg);
-                if (max_memory < 10)
+                if (max_memory && max_memory < 10)
                     max_memory = 10;
                 break;
             case 'd':

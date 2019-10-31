@@ -810,5 +810,35 @@ void NonEmptyRS::add_labels (Labels &lab) const {src->add_labels (lab);}
 int NonEmptyRS::nesting() const {return src->nesting();}
 bool NonEmptyRS::epsilon() const {return src->epsilon();}
 
+//--------------------- FlattenRS --------------------
+bool FlattenRS::next() {
+    if(src->end()) {
+        if(!end()) curbeg = curend = final();
+        return false;
+    }
+
+    curbeg = src->peek_beg();
+    curend = src->peek_end();
+
+    while(!src->end()) {
+        if(src->peek_beg() > curend) break;
+        else if(src->peek_end() > curend)
+            curend = src->peek_end();
+        src->next();
+    }
+
+    return true;
+}
+
+Position FlattenRS::peek_beg () const {return curbeg;}
+Position FlattenRS::peek_end () const {return curend;}
+Position FlattenRS::find_beg (Position pos) {throw std::logic_error("not implemented");}
+Position FlattenRS::find_end (Position pos) {throw std::logic_error("not implemented");}
+NumOfPos FlattenRS::rest_min () const {return 1;}
+NumOfPos FlattenRS::rest_max () const {return src->rest_max();}
+Position FlattenRS::final () const {return src->final();}
+void FlattenRS::add_labels (Labels &lab) const {throw std::logic_error("not implemented");}
+int FlattenRS::nesting() const {return 1;}
+bool FlattenRS::epsilon() const {return src->epsilon();}
 
 // vim: ts=4 sw=4 sta et sts=4 si cindent tw=80:

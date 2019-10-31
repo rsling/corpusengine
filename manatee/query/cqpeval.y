@@ -63,7 +63,9 @@ const char* unescapeString(const char* s) {
 
 FastStream* exactMatch(const char* attrName, const char* str) {
     PosAttr* attr = getAttr(attrName);
-    int id = attr->str2id(unescapeString(str));
+    const char *unescaped = unescapeString(str);
+    int id = attr->str2id(unescaped);
+    delete [] unescaped;
      return attr->id2poss(id);
 }
 
@@ -176,7 +178,7 @@ stringstream seek;
      int i;
 }
 
-%type <fs> attval attvaland attvallist thesaurus thesaurus_default oneposition position muPart meetOp unionOp
+%type <fs> attval attvaland attvallist thesaurus_default oneposition position muPart meetOp unionOp
 %type <rs> within_containing within_containing_sufix within_number aligned_part_labels aligned_part_no_labels structure globCond globPart
 %type <num> integer
 %type <globop> globCondCmp
@@ -440,10 +442,10 @@ repetition:
                     r = $1.r;
                }
                r = new RQOptionalNode(r);
-          } else if ($1.r == NULL) {
+          } else if ($1.r == NULL && $1.fcount == 0) {
                r = new RQRepeatFSNode($1.f, $2.min, $2.max);
           } else {
-               r = new RQRepeatNode($1.r, $2.min, $2.max);
+               r = new RQRepeatNode($1.toRangeStream(), $2.min, $2.max);
           }
           $$ = createEvalResult(r);
      }
@@ -553,10 +555,6 @@ oneposition:
      {
           $$ = $2;
      }
-|    LBRACKET thesaurus RBRACKET
-     {
-          $$ = $2;
-     }
 |    thesaurus_default
      {
           $$ = $1;
@@ -571,30 +569,11 @@ oneposition:
      }
 ;
 
-thesaurus:
-     word TEQ NUMBER REGEXP
-     {
-          #ifdef SKETCH_ENGINE
-          $$ = id2thesposs(currCorp, $1, $4, $3);
-          #else
-          throw EvalQueryException("thesaurus available in NoSketchEngine");
-          #endif
-     }
-|    word TEQ REGEXP
-     {
-          #ifdef SKETCH_ENGINE
-          $$ = id2thesposs(currCorp, $1, $3, 0);
-          #else
-          throw EvalQueryException("thesaurus not available in NoSketchEngine");
-          #endif
-     }
-;
-
 thesaurus_default:
      TEQ NUMBER REGEXP
      {
           #ifdef SKETCH_ENGINE
-          $$ = id2thesposs(currCorp, "-", $3, $2);
+          $$ = id2thesposs(currCorp, $3, $2, true);
           #else
           throw EvalQueryException("thesaurus not available in NoSketchEngine");
           #endif
@@ -602,7 +581,23 @@ thesaurus_default:
 |    TEQ REGEXP
      {
           #ifdef SKETCH_ENGINE
-          $$ = id2thesposs(currCorp, "-", $2, 0);
+          $$ = id2thesposs(currCorp, $2, 0, true);
+          #else
+          throw EvalQueryException("thesaurus not available in NoSketchEngine");
+          #endif
+     }
+|    TEQ TEQ NUMBER REGEXP
+     {
+          #ifdef SKETCH_ENGINE
+          $$ = id2thesposs(currCorp, $4, $3, false);
+          #else
+          throw EvalQueryException("thesaurus not available in NoSketchEngine");
+          #endif
+     }
+|    TEQ TEQ REGEXP
+     {
+          #ifdef SKETCH_ENGINE
+          $$ = id2thesposs(currCorp, $3, 0, false);
           #else
           throw EvalQueryException("thesaurus not available in NoSketchEngine");
           #endif
@@ -810,6 +805,10 @@ attval:
           int from = $3;
           int to = $5;
           $$ = new ChangeLabel(src, from, to);
+     }
+|    thesaurus_default
+     {
+          $$ = $1;
      }
      ;
 

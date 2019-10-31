@@ -290,6 +290,14 @@ string getFileContent(const char *filename) {
 #define MANATEE_REGISTRY_STR "/corpora/registry"
 #endif
 
+CorpInfo *loadCorpInfoDefaults (const std::string &corp_name_or_path) {
+    return loadCorpInfo(corp_name_or_path, false);
+}
+
+CorpInfo *loadCorpInfoNoDefaults (const std::string &corp_name_or_path) {
+    return loadCorpInfo(corp_name_or_path, true);
+}
+
 CorpInfo *loadCorpInfo (const std::string &corp_name_or_path, bool no_defaults) {
 	string configPath;
     ifstream input;

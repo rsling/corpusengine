@@ -1,9 +1,11 @@
-# Copyright (c) 2003-2016  Pavel Rychly, Milos Jakubicek
+# Copyright (c) 2003-2019  Pavel Rychly, Milos Jakubicek
 
 bin_PROGRAMS = manateesrv corpinfo encodevert mkdynattr lscbgr lsclex mknorms \
 	mkvirt mkalign dumpattrtext dumpattrrev dumpstructrng mkregexattr lsalsize\
-	mknormattr
+	mknormattr filterquery2attr
+dist_bin_SCRIPTS = filterquery2attr.sh
 noinst_PROGRAMS = tstcqpgr dumplevel dumpvirt tstregexopt
+filterquery2attr_SOURCES = filterquery2attr.cc
 corpinfo_SOURCES = corpinfo.cc
 encodevert_SOURCES = encodevert.cc
 mkdynattr_SOURCES = mkdynattr.cc
@@ -65,7 +67,7 @@ test:
 	./tstquery.sh testsuite_dcep_cs_n2m testsuite_dcep_en_n2m
 
 
-bin_PROGRAMS += mkdrev mkdtext mkbgr mklex lslex lsbgr dumpdtext dumpdrev dumpbits
+bin_PROGRAMS += mkdrev mkdtext mkbgr mklex lslex lsbgr dumpdtext dumpdrev dumpbits dumplevel
 noinst_HEADERS = message.hh
 
 mkdrev_SOURCES = mkdrev.cc

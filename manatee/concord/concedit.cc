@@ -49,7 +49,7 @@ void Concordance::reduce_lines (const char *crit)
 
     for (vector<ConcData>::iterator data = concdata.begin();
          data != concdata.end(); ++data) {
-        srand (1);
+        srand (newsize);
         double lines = newsize;
         ConcItem *newrng = (ConcItem *) malloc (newsize * sizeof (ConcItem));
         vector<collocitem*> newcolls (data->colls->size());

@@ -16,6 +16,7 @@
 #elif defined USE_ICU
 #include <unicode/ucnv.h>
 #include <unicode/regex.h>
+using namespace icu;
 #endif
 
 class regexp_pattern

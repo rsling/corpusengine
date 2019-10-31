@@ -46,6 +46,9 @@ public:
 
 CorpInfo *loadCorpInfo (const std::string &corp_name_or_path,
                         bool no_defaults = false);
+CorpInfo *loadCorpInfoDefaults (const std::string &corp_name_or_path);
+CorpInfo *loadCorpInfoNoDefaults (const std::string &corp_name_or_path);
+
 void languages (std::vector<std::string> &out);
 
 #endif

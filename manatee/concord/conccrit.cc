@@ -13,6 +13,7 @@
 #include <unicode/locid.h>
 #include <unicode/coll.h>
 #include <unicode/sortkey.h>
+using namespace icu;
 #else
 #include <clocale>
 #endif
@@ -505,7 +506,7 @@ prepare_criteria (Corpus *c, RangeStream *r, const char *critstr,
         } else {
             try {
                 vec.push_back (new crit_pos_attr (c, r, attrs, ctxs.c_str()));
-            } catch (AttrNotFound) {
+            } catch (AttrNotFound&) {
                 vec.push_back (new crit_struct_nr (c, r, attrs));
             }
         }

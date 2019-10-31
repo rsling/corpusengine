@@ -7,6 +7,8 @@
 #include "posattr.hh"
 #include "corpus.hh"
 #include <iostream>
+#include <system_error>
+#include <stdio.h>
 
 
 using namespace std;
@@ -73,9 +75,19 @@ int main (int argc, char **argv)
             attr_name = string (attr, dotidx +1);
         }
         CorpInfo::MSS ao = ci->find_attr (attr);
-        DynFun *fun = createDynFun (ao["FUNTYPE"].c_str(), 
-                    ao["DYNLIB"].c_str(), ao["DYNAMIC"].c_str(),
-                    ao["ARG1"].c_str(), ao["ARG2"].c_str());
+
+        FILE *fp = 0;
+        DynFun *fun = 0;
+        if (ao["DYNLIB"] == "pipe") {
+            string cmd = "lsclex " + string(argv[1]) + " " +
+                struct_name + ao["FROMATTR"] + "|cut -f2|" + ao["DYNAMIC"];
+            fp = popen(cmd.c_str(), "r");
+            if(!fp) throw system_error(errno, generic_category());
+        } else {
+            fun = createDynFun (ao["FUNTYPE"].c_str(),
+                        ao["DYNLIB"].c_str(), ao["DYNAMIC"].c_str(),
+                        ao["ARG1"].c_str(), ao["ARG2"].c_str());
+        }
         path += attr_name;
         PosAttr *at = c.get_attr (struct_name + ao["FROMATTR"], true);
         bool multival = ci->str2bool (ao["MULTIVALUE"]);
@@ -89,24 +101,45 @@ int main (int argc, char **argv)
         write_lexicon wl (path, lexicon_size, false);
         RevFileConsumer *rev = RevFileConsumer::create (path);
         ToFile<lexpos> *ridx = NULL;
-        if (!multival)
-            ridx = new ToFile<lexpos>(path + ".lex.ridx");
+        ridx = new ToFile<lexpos>(path + ".lex.ridx");
         
-        int id, id_range = at->id_range();
+        int id = 0, id_range = at->id_range();
         int did;
-        for (id = 0; id < id_range; id++) {
-            if (at->freq(id) <= 0)
-                continue;
-            const char *str = (*fun)(at->id2str (id));
-            did = wl.str2id (str);
-            rev->put (did, id);
-            if (multival)
-                store_multival (id, str, multisep, wl, rev);
-            else
+        if (ao["DYNLIB"] == "pipe") {
+            char *str = 0; size_t strsize = 0; int ret = 0;
+            while((ret = getline(&str, &strsize, fp)) > 0) {
+                if(id >= id_range) throw runtime_error("error: expected "
+                    + to_string(id_range) + " values");
+                char *eolpos;
+                if((eolpos = strchr(str, '\n'))) *eolpos = 0;
+                did = wl.str2id(str);
+                if (multival)
+                    store_multival (id, str, multisep, wl, rev);
                 ridx->put(did);
+                rev->put (did, id);
+                id += 1;
+            }
+            if(errno) throw system_error(errno, generic_category());
+            if(id < id_range) throw runtime_error("error: expected "
+                + to_string(id_range) + " values, got " + to_string(id));
+            ret = pclose(fp);
+            if(ret == -1) throw system_error(errno, generic_category());
+            ret = WEXITSTATUS(ret);
+            if(ret) cerr << "warning: the command '" << ao["DYNAMIC"] <<
+                "' exited with nonzero status: " << WEXITSTATUS(ret) << endl;
+        } else {
+            for (id = 0; id < id_range; id++) {
+                const char *str = (*fun)(at->id2str (id));
+                did = wl.str2id (str);
+                rev->put (did, id);
+                if (multival)
+                    store_multival (id, str, multisep, wl, rev);
+                ridx->put(did);
+            }
+            delete fun;
         }
+
         delete rev;
-        delete fun;
         delete ridx;
         if (ao["DYNTYPE"] == "freq") {
             ToFile<int64_t> frqf (path + ".freq");

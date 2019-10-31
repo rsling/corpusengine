@@ -1,8 +1,8 @@
-#! /usr/bin/python
+#!/usr/bin/env python
 # Copyright 2007-2015  Pavel Rychly, Milos Jakubicek
+from __future__ import print_function
+from __future__ import unicode_literals
 
-"""
-"""
 import sys
 import manatee
 import re
@@ -28,8 +28,8 @@ class WordCounter:
     def process_corpus (self):
         rngs = self.docattr.whole()
         while not rngs.end():
-            print self.format % self.wc_in_range (rngs.peek_beg(), 
-                                                  rngs.peek_end())
+            print(self.format % self.wc_in_range (rngs.peek_beg(),
+                                                  rngs.peek_end()))
             rngs.next()
 
     def define_nonword (self, nonword_regexp='[^[:alpha:]].*'):
@@ -45,9 +45,9 @@ if __name__ == "__main__":
         wc.define_nonword (sys.argv[3])
         wc.process_corpus()
     else:
-        print 'usage: addwcattr CORPNAME DOCNAME NONWORDRE ATTR'
-        print 'example: addwcattr bnc bncdoc "[^[:alpha:]].*" word'
-        print '            |encodevert -p /tmp/wc -a x -s bncdoc -x'
-        print '         mv /tmp/wc/bncdoc.wordcount.* `corpinfo -p bnc`'
+        print('usage: addwcattr CORPNAME DOCNAME NONWORDRE ATTR')
+        print('example: addwcattr bnc bncdoc "[^[:alpha:]].*" word')
+        print('            |encodevert -p /tmp/wc -a x -s bncdoc -x')
+        print('         mv /tmp/wc/bncdoc.wordcount.* `corpinfo -p bnc`')
 
 

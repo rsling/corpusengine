@@ -54,6 +54,7 @@ public:
     PosAttr *get_attr (const string &name, bool struct_attr = false);
     PosAttr *get_default_attr();
     void set_default_attr (const string &attname);
+    void set_reference_corpus (const string &refcorp);
     Structure *get_struct (const string &name);
     virtual Position size() {
         return get_default_attr()->size();

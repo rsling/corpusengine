@@ -1,4 +1,4 @@
-// Copyright (c) 1999-2014  Pavel Rychly, Milos Jakubicek
+// Copyright (c) 1999-2019  Pavel Rychly, Milos Jakubicek
 
 #ifndef BINFILE_HH
 #define BINFILE_HH
@@ -275,7 +275,7 @@ public:
         if (nomap) delete[] mem;
         else {
 #ifdef HAVE_MMAP
-            munmap ((caddr_t)mem, (size_s + (base - mem)) * sizeof (AtomType));
+            munmap ((void *)mem, (size_s + (base - mem)) * sizeof (AtomType));
 #elif defined USE_CREATEFILE
             UnmapViewOfFile (mem);
             CloseHandle (hMap);

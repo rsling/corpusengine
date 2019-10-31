@@ -281,10 +281,13 @@ void Corpus::compile_docf (const char *attr, const char *docstruc) {
             struc->next();
             next_end = struc->peek_end();
         }
-        DocFreq *df = &freqs[it->peek_id()];
-        if (df->docnum < docnum) {
-            df->freq++;
-            df->docnum = docnum;
+        int32_t id = it->peek_id();
+        if (id >= 0) {  // avoid holes between documents
+            DocFreq *df = &freqs[id];
+            if (df->docnum < docnum) {
+                df->freq++;
+                df->docnum = docnum;
+            }
         }
         it->next();
     }

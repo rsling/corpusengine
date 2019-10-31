@@ -89,7 +89,7 @@ bool splitpair (const string &str, int &first, int &diff)
 }
 
 
-void processfile (istream &in_file, const string &outfilename, 
+int processfile (istream &in_file, const string &outfilename,
                   int segsize=512)
 {
     ToFile<int64_t> alidxf (outfilename + ".idx");
@@ -101,6 +101,7 @@ void processfile (istream &in_file, const string &outfilename,
     int sizeof1to1 = 0;
     int numofchng = 0;
     unsigned long long int linenum = 0;
+    int ret = 0;
 
     while (getline (in_file, line)) {
         linenum++;
@@ -111,6 +112,7 @@ void processfile (istream &in_file, const string &outfilename,
         size_t tab = line.find('\t');
         if (tab == string::npos) {
             CERR << linenum << ": no TAB separated pair" << endl;
+            ret = 1;
             continue;
         }
         int fi,fid, se,sed;
@@ -118,12 +120,12 @@ void processfile (istream &in_file, const string &outfilename,
         bool one_seq2 = splitpair (line.substr(tab+1), se, sed);
         if (one_seq1 != one_seq2) {
             CERR << linenum << ": inconsistent 1:1 range mapping: " << line << endl;
-            return;
+            return 1;
         }
         if ((fid > 0 && fi != currorg) || fid < 0
             || (sed > 0 && se != currnew) || sed < 0) {
             CERR << linenum << ": not in the sequence: " << line << endl;
-            return;
+            return 1;
         }
 
         if (numofchng <= 0) {
@@ -196,6 +198,7 @@ void processfile (istream &in_file, const string &outfilename,
     alidxf.put(currorg);
     alidxf.put(currnew);
     alidxf.put(alchnf.tell());
+    return ret;
 }
 
 
@@ -223,7 +226,7 @@ int main (int argc, const char **argv)
                 CERR << "mkalign: Error opening file: " << filename << '\n'; 
                 return 1;
             }
-            processfile (in_file, argv[2]);
+            return processfile (in_file, argv[2]);
         }
     } catch (exception &e) {
         CERR << "mkalign error: " << e.what() << '\n';

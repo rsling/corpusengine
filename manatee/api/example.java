@@ -43,7 +43,8 @@ public class example {
 	System.out.println ("usage: example QUERY");
 	return;
     }
-    Concordance conc = new Concordance (corp, argv[0], 0);
+    Concordance conc = new Concordance();
+    conc.load_from_query (corp, argv[0], 0, 0);
     System.out.println("result:" + conc.size());
     int maxline = 15;
     if (maxline > conc.size())

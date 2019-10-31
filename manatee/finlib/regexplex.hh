@@ -1,4 +1,4 @@
-// Copyright (c) 1999-2015  Pavel Rychly, Milos Jakubicek
+// Copyright (c) 1999-2018  Pavel Rychly, Milos Jakubicek
 
 #ifndef REGEXPLEX_HH
 #define REGEXPLEX_HH
@@ -7,6 +7,8 @@
 #include <finlib/regpref.hh>
 #include <finlib/generator.hh>
 #include <config.hh>
+
+#include <algorithm>
 
 #if defined DARWIN
 #include <libiberty.h>
@@ -142,22 +144,24 @@ Generator<int> *regexp2ids (Lexicon &lex, const char *pattern,
     } else if (parts->size() && !ignorecase) {
         // pattern has form (word1|word2|word3|...)
         int *str_ids = new int[parts->size()];
-        size_t i;
-        for (i = 0; i < parts->size(); i++) {
+        size_t i, j;
+        for (i = 0, j = 0; i < parts->size(); i++) {
             int id = lex.str2id ((*parts)[i].c_str());
             if (id >= 0)
-                str_ids[i] = id;
+                str_ids[j++] = id;
         }
-        switch (i) {
+        switch (j) {
         case 0:
             delete[] str_ids;
             ids = new EmptyGenerator<int>();
-        case 1: {
-            delete[] str_ids;
+            break;
+        case 1:
             ids = new SequenceGenerator<int> (str_ids[0], str_ids[0]);
-        }
+            delete[] str_ids;
+            break;
         default:
-            ids = new ArrayGenerator<int> (str_ids, i);
+            std::sort(str_ids, str_ids + j);
+            ids = new ArrayGenerator<int> (str_ids, j);
         }
     } else {
         if (pat->compile()) {
@@ -187,7 +191,7 @@ Generator<int> *regexp2ids (Lexicon &lex, const char *pattern,
         ids = new regexp2idsStream<Lexicon> (lex, ids, pat);
     }
 
-    if (filter_pattern) {
+    if (filter_pattern && filter_pattern[0] != '\0') {
         regexp_pattern *filter = new regexp_pattern (filter_pattern, locale, encoding, ignorecase);
         if (filter->compile()) {
             delete filter;

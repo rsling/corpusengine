@@ -28,7 +28,7 @@ public:
         return ret;
     }
     virtual Position find (Position pos) {
-        if (currnum == finval || src->end()) {
+        if (currnum == finval || src->end() || pos >= rng->size()) {
             currnum = finval;
             blockend = finval;
         } else {

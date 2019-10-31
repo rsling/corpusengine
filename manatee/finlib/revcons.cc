@@ -349,6 +349,7 @@ void finish_rev_files (const string &outname, int num_of_files, int align,
                 } catch (FileAccessError &e) {
                     if ((e.err == EMFILE || e.err == ENFILE)
                         && i > from_num + 1) {
+                        errno = 0;
                         delete r.back();
                         r.erase (r.end() -1);
                         delete r.back();
