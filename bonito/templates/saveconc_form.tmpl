@@ -30,11 +30,10 @@ loadHideElementStore();show_hide()#slurp
     </a>
     #end if
 </h3>
-<form action="saveconc">
+<form action="view">
 #filter None
 $input_hidden
 #end filter
-  <input type="hidden" name="pagesize" value="$pagesize" />
   <input type="hidden" name="leftctx" value="$leftctx" />
   <input type="hidden" name="rightctx" value="$rightctx" />
   <table class="form">
@@ -42,66 +41,45 @@ $input_hidden
       <th>$_("Save concordance as"):</th>
       <td>
       <label>
-        <input type="radio" name="saveformat" value="text"
-        #if $saveformat == 'text'
+        <input type="radio" name="format" value="csv"
+        #if $saveformat in ['text', 'csv']
           checked="checked"
         #end if
-        /> $_("Text")
+        /> $_("CSV")
       </label>
       <label>
-        <input type="radio" name="saveformat" value="xml"
+        <input type="radio" name="format" value="tsv"
+        #if $saveformat == 'tsv'
+          checked="checked"
+        #end if
+        /> $_("TSV")
+      </label>
+      <label>
+        <input type="radio" name="format" value="xml"
         #if $saveformat == 'xml'
           checked="checked"
         #end if
         /> $_("XML")
       </label>
-      </td>
-    </tr>
-    <tr class="separator">
-      <th>$_("Save pages"):</th>
-      <td>
       <label>
-        <input type="radio" name="pages" value="0"
-        #if $pages == 0
+        <input type="radio" name="format" value="txt"
+        #if $saveformat == 'txt'
           checked="checked"
         #end if
-        /> $_("All")
-      </label>
-      </td>
-    </tr><tr>
-      <th></th>
-      <td>
-      <label>
-        <input type="radio" name="pages" value="1"
-          #if $pages == 1 then checked="checked" else ''# /> $_("Only page"):
-	<input type="number" name="fromp" value="$fromp" min="1" max="10000"
-            class="check_input pos_integer"
-            data-errtext="$_("Must be a positive integer")" />
+        /> $_("TXT")
       </label>
       </td>
     </tr>
-    <tr class="separator">
-      <th><label for="heading">$_("Include heading"):</label></th>
-      <td><input type="checkbox" name="heading" id="heading" value="1" checked="checked" /></td>
-    </tr><tr>
-      <th><label for="numbering">$_("Number lines"):</label></th>
-      <td><input type="checkbox" name="numbering" value="1" id="numbering"
-          #if $numbering then checked="checked" else ''# />
-      </td>
-     </tr><tr>
-     #if $viewmode == 'kwic'
-      <th><label for="align_kwic">$_("Align KWIC"):</label></th>
-      <td><input type="checkbox" name="align_kwic" id="align_kwic" value="1" checked="checked" /></td>
-     #else
-      <th></th>
-      <td><input type="hidden" name="align_kwic" value="0" /></td>
-     #end if
-  </tr><tr>
+    <tr>
+      <th>$_("Separate KWIC from the context"):</th>
+      <td><input type="checkbox" name="sepkwic" id="sepkwic" value="1" /></td>
+    </tr>
+    <tr>
       <th>$_("Maximum number of lines"):</th>
-      <td><input type="number" name="maxsavelines" value="$maxsavelines"
-          min="1" max="100000"
+      <td><input type="number" name="pagesize" value="1000"
+          min="1"
           class="check_input pos_integer"
-          data-errtext="$_("Must be a positive integer")" /> $_("(max. 100,000)")</td>
+          data-errtext="$_("Must be a positive integer")" /></td>
     </tr>
   </table>
 

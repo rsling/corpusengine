@@ -738,7 +738,7 @@ function change_wl_form_method() {
 }
 
 function add_commas(num, dec) {
-    var parts = num.toString().split(".");
+    var parts = Number(num).toString().split(".")
     parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ",");
     if (parts.length > 1) {
         if (parts[1].length >= dec) {

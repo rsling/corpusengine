@@ -3,7 +3,7 @@
 
 pkgpython_PYTHON = CGIPublisher.py version.py butils.py \
 	corplib.py conclib.py conccgi.py usercgi.py daemonize.py gdex_old.py \
-	concsrv.py conccache.py pyconc.py jobrunner.py
+	concsrv.py conccache.py pyconc.py jobrunner.py exportlib.py
 
 pkgdata_SCRIPTS = run.cgi
 bin_SCRIPTS = setupbonito
@@ -61,7 +61,7 @@ SKETEMPLATES=
 TEMPLATES = freq freqs fullref reduce_form first_form \
 	subcorp subcorp_form subcorp_info fcs jobs \
 	sort view viewattrs widectx coll collx wordlist_form wordlist \
-	concdesc filter_form saveconc_form saveconc \
+	concdesc filter_form saveconc_form \
 	savecoll savefreq savewl savecoll_form savefreq_form savewl_form \
 	document conc simple_search corp_info freq_distrib \
 	trends_form trends $(SKETEMPLATES)

@@ -64,7 +64,7 @@ jQuery(document).ready(function () {
 
 #def left_submenu_save
 #filter WebSafe
-<li><a title="$_("Save frequency list to a text file or XML")" href="savefreq_form?$arghref">$_("Save")</a></li>
+<li><a title="$_("Save frequency list to CSV/XML")" href="savefreq_form?$arghref">$_("Save")</a></li>
 #end filter
 #end def
 
@@ -171,7 +171,7 @@ $input_hidden
   #end for
   <th>
   #if $b.get('total', 0)
-    $_("Items"): <b class="add_commas">$b.total ||</b>
+    $_("Items"): <b class="add_commas">$b.total</b> ||
   #end if
   #if $b.get('totalfrq', 0)
     $_("Total frequency"): <b class="add_commas">$b.totalfrq</b>

@@ -9,6 +9,7 @@ import imp
 from urllib import urlencode, quote_plus
 import simplejson
 import gettext
+import time
 
 def replace_dot_error_handler (err):
     return u'.', err.end
@@ -80,6 +81,7 @@ class CGIPublisher:
     _request_method = 'GET'
     debug = None
     format = u''
+    export_formats = ['json', 'csv', 'tsv', 'xml', 'tbx', 'tmx', 'xls', 'txt']
     uilang = u''
     reload = 0
     _has_access = 1
@@ -89,6 +91,7 @@ class CGIPublisher:
     _sessionid = u''
     _sessionid_cookie = 'sessionid'
     _user_ip = u''
+    _linesep = 'Win' in os.getenv('HTTP_USER_AGENT', '') and '\r\n' or '\n'
 
 
     def __init__ (self):
@@ -132,10 +135,7 @@ class CGIPublisher:
     def _correct_parameters (self):
         pass
 
-    def add_undefined (self, result, methodname):
-        pass
-
-    def _add_globals(self, result):
+    def _add_globals(self, result, methodname):
         ppath = self.environ.get ('REQUEST_URI','/')
         try:
             ppath = ppath [:ppath.index ('?')]
@@ -177,8 +177,10 @@ class CGIPublisher:
                       [x for x in self.environ.get('HTTP_COOKIE','').split(';')
                            if ':' not in x.split('=')[0]]))
             for k,v in ck.items():
-                named_args[k] = v.value
-                if k == self._sessionid_cookie: self._sessionid = v.value
+                if k == self._sessionid_cookie:
+                    self._sessionid = v.value
+                else:
+                    named_args[k] = v.value
         form = cgi.FieldStorage(keep_blank_values=self._keep_blank_values,
                                 environ=self.environ, fp=post_fp)
         self.preprocess_values(form) # values needed before recoding
@@ -245,7 +247,7 @@ class CGIPublisher:
             if (not self._authenticated or self._anonymous) \
                     and not self._ca_api_info and not self.error:
                 self._headers['Status'] = '401 Unauthorized'
-                if self.format == 'json':
+                if self.format in self.export_formats:
                     result = {'error': _('Unauthorized access'),
                             'redirect_url': self._login_address}
                 else:
@@ -256,12 +258,12 @@ class CGIPublisher:
                           _('It may have been deleted, be in the middle of'
                             ' compilation, or you don\'t have permissions'
                             ' to use it.')
-                if self.format == 'json':
+                if self.format in self.export_formats:
                     result = {'error': err_msg}
                 else:
                     result = self.error_template % err_msg
-        self.output_headers()
-        self.output_result (methodname, tmpl, result, outf)
+        self.output_headers(methodname=path[0], params=named_args)
+        self.output_result(methodname, tmpl, result, outf, named_args)
 
     def process_method (self, methodname, pos_args, named_args):
         if getattr (self, 'reload', None):
@@ -279,12 +281,16 @@ class CGIPublisher:
                 self.output_headers()
                 raise Exception('unknown method: "%s"' % methodname)
         method = getattr (self, methodname)
+        if self.debug:
+            return (methodname,
+                    getattr (method, 'template', methodname + '.tmpl'),
+                    self.call_method (method, pos_args, named_args))
         try:
             return (methodname,
                     getattr (method, 'template', methodname + '.tmpl'),
                     self.call_method (method, pos_args, named_args))
         except Exception, e:
-            if self.format == 'json':
+            if self.format in self.export_formats:
                 return (methodname, None,
                         {'error': self.rec_recode(e.message, 'utf-8', True)})
             if not self.exceptmethod and self.is_template(methodname +'_form'):
@@ -342,8 +348,7 @@ class CGIPublisher:
                                                 for (k,v) in key_val_pairs])
 
     _cookies = []
-
-    def output_headers (self, outf=sys.stdout):
+    def output_headers(self, outf=sys.stdout, methodname="", params={}):
         # Cookies
         cookies = Cookie.SimpleCookie()
         for k in self._cookieattrs: 
@@ -358,23 +363,41 @@ class CGIPublisher:
             outf.write(cookies.output() + '\n')
 
         # Headers
-        if self.format == 'json':
-            self._headers['Content-Type'] = 'application/json'
+        self._headers['Content-Type'] = {
+            'csv': 'application/csv; charset=utf-8',
+            'tsv': 'application/csv; charset=utf-8',
+            'tbx': 'application/xml; charset=utf-8',
+            'tmx': 'application/xml; charset=utf-8',
+            'xls': 'application/vnd.openxmlformats-officedocument.'
+                    'spreadsheetml.sheet; charset=utf-8',
+            'xml': 'application/xml; charset=utf-8',
+            'txt': 'text/plain; charset=utf-8',
+            'json': 'application/json; charset=utf-8'}\
+            .get(self.format, 'text/html; charset=utf-8')
+        if self.format in self.export_formats and self.format != 'json' and\
+                'Content-Disposition' not in self._headers:
+            self._headers['Content-Disposition'] =\
+                    'attachment; filename="%s_%s_%s.%s"' %\
+                    (methodname or 'method', params.get('corpname', 'corpus'),
+                    time.strftime('%Y%m%d%H%M%S'), self.format)
         if outf:
             for k,v in self._headers.items():
                 outf.write('%s: %s\n' % (k, v))
             outf.write('\n')
         return cookies, self._headers
 
-    def output_result (self, methodname, template, result, outf=sys.stdout):
-        from Cheetah.Template import Template
-        if self.format == 'json':
+    def output_result(self, methodname, template, result, outf=sys.stdout,
+            named_args={}):
+        if self.format in self.export_formats:
             result['api_version'] = self._version
-            simplejson.dump(result, outf)
+            from exportlib import export
+            params = {k:v for k, v in named_args.iteritems()\
+                    if not k.startswith('_')}
+            export(methodname, result, self.format, outf, self._linesep, params)
         elif type(result) is DictType:
+            from Cheetah.Template import Template
             self.set_localisation() # in case run_protected has not ran (CA)
-            self._add_globals (result)
-            self.add_undefined (result, methodname)
+            self._add_globals(result, methodname)
             result = self.rec_recode(result)
             for attr in dir(self): # recoding self
                 setattr(self, attr, self.rec_recode(getattr(self, attr)))

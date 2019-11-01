@@ -70,9 +70,12 @@ class PyConc (manatee.Concordance):
         self.set_linegroup_from_conc (annot)
         lmap = annot.labelmap
         lmap[0] = None
-        ids = manatee.IntVector(map (int, lmap.keys()))
-        strs = manatee.StrVector(map (annotlib.lngrp_sortstr, lmap.values()))
-        self.linegroup_sort (ids, strs)
+        ids = manatee.IntVector(lmap.keys())
+        strs = manatee.StrVector(map(annotlib.lngrp_sortstr, lmap.values()))
+        self.linegroup_sort(ids, strs)
+
+    def command_E (self, options):
+        self.command_e(options)
 
     def command_e (self, options):
         self.sync()
@@ -98,6 +101,7 @@ class PyConc (manatee.Concordance):
         self.sort(options)
 
     def command_L (self, options):
+        # filter by label
         annotname, options = options.split(' ', 1)
         annot = annotlib.get_stored_conc(self.pycorp, annotname)
         self.set_linegroup_from_conc (annot)
@@ -148,7 +152,10 @@ class PyConc (manatee.Concordance):
 
     def pn_filter (self, options, ispositive, excludekwic = False):
         lctx, rctx, rank, query = options.split (None, 3)
+        if lctx.isdigit() and int(lctx) > 0: lctx = lctx + '>0'
+        if rctx.isdigit() and int(rctx) < 0: rctx = rctx + '<0'
         collnum = self.numofcolls() +1
+        self.pycorp.set_default_attr(self.pycorp.get_conf('DEFAULTATTR'))
         self.set_collocation (collnum, query +';', lctx, rctx, int(rank),
                               excludekwic)
         self.delete_pnfilter (collnum, ispositive)
@@ -163,7 +170,7 @@ class PyConc (manatee.Concordance):
             else:
                 sizes = dict([x.split() 
                               for x in self.pycorp.get_sizes().split('\n')
-                              if ' ' in x])
+                              if ' ' in x and len(x.split()) == 2])
                 sumn = float (sizes.get('normsum') or sizes.get('wordcount') 
                               or self.pycorp.size())
                 sumf = float (sum(freqs))
@@ -205,7 +212,7 @@ class PyConc (manatee.Concordance):
                       'norm': nf, 'nbar': int(nf*tonbar),
                       'relbar': 1 + int(f*tofbar*normwidth / (nf*tonbar*maxrel)),
                       'norel': ml,
-                      'freqbar': int(normheight*(f-minf+1)/(maxf-minf+1)+1),
+                      'freqbar': int(normheight*(f+1)/(maxf+1)+1),
                       'rel': round (f*tofbar / (nf*tonbar) * 100, 1)}
                      for w,f,nf in zip (words, freqs, norms) if f <= wlmaxfreq]
         else:

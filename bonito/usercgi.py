@@ -17,18 +17,23 @@ def load_opt_file (options, filepath, option_list=[], selector=''):
             continue
         attr = a.strip()
         read_options[attr] = v.strip('\n').decode('utf8')
-        if selector: CGIPublisher.choose_selector(read_options, selector)
-        for k, v in read_options.items():
-            if not option_list or k in option_list:
-                if v.startswith(("{", "[")): options[k] = json.loads(v)
-                else: options[k] = v
+    if selector: CGIPublisher.choose_selector(read_options, selector)
+    for k, v in read_options.items():
+        if not option_list or k in option_list:
+            if v.startswith(("{", "[")):
+                try:
+                    options[k] = json.loads(v)
+                except ValueError:
+                    continue
+            else: options[k] = v
 
 def set_inner_value(options, path, new_value):
     # throws IndexError, KeyError, TypeError
+    import copy
     path_list = path.split('.')
     path0_list = path_list[0].split('[')
     option = path0_list[0]
-    whole_value = options.get(option, {})
+    whole_value = copy.copy(options.get(option, {}))
     curr_value = whole_value
     curr_key = None
     for it in path0_list[1:] + path_list[1:]: # find the object to set
@@ -164,6 +169,8 @@ class UserCGI (CGIPublisher.CGIPublisher):
         if self._email: self._job.user_email = self._email
         self._job.superuser = self._superuser
 
+    user_options = {}
+
     def _setup_user (self, corpname=''):
         if self._ca_user_info or self._ca_api_info:
             self._has_access = 0
@@ -182,11 +189,15 @@ class UserCGI (CGIPublisher.CGIPublisher):
                                               self._default_user))
         if user is not self._default_user:
             load_opt_file (options, os.path.join (self._options_dir, user))
+            self.user_options = options
         CGIPublisher.correct_types (options, self.defaults, selector=1)
         self._user_defaults (user)
         self.__dict__.update (options)
 
     def reset_user_options(self, corpus=''):
+        self.format = 'json'
+        if self._user == self._default_user:
+            return {'error': 'it is not allowed to rewrite defaults'}
         opt_filepath = os.path.join(self._options_dir, self._user)
         if not os.path.exists(opt_filepath):
             return {'status': 'OK'}
@@ -210,8 +221,13 @@ class UserCGI (CGIPublisher.CGIPublisher):
         defaults = dict([(opt, self.defaults[opt]) for opt in options
                                                    if opt in self.defaults])
         user_opts = {}
-        opt_filepath = os.path.join (self._options_dir, self._user)
-        load_opt_file(user_opts, opt_filepath, options, corpus)
+        for opt in options:
+            if corpus:
+                fullopt = '%s:%s' % (corpus, opt)
+            else:
+                fullopt = opt
+            if fullopt in self.user_options:
+                user_opts[opt] = self.user_options[fullopt]
         return {'default': defaults, 'user': user_opts}
 
     def set_user_options(self, options={}, corpus=''):
@@ -220,21 +236,24 @@ class UserCGI (CGIPublisher.CGIPublisher):
             return [ int(s) if s.isdigit() else s
                      for s in re.split(r'(\d+)', x[0]) ]
         self.format = 'json'
+        if self._user == self._default_user:
+            return {'error': 'it is not allowed to rewrite defaults'}
         opt_filepath = os.path.join (self._options_dir, self._user)
         result_options = {}
         load_opt_file(result_options, opt_filepath)
         for k, v in sorted(options.items(), key=natural_key, reverse=True):
+            option = k
+            if corpus:
+                k = corpus + ':' + k
             if '.' in k or '[' in k: # parse json path
                 try:
                     k, v = set_inner_value(result_options, k, v)
                 except (IndexError, KeyError, TypeError):
                     return {'error': k}
-            if corpus: key = corpus + ':' + k
-            else: key = k
-            if (key in result_options and v == self.defaults.get(k, '')):
-                del result_options[key]
-            elif v != self.defaults.get(k, ''): # save only non-default
-                result_options[key] = v
+            if (k in result_options and v == self.defaults.get(option, '')):
+                del result_options[k]
+            elif v != self.defaults.get(option, ''): # save only non-default
+                result_options[k] = v
         if not os.path.isdir(self._options_dir):
             os.makedirs(self._options_dir)
         target = open(opt_filepath + '.tmp.copy', 'w')
@@ -374,7 +393,10 @@ LOGIN AS: %s/auth/login_as/?username=%s
         jr = self._job.request(task, qs)
         return {'signal': jr[0], 'code': jr[1]}
 
-    def get_url (self):
+    def get_url(self):
+        return getattr(self, 'results_url', '') or self.get_own_url()
+
+    def get_own_url(self):
         scheme = self.environ.get ("REQUEST_SCHEME")
         if not scheme:
             scheme = self.environ.get ("HTTPS") and "https" or "http"

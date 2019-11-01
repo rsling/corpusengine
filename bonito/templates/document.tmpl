@@ -213,8 +213,8 @@ $_("For full functionality of Sketch Engine it is necessary to")
   <form id="corpus-search-form" action="first">
     <div>
       <span id="ssearch_info"></span>
-      <input type="text" name="iquery" value="$iquery" id="ssearch_query"
-          class="check_input empty" size="16" />
+      <input type="text" name="iquery" value="${iquery.replace('"', '&quot;')}"
+          id="ssearch_query" class="check_input empty" size="16" />
       #set $selcorp = $getVar('recently_used_corpora', $getVar('compatible_corpora', []))
       #if not $selcorp
         #set $selcorp = $getVar('Corplist', ['$corpname'])
@@ -302,7 +302,6 @@ $_("For full functionality of Sketch Engine it is necessary to")
       #end if
     #end if
   </ul>
-  #if $_user != $_default_user
   <div id="switch_language">
     <i class="fa fa-language" title="$_('Change interface language')"></i>
     <select name="uilang" onchange="save_uilang(this.options[this.selectedIndex].value);">
@@ -321,7 +320,6 @@ $_("For full functionality of Sketch Engine it is necessary to")
       <option value="pl_PL">polski</option>
     </select>
   </div>
-  #end if
 
   <div id="social_links">
     <a href="http://www.facebook.com/SketchEngine" target="_blank"><i class="fa fa-facebook fa-lg"></i></a>
@@ -559,12 +557,14 @@ $_html_footer
 
 <script type="text/javascript">
 function save_uilang(value) {
-  jQuery.ajax({
-    url: 'save_global_attrs',
-    type: 'GET',
-    data: 'corpname=$corpname;attrs2save=uilang;uilang=' + value,
-    async: false
-  });
+  #if $_user != $_default_user
+      jQuery.ajax({
+        url: 'save_global_attrs',
+        type: 'GET',
+        data: 'corpname=$corpname;attrs2save=uilang;uilang=' + value,
+        async: false
+      });
+  #end if
   jQuery.cookies.set('uilang', value);
   window.location.reload();
 }
@@ -818,7 +818,7 @@ $corp_sel
     </th>
     <td onclick="switch_active_row(this, '$suff', 'iquery');">
       <input type="text" name="iquery$suff" id="iquery$suff"
-          value="$getVar('iquery'+$suff, '')"
+          value="$getVar('iquery'+$suff, '').replace('"', '&quot;')"
           onfocus="switch_active_row(jQuery(this).closest('tr'),
           '$suff', 'iquery');" title="$_('You may use * and ? wildcards.')" />
     </td>
@@ -876,7 +876,7 @@ $corp_sel
     <th>$_("Lemma"):</th>
     <td>
       <input type="text" name="lemma$suff" id="lemma$suff"
-          value="$getVar('lemma'+$suff, '')"
+          value="$getVar('lemma'+$suff, '').replace('"', '&quot;')"
           onfocus="switch_active_row(jQuery(this).closest('tr'), '$suff', 'lemma');" />
      </td>
   #if $getVar('Lposlist' + $suff, '')
@@ -903,7 +903,7 @@ $corp_sel
     <th>$_("Phrase"):</th>
     <td>
       <input type="text" name="phrase$suff"
-          value="$getVar('phrase'+$suff, '')" id="phrase$suff"
+          value="$getVar('phrase'+$suff, '').replace('"', '&quot;')" id="phrase$suff"
           onfocus="switch_active_row(jQuery(this).closest('tr'), '$suff',
           'phrase');" />
     </td>
@@ -912,7 +912,7 @@ $corp_sel
     <th>$_("Word form"):</th>
     <td>
       <input type="text" name="word$suff"
-          value="$getVar('word'+$suff, '')" id="word$suff"
+          value="$getVar('word'+$suff, '').replace('"', '&quot;')" id="word$suff"
           onfocus="switch_active_row(jQuery(this).closest('tr'), '$suff',
           'word');" />
     </td>
@@ -946,7 +946,7 @@ $corp_sel
   <tr class="required" id="charrow$suff" onclick="switch_active_row(this, '$suff', 'char');">
     <th>$_("Character"):</th>
     <td colspan="2">
-      <input type="text" name="char$suff" value="$getVar('char'+$suff, '')"
+      <input type="text" name="char$suff" value="$getVar('char'+$suff, '').replace('"', '&quot;')"
           id="char$suff" onfocus="switch_active_row(jQuery(this).closest('tr'),
           '$suff', 'char');" />
     </td>
@@ -956,7 +956,7 @@ $corp_sel
     <td>
       <input type="text" name="cql$suff"
           #filter None
-            value='$getVar('cql' + $suff, '').replace("'", "&#39;")'
+            value='$getVar('cql' + $suff, '').replace("'", "&#39;").replace('"', '&quot;')'
           #end filter
           id="cql$suff" onfocus="switch_active_row(jQuery(this).closest('tr'),
           '$suff', 'cql');" title="$_('You may use special symbols and regular expressions in CQL.')" />

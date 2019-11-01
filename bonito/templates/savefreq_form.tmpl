@@ -40,11 +40,11 @@ $input_hidden
     <th>$_("Save frequency list as"):</th>
     <td>
       <label>
-        <input type="radio" name="saveformat" value="text"
-        #if $saveformat == 'text'
+        <input type="radio" name="saveformat" value="csv"
+        #if $saveformat in ['text', 'csv']
           checked="checked"
         #end if
-        /> $_("Text")
+        /> $_("CSV")
       </label>
       <label>
         <input type="radio" name="saveformat" value="xml"
@@ -89,7 +89,7 @@ $input_hidden
   #if $paging
     <tr>
       <th>$_("Maximum number of lines"):</th>
-      <td><input type="text" name="maxsavelines" value="$maxsavelines" size="7"
+      <td><input type="text" name="maxsavelines" value="$getVar('maxsavelines', 1000)" size="7"
           class="check_input pos_integer" data-errtext="$_("Maximum number must be a positive integer")" /></td>
     </tr>
   #end if

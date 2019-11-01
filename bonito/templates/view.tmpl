@@ -420,13 +420,8 @@ $word.str#slurp
 #end def
 
 #def select_lines_checkbox($toknum, $hitlen)
-  #if $hitlen == ''
-    #set $hlen = '1'
-  #else
-    #set $hlen = $hitlen.split('=')[-1]
-  #end if
   #if $select_lines
-    <td><input type="checkbox" class="select_lines_checkbox" value="$toknum:$hlen" /></td>
+    <td><input type="checkbox" class="select_lines_checkbox" value="$toknum:$hitlen" /></td>
   #end if
 #end def
 
@@ -705,8 +700,7 @@ jQuery(document).ready(function () {
 $align_heading($viewmode, $KWICCorps)
 #end filter
 #for $i, $l in $enumerate($Lines)
-  #set $hitlennum = $l.hitlen and $l.hitlen.split('=')[1] or 1
-  <tr toknum="$l.toknum" hitlen="$hitlennum" class="#if $annotconc#concline#elif $i%2# even#end if#">
+  <tr toknum="$l.toknum" hitlen="$l.hitlen" class="#if $annotconc#concline#elif $i%2# even#end if#">
   #filter None
   #if $refs_up
     <td class="ref" #if $viewmode == 'kwic'# colspan="3" #end if#

@@ -151,21 +151,45 @@ def get_wsposlist(corp):
                     for i in range (0, len(vallist), 2)]
     return [{'n':x[0], 'v':x[1]} for x in corpconf_pairs(corp, 'WSPOSLIST')]
 
-
-def get_alt_lposes(corp, lemma, attr):
+def get_alt_lposes(corp, lemma, wsattr):
+    # try locating all lemposes for lemma
     ret = []
-    alt_lposes = [lpos['v'] for lpos in get_wsposlist(corp)]
-    for alt_lpos in alt_lposes:
+    wsposlist = [lpos['v'] for lpos in get_wsposlist(corp)] or ['']
+    for alt_lpos in wsposlist:
         s = lemma + alt_lpos
-        a_id = attr.str2id (s)
+        a_id = wsattr.str2id(s)
         if a_id != -1:
-            ret.append((attr.freq(a_id), a_id, s, alt_lpos))
-    if not ret:
-        return []
-    ret.sort(reverse=True)
-    # throw away low-frequency variants
-    maxf = ret[0][0]
-    return [ret[0]] + [x for x in ret[1:] if x[0]*1000 >= maxf or x[0] == -1]
+            ret.append((wsattr.freq(a_id), a_id, s, alt_lpos, lemma))
+
+    # if nothing was found, use MAPTO to obtain lemposes
+    defattr = corp.get_attr(corp.get_conf("DEFAULTATTR"))
+    if not ret and wsattr.name != defattr.name:
+        try:
+            attrmap = corp.get_attr(defattr.name + '@' + wsattr.name)
+            wid = defattr.str2id(lemma)
+        except:
+            try:
+                attrmap = corp.get_attr('word@' + wsattr.name)
+                wid = corp.get_attr('word').str2id(lemma)
+            except:
+                attrmap = None
+        if attrmap and wid >= 0:
+            fs = attrmap.dynid2srcids(wid)
+            wst = int(corp.get_conf('WSSTRIP'))
+            while not fs.end():
+                mid = fs.next()
+                s = wsattr.id2str(mid)
+                if wst:
+                    if s[-(wst):] in wsposlist:
+                        ret.append((wsattr.freq(mid), mid, s, s[-(wst):], s[:-(wst)]))
+                else:
+                    ret.append((wsattr.freq(mid), mid, s, '', s))
+    if ret:
+        ret.sort(reverse=True)
+        # throw away low-frequency variants
+        maxf = ret[0][0]
+        return [ret[0]] + [x for x in ret[1:] if x[0]*1000 >= maxf or x[0] == -1]
+    return []
 
 def ws_subc_freq (wmap3, corp):
     if hasattr(corp, 'spath'):
@@ -719,7 +743,7 @@ def ws_keywords (sc, scref, wlminfreq=10, wlmaxitems=100, simple_n=1.0,
     try: wsstrip = int(sc.get_conf('WSSTRIP'))
     except ValueError: wsstrip = 0
     for item in result_str:
-        w1, gramrel, w2, score = item.strip().split('\t')[:4]
+        w1, gramrel, w2, score = item.strip('\n').split('\t')[:4]
         result_parsed.append ((ws1.coll2id(w1), ws1.str2id(gramrel),
                                ws1.coll2id(w2), w1, gramrel, w2, float(score)))
     result = {}
@@ -748,7 +772,7 @@ def ws_keywords (sc, scref, wlminfreq=10, wlmaxitems=100, simple_n=1.0,
     size = scref.search_size()
     result_parsed = []
     for item in result_str:
-        w1, gramrel, w2, score = item.strip().split('\t')[:4]
+        w1, gramrel, w2, score = item.strip('\n').split('\t')[:4]
         result_parsed.append ((ws1.coll2id(w1), ws1.str2id(gramrel),
                                ws1.coll2id(w2), w1, gramrel, w2, float(score)))
     for id1, id2, id3, w1, gramrel, w2, score in sorted (result_parsed):
@@ -864,6 +888,7 @@ def get_corp_info(corp, registry=0, gramrels=0, corpcheck=0, struct_attr_stats=0
     result = {
             'wposlist': corpconf_pairs(corp, 'WPOSLIST'),
             'lposlist': corpconf_pairs(corp, 'LPOSLIST'),
+            'wsposlist': [[x['n'], x['v']] for x in get_wsposlist(corp)],
             'attributes': [],
             'structs': [],
             'name': corp.get_conf('NAME'),
@@ -872,8 +897,47 @@ def get_corp_info(corp, registry=0, gramrels=0, corpcheck=0, struct_attr_stats=0
             'info': corp.get_conf('INFO'),
             'encoding': corp.get_conf('ENCODING'),
             'tagsetdoc': corp.get_conf('TAGSETDOC'),
-            'unicameral': corp.get_conf('NOLETTERCASE') and True or False
+            'unicameral': bool(corp.get_conf('NOLETTERCASE')),
+            'righttoleft': bool(corp.get_conf('RIGHTTOLEFT')),
+            'errsetdoc': corp.get_conf('ERRSETDOC'),
+            'wsattr': corp.get_conf('WSATTR'),
+            'wsdef': corp.get_conf('WSDEF'),
+            'termdef': corp.get_conf('TERMDEF'),
+            'diachronic': filter(bool, corp.get_conf('DIACHRONIC').split(',')) or None,
+            'aligned': filter(bool, corp.get_conf('ALIGNED').split(',')),
+            'aligned_details': [],
+            'freqttattrs': filter(bool, corp.get_conf('FREQTTATTRS').replace('|', ',').replace('*', '').split(',')),
+            'subcorpattrs': filter(bool, corp.get_conf('SUBCORPATTRS').replace('|', ',').replace('*', '').split(',')),
+            'shortref': corp.get_conf('SHORTREF'),
+            'docstructure': corp.get_conf('DOCSTRUCTURE'),
+            'newversion': corp.get_conf('NEWVERSION'),
+            'structures': [],
+            'is_error_corpus': False,
             }
+    structlist = filter(bool, corp.get_conf('STRUCTLIST').split(','))
+    for struct in structlist:
+        structure = {
+            'name': struct,
+            'label': corp.get_conf('%s.LABEL' % struct),
+            'attributes': [],
+        }
+        for structattr in filter(bool, corp.get_conf('STRUCTATTRLIST').split(',')):
+            s, attr = structattr.split('.')
+            if not s == struct:
+                continue
+            structure['attributes'].append({
+                'name': attr,
+                'label': corp.get_conf('%s.LABEL' % structattr),
+                'dynamic': corp.get_conf('%s.DYNAMIC' % structattr),
+                'fromattr': corp.get_conf('%s.FROMATTR' % structattr),
+            })
+        result['structures'].append(structure)
+    if 'err' in structlist and 'corr' in structlist:
+        result['is_error_corpus'] = True
+    try:
+        result['maxdetail'] = int(corp.get_conf('MAXDETAIL'))
+    except:
+        result['maxdetail'] = 0
     attrlist = corp.get_conf('ATTRLIST').split(',')
     wsdef = corp.get_conf('WSDEF')
     result['gramrels'] = []
@@ -905,8 +969,7 @@ def get_corp_info(corp, registry=0, gramrels=0, corpcheck=0, struct_attr_stats=0
             'fromattr': corp.get_conf(item + '.FROMATTR')
         })
     if struct_attr_stats:
-        structlist = corp.get_conf('STRUCTLIST').split(',')
-        structs = dict([(x, [0, []]) for x in structlist if x])
+        structs = dict([(x, [0, []]) for x in structlist])
         for sa in corp.get_conf('STRUCTATTRLIST').split(','):
             if len(sa.split('.')) != 2:
                 continue
@@ -926,7 +989,11 @@ def get_corp_info(corp, registry=0, gramrels=0, corpcheck=0, struct_attr_stats=0
                 continue
             result['structs'].append((k, structs[k][0], sorted(structs[k][1],
                     key=lambda x: x[1])))
-    modtime = time.gmtime(os.stat(corp.get_conf('PATH')).st_mtime)
+    if os.path.exists(corp.get_conf('PATH')):
+        modtime = time.gmtime(os.stat(corp.get_conf('PATH')).st_mtime)
+        result['compiled'] = time.strftime("%m/%d/%Y %H:%M:%S", modtime)
+    else:
+        result['compiled'] = ''
     sizes = {}
     alsizes = []
     for sizesline in corp.get_sizes().split('\n'):
@@ -935,9 +1002,7 @@ def get_corp_info(corp, registry=0, gramrels=0, corpcheck=0, struct_attr_stats=0
             sizes[sls[0].strip()] = sls[1].strip()
         if len(sls) == 4:
             alsizes.append((sls[2], sls[1], sls[3]))
-    sizes = sizes or {'tokencount': corp.size()}
     result.update({
-            'compiled': time.strftime("%m/%d/%Y %H:%M:%S", modtime),
             'sizes': sizes,
             'alsizes': alsizes,
             })
@@ -950,6 +1015,19 @@ def get_corp_info(corp, registry=0, gramrels=0, corpcheck=0, struct_attr_stats=0
         result['registry_dump'] = manatee.loadCorpInfo(corp.cm.abs_corpname(corp.corpname))\
                 .dump().replace('\r', '\n')
         result['registry_text'] = open(corp.get_confpath()).read().replace('\r', '\n')
+    for al in result['aligned']:
+        c = corp.cm.get_Corpus(al)
+        attrs = c.get_conf('ATTRLIST').split(',')
+        poslist = corpconf_pairs(c, 'WPOSLIST')
+        lposlist = 'lempos' in attrs and corpconf_pairs(c, 'LPOSLIST') or poslist
+        result['aligned_details'].append({
+            'name': c.get_conf('NAME'),
+            'language_name': c.get_conf('LANGUAGE'),
+            'Wposlist': [{'n': x[0], 'v': x[1]} for x in poslist],
+            'Lposlist': [{'n': x[0], 'v': x[1]} for x in lposlist],
+            'has_case': c.get_conf('NOLETTERCASE') != '1',
+            'has_lemma': 'lempos' in attrs or 'lemma' in attrs
+        })
     return result
 
 def get_biterms(corp, l2_corp=None, limit=0):
@@ -993,7 +1071,6 @@ def get_trends(corp, sattr, attr, subcpath, trends_re, sort_by,
             else:
                 tre = re.compile(trends_re)
         a = corp.get_attr(attr)
-        trends_items_ids_set = set()
         for id, angle, p in read_trends_file(fpath):
             if id == -1:
                 return False, []
@@ -1028,9 +1105,6 @@ def get_trends(corp, sattr, attr, subcpath, trends_re, sort_by,
                 if filter_by_trend < 0 and trend >= 0:
                     continue
             trends_items.append([id, w, trend, p, f, simple_trend])
-            trends_items_ids_set.add(id)
-            if len(trends_items_ids_set) >= trends_max_items:
-                break
         if sort_by == 'w':
             trends_items.sort(key=lambda x:x[1])
         elif sort_by == 't':
@@ -1040,9 +1114,11 @@ def get_trends(corp, sattr, attr, subcpath, trends_re, sort_by,
             trends_items.sort(key=lambda x:x[3])
         elif sort_by == 'f':
             trends_items.sort(key=lambda x:x[4], reverse=True)
+        del trends_items[trends_max_items:]
         if os.path.exists(spath):
+            tids = [x[0] for x in trends_items]
             for sitem in read_trends_file(spath, True):
-                if sitem[0] in trends_items_ids_set:
+                if sitem[0] in tids:
                     samples[sitem[0]] = ':'.join(map(str, sitem[1]))
     else:
         return None, None

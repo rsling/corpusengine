@@ -49,7 +49,7 @@ $_("Save word list")#slurp
     </th>
     <td>
       <label title="$_("Comma-separated values")">
-        <input type="radio" name="saveformat" value="csv" #if $saveformat == 'csv' or $saveformat == 'text' then 'checked="checked"' else ''# /> $_("CSV")
+        <input type="radio" name="saveformat" value="csv" #if $saveformat in ['csv', 'text'] then 'checked="checked"' else ''# /> $_("CSV")
       </label>
       <label title="$_("Tabulator-separated values")">
         <input type="radio" name="saveformat" value="tsv" #if $saveformat == 'tsv' then 'checked="checked"' else ''# /> $_("TSV")
@@ -91,7 +91,7 @@ $_("Save word list")#slurp
   </tr>
   <tr>
     <th>$_("Maximum number of lines"):</th>
-    <td><input type="text" name="maxsavelines" value="$maxsavelines" size="7"
+    <td><input type="text" name="maxsavelines" value="$getVar('maxsavelines', 1000)" size="7"
         class="check_input pos_integer"
         data-errtext="$_("Maximum number must be a positive integer")" /></td>
   </tr>

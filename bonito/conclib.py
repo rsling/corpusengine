@@ -125,14 +125,16 @@ def add_aligns(result, conc, fromline, toline, leftctx='40#', rightctx='40#',
             conc.switch_aligned (al_corp.get_conffile())
             al_lines.append (kwiclines (conc, fromline, toline, leftctx,
                                         rightctx, attrs, ctxattrs, refs,
-                                        structs, labelmap, righttoleft))
+                                        structs, labelmap,
+                                        al_corp.get_conf('RIGHTTOLEFT') == '1'))
         else:
             conc.switch_aligned(conc.orig_corp.get_conffile())
             conc.add_aligned(al_corp.get_conffile())
             conc.switch_aligned (al_corp.get_conffile())
             al_lines.append (kwiclines (conc, fromline, toline, al_lctx,
                                         al_rctx, attrs, '', refs, structs,
-                                        labelmap, righttoleft))
+                                        labelmap,
+                                        al_corp.get_conf('RIGHTTOLEFT') == '1'))
             for al_line in al_lines[-1]:
                 al_line['has_no_kwic'] = True
     aligns = zip(*al_lines)
@@ -142,9 +144,6 @@ def add_aligns(result, conc, fromline, toline, leftctx='40#', rightctx='40#',
 def kwiclines (conc, fromline, toline, leftctx='40#', rightctx='40#',
                attrs='word', ctxattrs='word', refs='#', structs='p',
                labelmap={}, righttoleft=False, viewmode='kwic'):
-    def non1hitlen (hitlen):
-        if hitlen == 1: return ''
-        else: return ';hitlen=%i' % hitlen
 
     lines = []
     leftlabel, rightlabel = 'Left', 'Right'
@@ -161,8 +160,6 @@ def kwiclines (conc, fromline, toline, leftctx='40#', rightctx='40#',
                             leftctx, rightctx, attrs, ctxattrs, structs, refs)
     labelmap = labelmap.copy()
     labelmap[0] = '_'
-    maxleftsize = 0
-    maxrightsize = 0
     while kl.nextline():
         linegroup = kl.get_linegroup() or 0
         linegroup = labelmap.get(linegroup, '_')
@@ -195,34 +192,15 @@ def kwiclines (conc, fromline, toline, leftctx='40#', rightctx='40#',
                 leftwords = leftwords + moveright
                 rightwords = moveleft + rightwords
 
-        leftsize = 0
-        for w in leftwords:
-            if not w['class'] == 'strc':
-                leftsize += len(w['str']) + 1
-        if leftsize > maxleftsize:
-            maxleftsize = leftsize
-
-        rightsize = 0
-        for w in rightwords:
-            if not w['class'] == 'strc':
-                rightsize += len(w['str']) + 1
-        if rightsize > maxrightsize:
-            maxrightsize = rightsize
-                
         lines.append ({'toknum': kl.get_pos(),
-                       'hitlen': non1hitlen (kl.get_kwiclen()),
+                       'hitlen': kl.get_kwiclen(),
                        'ref': kl.get_refs(),
                        'Tbl_refs': list(kl.get_ref_list()),
                        leftlabel: leftwords,
                        'Kwic': kwicwords,
                        rightlabel: rightwords,
-                       'linegroup': linegroup,
-                       'leftsize': leftsize,
-                       'rightsize': rightsize,
+                       'linegroup': linegroup
                        })
-    for l in lines:
-        l['leftspace'] = ' ' * (maxleftsize - l['leftsize'])
-        l['rightspace'] = ' ' * (maxrightsize - l['rightsize'])
     return lines
 
 
@@ -418,7 +396,7 @@ def get_conc (corp, minsize=None, q=[], fromp=0, pagesize=0, async=0, save=0, \
     for act in range(toprocess, len(q)):
         command = q[act][0]
         getattr (conc, 'command_' + command) (q[act][1:])
-        if command in 'gaL':# user specific/volatile actions, cannot save
+        if command in 'gaLE':# user specific/volatile actions, cannot save
             save = 0
         if save:
             cachefile, pidfile, server = add_to_map (_cache_dir, pid_dir,
@@ -439,7 +417,7 @@ def get_conc_desc (q=[], _cache_dir='cache', corpname='', subchash=None):
                 's': _('Sort'),
                 'f': _('Shuffle'),
                 'D': _('Subparts filter'),
-                'F': _('Filter all but first hit in document'),
+                'F': _('Filter all but first hit in the structure'),
                 'n': _('Negative filter'),
                 'N': _('Negative filter (excluding KWIC)'),
                 'p': _('Positive filter'),
@@ -493,7 +471,8 @@ def get_full_ref (corp, pos):
     data = {}
     fullref = corp.get_conf('FULLREF').split(',')
     ds = corp.get_conf('DOCSTRUCTURE')
-    refs = [(n, corp.get_attr(n).pos2str(pos)) for n in fullref]
+    refs = [(n, str(pos) if n == '#' else corp.get_attr(n).pos2str(pos))
+            for n in fullref]
     data['Refs'] = [{'name': n == '#' and _('Token number')
                              or corp.get_conf (n+'.LABEL') or n,
                      'id': n,
