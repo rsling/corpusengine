@@ -160,7 +160,7 @@ if 'tag' in attrs and 'lemma' in attrs and 'lempos' not in attrs:
 if not C.find_opt('NOLETTERCASE') and 'word' in attrs and 'lc' not in attrs:
     warning("Attribute 'word' is present but 'lc' is not!")
 
-if '_lc' in C.find_opt('WSATTR'):
+if C.find_opt('WSDEF') and '_lc' in C.find_opt('WSATTR'):
     warning("word sketches computed on lowercase attribute")
 
 url = doc+'.url'
