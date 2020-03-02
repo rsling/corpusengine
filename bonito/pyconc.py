@@ -1,10 +1,7 @@
-# Copyright (c) 2003-2017  Pavel Rychly, Vojtech Kovar, Milos Jakubicek, Milos Husak, Vit Baisa
+# Copyright (c) 2003-2019  Pavel Rychly, Vojtech Kovar, Milos Jakubicek
+#                          Milos Husak, Vit Baisa
 
 import manatee, os
-try:
-    import annotlib
-except ImportError:
-    pass
 from butils import escape
 
 class PyConc (manatee.Concordance):
@@ -29,10 +26,8 @@ class PyConc (manatee.Concordance):
             manatee.Concordance.__init__ (self, corp, params)
         elif action == 's':
             # stored in _conc_dir
-            manatee.Concordance.__init__ (self, corp,
-                                          os.path.join (corp._conc_dir,
-                                                        corp.corpname, 
-                                                        params + '.conc'))
+            manatee.Concordance.__init__(self, corp,
+                    os.path.join(corp._conc_dir, params + '.conc'))
         elif action == 'w':
             # word sketch
             import wmap
@@ -61,11 +56,12 @@ class PyConc (manatee.Concordance):
                                  params)
             manatee.Concordance.__init__ (self, corp, self.ws.poss())
         else:
-            raise RuntimeError(_('Unknown action'))
+            raise RuntimeError('Unknown action')
         self.orig_corp = orig_corp or corp
 
     def command_g (self, options):
         # sort according to linegroups
+        import annotlib
         annot = annotlib.get_stored_conc(self.pycorp, options)
         self.set_linegroup_from_conc (annot)
         lmap = annot.labelmap
@@ -80,16 +76,13 @@ class PyConc (manatee.Concordance):
     def command_e (self, options):
         self.sync()
         # sort first k lines using GDEX
-        try:
-            import gdex
-        except ImportError:
-            import gdex_old as gdex
+        import gdex
         args = options.split(' ',1)
         if len(args) == 2:
             conf = args[1]
         else:
             conf = ''
-        conf = self.pycorp.cm.gdexdict.get(conf, '')
+        conf = self.pycorp.cm.get_gdex_conf_path(conf)
         cnt = int(args[0]) or 100
         best = gdex.GDEX(self.pycorp, conf)
         best.entryConc (self)
@@ -102,7 +95,8 @@ class PyConc (manatee.Concordance):
 
     def command_L (self, options):
         # filter by label
-        annotname, options = options.split(' ', 1)
+        import annotlib
+        annotname, options = options.rsplit(' ', 1)
         annot = annotlib.get_stored_conc(self.pycorp, annotname)
         self.set_linegroup_from_conc (annot)
         if options[0] == '-':
@@ -191,7 +185,7 @@ class PyConc (manatee.Concordance):
             return self.pycorp.get_conf (attr + '.LABEL') or attr
         head = [{'n': label (attrs[x]), 's': x/2, 'id': attrs[x]}
                 for x in range(0, len(attrs), 2)]
-        head.append ({'n': _('Frequency'), 's': 'freq'})
+        head.append ({'n': 'Frequency', 's': 'freq'})
         
         tofbar, tonbar = compute_corrections (freqs, norms)
         maxf = max(freqs) # because of bar height
@@ -206,7 +200,7 @@ class PyConc (manatee.Concordance):
                 newrel = (f*tofbar / (nf*tonbar))
                 if maxrel < newrel:
                     maxrel = newrel
-            head.append ({'n': _('Rel [%]'), 's': 'rel'})
+            head.append ({'n': ('Rel [%]'), 's': 'rel'})
             lines = [{'Word':[{'n': '  '.join(n.split('\v'))} for n in w.split('\t')],
                       'freq': f, 'fbar': int(f*tofbar)+1,
                       'norm': nf, 'nbar': int(nf*tonbar),
@@ -281,9 +275,9 @@ class PyConc (manatee.Concordance):
                            })
             colls.next()
         head = [{'n': ''},
-                {'n': _('Cooccurrence count'), 's': 'f',
+                {'n': 'Cooccurrence count', 's': 'f',
                  'style': ' style="word-wrap: break-word; width: 5em;"'},
-                {'n': _('Candidate count'), 's': 'F',
+                {'n': 'Candidate count', 's': 'F',
                  'style': ' style="word-wrap: break-word; width: 5em;"'}] \
                + [{'n': statdesc.get(s,s), 's': s} for s in cbgrfns]
         return {'Head': head, 'Items': items}

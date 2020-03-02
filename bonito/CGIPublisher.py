@@ -1,15 +1,15 @@
-# Copyright (c) 2003-2017  Pavel Rychly, Vojtech Kovar, Milos Jakubicek, Vit Baisa
+# Copyright (c) 2003-2019  Pavel Rychly, Vojtech Kovar, Milos Jakubicek, Vit Baisa
 
 import os, sys, cgi
 from types import MethodType, StringType, DictType, ListType, TupleType, UnicodeType
 from inspect import isclass
-import Cookie
 import codecs
 import imp
 from urllib import urlencode, quote_plus
-import simplejson
-import gettext
+from urlparse import parse_qs
+import json
 import time
+from exportlib import export
 
 def replace_dot_error_handler (err):
     return u'.', err.end
@@ -59,66 +59,22 @@ def choose_selector (args, selector):
         args [n] = v
 
 
-class CheetahResponseFile:
-
-    def __init__(self, outfile):
-        outfile = codecs.getwriter("utf-8")(outfile)
-        self.outfile = outfile
-
-    def response(self):
-        return self.outfile
-
 class CGIPublisher:
-
-    _headers = {'Content-Type': 'text/html; charset=utf-8'}
+    _headers = {'Content-Type': 'application/json; charset=utf-8'}
     _keep_blank_values = 0
-    _cookieattrs = []
-    _template_dir = u'cmpltmpl/'
-    _locale_dir = u'locale/'
     _tmp_dir = u'/tmp'
     _url_parameters = []
-    exceptmethod = None
     _request_method = 'GET'
     debug = None
-    format = u''
-    export_formats = ['json', 'csv', 'tsv', 'xml', 'tbx', 'tmx', 'xls', 'txt']
-    uilang = u''
+    format = u'json'
+    export_formats = ['csv', 'tsv', 'xml', 'tbx', 'tmx', 'xls', 'txt']
     reload = 0
-    _has_access = 1
     _anonymous = 0
-    _authenticated = 0
-    _login_address = u'' # e.g. 'https://beta.sketchengine.co.uk/login'
-    _sessionid = u''
-    _sessionid_cookie = 'sessionid'
-    _user_ip = u''
     _linesep = 'Win' in os.getenv('HTTP_USER_AGENT', '') and '\r\n' or '\n'
-
 
     def __init__ (self):
         self.defaults = self.clone_self()
         self._request_method = os.environ['REQUEST_METHOD']
-
-        # correct _locale_dir
-        if not os.path.isdir (self._locale_dir):
-            p = os.path.join (os.path.dirname (__file__), self._locale_dir)
-            if os.path.isdir (p):
-                self._locale_dir = p
-            else:
-                # This will set the system default locale directory as a side-effect:
-                gettext.install(domain='ske', unicode=True)
-                # hereby we retrieve the system default locale directory back:
-                self._locale_dir = gettext.bindtextdomain('ske')
-
-        # correct _template_dir
-        if not os.path.isdir (self._template_dir):
-            self._template_dir = imp.find_module('cmpltmpl')[1]
-        
-    def is_template (self, template):
-        try:
-            imp.find_module(template, [self._template_dir])
-            return True
-        except ImportError:
-            return False
 
     def preprocess_values(self, form):
         pass
@@ -127,22 +83,10 @@ class CGIPublisher:
         pass
 
     def self_encoding(self):
-        return 'iso-8859-1'
+        return 'utf-8'
 
     def _set_defaults (self):
         pass
-
-    def _correct_parameters (self):
-        pass
-
-    def _add_globals(self, result, methodname):
-        ppath = self.environ.get ('REQUEST_URI','/')
-        try:
-            ppath = ppath [:ppath.index ('?')]
-            ppath = ppath [:ppath.rindex ('/')]
-        except ValueError:
-            pass
-        result ['hrefbase'] = self.environ.get ('HTTP_HOST', '') + ppath
 
     def call_method (self, method, args, named_args):
         na = named_args.copy()
@@ -163,31 +107,16 @@ class CGIPublisher:
                 na[a] = getattr (self, a)
         return na
 
-    def parse_parameters (self, selectorname=None, cookies=None, 
+    def parse_parameters (self, selectorname=None,
                           environ=os.environ, post_fp=None):
         self.environ = environ
         named_args = {}
-        if cookies:
-            named_args.update(cookies)
-        else:
-            try:
-                ck = Cookie.SimpleCookie(self.environ.get('HTTP_COOKIE',''))
-            except Cookie.CookieError: # hack because of GA cookies
-                ck = Cookie.SimpleCookie(';'.join(
-                      [x for x in self.environ.get('HTTP_COOKIE','').split(';')
-                           if ':' not in x.split('=')[0]]))
-            for k,v in ck.items():
-                if k == self._sessionid_cookie:
-                    self._sessionid = v.value
-                else:
-                    named_args[k] = v.value
         form = cgi.FieldStorage(keep_blank_values=self._keep_blank_values,
                                 environ=self.environ, fp=post_fp)
         self.preprocess_values(form) # values needed before recoding
-        self._user_ip = os.getenv ('REMOTE_ADDR', '-')
         self._setup_user(self.corpname)
         if form.has_key ('json'):
-            json_data = simplejson.loads(form.getvalue('json').decode('utf8'))
+            json_data = json.loads(form.getvalue('json'))
             named_args.update(json_data)
         for k in form.keys():
             self._url_parameters.append(k)
@@ -197,119 +126,66 @@ class CGIPublisher:
                 named_args[str(k)] = self.recode_input(form.getvalue(k))
             if k == 'attachment':
                 named_args[str(k)] = (form[k].filename, form[k].file)
+        # all corpnames must be in URL
+        url_args = parse_qs(self.environ['QUERY_STRING'])
+        for corpname in ("corpname", "bim_corpname", "keywords_ref_corpname", "terms_ref_corpname", "ref_corpname"):
+            if corpname in named_args:
+                named_args[corpname] = url_args.get(corpname)[0]
         na = named_args.copy()
         correct_types (na, self.clone_self())
         if selectorname:
             choose_selector (self.__dict__, getattr (self, selectorname))
         self.__dict__.update (na)
-        self._correct_parameters()
+        if "instantSubCorp" in named_args:
+            named_args["create"] = True
+            if "ttq" not in named_args:
+                named_args["ttq"] = self._texttype_query()
+            self.subcname = "###%s###" % str(hash(named_args["ttq"])).replace("-","M")
+            named_args["subcname"] = self.subcname
+            self.call_method(getattr(self, "subcorp"), (), named_args)
+            self.usesubcorp = self.subcname
+            named_args["usesubcorp"] = self.subcname
         return named_args
 
-    def set_localisation(self):
-        "set up localisation"
-        import __builtin__
-        os.environ['LANG'] = self.get_uilang()
-        os.environ['LC_ALL'] = self.get_uilang()
-        CGIPublisher.l10n = gettext.translation('ske', self._locale_dir,
-                                                                 fallback=True)
-        try: CGIPublisher.l10n._catalog[''] = ''
-        except AttributeError: pass
-        __builtin__.__dict__['_'] = CGIPublisher.l10n.ugettext
-
-    redirect_template = """
-        <html><head><meta http-equiv="REFRESH" content="0;url=%s"></head></html>
-        """
-    error_template = "<html><head></head><body>%s</body></html>"
+    def default(self):
+        return {}
 
     def run_unprotected (self, path=None, selectorname=None, outf=sys.stdout):
         if path is None:
             path = os.getenv('PATH_INFO','').strip().split('/')[1:]
         if len (path) is 0 or path[0] is '':
-            path = ['first_form']
+            path = ['default']
         else:
             if path[0].startswith ('_'):
-                self._headers['Status'] = '403 Forbidden'
                 self.output_headers()
-                raise Exception('access denied')
+                self.output_result(path[0], {'error': 'Access denied'})
+                return
         try:
             named_args = self.parse_parameters (selectorname)
         except Exception, e:
-            self._headers['Status'] = '500 Internal Server Error'
             self.output_headers()
-            raise Exception(e)
-        self.set_localisation()
-        if self._has_access or path[0] == 'feedback':
-            methodname, tmpl, result = self.process_method (path[0], path,
-                                                                    named_args)
-        else: # redirect to login or raise error
-            methodname = path[0]
-            tmpl = self.error_template
-            if (not self._authenticated or self._anonymous) \
-                    and not self._ca_api_info and not self.error:
-                self._headers['Status'] = '401 Unauthorized'
-                if self.format in self.export_formats:
-                    result = {'error': _('Unauthorized access'),
-                            'redirect_url': self._login_address}
-                else:
-                    result = self.redirect_template % self._login_address
+            if self.debug:
+                import traceback
+                msg = traceback.format_exc()
             else:
-                self._headers['Status'] = '403 Forbidden'
-                err_msg = _('You are not allowed to use this corpus. ') + \
-                          _('It may have been deleted, be in the middle of'
-                            ' compilation, or you don\'t have permissions'
-                            ' to use it.')
-                if self.format in self.export_formats:
-                    result = {'error': err_msg}
-                else:
-                    result = self.error_template % err_msg
+                msg = str(e)
+            self.output_result(path[0],
+                    {'error': self.rec_recode(msg, 'utf-8', 1)})
+            return
+        methodname, result = self.process_method(path[0], path, named_args)
         self.output_headers(methodname=path[0], params=named_args)
-        self.output_result(methodname, tmpl, result, outf, named_args)
+        self.output_result(methodname, result, outf, named_args)
 
     def process_method (self, methodname, pos_args, named_args):
-        if getattr (self, 'reload', None):
-            self.reload = None
-            if methodname != 'subcorp':
-                reload_template = methodname + '_form'
-                if self.is_template (reload_template):
-                    return self.process_method(reload_template,
-                                               pos_args, named_args)
         if not hasattr (self, methodname):
-            if methodname.endswith ('_form'):
-                return (methodname[:-5], methodname + '.tmpl', {})
-            else:
-                self._headers['Status'] = '400 Bad Request'
-                self.output_headers()
-                raise Exception('unknown method: "%s"' % methodname)
+            return (methodname, {'error': 'Unknown method'})
         method = getattr (self, methodname)
         if self.debug:
-            return (methodname,
-                    getattr (method, 'template', methodname + '.tmpl'),
-                    self.call_method (method, pos_args, named_args))
+            return (methodname, self.call_method(method, pos_args, named_args))
         try:
-            return (methodname,
-                    getattr (method, 'template', methodname + '.tmpl'),
-                    self.call_method (method, pos_args, named_args))
+            return (methodname, self.call_method(method, pos_args, named_args))
         except Exception, e:
-            if self.format in self.export_formats:
-                return (methodname, None,
-                        {'error': self.rec_recode(e.message, 'utf-8', True)})
-            if not self.exceptmethod and self.is_template(methodname +'_form'):
-                self.exceptmethod = methodname + '_form'
-            if self.debug or not self.exceptmethod:
-                raise
-            if getattr(e, 'message', ''):
-                if type(e.message) is StringType:
-                    e.message = e.message.decode('utf-8')
-                self.error = self.rec_recode(e.message, enc='utf-8')
-            else:
-                self.error = str(e).decode('utf-8')
-            em, self.exceptmethod = self.exceptmethod, None
-            return self.process_method (em, pos_args, named_args)
-
-    def get_uilang(self):
-        if self.uilang:
-            return self.uilang
-        return ''
+            return (methodname, {'error': self.rec_recode(str(e), 'utf-8', 1)})
 
     def recode_input(self, x, decode=1):
         if type(x) is ListType:
@@ -347,22 +223,7 @@ class CGIPublisher:
         return urlencode ([(k, self.rec_recode(v, enc, utf8_out=True)) 
                                                 for (k,v) in key_val_pairs])
 
-    _cookies = []
     def output_headers(self, outf=sys.stdout, methodname="", params={}):
-        # Cookies
-        cookies = Cookie.SimpleCookie()
-        for k in self._cookieattrs: 
-            if self.__dict__.has_key (k):
-                cookies [k] = self.__dict__[k]
-                cookies [k]['expires'] = 5*24*3600
-        for ck in self._cookies: # cookies from CA
-            cookies[ck['key']] = ck['value']
-            for k, v in ck.get('attributes', {}).items():
-                cookies[ck['key']][k] = v
-        if cookies and outf:
-            outf.write(cookies.output() + '\n')
-
-        # Headers
         self._headers['Content-Type'] = {
             'csv': 'application/csv; charset=utf-8',
             'tsv': 'application/csv; charset=utf-8',
@@ -373,45 +234,31 @@ class CGIPublisher:
             'xml': 'application/xml; charset=utf-8',
             'txt': 'text/plain; charset=utf-8',
             'json': 'application/json; charset=utf-8'}\
-            .get(self.format, 'text/html; charset=utf-8')
-        if self.format in self.export_formats and self.format != 'json' and\
+            .get(self.format, 'text/plain; charset=utf-8')
+        if self.format in self.export_formats and\
                 'Content-Disposition' not in self._headers:
+            mname = methodname or "method"
+            if self.usengrams:
+                mname = "ngrams"
             self._headers['Content-Disposition'] =\
                     'attachment; filename="%s_%s_%s.%s"' %\
-                    (methodname or 'method', params.get('corpname', 'corpus'),
+                    (mname, params.get('corpname', 'corpus'),
                     time.strftime('%Y%m%d%H%M%S'), self.format)
         if outf:
             for k,v in self._headers.items():
                 outf.write('%s: %s\n' % (k, v))
             outf.write('\n')
-        return cookies, self._headers
+        return self._headers
 
-    def output_result(self, methodname, template, result, outf=sys.stdout,
-            named_args={}):
-        if self.format in self.export_formats:
+    def output_result(self, methodname, result, outf=sys.stdout, named_args={}):
+        if isinstance(result, unicode):
+            outf = codecs.getwriter("utf-8")(outf)
+            outf.write(result)
+        elif isinstance(result, str):
+            outf.write(result)
+        else:
             result['api_version'] = self._version
-            from exportlib import export
             params = {k:v for k, v in named_args.iteritems()\
                     if not k.startswith('_')}
             export(methodname, result, self.format, outf, self._linesep, params)
-        elif type(result) is DictType:
-            from Cheetah.Template import Template
-            self.set_localisation() # in case run_protected has not ran (CA)
-            self._add_globals(result, methodname)
-            result = self.rec_recode(result)
-            for attr in dir(self): # recoding self
-                setattr(self, attr, self.rec_recode(getattr(self, attr)))
-            if template.endswith('.tmpl'):
-                class_name = template[:-5] # appropriate module import
-                file, pathname, description = \
-                    imp.find_module(class_name, [self._template_dir])
-                module = imp.load_module(class_name, file, pathname, description)
-                TemplateClass = getattr(module, class_name)
-                result = TemplateClass(searchList=[result, self])
-            else:
-                result = Template(template, searchList=[result, self])
-            result.respond(CheetahResponseFile(outf))
-        else:
-            if isinstance(result, unicode):
-                outf = codecs.getwriter("utf-8")(outf)
-            outf.write(result)
+

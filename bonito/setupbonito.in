@@ -1,5 +1,5 @@
 #!/bin/bash
-# Copyright (c) 2003-2014  Pavel Rychly, Vojtech Kovar, Milos Jakubicek
+# Copyright (c) 2003-2020  Pavel Rychly, Vojtech Kovar, Milos Jakubicek
 
 cgipath=$1
 datapath=$2
@@ -11,21 +11,10 @@ then
 fi
 
 datadir=$DESTDIR@datadir@
-setupdirs='@setupdirs@'
-setupfiles='@setupfiles@'
-
 
 for d in $cgipath $datapath $datapath/cache $datapath/subcorp $datapath/options $datapath/jobs
 do
     test -d $DESTDIR$d || mkdir -p $DESTDIR$d
-done
-
-for d in $setupdirs; do
-    mkdir -p $DESTDIR$cgipath/$d
-done
-
-for f in $setupfiles; do
-    cp $datadir/$f $DESTDIR$cgipath/$f
 done
 
 if test -f $DESTDIR$cgipath/run.cgi
@@ -52,10 +41,26 @@ then
     echo "Preserving existing '$DESTDIR$cgipath/.htaccess' file."
 else
     cat >$DESTDIR$cgipath/.htaccess <<EOF
+# Following might be needed for CORS compliance if XHR requests are coming from a different domain
+# You may also set it in run.cgi instead, see examples there
+#
+#SetEnvIf Origin "http://localhost:3001|https://somewhere.else$" AccessControlAllowOrigin=\$0
+#Header add Access-Control-Allow-Origin %{AccessControlAllowOrigin}e env=AccessControlAllowOrigin
+#Header set Access-Control-Allow-Credentials: true
+#Header set Access-Control-Allow-Headers: content-type
+
+#<LimitExcept OPTIONS>
 #AuthType Basic
 #AuthName Bonito
 #AuthUserFile $datapath/htpasswd
 #Require valid-user
+#</LimitExcept>
+Alias /bonito $cgipath
+<Directory $cgipath>
+AllowOverride All
+Options +ExecCGI
+AddHandler cgi-script .cgi
+</Directory>
 EOF
 fi
 

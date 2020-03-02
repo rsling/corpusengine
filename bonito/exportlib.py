@@ -1,6 +1,6 @@
 #coding=utf-8
 
-## Copyright (c) 2018 Vít Baisa
+## Copyright (c) 2019 Vít Baisa
 
 import sys
 import json as jsonlib
@@ -34,12 +34,15 @@ def txt(methodname, data, outf, nl, params):
     if (data.get('Desc', '')):
         outf.write('query: %s' % ', '.join([t(d.get('op', 'operation')) + ':'\
                 + t(d.get('arg', 'argument')) for d in data['Desc']]) + nl)
+    if 'error' in data:
+        outf.write('An error occurred, check results in UI or in JSON format.' + nl)
+        return
     if methodname in ['view', 'concordance', 'first']:
         def printl(l):
             if l.get('linegroup', '_') != "_":
                 outf.write('#' + t(l['linegroup']) + ' ')
-            if l.get('ref', ''):
-                outf.write('%s| ' % t(l.get('ref', '')))
+            if l.get('Refs', []):
+                outf.write('%s| ' % t(','.join(l['Refs'])))
             outf.write(' '.join([t(s(x)) for x in l['Left']]) + ' ')
             if params.get('sepkwic', False):
                 outf.write('<<<')
@@ -55,8 +58,7 @@ def txt(methodname, data, outf, nl, params):
                 for j, al in enumerate(line['Align']):
                     printl(al)
             outf.write(nl)
-    elif methodname.startswith('freq') or\
-            methodname in ['struct_wordlist', 'savefreq']:
+    elif methodname.startswith('freq') or methodname == 'struct_wordlist':
         for block in data['Blocks']:
             if block.get('blockname', ''):
                 outf.write('%s:' % block['blockname'] + nl)
@@ -65,11 +67,20 @@ def txt(methodname, data, outf, nl, params):
                 for w in item['Word']:
                     outf.write('%s, ' % t(w['n']))
                 outf.write('%d' % item['freq'])
-                if not params.get('ml', '') and 'rel' in item:
+                if 'rel' in item:
                     outf.write(', %.5f' % item['rel'])
+                if 'fpm' in item:
+                    outf.write(', %.5f' % item['fpm'])
                 if params.get('examples', ''):
                     outf.write(', %s' % t(item.get('example', '')))
                 outf.write(nl)
+    elif methodname.startswith('coll'):
+        for item in data['Items']:
+            outf.write('%s	%d %d ' % (c(item['str']),
+                    int(item['freq']), int(item['coll_freq'])))
+            outf.write(' '.join(['%.5f' % float(x['s'])\
+                    for x in item['Stats']]))
+            outf.write(nl)
     else:
         outf.write("Method %s doesn't support export to TXT." % methodname + nl)
 
@@ -80,6 +91,10 @@ def tmx(methodname, data, outf, nl, params):
     outf.write(' datatype="plaintext" srclang="??">' + nl)
     outf.write('  </header>' + nl)
     outf.write('  <body>' + nl)
+    if 'error' in data:
+        outf.write('    <error>An error occurred, check results in UI or in JSON format.</error>' + nl)
+        outf.write('</body></tmx>' + nl)
+        return
     if methodname in ['view', 'concordance', 'first']:
         def printl(l):
             outf.write('      <tuv lang="??">' + nl)
@@ -114,7 +129,10 @@ def csv(methodname, data, outf, nl, params):
         outf.write('"query","%s"' % ';'.join(
                 [c(d.get('op', 'operation')) + ':' + c(d.get('arg', 'argument'))\
                 for d in data['Desc']]) + nl)
-    if methodname in ['biterms', 'save_biterms']:
+    if 'error' in data:
+        outf.write('"An error occurred, check results in UI or in JSON format."' + nl)
+        return
+    if methodname == 'biterms':
         outf.write('"Source","Target","Score","Co-hits","Source hits",'
                 '"Target hits"' + nl)
         for item in data['Biterms']:
@@ -122,7 +140,7 @@ def csv(methodname, data, outf, nl, params):
             outf.write('"%s","%s",%.3f,%d,%d,%d' % (c(b[0]), c(b[1]),\
                     float(b[7]), int(b[2]), int(b[3]), int(b[4])))
             outf.write(nl)
-    elif methodname in ['wsketch', 'savews']:
+    elif methodname == 'wsketch':
         for gr in data['Gramrels']:
             nicename = c(gr['name'].replace('"%w"', 'X').replace('%w', 'X'))
             outf.write('"%s",%d,%.3f' % (nicename, gr['count'] or 0,
@@ -133,7 +151,7 @@ def csv(methodname, data, outf, nl, params):
                         (c(w.get('word', w.get('name', ''))),
                         int(w['count']), float(w['score'])))
                 outf.write(nl)
-    elif methodname.startswith('coll') or methodname == 'savecoll':
+    elif methodname.startswith('coll'):
         for item in data['Items']:
             outf.write('"%s",%d,%d,' % (c(item['str']),
                     int(item['freq']), int(item['coll_freq'])))
@@ -146,7 +164,7 @@ def csv(methodname, data, outf, nl, params):
                 outf.write('"' + t(l['linegroup']) + '",')
             if data.get('righttoleft', False):
                 l['Left'], l['Right'] = l['Right'], l['Left']
-            outf.write('"%s",' % c(line.get('ref', '')))
+            outf.write('"%s",' % c(','.join(line.get('Refs', []))))
             if data.get('righttoleft', False):
                 outf.write(RTL)
             outf.write('"' + ' '.join([c(s(x)) for x in l['Left']]) + '","')
@@ -161,8 +179,7 @@ def csv(methodname, data, outf, nl, params):
                 for j, al in enumerate(line['Align']):
                     printl(al)
             outf.write(nl)
-    elif methodname.startswith('freq') or\
-            methodname in ['struct_wordlist', 'savefreq']:
+    elif methodname.startswith('freq') or methodname == 'struct_wordlist':
         for block in data['Blocks']:
             if block.get('blockname', ''):
                 outf.write('BLOCK %s:' % block['blockname'] + nl)
@@ -170,12 +187,14 @@ def csv(methodname, data, outf, nl, params):
                 for w in item['Word']:
                     outf.write('"%s",' % c(w['n']))
                 outf.write('%d' % item['freq'])
-                if not params.get('ml', '') and 'rel' in item:
+                if 'rel' in item:
                     outf.write(',%.5f' % item['rel'])
+                if 'fpm' in item:
+                    outf.write(', %.5f' % item['fpm'])
                 if params.get('examples', ''):
                     outf.write(',"%s"' % c(item.get('example', '')))
                 outf.write(nl)
-    elif methodname in ['thes', 'savethes']:
+    elif methodname == 'thes':
         outf.write('"%s",%d,"%s"' %\
                 (c(params.get('lemma', '')), params.get('freq', 0),
                 c(params.get('lpos', ''))) + nl)
@@ -187,15 +206,13 @@ def csv(methodname, data, outf, nl, params):
                         (c(cl['word']), cl['score'], cl['freq']) + nl)
     elif methodname == 'wipo':
         # TODO: add automatic test?
-        outf.write(_("Extracted terms") + nl)
-        outf.write(_("Corpus") + ': %s' % params.get('corp_full_name', '') + nl)
+        outf.write("Extracted terms" + nl)
+        outf.write("Corpus" + ': %s' % params.get('corp_full_name', '') + nl)
         outf.write(nl)
-        outf.write(','.join([_("Term"), _("Frequency"), _("Freq"), _("/mill"),
-                _("Score")]) + nl)
+        outf.write(','.join(["Term", "Frequency", "Freq/mill", "Score"]) + nl)
         for k in data['Keyterms']:
-            _, _, w2, _, _ = k['str'].split('\t')
-            outf.write(','.join([w2, k['freq'], k['rel'], k['score']]) + nl)
-    elif methodname in ['wordlist', 'savewl', 'poswordlist']:
+            outf.write(','.join([c(k['item']), str(k['frq1']), str(k['relfrq1']), str(k['score'])]) + nl)
+    elif methodname in ['wordlist', 'poswordlist']:
         # TODO: these normalizations shouldn't be needed in the future
         usengrams = params.get('usengrams', "0")
         usengrams = type(usengrams) == type([]) and usengrams[-1] or usengrams
@@ -250,10 +267,11 @@ def csv(methodname, data, outf, nl, params):
                         r['cnt1'], r['cnt2'], r['rnk1str'], r['rnk2str'],
                         r['class']) + nl)
     elif methodname in ['extract_terms', 'extract_keywords']:
-        outf.write('"Item","Score","Freq","Ref_freq"' + nl)
+        outf.write('"Item","Score","Freq","Ref_freq","Rel_freq","Rel_ref_freq"' + nl)
         for item in data.get('terms', data.get('keywords', [])):
-            outf.write('"%s",%.3f,%d,%d' % (c(item['item']),
-                    float(item['score']), int(item['frq1']), int(item['frq2'])))
+            outf.write('"%s",%.3f,%d,%d,%.3f,%.3f' % (c(item['item']),
+                    float(item['score']), int(item['frq1']), int(item['frq2']),
+                    float(item['rel_frq1']), float(item['rel_frq2'])))
             outf.write(nl)
     else:
         outf.write('Method %s does not support export to CSV.' %\
@@ -268,7 +286,11 @@ def xls(methodname, data, outf, nl, params):
     outf.write('  </head>' + nl)
     outf.write('  <body>' + nl)
     outf.write('    <table>' + nl)
-    if methodname in ['biterms', 'save_biterms']:
+    if 'error' in data:
+        outf.write('    <tbody><tr><th>An error occurred, check results in UI or in JSON format.</th></tr></tbody>' + nl)
+        outf.write('</table></body></html>' + nl)
+        return
+    if methodname == 'biterms':
         outf.write('      <thead><tr><th>Source</th><th>Target</th>'
                 '<th>Score</th><th>Co-freq</th><th>L1 Freq</th>'
                 '<th>L2 Freq</th></tr></thead>' + nl)
@@ -286,7 +308,8 @@ def xls(methodname, data, outf, nl, params):
         outf.write('      </tbody>' + nl)
     elif methodname in ['extract_terms', 'extract_keywords']:
         outf.write('      <thead><tr><th>Term</th><th>Score</th><th>Freq</th>'
-                '<th>Ref freq</th></tr></thead>' + nl)
+                '<th>Ref freq</th><th>Rel freq</th><th>Rel ref freq</th>'
+                '</tr></thead>' + nl)
         outf.write('      <tbody>' + nl)
         for item in data.get('terms', data.get('keywords', [])):
             outf.write('      <tr>' + nl)
@@ -294,9 +317,11 @@ def xls(methodname, data, outf, nl, params):
             outf.write('        <td>%.3f</td>' % float(item['score']) + nl)
             outf.write('        <td>%d</td>' % int(item['frq1']) + nl)
             outf.write('        <td>%d</td>' % int(item['frq2']) + nl)
+            outf.write('        <td>%.3f</td>' % float(item['rel_frq1']) + nl)
+            outf.write('        <td>%.3f</td>' % float(item['rel_frq2']) + nl)
             outf.write('      </tr>' + nl)
         outf.write('      </tbody>' + nl)
-    elif methodname in ['wsketch', 'savews']:
+    elif methodname == 'wsketch':
         outf.write('      <thead><tr><th>Grammar relation</th>'
                 '<th>Collocate</th><th>Freq</th>'
                 '<th>Score</th></tr></thead>' + nl)
@@ -318,7 +343,7 @@ def xls(methodname, data, outf, nl, params):
                 outf.write('        <td>%.3f</td>' % w['score'] + nl)
                 outf.write('      </tr>' + nl)
         outf.write('</tbody>' + nl)
-    elif methodname.startswith('coll') or methodname == 'savecoll':
+    elif methodname.startswith('coll'):
         mldict = {x['s']:x['n'] for x in data['Head'] if 's' in x}
         outf.write('      <thead><tr><th>Collocate</th>'
                 '<th>Collocate</th><th>Freq</th>'
@@ -340,17 +365,17 @@ def xls(methodname, data, outf, nl, params):
         outf.write('      <thead><tr><th>Reference</th>'
                 '<th>Left</th><th>Kwic</th>'
                 '<th>Right</th></tr></thead>' + nl)
+        def printl(l):
+            if l.get('linegroup', '_') != "_":
+                outf.write('    <td>%s</td>' % n(l['linegroup']) + nl)
+            outf.write('        <td>%s</td>' % n(','.join(l.get('Refs', []))) + nl)
+            left = ' '.join([n(s(x)) for x in l['Left']])
+            kwic = ' '.join([n(s(x)) for x in l['Kwic']])
+            right = ' '.join([n(s(x)) for x in l['Right']])
+            outf.write('        <td>%s</td>' % left + nl)
+            outf.write('        <td>%s</td>' % kwic + nl)
+            outf.write('        <td>%s</td>' % right + nl)
         for i, line in enumerate(data['Lines']):
-            def printl(l):
-                if l.get('linegroup', '_') != "_":
-                    outf.write('    <td>%s</td>' % n(l['linegroup']) + nl)
-                outf.write('        <td>%s</td>' % n(l['ref']) + nl)
-                left = ' '.join([s(x) for x in l['Left']])
-                kwic = ' '.join([s(x) for x in l['Kwic']])
-                right = ' '.join([s(x) for x in l['Right']])
-                outf.write('        <td>%s</td>' % n(left) + nl)
-                outf.write('        <td>%s</td>' % n(kwic) + nl)
-                outf.write('        <td>%s</td>' % n(right) + nl)
             outf.write('      <tr>' + nl)
             if line.get('Align', []):
                 printl(line)
@@ -360,8 +385,7 @@ def xls(methodname, data, outf, nl, params):
                 printl(line)
             outf.write('      </tr>' + nl)
         outf.write('    </tbody>' + nl)
-    elif methodname.startswith('freq') or\
-            methodname in ['struct_wordlist', 'savefreq']:
+    elif methodname.startswith('freq') or methodname == 'struct_wordlist':
         outf.write('    <tbody>' + nl)
         for block in data['Blocks']:
             attrd = {x['s']:n(x['n']) for x in block['Head'] if 'id' in x}
@@ -376,14 +400,16 @@ def xls(methodname, data, outf, nl, params):
                 for i, w in enumerate(item['Word']):
                     outf.write('        <td>%s</td>' % n(w['n']) + nl)
                 outf.write('        <td>%d</td>' % int(item['freq']) + nl)
-                if not params.get('ml', '') and 'rel' in item:
+                if 'rel' in item:
                     outf.write('      <td>%.5f</td>' % float(item['rel']) + nl)
+                if 'fpm' in item:
+                    outf.write('      <td>%.5f</td>' % float(item['fpm']) + nl)
                 if params.get('examples', ''):
                     outf.write('      <td>%s</td>' %\
                             n(item.get('example', '')) + nl)
                 outf.write('      </tr>' + nl)
         outf.write('  </tbody>' + nl)
-    elif methodname in ['thes', 'savethes']:
+    elif methodname == 'thes':
         outf.write('      <thead><tr><th>Lemma</th>'
                 '<th>Score</th><th>Freq</th></tr></thead>' + nl)
         outf.write('  <tbody>' + nl)
@@ -401,7 +427,7 @@ def xls(methodname, data, outf, nl, params):
                 outf.write('        <td>%d</td>' % int(cl['freq']) + nl)
             outf.write('      </tr>' + nl)
         outf.write('  </tbody>' + nl)
-    elif methodname in ['wordlist', 'savewl', 'poswordlist']:
+    elif methodname in ['wordlist', 'poswordlist']:
         # TODO: these normalizations shouldn't be needed in the future
         usengrams = params.get('usengrams', "0")
         usengrams = type(usengrams) == type([]) and usengrams[-1] or usengrams
@@ -492,14 +518,17 @@ def tsv(methodname, data, outf, nl, params):
         outf.write('query\t%s' % ';'.join(
                 [t(d.get('op', 'operation')) + ':' + t(d.get('arg', 'argument'))\
                 for d in data['Desc']]) + nl)
-    if methodname in ['biterms', 'save_biterms']:
+    if 'error' in data:
+        outf.write('An error occurred, check results in UI or in JSON format.' + nl)
+        return
+    if methodname == 'biterms':
         outf.write('Source\tTarget\tScore\tCo-hits\tSource hits\tTarget hits'+nl)
         for item in data['Biterms']:
             b = data['BitermsDict'][item][0]
             outf.write('%s\t%s\t%.3f\t%d\t%d\t%d' % (t(b[0]), t(b[1]),\
                     float(b[7]), int(b[2]), int(b[3]), int(b[4])))
             outf.write(nl)
-    elif methodname in ['wsketch', 'savews']:
+    elif methodname == 'wsketch':
         for gr in data['Gramrels']:
             nicename = t(gr['name'].replace('"%w"', 'X').replace('%w', 'X'))
             outf.write('%s\t%d\t%.3f' % (nicename, gr['count'] or 0,
@@ -510,7 +539,7 @@ def tsv(methodname, data, outf, nl, params):
                         (t(w.get('word', w.get('name', ''))),
                         int(w['count']), float(w['score'])))
                 outf.write(nl)
-    elif methodname.startswith('coll') or methodname == 'savecoll':
+    elif methodname.startswith('coll'):
         for item in data['Items']:
             outf.write('%s\t%d\t%d,' % (t(item['str']),
                     int(item['freq']), int(item['coll_freq'])))
@@ -523,7 +552,7 @@ def tsv(methodname, data, outf, nl, params):
                 outf.write('#' + l['linegroup'] + '\t')
             if data.get('righttoleft', False):
                 l['Left'], l['Right'] = l['Right'], l['Left']
-            outf.write('%s\t' % t(line.get('ref', '')))
+            outf.write('%s\t' % t(','.join(line.get('Refs', []))))
             if data.get('righttoleft', False):
                 outf.write(RTL)
             outf.write(' '.join([t(s(x)) for x in l['Left']]) + '\t')
@@ -538,8 +567,7 @@ def tsv(methodname, data, outf, nl, params):
                 for j, al in enumerate(line['Align']):
                     printl(al)
             outf.write(nl)
-    elif methodname.startswith('freq') or\
-            methodname in ['struct_wordlist', 'savefreq']:
+    elif methodname.startswith('freq') or methodname == 'struct_wordlist':
         for block in data['Blocks']:
             if block.get('blockname', ''):
                 outf.write('BLOCK %s:' % block['blockname'] + nl)
@@ -547,12 +575,14 @@ def tsv(methodname, data, outf, nl, params):
                 for w in item['Word']:
                     outf.write('%s\t' % t(w['n']))
                 outf.write('%d' % item['freq'])
-                if not params.get('ml', '') and 'rel' in item:
+                if 'rel' in item:
                     outf.write('\t%.5f' % item['rel'])
+                if 'fpm' in item:
+                    outf.write('\t%.5f' % item['fpm'])
                 if params.get('examples', ''):
                     outf.write('\t%s' % t(item.get('example', '')))
                 outf.write(nl)
-    elif methodname in ['thes', 'savethes']:
+    elif methodname == 'thes':
         outf.write('%s\t%d\t%s' %\
                 (t(params.get('lemma', '')), params.get('freq', 0),
                 t(params.get('lpos', ''))) + nl)
@@ -564,15 +594,13 @@ def tsv(methodname, data, outf, nl, params):
                         (t(cl['word']), cl['score'], cl['freq']) + nl)
     elif methodname == 'wipo':
         # TODO: add automatic test?
-        outf.write(_("Extracted terms") + nl)
-        outf.write(_("Corpus") + ': %s' % params.get('corp_full_name', '') + nl)
+        outf.write("Extracted terms" + nl)
+        outf.write("Corpus" + ': %s' % params.get('corp_full_name', '') + nl)
         outf.write(nl)
-        outf.write('\t'.join([_("Term"), _("Frequency"), _("Freq"), _("/mill"),
-                _("Score")]) + nl)
+        outf.write('\t'.join(["Term", "Frequency", "Freq/mill", "Score"]) + nl)
         for k in data['Keyterms']:
-            _, _, w2, _, _ = k['str'].split('\t')
-            outf.write('\t'.join([w2, k['freq'], k['rel'], k['score']]) + nl)
-    elif methodname in ['wordlist', 'savewl', 'poswordlist']:
+            outf.write('\t'.join([t(k['item']), str(k['frq1']), str(k['relfrq1']), str(k['score'])]) + nl)
+    elif methodname in ['wordlist', 'poswordlist']:
         # TODO: these normalizations shouldn't be needed in the future
         usengrams = params.get('usengrams', "0")
         usengrams = type(usengrams) == type([]) and usengrams[-1] or usengrams
@@ -626,10 +654,11 @@ def tsv(methodname, data, outf, nl, params):
                         r['cnt1'], r['cnt2'], r['rnk1str'], r['rnk2str'],
                         r['class']) + nl)
     elif methodname in ['extract_terms', 'extract_keywords']:
-        outf.write('Item\tScore\tFreq\tRef_freq' + nl)
+        outf.write('Item\tScore\tFreq\tRef_freq\tRel_freq\tRef_rel_freq' + nl)
         for item in data.get('terms', data.get('keywords', [])):
-            outf.write('%s\t%.3f\t%d\t%d' % (t(item['item']),
-                    float(item['score']), int(item['frq1']), int(item['frq2'])))
+            outf.write('%s\t%.3f\t%d\t%d\t%.3f\t%.3f' % (t(item['item']),
+                    float(item['score']), int(item['frq1']), int(item['frq2']),
+                    float(item['rel_frq1']), float(item['rel_frq2'])))
             outf.write(nl)
     else:
         outf.write('Method %s does not support export to TSV.' %\
@@ -650,7 +679,11 @@ def xml(methodname, data, outf, nl, params):
                     n(d.get('arg', 'argument'))) + nl)
         outf.write('  </query>' + nl)
     outf.write('</header>' + nl)
-    if methodname in ['biterms', 'save_biterms']:
+    if 'error' in data:
+        outf.write('  <error>An error occurred, check results in UI or in JSON format.</error>' + nl)
+        outf.write("</export>" + nl)
+        return
+    if methodname in ['biterms']:
         outf.write('<biterms>' + nl)
         for item in data['Biterms']:
             b = data['BitermsDict'][item][0]
@@ -662,7 +695,7 @@ def xml(methodname, data, outf, nl, params):
                     (int(b[4]), n(b[1])) + nl)
             outf.write('  </item>' + nl)
         outf.write('</biterms>' + nl)
-    elif methodname in ['wsketch', 'savews']:
+    elif methodname == 'wsketch':
         outf.write('<wordsketch>' + nl)
         outf.write('  <keyword pos="%s" freq="%d">%s</keyword>' %\
                 (n(params.get('lpos', '')), params.get('freq', 0),
@@ -673,13 +706,13 @@ def xml(methodname, data, outf, nl, params):
                     (nicename, gr['count'] or 0,
                     float(gr['score'] or '0.0') or 0.0) + nl)
             for w in gr['Words']:
-                outf.write('    <coll hits="%d" score="%.3f">' %\
-                        (w['count'], w['score']))
+                outf.write('    <coll hits="%d" score="%.3f" query="w%d">' %\
+                        (w['count'], w['score'], int(w['seek'])))
                 outf.write(n(w.get('word', w.get('name', ''))))
                 outf.write('</coll>' + nl)
             outf.write('  </gramrel>' + nl)
         outf.write('</wordsketch>' + nl)
-    elif methodname.startswith('coll') or methodname == 'savecoll':
+    elif methodname.startswith('coll'):
         mldict = {x['s']:x['n'] for x in data['Head'] if 's' in x}
         outf.write('<collocations>' + nl)
         for item in data['Items']:
@@ -694,17 +727,17 @@ def xml(methodname, data, outf, nl, params):
         outf.write('</collocations>' + nl)
     elif methodname in ['view', 'first', 'concordance']:
         outf.write('<concordance>' + nl)
+        def printl(ln, l):
+            outf.write('  <line refs="%s" num="%d" label="%s">' %\
+                    (n(','.join(l.get('Refs', []))), ln, n(l.get('linegroup', '_'))) + nl)
+            left = ' '.join([n(s(x)) for x in l['Left']])
+            kwic = ' '.join([n(s(x)) for x in l['Kwic']])
+            right = ' '.join([n(s(x)) for x in l['Right']])
+            outf.write('    <left>%s</left>' % left + nl)
+            outf.write('    <kwic>%s</kwic>' % kwic + nl)
+            outf.write('    <right>%s</right>' % right + nl)
+            outf.write('  </line>' + nl)
         for i, line in enumerate(data['Lines']):
-            def printl(ln, l):
-                outf.write('  <line refs="%s" num="%d" label="%s">' %\
-                        (n(l['ref']), ln, n(l.get('linegroup', '_'))) + nl)
-                left = ' '.join([s(x) for x in l['Left']])
-                kwic = ' '.join([s(x) for x in l['Kwic']])
-                right = ' '.join([s(x) for x in l['Right']])
-                outf.write('    <left>%s</left>' % n(left) + nl)
-                outf.write('    <kwic>%s</kwic>' % n(kwic) + nl)
-                outf.write('    <right>%s</right>' % n(right) + nl)
-                outf.write('  </line>' + nl)
             if line.get('Align', []):
                 outf.write('  <parallel_lines>' + nl)
                 printl(i, line)
@@ -714,8 +747,7 @@ def xml(methodname, data, outf, nl, params):
             else:
                 printl(i, line)
         outf.write('</concordance>' + nl)
-    elif methodname.startswith('freq') or\
-            methodname in ['struct_wordlist', 'savefreq']:
+    elif methodname.startswith('freq') or methodname == 'struct_wordlist':
         outf.write('<frequency>' + nl)
         for block in data['Blocks']:
             attrd = {x['s']:n(x['n']) for x in block['Head'] if 'id' in x}
@@ -728,15 +760,17 @@ def xml(methodname, data, outf, nl, params):
                             (attrd.get(i, 'str'), n(w['n']).replace('  ', ' '))
                              + nl)
                 outf.write('      <freq>%d</freq>' % item['freq'] + nl)
-                if not params.get('ml', '') and 'rel' in item:
+                if 'rel' in item:
                     outf.write('      <rel>%.5f</rel>' % item['rel'] + nl)
+                if 'fpm' in item:
+                    outf.write('      <fpm>%.5f</fpm>' % item['fpm'] + nl)
                 if params.get('examples', ''):
                     outf.write('      <example>%s</example>' %\
                             item.get('example', '') + nl)
                 outf.write('    </item>' + nl)
             outf.write('  </items>' + nl)
         outf.write('</frequency>' + nl)
-    elif methodname in ['thes', 'savethes']:
+    elif methodname == 'thes':
         outf.write('<thesaurus>' + nl)
         outf.write('  <keyword pos="%s" freq="%d">%s</keyword>' %\
                 (data.get('lpos', ''), data['freq'],
@@ -752,7 +786,7 @@ def xml(methodname, data, outf, nl, params):
                             (cl['score'], cl['freq'], n(cl['word'])) + nl)
                 outf.write('  </cluster>' + nl)
         outf.write('</thesaurus>' + nl)
-    elif methodname in ['wordlist', 'savewl', 'poswordlist']:
+    elif methodname in ['wordlist', 'poswordlist']:
         # TODO: these normalizations shouldn't be needed in the future
         usengrams = params.get('usengrams', "0")
         usengrams = type(usengrams) == type([]) and usengrams[-1] or usengrams
@@ -783,7 +817,7 @@ def xml(methodname, data, outf, nl, params):
                             n(i['str']).replace('  ', ' ') + nl)
                 outf.write('    <freq>%d</freq>' % i['freq'] + nl)
                 if params.get('wlattr', '') == 'ws_collocations':
-                    outf.write('    <score>%.3f</score>' % i['score'] + nl)
+                    outf.write('    <score>%s</score>' % i['score'] + nl)
                 outf.write('  </item>' + nl)
             outf.write('</wordlist>' + nl)
         if data.get('Keywords', []):
@@ -820,7 +854,7 @@ def xml(methodname, data, outf, nl, params):
             outf.write('  </relation>' + nl)
         outf.write('</wsdiff>' + nl)
     else:
-        outf.write('<error>Method (%s) does not support XML export!</error>' %\
+        outf.write('<error>Method %s does not support XML export!</error>' %\
                 methodname + nl)
     outf.write("</export>" + nl)
 
@@ -845,6 +879,10 @@ def tbx(methodname, data, outf, nl, params):
         outf.write('    </body>' + nl)
         outf.write('  </text>' + nl)
         outf.write('</martif>' + nl)
+    if 'error' in data:
+        outf.write('      <error>An error occurred, check results in UI or in JSON format.</error>' + nl)
+        print_suffix()
+        return
     if methodname in ['extract_terms', 'extract_keywords']:
         print_prefix()
         for i, item in enumerate(data.get('terms', data.get('keywords', [])), 1):
@@ -860,12 +898,16 @@ def tbx(methodname, data, outf, nl, params):
                     int(item['frq1']) + nl)
             outf.write('              <termNote type="ref_frequency">%d</termNote>' %\
                     int(item['frq2']) + nl)
+            outf.write('              <termNote type="rel_frequency">%.3f</termNote>' %\
+                    float(item['rel_frq1']) + nl)
+            outf.write('              <termNote type="rel_ref_frequency">%.3f</termNote>' %\
+                    float(item['rel_frq2']) + nl)
             outf.write('            </termGrp>' + nl)
             outf.write('          </ntig>' + nl)
             outf.write('        </langSet>' + nl)
             outf.write('      </termEntry>' + nl)
         print_suffix()
-    elif methodname in ['biterms', 'save_biterms']:
+    elif methodname == 'biterms':
         print_prefix()
         for i, item in enumerate(data['Biterms'], 1):
             b = data['BitermsDict'][item][0]
@@ -897,7 +939,7 @@ def tbx(methodname, data, outf, nl, params):
             outf.write('      </termEntry>' + nl)
         print_suffix()
     else:
-        outf.write('<error>Method (%s) does not support TBX export!</error>' %\
+        outf.write('<error>Method %s does not support TBX export!</error>' %\
                 methodname + nl)
 
 def json(methodname, data, outf, nl, params):
@@ -916,9 +958,8 @@ map = {
 }
 
 def export(methodname, data, format='json', outf=sys.stdout, nl='\n', params={}):
-    # TODO: add parameter heading (metadata)
     if format in map:
         map[format](methodname, data, outf, nl, params)
-        outf.flush()
     else:
-        raise NotImplementedError('Export to %s not supported' % format)
+        outf.write('Export to format "%s" not supported\n' % format)
+    outf.flush()

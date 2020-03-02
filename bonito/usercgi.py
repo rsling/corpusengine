@@ -1,4 +1,5 @@
-# Copyright (c) 2004-2017  Pavel Rychly, Vojtech Kovar, Milos Jakubicek, Vit Baisa
+# Copyright (c) 2004-2019  Pavel Rychly, Vojtech Kovar, Milos Jakubicek
+#                          Vit Baisa
 
 import CGIPublisher
 import os, json
@@ -30,7 +31,7 @@ def load_opt_file (options, filepath, option_list=[], selector=''):
 def set_inner_value(options, path, new_value):
     # throws IndexError, KeyError, TypeError
     import copy
-    path_list = path.split('.')
+    path_list = path.split('|')
     path0_list = path_list[0].split('[')
     option = path0_list[0]
     whole_value = copy.copy(options.get(option, {}))
@@ -74,20 +75,22 @@ def set_inner_value(options, path, new_value):
 class UserCGI (CGIPublisher.CGIPublisher):
     _ca_user_info = u''
     _ca_api_info = u''
-    _ca_languages = []
     _options_dir = u''
     _email = u''
     _default_user = u'defaults'
     _superuser = False
     _admin_email = ''
+    _from_email = ''
+    _mail_server = 'localhost'
     _job_server = 'localhost'
     _job_port = 8333
     _job_dir = u''
+    _job_autostart = True
     _data_dir = u''
+    _job_prefix = 'localhost'
     # list of usernames granted access to job management
     _superusers = []
     attrs2save = []
-    display_adsense = False
 
     def __init__ (self, user=None):
         CGIPublisher.CGIPublisher.__init__ (self)
@@ -100,91 +103,35 @@ class UserCGI (CGIPublisher.CGIPublisher):
         if not os.path.isdir(self._job_dir):
             os.makedirs(self._job_dir)
         self._job = JobClient (self._job_server, self._job_port, self._job_dir,\
-                               self._admin_email, self._email, self._user,
-                               self._superuser)
+                               self._admin_email, self._job_prefix,
+                               self._email, self._user, self._superuser, self._job_autostart)
 
     def _user_defaults (self, user):
         pass
 
-    def _get_ca_corpnames(self, language='', with_ws=0):
-        import urllib2, simplejson
-        request = urllib2.Request(self._ca_corp_info
-                % (self._sessionid, self._user_ip, language, with_ws))
-        file = urllib2.urlopen(request)
-        data = file.read()
-        return simplejson.loads(data)
-
-    def _get_ca_languages(self):
-        import urllib2, simplejson
-        request = urllib2.Request(self._ca_lang_info)
-        file = urllib2.urlopen(request)
-        data = file.read()
-        self._ca_languages = simplejson.loads(data)
-
     api_key = ''
     url_username = ''
-
-    def _get_ca_auth_request(self, corpname):
-        import urllib2
-        if self._ca_user_info and corpname:
-            return urllib2.Request(self._ca_user_info
-                                  % (self._sessionid, self._user_ip, corpname))
-        elif self._ca_api_info:
-            usr = self.url_username
-            passwd = self.api_key
-            return urllib2.Request(self._ca_api_info % (usr, passwd, corpname))
-        else:
-            return urllib2.Request(self._ca_user_access
-                                   % (self._sessionid, self._user_ip))
-
-    def _get_ca_user_info(self, corpname=''):
-        import urllib, urllib2, simplejson
-        if self._login_address:
-            self._login_address += '/?next=' + urllib.quote_plus(
-                                                os.getenv ('REQUEST_URI', '-'))
-        request = self._get_ca_auth_request(corpname)
-        no_tries = 0
-        while True:
-            try:
-                file = urllib2.urlopen(request)
-                break
-            except urllib2.HTTPError:
-                import time
-                if no_tries <= 5: time.sleep(3); no_tries += 1
-                else: raise
-        data = file.read()
-        file.close()
-        user_info = simplejson.loads(data)
-        if user_info.get('_authenticated', False): self._has_access = True
-        if user_info.has_key('_username'): self._user = user_info['_username']
-        if user_info.has_key('error'): self._has_access = False
-            # set attributes (incl. these starting '_') and correct types
-        corr_func = {type(0): int, type(0.0): float,
-                     type([]): lambda x: x if type(x) == type([]) else [x]}
-        for k, v in user_info.items():
-            try: setattr (self, k, corr_func[type(getattr(self, k))](v))
-            except: setattr (self, k, v)
-        if self._user: self._job.user = self._user = str(self._user)
-        if self._email.startswith('sso_'): self._email = '' # SSO has fake email
-        if self._email: self._job.user_email = self._email
-        self._job.superuser = self._superuser
-
     user_options = {}
 
     def _setup_user (self, corpname=''):
-        if self._ca_user_info or self._ca_api_info:
-            self._has_access = 0
-            self._get_ca_user_info(corpname)
-        if hasattr(self, '_ca_lang_info'):
-            self._get_ca_languages()
         if not self._user:
-            self._job.user = self._user = os.getenv ('REMOTE_USER','-')
-            if self._user == '-':
-                self._user = self._default_user
+            self._user = os.getenv('HTTP_X_USERNAME')
+        if not self._user:
+            self._user = os.getenv('REMOTE_USER')
+        if not self._user:
+            self._user = self._default_user
+            self._anonymous = True
+        else:
+            self._anonymous = False
+        self._job.user = self._user
         if self._user in self._superusers: # not needed when CA
             self._job.superuser = self._superuser = True
         user = self._user
+        if os.getenv('HTTP_X_WORDLIST_MAX_SIZE'):
+            self._wordlist_max_size = int(os.getenv(
+                                          'HTTP_X_WORDLIST_MAX_SIZE'))
         options = {}
+        # TODO: remove when useropts is in place
         load_opt_file (options, os.path.join (self._options_dir,
                                               self._default_user))
         if user is not self._default_user:
@@ -195,7 +142,6 @@ class UserCGI (CGIPublisher.CGIPublisher):
         self.__dict__.update (options)
 
     def reset_user_options(self, corpus=''):
-        self.format = 'json'
         if self._user == self._default_user:
             return {'error': 'it is not allowed to rewrite defaults'}
         opt_filepath = os.path.join(self._options_dir, self._user)
@@ -217,7 +163,6 @@ class UserCGI (CGIPublisher.CGIPublisher):
         return {'status': 'OK'}
 
     def get_user_options(self, options=[], corpus=''):
-        self.format = 'json'
         defaults = dict([(opt, self.defaults[opt]) for opt in options
                                                    if opt in self.defaults])
         user_opts = {}
@@ -235,7 +180,6 @@ class UserCGI (CGIPublisher.CGIPublisher):
         def natural_key(x):
             return [ int(s) if s.isdigit() else s
                      for s in re.split(r'(\d+)', x[0]) ]
-        self.format = 'json'
         if self._user == self._default_user:
             return {'error': 'it is not allowed to rewrite defaults'}
         opt_filepath = os.path.join (self._options_dir, self._user)
@@ -245,7 +189,7 @@ class UserCGI (CGIPublisher.CGIPublisher):
             option = k
             if corpus:
                 k = corpus + ':' + k
-            if '.' in k or '[' in k: # parse json path
+            if '|' in k or '[' in k: # parse json path
                 try:
                     k, v = set_inner_value(result_options, k, v)
                 except (IndexError, KeyError, TypeError):
@@ -266,103 +210,48 @@ class UserCGI (CGIPublisher.CGIPublisher):
         os.rename(opt_filepath + '.tmp.copy', opt_filepath)
         return {'status': 'OK'}
 
-    def _save_options (self, optlist=[], selector=''):
-        # obsolete, Platypus will not use this
-        if selector:
-            tosave = [(selector + ':' + opt, self.__dict__[opt])
-                           for opt in optlist if self.__dict__.has_key (opt)]
-        else:
-            tosave = [(opt, self.__dict__[opt]) for opt in optlist
-                           if self.__dict__.has_key (opt)]
-        opt_filepath = os.path.join (self._options_dir, self._user)
-        options = {}
-        load_opt_file(options, opt_filepath)
-        options.update(tosave)
-
-        opt_lines = []
-        for k, v in options.iteritems():
-            if type({}) == type(v) or type([]) == type(v):
-                v = json.dumps(v)
-            if isinstance(v, unicode): v = v.encode('utf8')
-            opt_lines.append(str(k) + '\t' + str(v))
-        opt_lines.sort()
-        if not os.path.isdir(self._options_dir):
-            os.makedirs(self._options_dir)
-        opt_file = open(opt_filepath, 'w')
-        opt_file.write('\n'.join(opt_lines))
-        opt_file.close()
-
-    def save_global_attrs(self):
-        options = [a for a in self.attrs2save if not a.startswith('_')]
-        self._save_options(options, '')
-        return _('Selected options successfully saved')
-
-    def send_mail(self, subject, msg, sender='', recipient='', attachment='', sender_name='', cc=''):
-        import smtplib
-        import urllib
-        if not recipient:
-            recipient = self._email
-        if not sender:
-            sender = self._admin_email
-        server = smtplib.SMTP('localhost')
-        recipients = [recipient, cc]
-        msg = urllib.unquote(msg).encode('utf-8')
-        from email.MIMEMultipart import MIMEMultipart
-        from email.MIMEBase import MIMEBase
-        from email.MIMEText import MIMEText
-        from email.Utils import formatdate
-        from email import Encoders
-        m = MIMEMultipart('alternative')
-        m['From'] = 'Sketch Engine Feedback <%s>' % sender
-        m['To'] = recipient
-        m['Sender'] = sender
-        if cc:
-            m['Cc'] = cc
-            m['Reply-To'] = cc
-        m['Date'] = formatdate(localtime=True)
-        m['Subject'] = subject
-        m['Content-Type'] = 'text/html; charset=utf-8'
-        m.attach(MIMEText(msg, _charset="utf-8"))
-        if attachment[0]:
-            part = MIMEBase('application', "octet-stream")
-            part.set_payload(attachment[1].read())
-            Encoders.encode_base64(part)
-            part.add_header('Content-Disposition', 'attachment; filename="%s"'%\
-                    attachment[0])
-            m.attach(part)
-        server.sendmail(sender, recipients, m.as_string())
-        server.quit()
-
     def feedback(self, feedback_url='', navigator='', feedback_corpname='',
-            feedback_text='', attachment=('', None), feedback_fullname='',
-            feedback_error='', feedback_email=''):
+                 feedback_text='', attachment=('', None), feedback_fullname='',
+                 feedback_error='', feedback_email=''):
+        def send_mail(subject, msg, sender, recipient, attachment, sender_name, replyto, mailserver):
+            import smtplib
+            import urllib
+            server = smtplib.SMTP(mailserver)
+            msg = urllib.unquote(msg).encode('utf-8')
+            from email.MIMEMultipart import MIMEMultipart
+            from email.MIMEBase import MIMEBase
+            from email.MIMEText import MIMEText
+            from email.Utils import formatdate
+            from email import Encoders
+            m = MIMEMultipart('alternative')
+            m['From'] = 'Sketch Engine Feedback <%s>' % sender
+            m['To'] = recipient
+            m['Sender'] = sender
+            m['Reply-To'] = replyto
+            m['Date'] = formatdate(localtime=True)
+            m['Subject'] = subject
+            m['Content-Type'] = 'text/html; charset=utf-8'
+            m.attach(MIMEText(msg, _charset="utf-8"))
+            if attachment[0]:
+                part = MIMEBase('application', "octet-stream")
+                part.set_payload(attachment[1].read())
+                Encoders.encode_base64(part)
+                part.add_header('Content-Disposition', 'attachment; filename="%s"'%\
+                        attachment[0])
+                m.attach(part)
+            server.sendmail(sender, [recipient], m.as_string())
+            server.quit()
+
         if not navigator:
-            return ""
-        import time
-        propemail = self._email or feedback_email or 'anonymous@sketchengine.co.uk'
-        propname = getattr(self, '_ca_full_name', self._user)
-        msg = """%s
-
-USER: %s (%s)
-EMAIL: %s
-CORPUS: %s
-ERR: %s
-URL: %s
-BROWSER: %s
-
-PROFILE: %s/admin/ca/userprofile/_%s/
-LOGIN AS: %s/auth/login_as/?username=%s
-""" % \
-                (feedback_text, self._user,
-                feedback_fullname or propname, propemail,
-                feedback_corpname, feedback_error, feedback_url, navigator,
-                self._home_url, self._user, self._home_url, self._user)
-        self.send_mail('Sketch Engine feedback from %s, %s' %\
-                (propname, time.strftime('%Y-%m-%d %H:%M:%S')), msg,
-                'webnobody@sketchengine.co.uk',
-                self._admin_email, attachment, propname, propemail)
-        return _('Your feedback has been sent to %s and in a copy to you. Thank you for your time!'\
-                 % self._admin_email)
+            return {'error': 'Bad request'}
+        replyto = self._email or feedback_email or ''
+        msg = "%s\n\nUSER %s/%s\nMAIL %s\nCORP %s\nERR %s\nURL %s\nNAV: %s" %\
+                (feedback_text, self._user, feedback_fullname, replyto,
+                feedback_corpname, feedback_error, feedback_url, navigator)
+        sender = self._from_email or self._admin_email
+        send_mail('Sketch Engine feedback from %s' % self._user, msg,
+                sender, self._admin_email, attachment, self._user, replyto, self._mail_server)
+        return {'message': 'ok'}
 
     def jobs (self, finished=False):
         jobs = self._job.request ("list_user_jobs",
@@ -380,7 +269,6 @@ LOGIN AS: %s/auth/login_as/?username=%s
         jobs = json.loads(jobs[0])
         out = {'jobs': jobs, 'view_type' : 'all', 'no_corpus_show': 1}
         return out
-    all_jobs.template = "jobs.tmpl"
 
     def jobproxy (self, task=""):
         qs = self.__dict__["environ"]["QUERY_STRING"]
@@ -389,7 +277,6 @@ LOGIN AS: %s/auth/login_as/?username=%s
             raise Exception('access denied: task not allowed for proxy')
         import re, json
         qs = re.sub ("task=[^;&]+[&;]?", "", qs)
-        self.format = 'json'
         jr = self._job.request(task, qs)
         return {'signal': jr[0], 'code': jr[1]}
 
@@ -402,3 +289,37 @@ LOGIN AS: %s/auth/login_as/?username=%s
             scheme = self.environ.get ("HTTPS") and "https" or "http"
         return "%s://%s%s" % (scheme, self.environ["SERVER_NAME"],
                                       self.environ["REQUEST_URI"])
+
+    def session(self):
+        dic = {
+            'user_type': 'ANONYMOUS',
+            'superuser': self._superuser
+        }
+        if not self._anonymous:
+            dic['user_type'] = 'FULL_ACCOUNT'
+            dic['user'] = {
+                'id': 0,
+                'username': self._user,
+                'active': True,
+                'email': self._email,
+                'full_name': '',
+                'first_name': '',
+                'last_name': '',
+                'space_used': 0,
+                'space_total': 0,
+                'email_verified': True,
+                'academic': True,
+                'elexis': False,
+                'elexis_agreed': True,
+                'privacy_consent': True,
+                'licence_type': '',
+                'administered_site_licences': [],
+                'tbl_templates': [],
+                'organisation': '',
+                'country': '',
+                'invoice_address': '',
+                'vat_number': '',
+                'api_key': None,
+                'date_joined': None
+            }
+        return {'data': dic}

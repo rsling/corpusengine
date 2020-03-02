@@ -1,6 +1,6 @@
 #!/usr/bin/python
 
-# Copyright (c) 2014-2017  Milos Jakubicek
+# Copyright (c) 2014-2019  Milos Jakubicek
 
 """JobRunner: simple job management module
 
@@ -76,6 +76,7 @@ server_port = 8333
 job_dir = '/var/lib/ske/jobs'
 job_log = "%s/jobs.log" % job_dir
 admin_email = 'root@localhost'
+jobprefix = "localhost"
 
 sig_desc = dict((getattr(signal, n), n) \
            for n in dir(signal) if n.startswith('SIG') and '_' not in n )
@@ -170,7 +171,7 @@ class JobServer (BaseHTTPRequestHandler):
         md5 = hashlib.md5()
         cmd_list = shlex.split (cmd)
         md5.update (json.dumps(sorted(cmd_list)))
-        jobid = md5.hexdigest()
+        jobid = self.server.jobprefix + ':' + md5.hexdigest()
         fname = "%s/%s" % (job_dir, jobid)
         open_flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL
         while not fd:
@@ -374,7 +375,7 @@ class JobServer (BaseHTTPRequestHandler):
         """
         if not jobid:
             jobf = open (jobfile)
-            jobid = os.path.basename(jobfile).split(".")[0]
+            jobid = os.path.basename(jobfile).rsplit(".", 1)[0]
         else:
             jobf = open("%s/%s.pid" % (job_dir, jobid))
         job = jobf.read().split("\n")
@@ -390,6 +391,7 @@ class JobServer (BaseHTTPRequestHandler):
             return d
         # finished jobs:
         if jobf.name.endswith(".done"):
+            d['jobid'] = os.path.basename(jobfile).rsplit('.', 2)[0]
             if d["retcode"] == "0" or d["retcode"] == "":
                 d["status"] = ('-', 'Completed')
             else:
@@ -596,7 +598,7 @@ stderr: %s\n"""
                     msg = "finished with return code %d" % retcode
                     if os.WIFSIGNALED (retcode):
                         msg += ", because it was signaled %s" % sig_desc[os.WTERMSIG (retcode)]
-                    jobid = os.path.basename(pidfile).split(".")[0]
+                    jobid = os.path.basename(pidfile).rsplit(".", 1)[0]
                     JobServer.log_event (jobid, msg)
                     out = JobServer.list_jobs([pidfile])
                     out = json.loads (out)[0]
@@ -660,8 +662,8 @@ stderr: %s\n"""
 
 class JobClient():
 
-    def __init__ (self, name, port, jobdir, email, user_email='', user='',
-                  superuser=False):
+    def __init__ (self, name, port, jobdir, email, jobprefix, user_email='',
+            user='', superuser=False, autostart=True):
         """Creates a new client
         Args:
             name: server host name (string)
@@ -671,6 +673,7 @@ class JobClient():
             user_email: user email (string)
             user: user name (string)
             superuser: whether the user is a superuser (bool)
+            autostart: whether a server should be started if not running (bool)
 
         jobdir and email are used to start the server by the client if it is not running
 
@@ -685,12 +688,15 @@ class JobClient():
         self.user_email = user_email
         self.user = user
         self.superuser = superuser
+        self.jobprefix = jobprefix
+        self.autostart = autostart
 
     def start_server (self):
         """Starts the job server"""
         jobserver = Popen ([sys.executable, __file__, "-n", self.name, "-p",
                             str(self.port), "-d", self.jobdir, "-l",
-                            self.jobdir + "/jobs.log", "-e", self.admin_email],
+                            self.jobdir + "/jobs.log", "-e", self.admin_email,
+                            "-f", self.jobprefix],
                            stdin=PIPE, stdout=PIPE, stderr=PIPE)
         # wait to read "STARTED\n" confirming server is up and bound to its port
         ll = jobserver.stdout.readline()
@@ -727,12 +733,14 @@ class JobClient():
                 url += ';version=' + version
             f = urlopen (url)
         except (IOError, BadStatusLine) as e:
+            if not self.autostart:
+                raise
             self.start_server ()
             setdefaulttimeout (10)
             f = urlopen (url)
         return f.read(), f.getcode()
 
-def usage (jobdir, name, port, email):
+def usage (jobdir, name, port, email, jobprefix):
     print """Usage: %s [ OPTIONS ]
 Options may be:
 -h, --help       Show this help
@@ -740,15 +748,16 @@ Options may be:
 -n, --name NAME  Server name, defaults to %s
 -p, --port PORT  Server port, defaults to %d
 -e, --email EMAIL  Server admin e-mail, defaults to %s
+-f, --jobprefix PREFIX	Prefix for jobids, defaults to ""
 -l, --log FILE   Logfile, defaults to stderr""" % \
 (sys.argv[0], jobdir, name, port, email)
 
 if __name__ == '__main__':
     from getopt import getopt
-    opts, _ = getopt (sys.argv[1:], "hn:p:d:l:e:", ["help", "name=", "port=", "dir=", "log=", "email="])
+    opts, _ = getopt (sys.argv[1:], "hn:p:d:l:e:f:", ["help", "name=", "port=", "dir=", "log=", "email=", "jobprefix="])
     for o, a in opts:
         if o in ("-h", "--help"):
-            usage(job_dir, server_name, server_port, admin_email)
+            usage(job_dir, server_name, server_port, admin_email, jobprefix)
             sys.exit(0)
         elif o in ("-n", "--name"):
             server_name = a
@@ -760,6 +769,8 @@ if __name__ == '__main__':
             admin_email = a
         elif o in ("-l", "--log"):
             job_log = a
+        elif o in ("-f", "--jobprefix"):
+            jobprefix = a
     httpd = HTTPServer((server_name, server_port), JobServer)
     signal.signal (signal.SIGCHLD, JobServer.job_finished)
     sys.stderr = open(job_log, "a", 0)
@@ -767,6 +778,7 @@ if __name__ == '__main__':
     sys.stdout.flush()
     sys.stdout = sys.stderr
     httpd.wannadie = False
+    httpd.jobprefix = jobprefix
     while not httpd.wannadie:
         try: httpd.handle_request()
         except: continue

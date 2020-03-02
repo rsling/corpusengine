@@ -1,18 +1,13 @@
-# Copyright (c) 2003-2017  Pavel Rychly, Vojtech Kovar, Milos Jakubicek, Milos Husak, Vit Baisa
+# Copyright (c) 2003-2019  Pavel Rychly, Vojtech Kovar, Milos Jakubicek, Milos Husak, Vit Baisa
 
 from CGIPublisher import correct_types
 from usercgi import UserCGI
 import corplib, conclib, version
 from corplib import corpconf_pairs
-try:
-    import annotlib
-except ImportError:
-    pass
 import os, re
 import sys
 import time
 import glob
-import locale
 from types import ListType
 from butils import *
 
@@ -136,13 +131,15 @@ def group_freqs_result(items):
 class ConcError (Exception):
     def __init__ (self, msg):
         self.message = msg
+    def __str__ (self):
+        return self.message
 
 
 class ConcCGI (UserCGI):
 
     _global_vars = ['corpname', 'viewmode', 'attrs', 'attr_allpos', 'ctxattrs',
                     'structs', 'refs', 'lemma', 'lpos', 'pagesize',
-                    'usesubcorp', 'align', 'icon_copy', 'gdex_enabled',
+                    'usesubcorp', 'align', 'gdex_enabled',
                     'gdexcnt', 'gdexconf', 'show_gdex_scores', 'iquery',
                     'maincorp', 'complement_subc', 'attr_tooltip']
     error = u''
@@ -157,14 +154,10 @@ class ConcCGI (UserCGI):
     ml = 0
     concarf = u''
     Aligned = []
-    prevlink = u''
-    nextlink = u''
     concsize = u''
     samplesize = 10000000 #10M
-    Lines = []
     fromp = u'1'
     fromc = u''
-    numofpages = u''
     ml1icase = u''
     ml2icase = u''
     ml3icase = u''
@@ -194,7 +187,6 @@ class ConcCGI (UserCGI):
     Keywords = []
     ref_corpname = u''
     Items = []
-    format = u''
     selected = u''
     saved_attrs = 0
                      # save options
@@ -209,8 +201,6 @@ class ConcCGI (UserCGI):
 
     corpname = u'susanne'
     corplist = [u'susanne', u'bnc']
-    compatible_corpora = None
-    tagset_compatible_corpora = None
     usesubcorp = u''
     wlusesubcorp = u''
     obsolete_subcorp = ''
@@ -218,6 +208,7 @@ class ConcCGI (UserCGI):
     subcname = u''
     subcpath = []
     _conc_dir = u''
+    annotation_group = u''
     _home_url = u'../index.html'
     files_path = u'..'
     css_prefix = u''
@@ -246,11 +237,10 @@ class ConcCGI (UserCGI):
     pagesize = 20
     gdexconf = u''
     gdexpath = [] # [('confname', '/path/to/gdex.conf'), ...]
-    gdexcnt = 100
+    gdexcnt = 0
     gdex_enabled = 0
     show_gdex_scores = 0
     alt_gdexconf = None
-    icon_copy = 0
     _avail_tbl_templates = u''
     multiple_copy = 0
     use_noflash = 0
@@ -262,8 +252,6 @@ class ConcCGI (UserCGI):
     show_only_first_refs = 0 # TODO: add to globals and to view options
     disable_show_detail = 0
     show_kwic_translations = 1
-    urlref = ''
-    show_simple_form = 0
     wlsendmail = u''
     cup_hl = u'q'
 
@@ -283,8 +271,6 @@ class ConcCGI (UserCGI):
     hidenone = 1
     shorten_refs = 0
     err_types_select = False
-    helpsite = u'https://www.sketchengine.co.uk/'
-    user_guide_url = u'https://www.sketchengine.co.uk/user-guide'
     _majorversionerr = []
     _minorversionerr = []
     _version = version.version
@@ -306,7 +292,10 @@ class ConcCGI (UserCGI):
     trends_method = 'mkts_all'
     trends_sort_by = 't'
     trends_minfreq = 5
+    trends_order = 'desc'
     trends_attr = 'word'
+    trends_max_items = 1000
+    filter_by_trend = 0
     filter_nonwords = 1
     filter_capitalized = 1
 
@@ -318,6 +307,75 @@ class ConcCGI (UserCGI):
         if self._request_method == 'POST':
             self.show_permalink = 0
 
+    def corpora(self):
+        l = []
+        defs = {
+            'id': None,
+            'owner_id': None,
+            'owner_name': None,
+            'tagset_id': None,
+            'sketch_grammar_id': None,
+            'term_grammar_id': None,
+            '_is_sgdev': False,
+            'is_featured': False,
+            'access_on_demand': False,
+            'terms_of_use': None,
+            'sort_to_end': None,
+            'tags': [],
+            'created': None,
+            'needs_recompiling': False,
+            'user_can_read': True,
+            'user_can_upload': False,
+            'user_can_manage': False,
+            'is_shared': False,
+            'is_error_corpus': False
+        }
+        for c in self.corplist:
+            o = dict(defs)
+            try:
+                mc = conclib.manatee.Corpus(self.abs_corpname(c))
+                o.update({
+                    'corpname': c,
+                    'language_id': mc.get_conf('LANGUAGE'),
+                    'language_name': mc.get_conf('LANGUAGE'),
+                    'sizes': dict([x.split() for x in mc.get_sizes().split('\n')\
+                            if len(x.split(' ')) == 2]),
+                    'compilation_status': mc.get_sizes() and 'COMPILED' or 'READY',
+                    'new_version': mc.get_conf('NEWVERSION'),
+                    'name': mc.get_conf('NAME'),
+                    'info': mc.get_conf('INFO'),
+                    'wsdef': mc.get_conf('WSDEF'),
+                    'termdef': mc.get_conf('TERMDEF'),
+                    'diachronic': bool(mc.get_conf('DIACHRONIC')),
+                    'aligned': bool(mc.get_conf('ALIGNED')),
+                    'docstructure': mc.get_conf('DOCSTRUCTURE')
+                })
+            except corplib.manatee.CorpInfoNotFound, e:
+                o['corpname'] = c
+            l.append(o)
+        return {'data': l}
+
+    def languages(self):
+        langs = set()
+        for c in self.corplist:
+            try:
+                mc = conclib.manatee.Corpus(self.abs_corpname(c))
+                lang = mc.get_conf('LANGUAGE')
+            except corplib.manatee.CorpInfoNotFound:
+                continue
+            langs.add(lang)
+        data = []
+        for lang in langs:
+            data.append({
+                'id': lang,
+                'name': lang,
+                'default_tagset_id': None,
+                'reference_corpus': None,
+                'term_reference_corpus': None,
+                'has_term_grammar': False,
+            })
+        return {'data': data}
+
     def abs_corpname(self, corpname):
         return corpname
 
@@ -327,11 +385,10 @@ class ConcCGI (UserCGI):
     def preprocess_values(self, form):
         cn, rcn, usr, api_key = '', '', '', ''
         if form.has_key ('json'):
-            import simplejson
-            jsondata = simplejson.loads(form.getvalue('json'))
+            import json
+            jsondata = json.loads(form.getvalue('json'))
             cn = str(jsondata.get('corpname', ''))
             rcn = str(jsondata.get('ref_corpname', ''))
-#            usr = str(jsondata.get('username', '')) # username only in CGI
             api_key = str(jsondata.get('api_key', ''))
         if form.has_key('corpname') and not cn:
             cn = form.getvalue('corpname')
@@ -350,11 +407,8 @@ class ConcCGI (UserCGI):
         self.url_username = usr
 
     def self_encoding(self):
-        enc = self._corp().get_conf('ENCODING')
-        if enc:
-            return enc
-        else:
-            return 'iso-8859-1'
+        return (not self._curr_corpus is None) and self._curr_corpus.get_conf('ENCODING') or\
+                (self._corp().get_conf('ENCODING') or "utf-8")
 
     def _corp (self):
         if (not self._curr_corpus or
@@ -364,120 +418,21 @@ class ConcCGI (UserCGI):
             if self.cm.obsolete_subcorp:
                 self.obsolete_subcorp = self.cm.obsolete_subcorp
                 self.obsolete_has_subcdef = self.cm.obsolete_has_subcdef
+                if self.obsolete_has_subcdef:
+                    self.rebuild_subc(self.usesubcorp)
             if self.cm.missing_subc_error:
                 self.usesubcorp = ''
-                self.exceptmethod = 'first_form'
                 raise RuntimeError(self.cm.missing_subc_error)
             # XXX opravit poradne!
-            self._curr_corpus._conc_dir = self._conc_dir
+            self._curr_corpus.annotation_group = self.annotation_group
+            if self.annotation_group:
+                self._curr_corpus._conc_dir = os.path.join(self._data_dir, 'skema',
+                        self.annotation_group, self.corpname)
+            else:
+                self._curr_corpus._conc_dir = self._conc_dir
+        if self._user and self.user_gdex_path:
+            self.cm.user_gdex_path = self.user_gdex_path % self._user
         return self._curr_corpus
-
-    def _correct_parameters (self):
-        if self.annotconc.startswith('--NONE--'):
-            if self._annotconc_locked(self.annotconc[8:]):
-                if self._user == self._annotconc_locked(self.annotconc[8:]):
-                    self._annotconc_unlock(self.annotconc[8:])
-            self._cookieattrs.append ('annotconc')
-            self.annotconc = ''
-    
-    def _add_globals (self, result, methodname):
-        UserCGI._add_globals (self, result, methodname)
-
-        result['methodname'] = methodname
-        if not self.corpname: self.corpname = u'susanne'
-        thecorp = self._corp() # !! must precede manatee.Corpus(maincorp)
-        if self.maincorp: thecorp = conclib.manatee.Corpus(self.maincorp)
-        result['q'] = self.urlencode ([('q', q) for q in self.q])
-        result['Q'] = [{'q': q} for q in self.q]
-        result['corpname_url'] = 'corpname=' + self.corpname
-        global_var_val = [(n,val) for n in self._global_vars
-                          for val in [getattr (self, n, '')]
-                          if getattr (self.__class__, n, None) is not val]
-        result['uilang'] = self.uilang or self.get_uilang()
-        result['globals'] = self.urlencode (global_var_val)
-        result['Globals'] = [{'name':n,'value':v} for n,v in global_var_val]
-        result['has_wsketch'] = (getattr (self, 'wsketch', '')
-                                 and thecorp.get_conf('WSDEF')
-                                 and thecorp.get_conf('WSBASE') != 'none')
-        result['has_diacran'] = thecorp.get_conf('DIACHRONIC')
-        result['struct_ctx'] = thecorp.get_conf('STRUCTCTX')
-        result['can_wseval'] = getattr(self, '_can_wseval', '')
-        result['corp_doc'] = thecorp.get_conf('DOCUMENTATION')
-        result['Corplist'] = self.cm.corplist_with_names()
-        result['corplist_size'] = min (len(result['Corplist']), 20)
-        if not 'corp_full_name' in result:
-            result['corp_full_name'] = thecorp.get_conf('NAME') or self.corpname
-        attrlist = thecorp.get_conf('ATTRLIST').split(',')
-        sref = thecorp.get_conf('SHORTREF')
-        result['fcrit_shortref'] = '+'.join([a.strip('=') + '+0'
-                                                for a in sref.split(',')])
-        result['corpencoding'] = thecorp.get_conf('ENCODING')
-        result['_version'] = '%s-%s' % (conclib.manatee.version(),
-                                        version.version)
-        result['_bonito_version'] = version.version
-        manatee_version = conclib.manatee.version().split("-")[-1]
-        req_versions = version.manatee_minversion.split(".")
-        versions = manatee_version.split(".")
-        api = req_api = 2
-        if len(versions) == 4:
-            api = ".".join(versions[:2])
-            versions.pop(0)
-        if len(req_versions) == 4:
-            req_api = ".".join(req_versions[:2])
-            req_versions.pop(0)
-        if api != req_api:
-            result['_majorversionerr'] = [req_api, manatee_version]
-        elif int(re.search(r'\d+', req_versions[1]).group()) > \
-             int(re.search(r'\d+', versions[1]).group()):
-            result['_minorversionerr'] = [version.manatee_minversion,
-                                          manatee_version]
-        poslist = corpconf_pairs (thecorp, 'WPOSLIST')
-        result['Wposlist'] = [{'n':x[0], 'v':x[1]} for x in poslist]
-        poslist = corpconf_pairs (thecorp, 'LPOSLIST')
-        if 'lempos' not in attrlist:
-            poslist = corpconf_pairs (thecorp, 'WPOSLIST')
-        result['Lposlist'] = [{'n':x[0], 'v':x[1]} for x in poslist]
-        result['lpos_dict'] = dict([(y, x) for x, y in poslist])
-        result['has_lemmaattr'] = 'lempos' in attrlist \
-                                  or 'lemma' in attrlist
-        if not self.default_attr:
-            result['default_attr'] = thecorp.get_conf('DEFAULTATTR')
-        for listname in ['AttrList', 'StructAttrList']:
-            if listname in result: continue
-            result [listname] = \
-                   [{'label': thecorp.get_conf (n+'.LABEL') or n, 'n': n}
-                    for n in thecorp.get_conf (listname.upper()).split(',')
-                    if n]
-        result['tagsetdoc'] = thecorp.get_conf('TAGSETDOC')
-        result['def_filter_link'] = thecorp.get_conf('DEFFILTERLINK')
-        ttcrit_attrs = thecorp.get_conf ('FREQTTATTRS')
-        ttcrit_attrs = ttcrit_attrs.replace('|',',').replace('*', '')
-        result['ttcrit'] = self.urlencode ([('fcrit', '%s 0' % a)
-                                        for a in ttcrit_attrs.split(',') if a])
-        if self.annotconc and not result.has_key('GroupNumbers'):
-            try:
-                labelmap = annotlib.get_conc_labelmap(self._storeconc_path()
-                        + '.info')
-                result['GroupNumbers'] = annotlib.format_labelmap(labelmap)
-            except IOError, e:
-                self._cookieattrs.append('annotconc')
-                self.annotconc = ''
-        common_parameters = [('corpname', self.corpname),
-                ('lemma', self.lemma),
-                ('lpos', self.lpos),
-                ('usesubcorp', self.usesubcorp)]
-        if self.api_key:
-            common_parameters.append(('api_key', self.api_key))
-            common_parameters.append(('username', self.username))
-        result['commonurl'] = self.urlencode(common_parameters)
-        try:
-            doc = self._corp().get_conf("DOCSTRUCTURE")
-            self._corp().get_struct(doc)
-            result['doc_struct'] = doc
-        except:
-            result['doc_struct'] = ''
-        return result
-
 
     def desc(self, conc=None):
         out = []
@@ -507,48 +462,6 @@ class ConcCGI (UserCGI):
     maincorp = ''
     refs_up = 0
 
-    def simple_search (self):
-        "simple search result -- all in one"
-            # concordance lines
-        corp = self._corp()
-        conclines = 11 # setable?
-        self.viewmode = 'sen'
-        self.structs = 'g'
-        self.pagesize = conclines
-        self.gdex_enabled = 1
-        self.gdexcnt = conclines
-        self.exceptmethod = "first_form"
-        result = self.first()
-            # frequencies
-        fattrs = []
-        subcorpattrs = corp.get_conf ('SUBCORPATTRS') \
-                               or corp.get_conf ('FULLREF')
-        if subcorpattrs != '#':
-            fattrs.extend(subcorpattrs.replace('|',',').split(','))
-        wsattr = corp.get_conf ('WSATTR')
-        fattrs.append(wsattr)
-        fcrits = ['%s 0' % a for a in fattrs]
-        self.q.append('r1000') # speeds-up computing frequency
-        result['freqs'] = self.freqs(fcrit=fcrits, ml=1)
-        for block in result['freqs']['Blocks']:
-            block['Items'] = block['Items'][:10]
-            #sketches
-        self.numoflines = 10
-        result ['Sketches'] = []
-        if fattrs and fattrs[-1] in ('lemma', 'lempos'):
-            try:
-                self.gr = ' ' # all relations
-                lemma = result['freqs']['Blocks'][-1]['Items'][0]\
-                              ['Word'][0]['n'] # most frequent lemma (lempos)
-                if wsattr == 'lempos':
-                    self.lemma = lemma[:-2]
-                    self.lpos = lemma[-2:]
-                result['Sketches'] = self.wsketch(lemma=self.lemma,
-                                         lpos=self.lpos, structured=0)['Items']
-            except:
-                result ['Sketches'] = []
-        return result
-
     def view_examples(self):
         return self.view()
 
@@ -563,8 +476,14 @@ class ConcCGI (UserCGI):
                     self.refs = '=' + docs + '.urldomain'
                 else:
                     self.refs = '#'
+        if not self.__dict__.has_key('reflinks'):
+            sal = self._corp().get_conf('STRUCTATTRLIST').split(',')
+            c = self._corp()
+            for sa in sal:
+                if c.get_conf(sa + '.URLTEMPLATE'):
+                    self.reflinks.append(sa)
 
-
+    reflinks = []
     concordance_query = []
 
     def process_concordance_query(self):
@@ -640,7 +559,8 @@ class ConcCGI (UserCGI):
         "concordance API for Platypus"
         self.format = self.format or 'json'
         self.process_concordance_query()
-        out = self.view(change_gdex=False)
+        self.gdex_enabled = 0 # fix for Crystal, might be removed later
+        out = self.view()
         if 'error' in out:
             out.update({'concsize': 0, 'fullsize': 0, 'Lines': []})
             return out
@@ -648,15 +568,10 @@ class ConcCGI (UserCGI):
             self.reformat_conc_line(line)
             for aligned_line in line.get('Align', []):
                 self.reformat_conc_line(aligned_line)
-        out['Availgdexconfs'] = self.cm.gdexdict.keys()
         return out
 
-    concordance.template = 'view.tmpl'
-
-
-    def view (self, change_gdex=True):
+    def view (self):
         "kwic view"
-        self._cookieattrs.append ('viewmode')
         self.set_default_refs()
         if self._corp().get_conf('RIGHTTOLEFT') == '1':
             self.righttoleft = True
@@ -686,75 +601,44 @@ class ConcCGI (UserCGI):
                 self.align = c1
                 self.maincorp = c2
             self.q.append('X%s' % c1)
-        # GDEX changing and turning on and off
-        try: self.gdexcnt = int(self.gdexcnt)
-        except: self.gdexcnt = 100
-        if change_gdex and self.gdex_enabled and self.gdexcnt:
-            gdex_set = 0
-            if self.show_gdex_scores: op = 'E'
-            else: op = 'e'
-            for i in range(1,len(self.q)):
-                if self.q[i][0] in 'eE':
-                    self.q[i] = '%s%s %s' % (op, str(self.gdexcnt), self.gdexconf)
-                    gdex_set = 1
-            if not gdex_set:
-                self.q.append('%s%s %s' % (op, str(self.gdexcnt), self.gdexconf))
-        elif change_gdex:
-            i = 0
-            while i < len(self.q):
-                if self.q[i].startswith('s*') or self.q[i][0] in 'eE':
-                    del self.q[i]
-                i += 1
+
+        # GDEX roundabouts
+        if self.show_gdex_scores: op = 'E'
+        else: op = 'e'
+        if self.gdex_enabled and self.gdexcnt: # backward compatibility
+            self.q.append('%s%s %s' % (op, str(self.gdexcnt), self.gdexconf))
+        for ii, qq in enumerate(self.q): # API use
+            if qq.startswith('s*'):
+                self.q[ii] = op + qq[2:]
+
         conc = self.call_function (conclib.get_conc, (self._corp(),))
         if not conc.size():
-            if self.exceptmethod == 'PREV-CONC':
-                conc = self.call_function (conclib.get_conc, (self._corp(),),
-                                                             q=self.q[:-1])
-                self.error = _('Nothing found')
-            else:
-                if self.format or self.embed:
-                    return {'error': _('Empty result'), 'finished': 1,
-                            'async': 0, 'Desc': self.desc(conc)}
-                raise ConcError(_('Empty result'))
+            return {'Lines': [], 'finished': 1, 'concsize': 0, 'fullsize': 0,
+                    'async': 0, 'Desc': self.desc(conc)}
         conc.switch_aligned (os.path.basename(self.corpname))
         labelmap = {}
+        concordance_size_limit = 10 * self._wordlist_max_size
         if self.annotconc:
             if self._selectstored (self.annotconc):
-                anot = self._get_annotconc()
-                conc.set_linegroup_from_conc (anot)
-                labelmap = anot.labelmap
-            elif self.can_annotate:
-                self.storeconc (self.annotconc)
-                labelmap = annotlib.get_conc_labelmap (self._storeconc_path()
-                                                      + '.info')
+                annot = self._get_annotconc()
+                conc.set_linegroup_from_conc (annot)
+                labelmap = annot.labelmap
             else:
-                self._cookieattrs.append ('annotconc')
                 self.annotconc = ''
-        if not self.format in self.export_formats:
-            self.pagesize = min(self.pagesize, 1000)
         elif self._wordlist_max_size > 0:
-            self.pagesize = min(self.pagesize, 10 * self._wordlist_max_size)
+            self.pagesize = min(self.pagesize, concordance_size_limit)
+        alignlist = [self.cm.get_Corpus(c) for c in self.align.split(',') if c]
         out = self.call_function(conclib.kwicpage, (conc,), labelmap=labelmap,
                                  pagesize=self.pagesize,
-                                 alignlist=[self.cm.get_Corpus(c)
-                                           for c in self.align.split(',') if c],
-                                 icon_copy=self.icon_copy,
+                                 alignlist=alignlist,
                                  tbl_template=self.tbl_template,
-                                 urlref=self.urlref)
+                                 reflinks=self.reflinks)
+        out['concordance_size_limit'] = concordance_size_limit
         out['Sort_idx'] = self.call_function (conclib.get_sort_idx, (conc,),
                                                       enc=self.self_encoding())
         out['righttoleft'] = self.righttoleft
+        out['Aligned_rtl'] = [x.get_conf('RIGHTTOLEFT') == "1" for x in alignlist]
         out['numofcolls'] = conc.numofcolls()
-        if self.annotconc:
-            self.annotverb = self.annotconc.split('-')[0]
-            lglist = []
-            for lg in self.lngroupinfo(self.annotconc)['LineGroups']:
-                if lg['freq'] > 0:
-                    if lg['name'] == 'Not assigned':
-                        lglist.append('_')
-                    else:
-                        lglist.append(lg['name'])
-            out['PosLineGroups'] = lglist
         # get sizes
         out.update({'concsize': not self.error and conc.size() or 0,
                     'finished': int(conc.finished()),
@@ -773,38 +657,8 @@ class ConcCGI (UserCGI):
         out['gdex_scores'] = conc.gdex_scores
         out['sc_strcts'] = [(st, self._corp().get_conf(st + '.LABEL') or st)
                 for st in self._corp().get_conf('STRUCTLIST').split(',') if st]
-        if len(out['Desc']) > 1:
-            out['tourl'] = out['Desc'][0]['tourl']
         return out
 
-    def first_form(self):
-        if not self.corpname: self.corpname = 'susanne'
-        out = { 'show_cup_menu': self.is_err_corpus(),
-                'TextTypeSel': self.texttypes_with_norms(ret_nums=False),
-                'LastSubcorp': self.cm.subcorp_names (self.corpname),
-                'has_case': self._corp().get_conf('NOLETTERCASE') != '1'
-              }
-        if out['show_cup_menu']:
-            out['err_types'] = self.struct_attr_values('err', 'type')
-            out['corr_types'] = self.struct_attr_values('corr', 'type')
-        if self._corp().get_conf ('ALIGNED'):
-            out['Aligned'] = []
-            for al in self._corp().get_conf ('ALIGNED').split(','):
-                alcorp = conclib.manatee.Corpus(al)
-                out['Aligned'].append({'label': alcorp.get_conf('NAME') or al,
-                                       'lang': alcorp.get_conf('LANGUAGE'),
-                                       'n': al})
-                attrlist = alcorp.get_conf('ATTRLIST').split(',')
-                poslist = corpconf_pairs (alcorp, 'WPOSLIST')
-                out['Wposlist_'+al] = [{'n':x[0], 'v':x[1]} for x in poslist]
-                if 'lempos' in attrlist:
-                    poslist = corpconf_pairs (alcorp, 'LPOSLIST')
-                out['Lposlist_'+al] = [{'n':x[0], 'v':x[1]} for x in poslist]
-                out['has_lemmaattr_'+al] = 'lempos' in attrlist \
-                                           or 'lemma' in attrlist
-                out['has_case_'+al] = alcorp.get_conf('NOLETTERCASE') != '1'
-            out['Aligned'].sort(key=lambda x: x['label'])
-        return out
 
     def struct_attr_values(self, struct, attr):
         try:
@@ -812,6 +666,7 @@ class ConcCGI (UserCGI):
             return sorted([a.id2str(i) for i in range(a.id_range()) if a.freq(i) > 0])
         except:
             return []
+
 
     def get_conc_sizes (self, q=[], port=0):
         self._headers['Content-Type']= 'text/plain'
@@ -831,44 +686,6 @@ class ConcCGI (UserCGI):
                                                              "subchash", None))]
                 }
         
-    def viewattrs (self):
-        "attrs, refs, structs form"
-        out = {}
-        corp = self._corp() # must be called always because of abs_corpname
-        if self.maincorp:
-            corp = corplib.manatee.Corpus(self.maincorp)
-            out['AttrList'] = [{'label': corp.get_conf (n+'.LABEL') or n, 'n':n}
-                               for n in corp.get_conf ('ATTRLIST').split(',')
-                               if n]
-        availstruct = corp.get_conf('STRUCTLIST').split(',')
-        structlist = self.structs.split(',')
-        out['Availstructs'] = [{'n': n,
-                                'sel': (((n in structlist)
-                                             and 'selected') or ''),
-                                'label': corp.get_conf (n+'.LABEL') } 
-                                for n in availstruct if n and n != '#']
-        
-        availref = corp.get_conf('STRUCTATTRLIST').split(',')
-        reflist = self.refs.split(',')
-        out['Availrefs'] = [{'n': '#',  'label': _('Token number'), 'sel': 
-                             ((('#' in reflist) and 'selected') or '')}] + \
-                             [{'n': '=' + n,  'sel': 
-                               ((('=' + n in reflist) and 'selected') or ''),
-                               'label': (corp.get_conf (n+'.LABEL') or n)} 
-                              for n in availref if n and n != '#']
-        doc = corp.get_conf('DOCSTRUCTURE')
-        if doc in availstruct:
-            out['Availrefs'].insert(1, {'n': doc, 'label': _('Document number'),
-                'sel': (doc in reflist and 'selected' or '')})
-        out['newctxsize'] = self.kwicleftctx[:-1]
-        out['Availgdexconfs'] = self.cm.gdexdict.keys()
-        try:
-            from tbl_settings import tbl_labels
-            out['tbl_labels'] = tbl_labels
-        except ImportError:
-            out['tbl_labels'] = {}
-        return out
-
     def set_new_viewattrs (self, setattrs=[], allpos='', setstructs=[],
                     setrefs=[], newctxsize='', gdexcnt=0, gdexconf='',
                     attr_tooltip='nott'):
@@ -883,37 +700,9 @@ class ConcCGI (UserCGI):
             self.ctxattrs = 'word'
         self.gdexcnt = gdexcnt
         self.gdexconf = gdexconf
-        self._cookieattrs.extend (['attrs', 'ctxattrs', 'structs',
-                                   'pagesize', 'icon_copy', 'multiple_copy',
-                                   'gdex_enabled', 'gdexcnt', 'gdexconf',
-                                   'show_gdex_scores', 'refs_up', 'select_lines',
-                                   'use_noflash', 'line_numbers', 'shorten_refs',
-                                   'attr_tooltip'])
         if newctxsize != self.kwicleftctx[:-1]:
             self.kwicleftctx = newctxsize + '#'
             self.kwicrightctx = newctxsize + '#'
-            self._cookieattrs.extend (['kwicleftctx', 'kwicrightctx'])
-
-    def viewattrsx (self, setattrs=[], allpos='', setstructs=[], setrefs=[],
-                    newctxsize='', gdexcnt=0, gdexconf='', attr_tooltip='nott'):
-        self.set_new_viewattrs(setattrs, allpos, setstructs,
-                    setrefs, newctxsize, gdexcnt, gdexconf, attr_tooltip)
-        if not self._anonymous:
-            self._save_options(['attrs', 'ctxattrs', 'structs', 'pagesize',
-                            'icon_copy', 'gdex_enabled', 'gdexcnt', 'gdexconf',
-                            'show_gdex_scores', 'refs', 'refs_up', 'kwicleftctx',
-                            'kwicrightctx', 'multiple_copy', 'tbl_template',
-                            'select_lines', 'use_noflash', 'line_numbers',
-                            'shorten_refs'],
-                            self.corpname)
-        return self.view()
-
-    viewattrsx.template = 'view.tmpl'
-
-
-    def sort (self):
-        "sort concordance form"
-        return {'Pos_ctxs': conclib.pos_ctxs(1,1)}
 
     # sortx options
     sattr = 'word'
@@ -921,7 +710,6 @@ class ConcCGI (UserCGI):
     skey = u'rc'
     sicase = u''
     sbward = u''
-
     def sortx (self, return_q=False):
         "simple sort concordance"
         if self.skey == 'lc':
@@ -938,8 +726,6 @@ class ConcCGI (UserCGI):
         self.q.append (lastq)
         return self.view()
     
-    sortx.template = 'view.tmpl'
-
     def mlsortx (self,
           ml1attr='word', ml1pos=1, ml1icase='', ml1bward='', ml1fcode='rc',
           ml2attr='word', ml2pos=1, ml2icase='', ml2bward='', ml2fcode='rc',
@@ -959,17 +745,11 @@ class ConcCGI (UserCGI):
         self.q.append (crit)
         return self.view()
 
-    mlsortx.template = 'view.tmpl'
-
     def is_err_corpus(self):
         availstruct = self._corp().get_conf('STRUCTLIST').split(',')
         if not ('err' in availstruct and 'corr' in availstruct):
             return False
         return True
-
-    def is_user_corpus(self):
-        return getattr(self, 'corpus_manage_path', False) \
-                and self.corpus_manage_path[0]
 
     def _compile_basic_query (self, qtype=None, suff='', cname=''):
         queryselector = getattr(self, 'queryselector' + suff)
@@ -1005,7 +785,7 @@ class ConcCGI (UserCGI):
                 elif suff:
                     return ''
                 else:
-                    raise ConcError (_('No query entered.'))
+                    raise ConcError('No query entered.')
         if qtype:
             return queries[qtype] % self.clone_self()
         thecorp = cname and self.cm.get_Corpus (cname) or self._corp()
@@ -1015,8 +795,13 @@ class ConcCGI (UserCGI):
         if queryselector == 'iqueryrow':
             qitem = thecorp.get_conf('SIMPLEQUERY').replace('%s', '%(q)s')
             if '--' not in iquery:
-                return ''.join([qitem % {'q':escape_nonwild(q)}
-                                for q in iquery.split()])
+                iqresult = ''
+                for iqpart in iquery.split('|'):
+                    if iqresult:
+                        iqresult += ' | '
+                    iqresult += ''.join([qitem % {'q':escape_nonwild(q)}
+                                         for q in iqpart.split()])
+                return iqresult
             else:
                 def split_tridash (word, qitem):
                     if '--' not in word:
@@ -1031,14 +816,26 @@ class ConcCGI (UserCGI):
 
         if queryselector == 'lemmarow':
             if not lpos:
-                return '[lemma="%s"]' % lemma
+                if qmcase:
+                    return '[lemma="%s"]' % lemma
+                else:
+                    if 'lemma_lc' in attrlist:
+                        return '[lemma_lc="%s"]' % lemma
+                    else:
+                        return '[lemma="(?i)%s"]' % lemma
             if 'lempos' in attrlist:
                 try:
                     if not lpos in lposlist.values():
                         lpos = lposlist [lpos]
                 except KeyError:
-                    raise ConcError (_('Undefined lemma PoS') + ' "%s"' % lpos)
-                return '[lempos="(%s)%s"]' % (lemma, lpos)
+                    raise ConcError ('Undefined lemma PoS' + ' "%s"' % lpos)
+                if qmcase:
+                    return '[lempos="(%s)%s"]' % (lemma, lpos)
+                else:
+                    if 'lempos_lc' in attrlist:
+                        return '[lempos_lc="(%s)%s"]' % (lemma, lpos)
+                    else:
+                        return '[lempos="(?i)(%s)%s"]' % (lemma, lpos)
             else: # XXX
                 try:
                     if lpos in wposlist.values():
@@ -1046,11 +843,25 @@ class ConcCGI (UserCGI):
                     else:
                         wpos = wposlist [lpos]
                 except KeyError:
-                    raise ConcError (_('Undefined word form PoS')
-                                                          + ' "%s"' % lpos)
-                return '[lemma="%s" & tag="%s"]' % (lemma, wpos)
+                    raise ConcError ('Undefined word form PoS' + ' "%s"' % lpos)
+                if qmcase:
+                    return '[lemma="%s" & tag="%s"]' % (lemma, wpos)
+                else:
+                    if 'lemma_lc' in attrlist:
+                        return '[lemma_lc="%s" & tag="%s"]' % (lemma, wpos)
+                    else:
+                        return '[lemma="(?i)%s" & tag="%s"]' % (lemma, wpos)
         if queryselector == 'phraserow':
-            return '"' + '" "'.join (phrase.split()) + '"'
+            if qmcase:
+                return ' | '.join(['"' + '" "'.join(phr.split()) + '"'
+                        for phr in phrase.split('|')])
+            else:
+                if "lc" in attrlist:
+                    return ' | '.join([" ".join(['[lc="%s"]' % x for x in phr.split()])
+                            for phr in phrase.split('|')])
+                else:
+                    return ' | '.join([" ".join(['[word="(?i)%s"]' % x for x in phr.split()])
+                            for phr in phrase.split('|')])
         if queryselector == 'wordrow':
             if qmcase:
                 wordattr = 'word="%s"' % word
@@ -1065,10 +876,10 @@ class ConcCGI (UserCGI):
                 if not wpos in wposlist.values():
                     wpos = wposlist [wpos]
             except KeyError:
-                raise ConcError (_('Undefined word form PoS') + ' "%s"' % wpos)
+                raise ConcError ('Undefined word form PoS' + ' "%s"' % wpos)
             return '[%s & tag="%s"]' % (wordattr, wpos)
         if queryselector == 'charrow':
-            if not char: raise ConcError (_('No char entered'))
+            if not char: raise ConcError('No char entered')
             return '[word=".*%s.*"]' % escape(char)
         return cql
 
@@ -1076,7 +887,6 @@ class ConcCGI (UserCGI):
     def _compile_query(self, qtype=None, cname=''):
         if not self.is_err_corpus():
             return self._compile_basic_query(qtype, cname=cname)
-        self._cookieattrs.append ('cup_hl')
         err_code = getattr(self, 'cup_err_code', '')
         err = getattr(self, 'cup_err', '')
         corr = getattr(self, 'cup_corr', '')
@@ -1116,7 +926,6 @@ class ConcCGI (UserCGI):
         else: # highlight both
             return fullstruct
 
-
     def query (self, qtype='cql'):
         "perform query"
         if self.default_attr:
@@ -1126,11 +935,7 @@ class ConcCGI (UserCGI):
         self.q = [qbase + self._compile_query()]
         return self.view()
 
-    query.template = 'view.tmpl'
-
-
     def set_first_query (self):
-
         def append_filter (attrname, items, ctx, fctxtype):
             if not items:
                 return
@@ -1215,17 +1020,6 @@ class ConcCGI (UserCGI):
         self.set_first_query()
         return self.view()
     
-    first.template = 'view.tmpl'
-
-    def filter_form (self):
-        self.lemma = ''; self.lpos = ''
-        out = { 'TextTypeSel': self.texttypes_with_norms(ret_nums=False),
-                'LastSubcorp': self.cm.subcorp_names (self.corpname)
-              }
-        if self.within and not self.error:
-            out['error'] = _('Please specify positive filter to switch')
-        return out
-
     # filter settings
     pnfilter = u'p'
     filfl = u'f'
@@ -1244,7 +1038,7 @@ class ConcCGI (UserCGI):
             query = self._compile_query(cname=self.maincorp)
         except ConcError:
             if texttypes: query = '[]'; self.filfpos='0'; self.filtpos='0'
-            else: raise ConcError (_('No query entered.'))
+            else: raise ConcError ('No query entered.')
         query +=  ' '.join (['within <%s %s />' % nq for nq in texttypes])
         if self.within:
             kw = self.pnfilter in 'nN' and ' within! ' or ' within '
@@ -1263,52 +1057,19 @@ class ConcCGI (UserCGI):
             if self.within: self.q[0] = self.q[0][:-len(wquery)]
             else: del self.q[-1]
             raise
-    filter.template = 'view.tmpl'
+
 
     def reduce (self, rlines='250'):
         "random sample"
         self.q.append ('r' + rlines)
         return self.view()
        
-    reduce.template = 'view.tmpl'
-
-    def freq (self):
-        "frequency list form"
-        result = {'Pos_ctxs': conclib.pos_ctxs(1,1,6)}
-        if not self.is_err_corpus():
-            return result
-        if '((<err' not in self.q[0] or ')(<corr' not in self.q[0]:
-            return result # not an error query
-        # construct query for top error lists
-        err_query = self.q[0].split('((', 1)[-1]
-        err_query, within = err_query.split('))', 1)
-        err, corr = err_query.split(')(')
-        q0 = 'aword,(%s) within ((%s)(%s)) %s' % (err, err, corr, within)
-        q1 = 'p1>0 20>0 1 (%s) within ((%s)(%s))' % (corr, err, corr)
-        result['new_q'] = self.urlencode( [('q', q0), ('q', q1)]
-                                          + [('q', q) for q in self.q[1:]] )
-        result['Err_fcrits'] = [
-                  ((_('Error code'),), 'err.type/ 0>0'),
-                  ((_('Error form'),), 'word/e 0~0>0'),
-                  ((_('Correction form'),), 'word/e 0<1~0>1'),
-                  ((_('Error code'), _('error form')),
-                               'err.type/ 0>0 word/e 0~0>0'),
-                  ((_('Error code'), _('correction form')),
-                              'err.type/ 0>0 word/e 0<1~0>1'),
-                  ((_('Error code'), _('error form'), _('correction form')),
-                              'err.type/ 0>0 word/e 0~0>0 word/e 0<1~0>1'),
-                  ((_('Error form'), _('correction form')),
-                              'word/e 0~0>0 word/e 0<1~0>1'),
-                               ]
-        return result
-
-
     fcrit = []
     examples = 0
     group = 0
-    def freqs (self, fcrit=[], flimit=0, freq_sort='', ml=0, limit=True):
+    hitlen = 0
+    def freqs(self, fcrit=[], flimit=0, freq_sort='', ml=0):
         "display a frequency list"
-        if not self.exceptmethod: self.exceptmethod = 'freq'
         import operator
         def parse_fcrit(fcrit):
             attrs, marks, ranges = [], [], []
@@ -1316,11 +1077,21 @@ class ConcCGI (UserCGI):
                 if i % 2 == 0: attrs.append(item)
                 if i % 2 == 1: ranges.append(item)
             return attrs, ranges
-
+        if self._wordlist_max_size:
+            if not self.fmaxitems:
+                self.fmaxitems = self._wordlist_max_size
+            else:
+                self.fmaxitems = min(self.fmaxitems, self._wordlist_max_size)
+        elif not self.fmaxitems:
+            self.fmaxitems = 10000000
         corp = self._corp()
+        csize = corp.size()
         if self.concordance_query: self.process_concordance_query()
         conc = self.call_function (conclib.get_conc, (corp, self.samplesize))
         conc.sync()
+        if not self.hitlen:
+            kwcls = self.call_function(conclib.kwicpage, (conc,))['Lines']
+            self.hitlen = max([line['hitlen'] for line in kwcls])
         result = {'fcrit': self.urlencode ([('fcrit', self.rec_recode(cr))
                                             for cr in fcrit]),
                   'FCrit': [{'fcrit': cr} for cr in fcrit],
@@ -1329,8 +1100,11 @@ class ConcCGI (UserCGI):
                   'paging': 0,
                   'concsize':conc.size(),
                   'fullsize':conc.fullsize(),
+                  'Desc': self.desc(conc),
+                  'numofcolls': conc.numofcolls(),
+                  'hitlen': self.hitlen,
                   'wllimit': self._wordlist_max_size }
-        if not result['Blocks'][0]: raise ConcError(_('Empty list'))
+        if not result['Blocks'][0]: raise ConcError('Empty list')
         if len(result['Blocks']) == 1 and self.group:
             result['Blocks'][0]['Items'] = group_freqs_result(
                                                     result['Blocks'][0]['Items'])
@@ -1345,16 +1119,16 @@ class ConcCGI (UserCGI):
             result['Blocks'][0]['Items'] = \
                result['Blocks'][0]['Items'][fstart:self.fmaxitems-1]
         for b in result['Blocks']:
-            if limit: b['Items'] = b['Items'][:5000] # limit number of results
             if self._wordlist_max_size and (self._wordlist_max_size
                                                  < len(b['Items'])):
                 b['Items'] = b['Items'][:self._wordlist_max_size]
                 result['lastpage'] = 1
-                b['note'] = _('You are allowed to see only %s items.') \
+                b['note'] = 'You are allowed to see only %s items.' \
                                % self._wordlist_max_size
             for item in b['Items']:
                 item['pfilter'], item['nfilter'] = '', ''
                 item['pfilter_list'] = []
+                item['fpm'] = (item.get('freq', 0) / float(csize)) * 1000000
         ## generating positive and negative filter references
         for b_index, block in enumerate(result['Blocks']):
             curr_fcrit = fcrit[b_index]
@@ -1421,44 +1195,6 @@ class ConcCGI (UserCGI):
                           'norel': 1, 'fbar' :0} )
         return result
 
-    def savefreq_form (self, fcrit=[]):
-        return {'FCrit': [{'fcrit': cr} for cr in fcrit]}
-
-    def savefreq (self, fcrit=[], flimit=0, freq_sort='', ml=0,
-                  saveformat='text', maxsavelines=1000):
-        "save a frequecy list"
-        if self.pages:
-            if maxsavelines < self.fmaxitems: self.fmaxitems = maxsavelines
-        else:
-            self.fpage = 1
-            self.fmaxitems = maxsavelines
-        self.wlwords, self.wlcache = self.get_wl_words()
-        self.blacklist, self.blcache = self.get_wl_words(('wlblacklist',
-                                                                    'blcache'))
-        if self.wlattr: self.make_wl_query() # multilevel wordlist
-        result = self.freqs (fcrit, flimit, freq_sort, ml, limit=False)
-        if saveformat == 'xml':
-            self.format = 'xml'
-            for b in result['Blocks']:
-                b['blockname'] = b['Head'][0]['n']
-        else:
-            self.format = 'csv'
-        if self.examples:
-            self.async, self.pagesize = 0, 1
-            self.attrs, self.ctxattrs = 'word', 'word'
-            self.viewmode, self.structs = 'sen', 'g,err,corr'
-            q_common = self.q
-            for b in result['Blocks']:
-                for item in b.get('Items', []):
-                    self.q = q_common + item['pfilter_list'] + ['e100']
-                    line = self.view()['Lines'][0]
-                    strline = ''.join([s['str'] for s in line['Left']]) \
-                              + ''.join([s['str'] for s in line['Kwic']]) \
-                              + ''.join([s['str'] for s in line['Right']])
-                    item['example'] = strline
-        result['Desc'] = self.desc()
-        return result
-    
     def freqml (self, flimit=0, freqlevel=1,
                 ml1attr='word', ml1pos=1, ml1icase='', ml1fcode='rc',
                 ml2attr='word', ml2pos=1, ml2icase='', ml2fcode='rc',
@@ -1474,17 +1210,15 @@ class ConcCGI (UserCGI):
                                         l['ml%dctx'%i], l['ml%dpos'%i],
                                         l['ml%dfcode'%i], l['ml%dicase'%i], 'e')
                          for i in range(1, freqlevel+1)])
-        result = self.freqs ([fcrit], flimit, self.freq_sort, 1)
-        result['ml'] = 1
+        ml = '.' not in ml1attr
+        result = self.freqs([fcrit], flimit, self.freq_sort, ml)
+        result['ml'] = ml
         return result
-    freqml.template = 'freqs.tmpl'
 
     def freqtt (self, flimit=0, fttattr=[]):
         if not fttattr:
-            self.exceptmethod = 'freq'
-            raise ConcError(_('No text type selected'))
+            raise ConcError('No text type selected')
         return self.freqs (['%s 0' % a for a in fttattr], flimit)
-    freqtt.template = 'freqs.tmpl'
 
     cattr = 'word'
     csortfn = 'd'
@@ -1494,19 +1228,6 @@ class ConcCGI (UserCGI):
     cminfreq = 5
     cminbgr = 3
     cmaxitems = 50
-    
-    def coll (self):
-        "collocations form"
-        corp = self._corp() # !! must precede manatee.Corpus(maincorp)
-        if self.maincorp:
-            corp = conclib.manatee.Corpus(self.abs_corpname(self.maincorp))
-        colllist = corp.get_conf('ATTRLIST').split(',')
-        out = {'Coll_attrlist': [{'n': n,
-                                  'label': corp.get_conf (n+'.LABEL') or n}
-                                 for n in colllist],
-               'Pos_ctxs': conclib.pos_ctxs(1,1)}
-        return out
-
     def collx (self, cattr='', csortfn='d', cbgrfns=['t','m', 'd'], usesubcorp=''):
         "list collocations"
         corp = self._corp() # !! must precede manatee.Corpus(maincorp)
@@ -1520,6 +1241,13 @@ class ConcCGI (UserCGI):
                      'bgjob_notification': out['notifyme'] and 'checked' or '',
                      'jobid': out["jobid"], 'esttime': out["esttime"],
                      'new_maxitems': self.wlmaxitems}
+        if self._wordlist_max_size:
+            if not self.cmaxitems:
+                self.cmaxitems = self._wordlist_max_size
+            else:
+                self.cmaxitems = min(self.cmaxitems, self._wordlist_max_size)
+        elif not self.cmaxitems:
+            self.cmaxitems = 10000000
         collstart = (self.collpage - 1) * self.cmaxitems
         self.cmaxitems = self.cmaxitems * self.collpage + 1
         self.cbgrfns = ''.join (cbgrfns)
@@ -1527,6 +1255,7 @@ class ConcCGI (UserCGI):
             self.csortfn = cbgrfns[0]
         if self.concordance_query: self.process_concordance_query()
         conc = self.call_function (conclib.get_conc, (self._corp(),))
+        conc.sync()
         result = self.call_function (conc.collocs, ())
         if len(result['Items']) < self.cmaxitems:
             result['lastpage'] = 1
@@ -1537,45 +1266,15 @@ class ConcCGI (UserCGI):
         if result['wllimit'] and (result['wllimit'] < len(result['Items'])):
                 result['Items'] = result['Items'][:self._wordlist_max_size]
                 result['lastpage'] = 1
-                result['note'] = _('You are allowed to see only %s items.') \
+                result['note'] = 'You are allowed to see only %s items.' \
                                  % self._wordlist_max_size
         result['Items'] = result['Items'][collstart:]
         for item in result['Items']:
             item["pfilter"] = 'q=' + self.urlencode(item["pfilter"])
             item["nfilter"] = 'q=' + self.urlencode(item["nfilter"])
         result['concsize'] = conc.size()
+        result['Desc'] = self.desc(conc)
         return result
-
-
-    def save_coll_options(self, cbgrfns=['t','m']):
-        out = self.coll()
-        self.cbgrfns = ''.join(cbgrfns)
-        self._save_options(['cattr', 'cfromw', 'ctow', 'cminfreq', 'cminbgr',
-                            'cmaxitems', 'cbgrfns', 'csortfn'], self.corpname)
-        out['saved_attrs'] = 1
-        return out
-
-    save_coll_options.template = 'coll.tmpl'
-
-
-    def savecoll (self, csortfn='', cbgrfns=['t','m'], saveformat='text',
-                  maxsavelines=1000):
-        "save collocations"
-        if self.pages:
-            if maxsavelines < self.cmaxitems:
-                self.cmaxitems = maxsavelines
-        else:
-            self.collpage = 1
-            self.cmaxitems = maxsavelines
-        result = self.collx(csortfn=csortfn, cbgrfns=cbgrfns)
-        if saveformat == 'xml':
-            self.format = 'xml'
-            result['Scores'] = result['Head'][1:]
-        else:
-            self.format = 'csv'
-        result['Desc'] = self.desc()
-        return result
-
 
     def structctx (self, pos=0, struct='doc'):
         "display a hit in a context of a structure"
@@ -1587,9 +1286,6 @@ class ConcCGI (UserCGI):
         result = self.widectx(pos)
         result ['no_display_links'] = True
         return result
-
-    structctx.template = 'widectx.tmpl'
-
         
     def widectx (self, pos=0):
         "display a hit in a wider context"
@@ -1605,6 +1301,7 @@ class ConcCGI (UserCGI):
         self.process_concordance_query()
         self.fcrit = fcrit
         conc = self.call_function(conclib.get_conc, (self._corp(),))
+        conc.sync()
         values = conclib.manatee.IntVector([0]*res)
         begs = conclib.manatee.IntVector([0]*res)
         conc.distribution(values, begs, ampl)
@@ -1635,68 +1332,10 @@ class ConcCGI (UserCGI):
 
     def clear_cache (self, corpname=''):
         if not corpname: corpname = self.corpname
-        if '../' in corpname or corpname.startswith('/'):
-            return 'This action is not allowed.'
+        if '..' in corpname or corpname.startswith('/'):
+            return {'error': 'This action is not allowed.'}
         os.system ('rm -rf %s/%s' % (self._cache_dir, corpname))
-        return 'Cache cleared: %s' % corpname
-
-    def check_histogram_processing(self):
-        logfile_name = os.path.join(self.subcpath[-1], self.corpname,
-                                                                 'hist.build')
-        if os.path.isfile(logfile_name):
-            logfile = open(logfile_name)
-            lines = logfile.readlines()
-            if len(lines) > 1:
-                try:
-                    xxx = int(lines[1].strip());
-                    out = (lines[1], lines[-1])
-                except:
-                    out = (lines[0], lines[-1])
-            else:
-                out = ('', lines[-1])
-            logfile.close()
-        else:
-            out = ('', '')
-        return ':'.join(map(str.strip, out))
-
-    def kill_histogram_processing(self):
-        pid = self.check_histogram_processing().split(':')[0]
-        if pid:
-            try:
-                os.kill(int(pid), 9)
-                os.remove(os.path.join(self._tmp_dir, 'findx_upload.%s' % self._user))
-            except OSError:
-                pass
-        logfile_name = os.path.join(self.subcpath[-1], self.corpname,
-                                                                  'hist.build')
-        if os.path.isfile(logfile_name):
-            os.rename(logfile_name, logfile_name + '.old')
-        tmp_glob = os.path.join(self.subcpath[-1], self.corpname, '*.histtmp')
-        for name in glob.glob(tmp_glob):
-            os.rename(name, name[:-8])
-        return self.wordlist_form()
-    kill_histogram_processing.template = 'findx_upload_form.tmpl'
-
-    def findx_form (self):
-        out = {'Histlist': []}
-        try: import genhist
-        except: return out
-        histpath = self._corp().get_conf('WSHIST')
-        histpath_custom = os.path.join(self.subcpath[-1], self.corpname,
-                                                             'histograms.def')
-        histlist = []
-        if os.path.isfile(histpath):
-            histlist.extend(genhist.parse_config_file (open(histpath)))
-        if os.path.isfile(histpath_custom):
-            histlist.extend(genhist.parse_config_file (open(histpath_custom)))
-        histlist_ids = []
-        for hist in histlist:
-            id = hist.get_id()
-            if id not in histlist_ids:
-                histlist_ids.append(id)
-                out['Histlist'].append({'name': hist.get_attr('HR') or id,
-                                        'id': id})
-        return out 
+        return {'message': 'Cache cleared: %s' % corpname}
 
     wlminfreq = 5
     wlmaxfreq = 0
@@ -1704,54 +1343,6 @@ class ConcCGI (UserCGI):
     wlwords = []
     blacklist = []
     _wordlist_max_size = 0
-    tagset_ref_corpus = u''
-
-    def wordlist_form (self, ref_corpname=''):
-        "Word List Form"
-        nogenhist = 0
-        corp = self._corp()
-        attrlist = corp.get_conf('ATTRLIST').split(',')
-            # set reference corpus and reference subcorp list (for keywords)
-        out = {'termdef': corp.get_conf('TERMDEF')}
-        if not ref_corpname:
-            if self.tagset_ref_corpus: ref_corpname = self.tagset_ref_corpus[0]
-            else: ref_corpname = self.corpname
-        if not self.compatible_corpora:
-            self.compatible_corpora = self.corplist
-        if self.compatible_corpora \
-		and type(self.compatible_corpora[0]) in (type([]), type((0,))):
-            self.compatible_corpora = map(lambda x:x[0],
-                                          self.compatible_corpora)
-        if not self.corpname in self.compatible_corpora:
-            self.compatible_corpora.insert(0, self.corpname)
-        out['TagsetCompatible'] = [self.corpname]
-        if self.tagset_compatible_corpora:
-            if type(self.tagset_compatible_corpora[0]) in (type([]),type((0,))):
-                self.tagset_compatible_corpora = map(lambda x:x[0],
-                                                self.tagset_compatible_corpora)
-            out['TagsetCompatible'] += self.tagset_compatible_corpora
-        refcm = corplib.CorpusManager(self.compatible_corpora, self.subcpath,
-                                      abs_corpname=self.abs_corpname)
-        out['CompatibleCorpora'] = refcm.corplist_with_names()
-        out['RefSubcorp'] = refcm.subcorp_names (ref_corpname)
-        out['ref_corpname'] = ref_corpname
-        out['LastSubcorp'] = self.cm.subcorp_names (self.corpname)
-        if corp.get_conf('ALIGNED'):
-            biterm_corpora = []
-            for acorp in corp.get_conf('ALIGNED').split(','):
-                if os.path.exists(os.path.join(corp.get_conf('PATH'),\
-                        acorp + '.biterms')):
-                    ac = corplib.manatee.Corpus(acorp)
-                    biterm_corpora.append((acorp, ac.get_conf('LANGUAGE')))
-            if biterm_corpora:
-                out['biterm_corpora'] = biterm_corpora
-        return out
-
-    def findx_upload_form(self):
-        out = {}
-        out['processing'] = self.check_histogram_processing().split(':')[1]
-        return out
-
 
     def get_wl_words(self, attrnames=('wlfile', 'wlcache')):
             # gets arbitrary list of words for wordlist
@@ -1791,66 +1382,69 @@ class ConcCGI (UserCGI):
     def check_wl_compatibility (self, wltype, ref_subcorp):
         if self.usengrams or ref_subcorp == '== the rest of the corpus ==':
             if self.usengrams and self.wlnums != 'frq':
-                raise ConcError(_('N-grams and "rest of corpus" can use only '
-                                  'raw hit counts'))
+                raise ConcError('N-grams and "rest of corpus" can use only '
+                                  'raw hit counts')
             if wltype == 'multilevel':
-                raise ConcError(_('N-grams are not compatible with changing '
-                                  'output attribute(s)'))
+                raise ConcError('N-grams are not compatible with changing '
+                                  'output attribute(s)')
             if self.wlattr in ('ws_collocations', 'ws_terms') \
                      or '.' in self.wlattr:
-                raise ConcError(_('N-grams and "rest of corpus" can use only '
-                                  'positional attributes'))
+                raise ConcError('N-grams and "rest of corpus" can use only '
+                                  'positional attributes')
         if self.usengrams and ref_subcorp == '== the rest of the corpus ==':
-            raise ConcError(_('N-grams and "rest of corpus" can not be used'
-                              'together'))
+            raise ConcError('N-grams and "rest of corpus" can not be used'
+                              'together')
         if '.' in self.wlattr:
             if wltype != 'simple':
-                raise ConcError(_('Text types are limited to simple output'))
+                raise ConcError('Text types are limited to simple output')
             if self.wlnums == 'arf':
-                raise ConcError(_('ARF cannot be used with text types'))
+                raise ConcError('ARF cannot be used with text types')
             elif self.wlnums == 'frq':
                 self.wlnums = 'doc sizes'
             elif self.wlnums == 'docf':
                 self.wlnums = 'frq'
         if self.wlattr == 'ws_collocations' and self.wlnums != 'frq':
-            raise ConcError(_('Word sketch collocations are available '
-                            'with raw hit counts only'))
+            raise ConcError('Word sketch collocations are available '
+                            'with raw hit counts only')
         if self.wlattr == 'ws_terms' and self.wlnums != 'frq':
-            raise ConcError(_('Terms are available with raw hit counts only'))
+            raise ConcError('Terms are available with raw hit counts only')
 
     def wipo (self, single=0):
         from wipo_filters import filter_wipo_terms
-        self.exceptmethod = 'first_form'
-        self.wlmaxitems = max(1000, self.wlmaxitems)
+        if self._wordlist_max_size:
+            self.wlmaxitems = min(self.wlmaxitems, self._wordlist_max_size)
         self.blacklist, self.blcache = self.get_wl_words(('wlblacklist',
                                                           'blcache'))
-        refcorpora = { 'English':  'ententen12_sample40M',
-                       'French':   'frtenten_sample',
-                       'Chinese Simplified':  'zhtenten_10M',
-                       'Japanese': 'jptenten11_luw_sample',
-                       'Korean':   'kotenten12_sample',
-                       'Portuguese': 'pttenten11_lempos_sample',
-                       'German':   'detenten2_50M',
-                       'Spanish':  'estenten11_freeling_new_sample',
-                       'Russian':  'rutenten11_8_1G',
-                     }
         lang = self._corp().get_conf('LANGUAGE').split(', ')[0]
-        if lang not in refcorpora:
-            raise ConcError('Term extraction not available for this language')
         keyterms, size = corplib.ws_keywords(self._corp(),
-                                     corplib.manatee.Corpus(refcorpora[lang]),
+                                     corplib.manatee.Corpus(self.abs_corpname(self.ref_corpname)),
                                      wlminfreq=1, wlmaxitems=self.wlmaxitems*5,
                                      simple_n=1, ret_count=True,
                                      wlattr='ws_terms', filter_singleword=0)
         if size < 100000: # count the exact numbers
             keyterms, size = corplib.ws_keywords(self._corp(),
-                                     corplib.manatee.Corpus(refcorpora[lang]),
+                                     corplib.manatee.Corpus(self.abs_corpname(self.ref_corpname)),
                                      wlminfreq=1, wlmaxitems=100000,
                                      simple_n=1, ret_count=True,
                                      wlattr='ws_terms', filter_singleword=0)
-        data = [{'str': w.replace('_', ' '), 'score': round(s,1),
-                 'freq': int(f), 'rel': round(rel, 1)}
-                    for s, rel, relref, f, fr, w in keyterms]
+        data = []
+        for s, rel, relref, f, fr, w in keyterms:
+            sitem = w.split('\t')
+            data.append({
+                'str': w.replace('_', ' '),
+                'score': round(s, 1),
+                'frq1': int(f),
+                'frq2': int(fr),
+                'relfrq1': round(rel, 1),
+                'relfrq2': round(relref, 1),
+                'w1': sitem[0],
+                'gramrel': sitem[1],
+                'item': sitem[2].replace('_', ' '),
+                'seek': sitem[3],
+                'query': '[term(2, %s)]' % sitem[3],
+                'ref_seek': sitem[4],
+                'ref_query': '[term(2, %s)]' % sitem[4]
+            })
         keyterms = [x for x in filter_wipo_terms(data, lang, single)
                           if x['str'].split('\t')[2] not in self.blacklist]
         if size < 100000: size = len(keyterms)
@@ -1859,10 +1453,6 @@ class ConcCGI (UserCGI):
                  'lang': lang,
                  'size': size,
                }
-
-    def savewipo (self, single=0):
-        self.format = 'csv'
-        return self.wipo(single)
 
 
     def do_nest_ngrams(self, items): # items must be sorted by freq
@@ -1904,14 +1494,13 @@ class ConcCGI (UserCGI):
         self.check_wl_compatibility(wltype, ref_usesubcorp)
         result= { 'new_maxitems': self.wlmaxitems,
                   'wllimit': self._wordlist_max_size }
-        lastpage = 0 # for template
         wlstart = (wlpage - 1) * self.wlmaxitems
         self.wlmaxitems =  self.wlmaxitems * wlpage + 1 # +1 = end detection
         if self._wordlist_max_size and (self._wordlist_max_size
                                               < self.wlmaxitems):
             self.wlmaxitems = self._wordlist_max_size + 1
             result['lastpage'] = 1
-            result['note'] = _('You are allowed to see only %s items.') \
+            result['note'] = 'You are allowed to see only %s items.' \
                                % self._wordlist_max_size
         try:
             self.words, self.wlcache = self.get_wl_words()
@@ -1931,7 +1520,7 @@ class ConcCGI (UserCGI):
                     kw_func = getattr(corplib, 'ngr_keywords')
                 else:
                     kw_func = getattr(corplib, 'subc_keywords_onstr')
-                out = self.call_function (kw_func, (sc, scref))
+                out, total, totalfrq = self.call_function (kw_func, (sc, scref))
                 result_list = [{
                     'str': w, 'score': round(s,1),
                     'freq': round(f, 1) if self.wlnums == 'arf' else int(f),
@@ -1939,8 +1528,19 @@ class ConcCGI (UserCGI):
                     'rel': round(rel, 1),
                     'rel_ref': round(relref, 1) }
                        for s, rel, relref, f, fr, w in out]
+                if self.wlattr in ('ws_terms', 'ws_collocations'):
+                    for item in result_list:
+                        sitem = item['str'].split('\t')
+                        item['w1'] = sitem[0]
+                        item['gramrel'] = sitem[1]
+                        item['w2'] = sitem[2]
+                        item['seek'] = sitem[3]
+                        item['q'] = '[ws(2, %s)]' % sitem[4]
+                        item['ref_seek'] = sitem[4]
                 result['ref_corp_full_name'] = scref.get_conf('NAME') \
                                                or scref.get_conffile()
+                result['total'] = total
+                result['totalfrq'] = totalfrq
             else: # ordinary list
                 if self.wlattr in ('ws_terms', 'ws_collocations'):
                     result_list = self.call_function (corplib.ws_wordlist,
@@ -1953,14 +1553,16 @@ class ConcCGI (UserCGI):
                         if self._wordlist_max_size \
                               and self._wordlist_max_size < self.wlpage * 1000:
                             self.wlmaxitems = self._wordlist_max_size
-                    result_list = self.call_function (corplib.ngrams,
+                    result_list, cnt, f = self.call_function (corplib.ngrams,
                                                       (self._corp(),))
                     if self.nest_ngrams:
                         if 0 < self._wordlist_max_size <= len(result_list):
-                            result['note'] = _('You are allowed to see only %s'
-                                           ' items.') % self._wordlist_max_size
+                            result['note'] = 'You are allowed to see only %s'\
+                                           ' items.' % self._wordlist_max_size
                         result_list = self.do_nest_ngrams(result_list)
                         result['nested'] = self.nest_ngrams
+                    result['total'] = cnt
+                    result['totalfrq'] = f
                 else:
                     result_list, cnt, f = self.call_function (corplib.wordlist,
                                                               (self._corp(),))
@@ -1971,10 +1573,12 @@ class ConcCGI (UserCGI):
             if len(result_list) < self.wlmaxitems: result['lastpage'] = 1
             else: result['lastpage'] = 0; result_list = result_list[:-1]
             result_list = result_list[wlstart:]
-            for ll in result_list: # url-encoded queries to concordance
-                encstr = ll['str'].replace('\\', '\\\\"').replace('"', '\\"')
-                ll['q'] = self.urlencode(''.join(['[%s=="%s"]' % (self.wlattr,w)
-                                                  for w in encstr.split('  ')]))
+            if self.wlattr not in ('ws_terms', 'ws_collocations'):
+                for ll in result_list: # url-encoded queries to concordance
+                    encstr = ll['str'].replace('\\','\\\\"').replace('"','\\"')
+                    ll['q'] = self.urlencode(
+                                   ''.join(['[%s=="%s"]' % (self.wlattr,w)
+                                            for w in encstr.split('  ')]))
             if wltype == 'keywords': result['Keywords'] = result_list
             else: result['Items'] = result_list
             self.wlmaxitems -= 1
@@ -2031,8 +1635,6 @@ class ConcCGI (UserCGI):
 
     def struct_wordlist (self, random=0):
         if self.wlusesubcorp: usesubcorp = self.usesubcorp = self.wlusesubcorp
-        self.exceptmethod = 'wordlist_form'
-        self.fmaxitems = self.wlmaxitems
         if self.fcrit:
             self.wlwords, self.wlcache = self.get_wl_words()
             self.blacklist, self.blcache = self.get_wl_words(('wlblacklist',
@@ -2043,38 +1645,26 @@ class ConcCGI (UserCGI):
         if '.' in self.wlattr:
             raise ConcError('Text types are limited to Simple output')
         if self.wlnums != 'frq':
-            raise ConcError(_('Multilevel lists are limited to Word counts frequencies'))
+            raise ConcError('Multilevel lists are limited to Word counts frequencies')
         if self.wlattr == 'ws_collocations':
-            raise ConcError(_('Word sketch collocations are not compatible ') +\
-                            _('with Multilevel wordlist'))
+            raise ConcError('Word sketch collocations are not compatible ' +\
+                            'with Multilevel wordlist')
         level = 3
         self.wlwords, self.wlcache = self.get_wl_words()
         self.blacklist, self.blcache = self.get_wl_words(('wlblacklist',
                                                                     'blcache'))
         if not self.wlstruct_attr1:
-            raise ConcError(_('No output attribute specified'))
+            raise ConcError('No output attribute specified')
         if not self.wlstruct_attr3: level = 2
         if not self.wlstruct_attr2: level = 1
         if not self.wlpat and not self.wlwords:
-            raise ConcError(_('You must specify either a regular expression or a file to get the multilevel wordlist'))
+            raise ConcError('You must specify either a regular expression or a file to get the multilevel wordlist')
         self.make_wl_query(random)
         self.flimit = self.wlminfreq
         return  self.freqml (flimit=self.wlminfreq, freqlevel=level,
                 ml1attr=self.wlstruct_attr1, ml2attr=self.wlstruct_attr2,
                 ml3attr=self.wlstruct_attr3)
-    struct_wordlist.template = 'freqs.tmpl'
 
-    def savewl (self, maxsavelines=1000, wlpat='', wltype='simple',
-                usesubcorp='', ref_corpname='', ref_usesubcorp='',
-                saveformat='csv'):
-        'save word list'
-        self.format = saveformat == 'text' and 'csv' or saveformat
-        if not self.pages:
-            self.wlpage = 1
-            self.wlmaxitems = maxsavelines
-        return self.wordlist(wlpat, wltype, self.corpname, usesubcorp,
-                             ref_corpname, ref_usesubcorp, wlpage=self.wlpage)
-     
     subcnorm = 'freq'
 
     def texttypes_with_norms(self, subcorpattrs='', list_all=False, ret_nums=True):
@@ -2095,6 +1685,7 @@ class ConcCGI (UserCGI):
             except conclib.manatee.AttrNotFound, e:
                 self.error = str(e)
                 self.subcnorm = 'freq'
+        # TODO: do we need norms here in Bonito4?
         for item in tt:
             for col in item['Line']:
                 if col.has_key('textboxlength'): continue
@@ -2121,15 +1712,16 @@ class ConcCGI (UserCGI):
                 else:
                     for vid in xrange(attr.id_range()):
                         xcnt_dict[vid] = attr.norm(vid)
-                for val in col['Values']:
-                    val['xcnt'] = xcnt_dict.get(attr.str2id(unicode(val['v'])), 0)
+                if not col.get('hierarchical', ''):
+                    for val in col['Values']:
+                        val['xcnt'] = xcnt_dict.get(attr.str2id(unicode(val['v'])), 0)
         return {'Blocks': tt, 'Normslist': self.get_normslist(basestructname)}
 
     def get_normslist(self, structname):
         corp = self._corp()
         normsliststr = corp.get_conf ('DOCNORMS')
-        normslist = [{'n':'freq', 'label': _('Document counts')},
-                     {'n':'tokens', 'label': _('Tokens')}]
+        normslist = [{'n':'freq', 'label': 'Document counts'},
+                     {'n':'tokens', 'label': 'Tokens'}]
         if normsliststr:
             normslist += [{'n': n, 'label': corp.get_conf (structname + '.'
                                                           + n + '.LABEL') or n}
@@ -2137,17 +1729,10 @@ class ConcCGI (UserCGI):
         else:
             try:
                 corp.get_attr(structname + ".wordcount")
-                normslist.append({'n':'wordcount', 'label': _('Word counts')})
+                normslist.append({'n':'wordcount', 'label': 'Word counts'})
             except:
                 pass
         return normslist
-
-    def subcorp_form (self, subcorpattrs=''):
-        tt_sel = self.texttypes_with_norms()
-        if not tt_sel.get('Blocks', []):
-            return {'error': _('No meta-information to create a subcorpus.'),
-                    'TextTypeSel': tt_sel}
-        return { 'TextTypeSel': tt_sel }
 
     def _texttype_query (self):
         scas = [(a[4:], getattr (self, a))
@@ -2176,8 +1761,8 @@ class ConcCGI (UserCGI):
             query = '%s="%s"' % (a, v)
             if not structs.has_key (s): structs[s] = []
             structs[s].append (query)
-        return [(sname, ' & '.join(subquery)) for
-                sname, subquery in structs.items()]
+        return tuple([(sname, ' & '.join(subquery)) for
+                sname, subquery in structs.items()])
         
     def subcorp (self, subcname='', delete='', create=False, q='', struct='', ttq=''):
         if delete:
@@ -2185,11 +1770,11 @@ class ConcCGI (UserCGI):
                                  self.urlencode(subcname))
             base = base.encode('utf8')
             for e in glob.glob(base + '.*'):
-                if os.path.isfile(e):
+                if os.path.isfile(e) and not e.endswith('.subcdef'):
                     os.unlink(e)
         tt_query = ttq or self._texttype_query()
         if create and not subcname:
-            raise ConcError (_('No subcorpus name specified!'))
+            raise ConcError ('No subcorpus name specified!')
         if (not subcname or (not tt_query and delete)
             or (not delete and not create)):
             subcList = self.cm.subcorp_names (self.corpname)
@@ -2198,38 +1783,38 @@ class ConcCGI (UserCGI):
             return {'subcname': subcname,
                     'SubcorpList': self.cm.subcorp_names (self.corpname)}
         if self._anonymous:
-            return _("Anonymous users are not allowed to create subcorpora")
+            return {'error': 'Anonymous users are not allowed to create subcorpora.'}
         basecorpname = self.corpname.split(':')[0]
         path = os.path.join (self.subcpath[-1], basecorpname)
         if not os.path.isdir (path):
             os.makedirs (path)
         path = os.path.join (path, self.urlencode(subcname)) + '.subc'
+        if self._curr_corpus is None:
+            self._corp()
         # XXX ignoring more structures
         if q: # AJAX
             conc = self.call_function (conclib.get_conc,
-                                       (self._corp(), self.samplesize))
+                    (self._curr_corpus, self.samplesize))
             conc.sync()
-            s = self._corp().get_struct(struct)
+            s = self._curr_corpus.get_struct(struct)
             cs = conclib.manatee.create_subcorpus (path, conc.RS(), s)
             if cs:
                 corplib.save_subcdef(path, subcname.encode('utf-8'),
                                 struct or '--NONE--', 'Q:' + '\v'.join(self.q))
-                if self.format == 'json':
-                    return {'subcorp': subcname}
-                return _("Subcorpus saved.")
+                return {'subcorp': subcname, 'message': "Subcorpus saved."}
             else:
-                if self.format == 'json':
-                    raise Exception(_("Nothing saved: empty subcorpus!"))
-                return _("Nothing saved: empty subcorpus!")
+                return {'error': "Nothing saved: empty subcorpus!"}
         else:
             if not tt_query:
-                raise ConcError (_('Nothing specified!'))
+                raise ConcError('Nothing specified!')
             structname, subquery = tt_query[0]
-            if conclib.manatee.create_subcorpus (path, self._corp(), structname,
-                                                 subquery):
-                # save subc def file
-                subcdeff = corplib.save_subcdef(path, subcname.encode('utf-8'),
-                                                structname, subquery)
+            if conclib.manatee.create_subcorpus(path, self._curr_corpus,
+                    structname, subquery):
+                # save subc def file if necessary
+                subcdeff = path + "def"
+                if not os.path.isfile(subcdeff):
+                    subcdeff = corplib.save_subcdef(path,
+                            subcname.encode('utf-8'), structname, subquery)
                 finalname = '%s:%s' % (basecorpname, subcname)
                 sc = self.cm.get_Corpus (finalname)
                 return {'subcorp': finalname,
@@ -2238,7 +1823,7 @@ class ConcCGI (UserCGI):
                         'subcsize': sc.search_size(),
                         'SubcorpList': self.cm.subcorp_names (self.corpname)}
             else:
-                raise ConcError (_('Empty subcorpus!'))
+                raise ConcError('Empty subcorpus!')
 
     def subcorp_info (self, subcname=''):
         sc = self.cm.get_Corpus (self.corpname, subcname)
@@ -2247,10 +1832,11 @@ class ConcCGI (UserCGI):
                 'subcsize': sc.search_size()}
 
     def rebuild_subc(self, subcname=''):
-        self.format = 'json'
+        import urllib
+        qsubcname = urllib.quote_plus(subcname.encode('utf-8'))
         subcp = os.path.join(self.subcpath[-1], self.corpname,
-                             self.urlencode(subcname) + '.subcdef')
-        subcn, subcs, subcq = corplib.parse_subcdef(subcname, subcp)
+                qsubcname + '.subcdef')
+        subcn, subcs, subcq = corplib.parse_subcdef(qsubcname, subcp)
         self.subcorp(subcname, True)
         if all([subcn, subcs, subcq]):
             subcs = subcs.replace('--NONE--', '')
@@ -2262,464 +1848,161 @@ class ConcCGI (UserCGI):
         else:
             raise RuntimeError('Failed to rebuild subcorpus')
 
-    def corp_info(self, gramrels=0, corpcheck=0, registry=0, subcorpora=0, struct_attr_stats=0):
-        # WARNING: check CQL builder when making changes here!
-        out = corplib.get_corp_info(self._corp(), registry, gramrels, corpcheck, struct_attr_stats)
-        scs = subcorpora and self.cm.subcorp_names(self.corpname) or []
-        if scs:
-            words = out['sizes'].get('wordcount', 1)
-            tokens = out['sizes'].get('tokencount', 1)
+    def corp_info(self, gramrels=0, corpcheck=0, registry=0, subcorpora=0,
+            struct_attr_stats=0):
+        out = corplib.get_corp_info(self._corp(), registry, gramrels,
+                corpcheck, struct_attr_stats)
+        compiled = out['sizes'].get('tokencount', 0) > 1
+        if compiled and subcorpora:
+            tokens = out['sizes']['tokencount']
+            words = out['sizes'].get('wordcount', tokens)
             wtr = int(words) / float(tokens)
+            scs = self.cm.subcorp_names(self.corpname)
             for sc in scs:
                 sub = self.cm.get_Corpus(self.corpname, sc['n'])
-                sc['tokens'] = sub.search_size()
-                sc['relsize'] = sub.search_size() / float(sub.size()) * 100
-                sc['words'] = int(sc['tokens'] * wtr)
-        out['subcorpora'] = scs
-        self.obsolete_subcorp = '' # irrelevant on corp_info page
+                subc_size = sub.search_size()
+                sc['tokens'] = subc_size
+                sc['relsize'] = subc_size / float(tokens) * 100
+                sc['words'] = int(subc_size * wtr)
+                sc['struct'] = hasattr(sub, 'subcdef') and sub.subcdef[1] or ""
+                sc['query'] = hasattr(sub, 'subcdef') and sub.subcdef[2] or ""
+            out['subcorpora'] = scs
+        else:
+            out['subcorpora'] = []
         return out
 
     def attr_vals(self, avattr='', avpat='', avmaxitems=20, avfrom=0):
-        self.format = 'json'
         if not avattr:
-            return {'error': _('Parameter avattr is required')}
+            return {'error': 'Parameter avattr is required'}
         return corplib.attr_vals(self.abs_corpname(self.corpname), avattr,
                 avpat, avmaxitems, avfrom)
 
-    def corpus_lpos(self, corpname=''):
-        self.format = 'json'
-        corp = conclib.manatee.Corpus(self.abs_corpname(corpname))
-        if corp.get_conf('WSATTR').strip().startswith('lempos'):
-            return {'lposlist': [(x['n'], x['v'])
-                                 for x in corplib.get_wsposlist(corp)]}
-        else:
-            return {'lposlist': []}
-
-    def _storeconc_path (self, annotconc=None):
-        return os.path.join (self._conc_dir, self.corpname.split(':')[0],
-                             annotconc or self.annotconc)
+    def _storeconc_path(self):
+        return os.path.join(self._corp()._conc_dir, self.annotconc)
     
     def storeconc (self, storeconcname=''):
-        conc = self.call_function (conclib.get_conc, (self._corp(),))
+        if self.concordance_query: self.process_concordance_query()
+        conc = self.call_function(conclib.get_conc, (self._corp(),))
+        conc.sync()
         self.annotconc = storeconcname
         cpath = self._storeconc_path()
-        cdir = os.path.dirname (cpath)
-        if not os.path.isdir (cdir):
-            os.makedirs (cdir)
-        conc.save (cpath + '.conc')
-        um=os.umask (self.annotconc_info_umask)
-        labels ='\n'.join(['%i\t%s' % (n+1,x)
-                           for (n,x) in enumerate(self.annotconc_init_labels)])
-        open (cpath + '.info', 'w').write(labels + '\n')
-        os.umask (um)
-        self._cookieattrs.append ('annotconc')
-        return { 'stored': storeconcname,
-                 'Desc': self.desc()
-               }
-    storeconc.template = 'saveconc_form.tmpl'
+        cdir = os.path.dirname(cpath)
+        if os.path.exists(cpath.encode('utf-8') + '.conc'):
+            return {'stored': storeconcname, 'new': False}
+        if not os.path.isdir(cdir):
+            os.makedirs(cdir)
+        conc.save(cpath.encode('utf-8') + '.conc')
+        if self.q[0].startswith('a'):
+            self.q[0] = self.q[0].split(',', 1)[1]
+        qq = ';'.join(self.q)
+        rq = [qi[1:] for qi in self.q if qi.startswith('r')]
+        ss = rq and int(rq[0]) or 0
+        from skema import Skema
+        sk = Skema(self._corp()._conc_dir)
+        resp = sk.store_query(concname=storeconcname, queryname=storeconcname,
+                query=qq, size=conc.size(), sample=ss, creator=self._user)
+        return {'stored': storeconcname, 'resp': resp, 'new': True}
 
-    def storeconc_fromlemma (self, lemma='', lpos='-v'):
-        import re
-        num = re.search ('-\d+$', lemma)
-        if num:
-            annotname = lemma
-            lemma = lemma [:num.start()]
-        else:
-            annotname = lemma
-        if 'lempos' in self._corp().get_conf('ATTRLIST').split(','):
-            self.q = ['q[lempos="%s%s"]' % (lemma, lpos)]
-            annotname += lpos
-        else:
-            self.q = ['q[lemma="%s"]' % lemma]
-        if not self._selectstored (annotname):
-            self.storeconc (annotname)
-        self.annotconc = annotname
+    def delstored(self, annotconc=''):
+        cpath = self._storeconc_path()
+        from skema import Skema
+        sk = Skema(self._corp()._conc_dir)
+        do = sk.del_conc(annotconc)
         try:
-            return self.view()
-        except ConcError:
-            self.exceptmethod = 'cpa_form'
-            raise
-    storeconc_fromlemma.template = 'view.tmpl'
+            os.unlink(cpath + '.conc')
+        except OSError:
+            pass
+        o = {}
+        o['message'] = 'Successfully removed'
+        o['skema'] = do.get('message', 'Query removed from DB')
+        o['removed'] = annotconc
+        return o
 
     def _selectstored (self, annotconc):
-        if os.path.exists (self._storeconc_path(annotconc) + '.conc'):
-            self._cookieattrs.append ('annotconc')
+        if os.path.exists (self._storeconc_path().encode('utf-8') + '.conc'):
             return True
         return False
- 
-    def selectstored (self, annotconc='', storedconcnumber=200):
-        out = {}
-        if self._selectstored (annotconc):
-            out['selected'] = annotconc
-            if annotconc.startswith('cpa'):
-                out['lemma'] = annotconc[6:]
-            else:
-                out['lemma'] = annotconc
-        self.annotconc, annotconc_saved = '', self.annotconc
-        stored = [(os.stat(c).st_mtime, c)
-                  for c in glob.glob (self._storeconc_path() + '*.conc')]
-        stored.sort(reverse=True)
-        del stored[storedconcnumber:]
-        self.annotconc = annotconc_saved
-        out['LastStoredConcs'] = [{'n': os.path.basename(c)[:-5]} for t,c in stored]
-        return out
+
+    def storedconcs(self):
+        import annotlib
+        return annotlib.get_stored_concs(self._corp())
 
     def _get_annotconc (self):
+        import annotlib
         return annotlib.get_stored_conc(self._corp(), self.annotconc)
 
-    def _save_lngroup_log (self, log):
-        logf = open (self._storeconc_path() + '.log', 'a')
-        flck_ex_lock(logf)
-        actionid = hex(hash(tuple(log)))[2:]
-        logf.write('Time: %s\n' % time.strftime('%Y-%m-%d %H:%M:%S'))
-        logf.write('User: %s\n' % self._user)
-        logf.write('Start: #%s#\n' % actionid)
-        for toknum, orggrp in log:
-            logf.write('%d\t%d\n' % (toknum, orggrp))
-        logf.write('End: #%s#\n' % actionid)
-        flck_unlock(logf)
-        logf.close()
-        return actionid
+    def addlngroup(self, label=""):
+        import annotlib
+        if not label:
+            return {'error': 'Missing label'}
+        return annotlib.add_new_label(self._corp(), self.annotconc, label)
 
-    def undolngroupaction (self, action=''):
-        self.format = 'json'
-        conc = self._get_annotconc()
-        if self._annotconc_locked():
-            curr_annotating = self._annotconc_locked()
-            if self._user != curr_annotating:
-                return {'error': _('Annotation locked by user') + ' %s' % curr_annotating}
-        logf = open (self._storeconc_path() + '.log')
-        process_tokens = False
-        log = []
-        for line in logf:
-            if line.startswith ('Start: #%s#' % action):
-                process_tokens = True
-            elif line.startswith ('End: #%s#' % action):
-                break
-            elif process_tokens:
-                toknum, lngrp = map (int, line.split())
-                log.append((toknum, conc.set_linegroup_at_pos (toknum, lngrp)))
-        actionid = self._save_lngroup_log (log)
-        conc.save (self._storeconc_path() + '.conc', 1)
-        return {'actionid': actionid, 'count': len(log), 'error': ''}
-        
-    def setlngroup (self, toknum='', group=0):
-        self.format = 'json'
+    def setlngroup(self, toknum='', group=0):
         if not self.annotconc:
-            return 'No concordance selected'
-        if self._annotconc_locked():
-            curr_annotating = self._annotconc_locked()
-            if self._user != curr_annotating:
-                return {'error': _('Annotation locked by user') + ' %s' % curr_annotating}
-        else:
-            self._annotconc_lock()
+            return {'error': 'No concordance selected'}
         conc = self._get_annotconc()
-        log = []
-        for tn in toknum.strip().split():
-            tni = int(tn)
-            log.append((tni,conc.set_linegroup_at_pos (tni, group)))
-        actionid = self._save_lngroup_log (log)
-        conc.save (self._storeconc_path() + '.conc', 1)
+        l = 0
+        for tn in set(toknum.strip().split()):
+            conc.set_linegroup_at_pos(int(tn), group)
+            l += 1
+        conc.save (self._storeconc_path().encode('utf-8') + '.conc', 1)
         lab = conc.labelmap.get (group, group)
-        return {'actionid': actionid, 'label': lab, 'count': len(log),
-                'error': ''}
+        return {'label': lab, 'count': l}
 
-    def getlngroupmap(self, annotconc='', corpname=''):
-        self.format = 'json'
-        ipath = self._storeconc_path() + '.info'
-        labelmap = annotlib.get_conc_labelmap(ipath)
-        labelmap_f = annotlib.format_labelmap(labelmap)
-        from Cheetah.Template import Template
-        import imp
-        file, pathname, description = \
-            imp.find_module('addlngrouplabel', [self._template_dir])
-        module = imp.load_module('addlngrouplabel', file, pathname, description)
-        TemplateClass = getattr(module, 'addlngrouplabel')
-        result = {'GroupNumbers': labelmap_f, 'error': ''}
-        result = TemplateClass(searchList=[result, self])
-        return {'map': labelmap, 'html': str(result)}
-
-    def check_annot(self, corpname='', annotconc='', user=''):
-        self.format = 'json'
-        if not corpname or not annotconc or not user:
-            return {'error': _('You must specify corpus, entry and username')}
-        self.corpname = corpname
-        status = self._annotconc_locked(annotconc)
-        return {'locked_by': status if status else ''}
-
-    def _annotconc_lock(self):
-        lockf = open(self._storeconc_path() + '.lock', 'w')
-        lockf.write(self._user)
-        lockf.close()
-
-    def _annotconc_locked(self, lockannot=''):
-        lockf = self._finished_annot_file(lockannot)
-        if os.path.exists(lockf):
-            return open(lockf).read()
-        return False
-
-    def _annotconc_unlock(self, lockannot=''):
-        lockf = self._finished_annot_file(lockannot)
-        if os.path.exists(lockf):
-            os.unlink(lockf)
-
-    def _finished_annot_file(self, arg=''):
-        if arg:
-            return os.path.join(self._conc_dir, self.corpname.split(':')[0],
-                    arg + '.lock')
-        else:
-            return self._storeconc_path() + '.lock'
+    def setlngroup_example(self, annotconc="", toknum=-1, label=""):
+        annot = self._get_annotconc()
+        self.q = ["q[#%s]" % str(toknum)]
+        conc = self.call_function(conclib.get_conc, (self._corp(),))
+        conc.sync()
+        conc.set_linegroup_from_conc(annot)
+        kl = conclib.manatee.KWICLines(conc.corp(), conc.RS(True), '-1:s',
+                '1:s', 'word', 'word', 'g', '#')
+        l, k, r = [], [], []
+        while kl.nextline():
+            l = kl.get_left()
+            k = kl.get_kwic()
+            r = kl.get_right()
+            break
+        ls = "".join([l[i] for i in range(0, len(l), 2)]).strip()
+        ks = "".join([k[i] for i in range(0, len(k), 2)]).strip()
+        rs = "".join([r[i] for i in range(0, len(r), 2)]).strip()
+        try:
+            from skema import Skema
+            sk = Skema(self._corp()._conc_dir)
+            return sk.add_example(self.annotconc, label, toknum, ' '.join([ls, ks, rs]))
+        except Exception, e:
+            return {'error': 'Saving example failed', 'reason': repr(e)}
 
     def setlngroupglobally (self, group=0):
-        self.format = 'json'
         if not self.annotconc:
             return 'No concordance selected'
-        if self._annotconc_locked():
-            curr_annotating = self._annotconc_locked()
-            if self._user != curr_annotating:
-                return {'error': _('Annotation locked by user') + ' %s' % curr_annotating}
-        else:
-            self._annotconc_lock()
-        anot = self._get_annotconc()
+        annot = self._get_annotconc()
         conc = self.call_function (conclib.get_conc, (self._corp(),))
-        conc.set_linegroup_from_conc (anot)
-        # create undo log
-        kl = conclib.manatee.KWICLines (conc.corp(), conc.RS (True), '', '', '',
-                                        '', '', '')
-        log = []
-        while kl.nextcontext():
-            log.append((kl.get_pos(), kl.get_linegroup()))
-        actionid = self._save_lngroup_log (log)
+        conc.set_linegroup_from_conc (annot)
         conc.set_linegroup_globally (group)
-        anot.set_linegroup_from_conc (conc)
-        anot.save (self._storeconc_path() + '.conc', 1)
-        lab = anot.labelmap.get (group, group)
-        return {'actionid': actionid, 'label': lab, 'count': len(log)}
+        annot.set_linegroup_from_conc (conc)
+        annot.save (self._storeconc_path().encode('utf-8') + '.conc', 1)
+        lab = annot.labelmap.get (group, group)
+        return {'label': lab, 'count': conc.size()}
 
-    def addlngrouplabel(self, annotconc='', newlabel='', remote=''):
-        ipath = self._storeconc_path() + '.info'
-        if self._annotconc_locked():
-            curr_annotating = self._annotconc_locked()
-            if self._user != curr_annotating:
-                return {'error': _('Annotation locked by user') + ' %s' % curr_annotating}
-        else:
-            self._annotconc_lock()
-        labelmap = annotlib.get_conc_labelmap(ipath)
-        if not newlabel:
-            firstparts =  [int(x[0][1])
-                           for x in [annotlib.lngrp_sortcrit(l)
-                                     for l in labelmap.values() if l]
-                           if x[0][0] == 'n']
-            if not firstparts:
-                newlabel = '1'
-            else:
-                newlabel = str (max(firstparts) + 1)
-
-        def _addlngrouplabel_into_map(newlabel, labelmap):
-            ids = labelmap.items()
-            freeids = range(1, len(ids)+2)
-            for n,l in ids:
-                try:
-                    freeids.remove(n)
-                except ValueError:
-                    pass
-                if l == newlabel:
-                    break
-            else:
-                labelmap[freeids[0]] = newlabel
-                open(ipath, 'w').write('\n'.join(['%i\t%s' % (n, l)\
-                        for n, l in sorted(labelmap.items())]) + '\n')
-        _addlngrouplabel_into_map (newlabel, labelmap)
-        try:
-            int (newlabel)
-            for suff in self.annotconc_num_label_suffixes:
-                _addlngrouplabel_into_map (newlabel + suff, labelmap)
-        except ValueError:
-            pass
-        retdict = {'GroupNumbers': annotlib.format_labelmap(labelmap),
-                'error': ''}
-        if remote:
-            self.format = 'json'
-            retdict['newlabel'] = newlabel
-        return retdict
-
-
-    def dellngrouplabel(self, delpat='', corpname='', annotconc=''):
-        self.format = 'json'
-        ipath = self._storeconc_path() + '.info'
-        if self._annotconc_locked():
-            curr_annotating = self._annotconc_locked()
-            if self._user != curr_annotating:
-                return {'error': _('Annotation locked by user') + ' %s' % curr_annotating}
-        labelmap = annotlib.get_conc_labelmap(ipath)
-        labelmap = annotlib.format_labelmap(labelmap)
-        ids2del = []
-        for item in labelmap:
-            if item['Pref'] == delpat:
-                ids2del = [i['n'] for i in item['Items']]
-        if not ids2del:
-            return {'error': _('Label not found')}
-        for id in ids2del:
-            annot = self._get_annotconc()
-            nq = ['s' + annotconc, 'L' + annotconc + ' -' + str(id)]
-            conc = self.call_function(conclib.get_conc, (self._corp(),), q=nq)
-            conc.sync()
-            conc.set_linegroup_globally(0)
-            annot.set_linegroup_from_conc(conc)
-            annot.save(self._storeconc_path() + '.conc', 1)
-        renum_pairs = []
-        try:
-            int(delpat)
-            newlabelmap = []
-            for item in labelmap:
-                try:
-                    ipref = int(item['Pref'])
-                except:
-                    ipref = 0
-                if ipref:
-                    if ipref > int(delpat):
-                        for i in item['Items']:
-                            if '.' in i['lab']:
-                                suff = i['lab'].split('.', 1)[1]
-                                newlabelmap.append((
-                                    i['n'],
-                                    str(ipref-1) + '.' + suff
-                                ))
-                            else:
-                                newlabelmap.append((i['n'], str(ipref-1)))
-                                renum_pairs.append((
-                                    str(ipref) + ':' + str(ipref-1)
-                                ))
-                    elif ipref < int(delpat):
-                        for i in item['Items']:
-                            newlabelmap.append((i['n'], i['lab']))
-                        renum_pairs.append((str(ipref) + ':' + str(ipref)))
-                else:
-                    for i in item['Items']:
-                        newlabelmap.append((i['n'], i['lab']))
-            newlabelmap.sort()
-        except:
-            newlabelmap = []
-            for item in labelmap:
-                if item['Pref'] != delpat:
-                    for i in item['Items']:
-                        newlabelmap.append((i['n'], i['lab']))
-            newlabelmap.sort()
-        infofile = open(ipath, 'w')
-        for i in newlabelmap:
-            infofile.write('%i\t%s' % i + '\n')
-        infofile.write('\n')
-        infofile.close()
-        return {'GroupNumbers': {},
-                'renumber': '-'.join(renum_pairs),
-                'deleted': delpat}
-
-
-    def renlngrouplabel(self, corpname='', renumber='', annotconc=''):
-        self.format = 'json'
-        if self._annotconc_locked():
-            curr_annotating = self._annotconc_locked()
-            if self._user != curr_annotating:
-                return {'error': _('Annotation locked by user') + ' %s'\
-                        % curr_annotating}
-        ipath = self._storeconc_path() + '.info'
-        mapdata = {}
-        try:
-            for item in renumber.split('-'):
-                if item.strip():
-                    l, r = item.strip().split(':')
-                    mapdata[l] = r
-        except:
-            return {'error': _('Error while renaming labels')}
-        infomapf = open(ipath)
-        infomap = infomapf.read().split('\n')
-        infomapf.close()
-        newinfomap = []
-        try:
-            for item in infomap:
-                if item.strip():
-                    id, label = item.strip().split('\t')
-                    if label in mapdata:
-                        newinfomap.append('%s\t%s' % (id, mapdata[label]))
-                    elif '.' in label:
-                        pref, suff = label.split('.', 1)
-                        if pref in mapdata:
-                            newinfomap.append('%s\t%s.%s'\
-                                    % (id, mapdata[pref], suff))
-                        else:
-                            newinfomap.append('%s\t%s' % (id, label))
-                    else:
-                        newinfomap.append('%s\t%s' % (id, label))
-        except:
-            return {'error': _('Error while renaming labels')}
-        infomap = open(ipath, 'w')
-        infomap.write('\n'.join(newinfomap) + '\n')
-        infomap.close()
-        return {'renumbered': renumber}
-
-
-    def lngroupinfo (self, annotconc=''):
-        # XXX opravit poradne! (_conc_dir)
-        annotverb = annotconc.split('-')[0]
-        try:
-            conc = self.call_function (conclib.get_conc, (self._corp(),))
-            anot = self._get_annotconc()
-            conc.set_linegroup_from_conc (anot)
-            labelmap = anot.labelmap
-            labelmap[0] = 'Not assigned'
-            ids = conclib.manatee.IntVector()
-            freqs = conclib.manatee.IntVector()
-            conc.get_linegroup_stat (ids, freqs)
-        except:
-            self.format = 'json'
-            return {'LineGroups': [], 'annotverb': annotverb, 'conc': '0'}
-        lg = [(labelmap.get(i, '#%s'%i), i, f) for i,f in zip (ids, freqs)]
-        lg = [(annotlib.lngrp_sortcrit(n),n,i,f) for n,i,f in lg]
-        lg.sort()
-        lgs = [{'name': n, 'freq': f, 'id': i} for s,n,i,f in lg]
-        if self.enable_sadd and self.lemma:
-            import wsclust
-            ws = self.call_function (wsclust.WSCluster, ())
-            lgids = labelmap.keys()
-            for lg in lgs:
-                c1 = conclib.manatee.Concordance (conc)
-                c1.delete_linegroups (str(lg['id']), True)
-                lg['Sketch'] = ws.get_small_word_sketch (self.lemma,
-                                                         self.lpos, c1)
-        return {'LineGroups': lgs, 'annotverb': annotverb,
-                'patcount': annotlib.labelmap2patcount(labelmap)}
+    def lngroupinfo(self, annotconc=''):
+        import annotlib
+        return {'labels': annotlib.lngroupinfo(self._corp(), annotconc)}
 
     minbootscore=0.5
     minbootdiff=0.8
-    
     def bootstrap (self, annotconc='', minbootscore=0.5, minbootdiff=0.8):
         import wsclust
         annot = self._get_annotconc()
         ws = self.call_function (wsclust.WSCluster, ())
         ws.build_pos2coll_map()
         log = ws.bootstrap_conc (annot, minbootscore, minbootdiff)
-        actionid = self._save_lngroup_log (log)
-        annot.save (self._storeconc_path() + '.conc', 1)
+        annot.save (self._storeconc_path().encode('utf-8') + '.conc', 1)
         del annot
         self.q = ['s' + annotconc]
         out = self.lngroupinfo (annotconc)
         out['auto_annotated'] = len(log)
         return out
-
-    bootstrap.template = 'lngroupinfo.tmpl'
-                
-    def rename_annot (self, annotconc='', newname=''):
-        if not newname:
-            return self.lngroupinfo(annotconc)
-        for p in glob.glob (self._storeconc_path(annotconc) + '.*'):
-            d, f = os.path.split(p)
-            if f.startswith (annotconc):
-                os.rename (p, os.path.join(d, newname + f[len(annotconc):]))
-        self.annotconc = newname
-        self._cookieattrs.append ('annotconc')
-        return self.lngroupinfo(newname)
-
-    rename_annot.template = 'lngroupinfo.tmpl'
 
     def fcs(self, operation='explain', version='', recordPacking='xml',
             extraRequestData='', query='', startRecord='', responsePosition='',
@@ -2737,7 +2020,6 @@ class ConcCGI (UserCGI):
         responsePosition_ = 1
         # supported parameters for all operations
         sup_pars = ['operation', 'stylesheet', 'version', 'extraRequestData']
-        # implicit result sent to template
         out = {'operation': operation, 'version': current_version,
                'recordPacking': recordPacking, 'result': [],
                'error': False, 'numberOfRecords': numberOfRecords,
@@ -2876,92 +2158,104 @@ class ConcCGI (UserCGI):
 
     def extract_keywords(self, ref_corpname='', simple_n=1.0,
             attr='lc', stopwords='0', alnum='0', onealpha='1', ref_usesubcorp='',
-            minfreq=5, max_keywords=100, lang_code='en', wlpat='.*'):
-        retdict = {'corpus': self.corpname, 'ref_corpus': ref_corpname,
-                'format': self.format}
+            minfreq=5, max_keywords=100, lang_code='en', wlpat='.*',
+            include_nonwords='0'):
         if not ref_corpname:
             return {'error': "Reference corpus required"}
         blacklist = []
         if int(stopwords): blacklist = [] # TODO: get stopwords from CA
-        if int(alnum): alnum = True
-        if not int(onealpha): onealpha = False
+        alnum = bool(int(alnum))
+        include_nonwords = bool(int(include_nonwords))
+        onealpha = bool(int(onealpha))
         c = self._corp() # both must have the same encoding
         try:
-            rc = self.cm.get_Corpus(self.abs_corpname(ref_corpname),
-                    ref_usesubcorp)
-            result = corplib.subc_keywords_onstr(c, rc, wlminfreq=minfreq,
+            rc = self.cm.get_Corpus(ref_corpname, ref_usesubcorp)
+            result, total, totalfrq = corplib.subc_keywords_onstr(c, rc,
+                    wlminfreq=minfreq,
                     wlmaxitems=max_keywords, simple_n=simple_n,
                     blacklist=blacklist, wlattr=attr,
-                    onealpha=onealpha, alnum=alnum, wlpat=wlpat)
+                    onealpha=onealpha, alnum=alnum, wlpat=wlpat,
+                    include_nonwords=include_nonwords)
             retlist = []
             for item in result:
-                link = 'view?corpname=%s;q=q[%s="%s"]' % (self.corpname,attr,item[5])
-                ref_link = 'view?corpname=%s;q=q[%s="%s"]' %\
-                        (ref_corpname, attr, item[5])
-                retlist.append({'item': item[5], 'score': '%.2f' % item[0],
-                        'frq1': item[3], 'frq2': item[4], 'link': link,
-                        'ref_link': ref_link})
-            if self._anonymous:
+                query = 'q[%s="%s"]' % (attr, item[5])
+                ref_query = 'q[%s="%s"]' % (attr, item[5])
+                retlist.append({
+                        'item': item[5],
+                        'score': '%.2f' % item[0],
+                        'query': query,
+                        'ref_query': ref_query,
+                        'frq1': item[3],
+                        'frq2': item[4],
+                        'rel_frq1': item[1],
+                        'rel_frq2': item[2]
+                })
+            if self.corpname.startswith('user/octerms_trial/') and self._anonymous:
                 obfuscate_terms(retlist)
-            retdict['keywords'] = retlist
-            retdict['subcorpus'] = self.usesubcorp
-            retdict['ref_subcorpus'] = ref_usesubcorp
-            return retdict
+            return {'keywords': retlist,
+                    'reference_corpus_name': rc.get_conf('NAME'),
+                    'reference_corpus_size': rc.size(),
+                    'reference_subcorpus_size': rc.search_size(),
+                    'subcorpus_size': c.search_size(),
+                    'corpus_size': c.size()}
         except corplib.MissingSubCorpFreqFile as e:
             return corplib.compute_freqfile(self._user, e.args[0], attr, 'frq',
                     self.get_url())
         except Exception, e:
             return {'error': repr(e)}
-    extract_keywords.template = 'export_terms.tmpl'
 
     def extract_terms(self, ref_corpname='', simple_n=1.0, ref_usesubcorp='',
             max_terms=100, alnum='0', onealpha='1', minfreq=1, stopwords='0',
             lang_code='en', wlpat='.*'):
         if not ref_corpname:
             return {'error': "Reference corpus required"}
-        retdict = {'corpus': self.corpname, 'ref_corpus': ref_corpname,
-                'format': self.format}
-        if int(alnum): alnum = True
-        if not int(onealpha): onealpha = False
+        alnum = bool(int(alnum))
+        onealpha = bool(int(onealpha))
         blacklist = []
         if int(stopwords): blacklist = [] # TODO: get stopwords from CA
         c = self._corp() # both must have the same encoding
         try:
-            rc = self.cm.get_Corpus(self.abs_corpname(ref_corpname),
-                    ref_usesubcorp)
+            rc = self.cm.get_Corpus(ref_corpname, ref_usesubcorp)
             retlist = []
-            result = corplib.ws_keywords(c, rc, wlminfreq=minfreq,
+            result, total, totalfrq = corplib.ws_keywords(c, rc, wlminfreq=minfreq,
                     simple_n=simple_n, wlattr='ws_terms', wlpat=wlpat,
                     alnum=alnum, onealpha=onealpha, blacklist=blacklist,
                     wlmaxitems=max_terms*10) # TODO: store only mw terms
             for item in result[:max_terms]:
                 sitem = item[5].split('\t')
-                link = 'view?corpname=%s;q=t%s' % (self.corpname, sitem[3])
-                ref_link = 'view?corpname=%s;q=t%s' % (ref_corpname, sitem[4])
-                retlist.append({'item': sitem[2].replace('_', ' '),
-                        'score': '%.2f' % item[0], 'frq1': item[3],
-                        'frq2': item[4], 'link': link, 'ref_link': ref_link,
-                        'seek': sitem[3], 'ref_seek': sitem[4]})
-            if self._anonymous:
+                query = 't' + sitem[3]
+                ref_query = 't' + sitem[4]
+                retlist.append({
+                        'item': sitem[2].replace('_', ' '),
+                        'score': '%.2f' % item[0],
+                        'query': query,
+                        'ref_query': ref_query,
+                        'frq1': item[3],
+                        'frq2': item[4],
+                        'rel_frq1': item[1],
+                        'rel_frq2': item[2],
+                        'seek': sitem[3],
+                        'ref_seek': sitem[4]
+                })
+            if self.corpname.startswith('user/octerms_trial/') and self._anonymous:
                 obfuscate_terms(retlist)
-            retdict['terms'] = retlist
-            retdict['subcorpus'] = self.usesubcorp
-            retdict['ref_subcorpus'] = ref_usesubcorp
-            return retdict
+            return {'terms': retlist,
+                    'reference_corpus_name': rc.get_conf('NAME'),
+                    'reference_corpus_size': rc.size(),
+                    'reference_subcorpus_size': rc.search_size(),
+                    'corpus_size': c.size(),
+                    'subcorpus_size': c.search_size()}
         except corplib.MissingSubCorpFreqFile as e:
             return corplib.compute_freqfile(self._user, e.args[0], 'ws_terms',
                     'frq', self.get_url())
         except Exception, e:
             return {'error': repr(e)}
-    extract_terms.template = 'export_terms.tmpl'
 
     def translate_words(self, l2_corpname='', data=''):
-        self.format = 'json'
         return conclib.translate_words(self._corp(),
                 self.abs_corpname(l2_corpname), data)
 
     def translate_kwic(self, bim_corpname='', data=''):
-        self.format = 'json'
         result = conclib.translate_kwic(self._corp(),
                                         self.abs_corpname(bim_corpname), data)
         return {'toknum2words': result[1], 'dict': result[0], 'corpus': bim_corpname}
@@ -2973,7 +2267,6 @@ class ConcCGI (UserCGI):
         if '/' in corpname:
             l2_corpname = corpname.rsplit('/', 1)[0] + '/' + l2_corpname
         biterms['aligned_corpname'] = l2_corpname
-        biterms['new_maxitems'] = limit # TODO: only for cheetah templates
         try:
             bitgen = list(corplib.get_biterms(self._corp(),
                     self.cm.get_Corpus(l2_corpname), limit))
@@ -2981,8 +2274,8 @@ class ConcCGI (UserCGI):
             biterms['Biterms'] = []
             biterms['BitermsDict'] = {}
             biterms['error'] = repr(e)
-            biterms['message'] = _("An error occurred when extracting "\
-                    "bilingual terminology")
+            biterms['message'] = "An error occurred when extracting "\
+                    "bilingual terminology"
             return biterms
         l = []
         d = {}
@@ -2990,38 +2283,22 @@ class ConcCGI (UserCGI):
             if not b[0] in l:
                 l.append(b[0])
             d.setdefault(b[0], []).append(b)
-        if self._anonymous:
+        if self.corpname.startswith('user/octerms_trial/') and self._anonymous:
             obfuscate_biterms(l, d)
         biterms['Biterms'] = l
         biterms['BitermsDict'] = d
         return biterms
-    biterms.template = 'wordlist.tmpl'
-
-    def trends_form(self):
-        methods = {
-                'mkts_all': _('Mann-Kendall, Theil-Sen (all)'),
-                'mkts_nonzero': _('Mann-Kendall, Theil-Sen (non zero)'),
-                'linreg_all': _('Linear regression (all)'),
-                'linreg_nonzero': _('Linear regression (non zero)')
-        }
-        c = self._corp()
-        path = c.get_conf('PATH')
-        periods = [(p, c.get_conf(p + '.LABEL') or p)\
-                for p in c.get_conf('DIACHRONIC').split(',') if p]
-        diattrs = [{'n': at, 'label': c.get_conf(at + '.LABEL') or at}\
-                for at in c.get_conf('ATTRLIST').split(',') if at]
-        return {'periods': periods, 'diattrs': diattrs, 'methods': methods,
-                'LastSubcorp': self.cm.subcorp_names(self.corpname)}
 
     def trends(self, structattr='', trends_attr='word', usesubcorp='',
             trends_method='mkts_all', trends_re='', trends_sort_by='t',
             filter_capitalized=1, trends_maxp=0.1, filter_nonwords=1,
-            trends_minfreq=5, trends_max_items=1000, filter_by_trend=0):
+            trends_minfreq=5, trends_max_items=1000, filter_by_trend=0,
+            trends_order='asc'):
         subcpath = getattr(self._corp(), 'spath', '')
         result, samples = corplib.get_trends(self._corp(), structattr,
                 trends_attr, subcpath, trends_re, trends_sort_by,
                 filter_nonwords, filter_capitalized, trends_method, trends_maxp,
-                trends_minfreq, trends_max_items, filter_by_trend)
+                trends_minfreq, trends_max_items, filter_by_trend, trends_order)
         if result is None: # trends not computed
             missing_norms = False
             missing_freqs = False
@@ -3046,7 +2323,7 @@ class ConcCGI (UserCGI):
         if result is False: # computing
             return {'processing': 1, 'result': []}
         if not result: # empty result
-            return {'error': _("No data available for these parameters")}
+            return {'result': [], 'message': "No data for these parameters"}
         attr_label = self._corp().get_conf(trends_attr + '.LABEL') or trends_attr
         return {'result': result, 'samples': samples, 'structattr': structattr,
                 'trends_attr': trends_attr, 'usesubcorp': usesubcorp,
@@ -3068,3 +2345,20 @@ class ConcCGI (UserCGI):
         for i in poswl.get('Items', []):
             i['str'] = i['str'][:-2]
         return poswl
+
+    def wsposlist(self):
+        return {'wsposlist': [(x['n'], x['v'])\
+                for x in corplib.get_wsposlist(self._corp())]}
+
+    def wikisearch(self, query='', langid='en'):
+        import urllib, urllib2, json
+        url = 'http://%s.wikipedia.org/w/api.php?action=query&list=search&'\
+                'format=json&srsearch=%s'#&srprop=titlesnippet'
+        h = {'User-Agent': 'Sketch Engine Terminology Extraction/1.0 '\
+                '(https://app.sketchengine.eu; support@sketchengine.co.uk)'}
+        req = urllib2.Request(url % (langid, urllib.quote_plus(query.encode('utf-8'))),
+                headers=h)
+        f = urllib2.urlopen(req)
+        d = f.read()
+        f.close()
+        return json.loads(d)

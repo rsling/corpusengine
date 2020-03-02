@@ -1,0 +1,14 @@
+[Unit]
+Description=SketchEngine Job Server
+After=network.target remote-fs.target nss-lookup.target
+
+[Service]
+Type=simple
+User=apache
+Group=apache
+EnvironmentFile=/etc/skejobserver
+ExecStart=/usr/lib/python2.7/site-packages/bonito/jobrunner.py -d ${work_dir} -n ${server_name} -p ${port} -e ${mail} -l ${log} -f ${job_prefix}
+ExecStop=/usr/bin/kill $MAINPID
+
+[Install]
+WantedBy=multi-user.target

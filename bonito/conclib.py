@@ -1,5 +1,6 @@
 #!/usr/bin/env python
-# Copyright (c) 2003-2017  Pavel Rychly, Vojtech Kovar, Milos Jakubicek, Milos Husak, Vit Baisa
+# Copyright (c) 2003-2019  Pavel Rychly, Vojtech Kovar, Milos Jakubicek,
+#                          Milos Husak, Vit Baisa
 
 import manatee
 import os, re, sys
@@ -7,10 +8,6 @@ from butils import set_proctitle
 from conccache import add_to_map, del_from_map, load_map, get_cached_conc,\
                       get_existing_conc, get_existing_conc_sizes
 from pyconc import PyConc
-try:
-    import annotlib
-except ImportError:
-    pass
 
 def tokens2strclass (tokens):
     return [{'str': tokens[i], 'class': tokens[i+1].strip ('{}')}
@@ -30,22 +27,21 @@ def printkwic (conc, froml=0, tol=5, leftctx='15#', rightctx='15#',
 
 
 def pos_ctxs (min_hitlen, max_hitlen, max_ctx=3):
-    ctxs = [{'n': _('%iL') % -c, 'ctx':'%i<0' % c} for c in range (-max_ctx, 0)]
+    ctxs = [{'n': '%iL' % -c, 'ctx':'%i<0' % c} for c in range (-max_ctx, 0)]
     if max_hitlen == 1:
-        ctxs.append ({'n': _('Node'), 'ctx': '0~0>0'})
+        ctxs.append ({'n': 'Node', 'ctx': '0~0>0'})
     else:
         ctxs.extend ([{'n':'Node %i' % c, 'ctx':'%i<0' % c}
                       for c in range (1,max_hitlen+1)])
-    ctxs.extend ([{'n': _('%iR') % c, 'ctx':'%i>0' % c}
+    ctxs.extend ([{'n': '%iR' % c, 'ctx':'%i>0' % c}
                   for c in range (1, max_ctx+1)])
     return ctxs
 
 
 def kwicpage (conc, fromp=1, leftctx='40#', rightctx='40#', attrs='word',
               ctxattrs='word', refs='#', structs='p', pagesize=20,
-              labelmap={}, righttoleft=False, alignlist=[], icon_copy=0,
-              tbl_template='none', hidenone=0, viewmode='kwic', urlref=''):
-    refs = refs.replace('.MAP_OUP', '') # to be removed ...
+              labelmap={}, righttoleft=False, alignlist=[],
+              tbl_template='none', hidenone=0, viewmode='kwic', reflinks=[]):
     try:
         fromp = int(fromp)
         if fromp < 1:
@@ -57,20 +53,19 @@ def kwicpage (conc, fromp=1, leftctx='40#', rightctx='40#', attrs='word',
     if not conc.orig_corp.get_conffile() in corps_with_colls:
         kwcl = kwiclines (conc, (fromp -1) * pagesize, fromp * pagesize,
                           '0', '0', 'word', '', refs, structs,
-                          labelmap, righttoleft, viewmode)
+                          labelmap, righttoleft, viewmode, reflinks)
     else:
         kwcl = kwiclines (conc, (fromp -1) * pagesize, fromp * pagesize,
                           leftctx, rightctx, attrs, ctxattrs, refs, structs,
-                          labelmap, righttoleft, viewmode)
+                          labelmap, righttoleft, viewmode, reflinks)
     out = {'Lines': kwcl}
     add_aligns(out, conc,(fromp -1) * pagesize, fromp * pagesize,
                leftctx, rightctx, attrs, ctxattrs, refs, structs,
                labelmap, righttoleft, alignlist)
-    if icon_copy:
+    if tbl_template != 'none':
         try:
             from tbl_settings import tbl_refs, tbl_structs
             sen_refs = tbl_refs.get(tbl_template, '') + ',#'
-            sen_refs = sen_refs.replace('.MAP_OUP', '') # to be removed ...
             sen_structs = tbl_structs.get(tbl_template, '') or 'g'
         except ImportError:
             sen_refs = ',#'
@@ -81,27 +76,15 @@ def kwicpage (conc, fromp=1, leftctx='40#', rightctx='40#', attrs='word',
         for old, new in zip(out['Lines'], sen_lines):
             old['Sen_Left'] = new['Left']
             old['Sen_Right'] = new['Right']
-            old['Tbl_refs'] = new['Tbl_refs']
-    if labelmap:
-        out['GroupNumbers'] = annotlib.format_labelmap (labelmap)
-    if fromp > 1:
-        out['prevlink'] = 'fromp=%i' % (fromp - 1)
-        out['firstlink'] = 'fromp=1'
+            old['Tbl_refs'] = new['Refs']
     if conc.size() > pagesize:
         out['fromp'] = fromp
-        out['numofpages'] = numofpages = (conc.size()-1)/pagesize + 1
-        if fromp < numofpages:
-            out['nextlink'] = 'fromp=%i' % (fromp +1)
-            out['lastlink'] = 'fromp=%i' % numofpages
     out['concsize'] = conc.size()
     if hidenone:
         for line in out['Lines']:
             for part in ('Kwic', 'Left', 'Right'):
                 for item in line[part]:
                     item['str'] = item['str'].replace('===NONE===', '')
-                line['ref'] = line['ref'].replace('===NONE===', '')
-    if urlref:
-        out['urlref'] = conc.orig_corp.get_conf(urlref + '.URLTEMPLATE')
     return out
 
 def add_aligns(result, conc, fromline, toline, leftctx='40#', rightctx='40#',
@@ -113,12 +96,6 @@ def add_aligns(result, conc, fromline, toline, leftctx='40#', rightctx='40#',
     al_lines = []
     corps_with_colls = manatee.StrVector()
     conc.get_aligned(corps_with_colls)
-    result['CollCorps'] = list(corps_with_colls)
-    result['Par_conc_corpnames'] = [{'n': c.get_conffile(),
-                                     'label': c.get_conf('NAME')
-                                              or c.get_conffile(),
-                                    'rtl': c.get_conf('RIGHTTOLEFT') == '1'}
-                                    for c in [conc.orig_corp]+alignlist]
     for al_corp in alignlist:
         al_corpname = al_corp.get_conffile()
         if al_corpname in corps_with_colls:
@@ -143,9 +120,11 @@ def add_aligns(result, conc, fromline, toline, leftctx='40#', rightctx='40#',
     
 def kwiclines (conc, fromline, toline, leftctx='40#', rightctx='40#',
                attrs='word', ctxattrs='word', refs='#', structs='p',
-               labelmap={}, righttoleft=False, viewmode='kwic'):
-
+               labelmap={}, righttoleft=False, viewmode='kwic', reflinks=[]):
     lines = []
+    refslen = refs.count(',') + 1
+    if reflinks:
+        refs = refs + ',=' + ',='.join(reflinks)
     leftlabel, rightlabel = 'Left', 'Right'
     if righttoleft:
         if viewmode == 'kwic':
@@ -192,14 +171,24 @@ def kwiclines (conc, fromline, toline, leftctx='40#', rightctx='40#',
                 leftwords = leftwords + moveright
                 rightwords = moveleft + rightwords
 
+        reflist = list(kl.get_ref_list())
+        links = []
+        for i, ref in enumerate(reflist[refslen:]):
+            if ref in ('', '===NONE==='):
+                continue
+            link_tmpl = conc.corp().get_conf(reflinks[i] + '.URLTEMPLATE')
+            mtype = conc.corp().get_conf(reflinks[i] + '.MEDIATYPE')
+            links.append({'url': link_tmpl % ref, 'mediatype': mtype})
         lines.append ({'toknum': kl.get_pos(),
                        'hitlen': kl.get_kwiclen(),
-                       'ref': kl.get_refs(),
-                       'Tbl_refs': list(kl.get_ref_list()),
+                       'Refs': reflist[:refslen],
+                       'Tbl_refs': reflist[:refslen],
                        leftlabel: leftwords,
                        'Kwic': kwicwords,
                        rightlabel: rightwords,
-                       'linegroup': linegroup
+                       'Links': links,
+                       'linegroup': linegroup,
+                       'linegroup_id': kl.get_linegroup() or 0
                        })
     return lines
 
@@ -225,14 +214,14 @@ def get_sort_idx (conc, q=[], pagesize=20, enc='latin1'):
     if '.' in crit.split('/')[0]: just_letters = False
     else: just_letters = True
     conc.sort_idx(crit, vals, idx, just_letters)
-    out = [(v, pos/pagesize + 1) for v, pos in zip(vals, idx)]
+    out = zip(vals, idx)
     if just_letters:
         result = []; keys = []
         for v, p in out:
             if not v[0] in keys:
                 result.append((v[0], p)); keys.append(v[0])
         out = result
-    return [{'page': p, 'label': v} for v, p in out]
+    return [{'pos': p, 'label': v} for v, p in out]
 
 def get_conc_sizes (corp, q=[], _cache_dir="cache", server_port=None):
     return get_existing_conc_sizes (corp, q, _cache_dir, server_port)
@@ -335,7 +324,7 @@ def get_async_conc (corp, q, save, _cache_dir, pid_dir, subchash, samplesize,
             server_port = int (server_port)
         except ValueError, msg:
             if not server_port:
-                raise ValueError(_('Error while computing concordance'))
+                raise ValueError('Error while computing concordance')
             else:
                 import cPickle
                 e = cPickle.loads (server_port)
@@ -409,25 +398,25 @@ def get_conc (corp, minsize=None, q=[], fromp=0, pagesize=0, async=0, save=0, \
 
 
 def get_conc_desc (q=[], _cache_dir='cache', corpname='', subchash=None):
-    desctext = {'q': _('Query'),
-                'a': _('Query'),
-                'L': _('Label filter'),
-                'R': _('Query'),
-                'r': _('Random sample'),
-                's': _('Sort'),
-                'f': _('Shuffle'),
-                'D': _('Subparts filter'),
-                'F': _('Filter all but first hit in the structure'),
-                'n': _('Negative filter'),
-                'N': _('Negative filter (excluding KWIC)'),
-                'p': _('Positive filter'),
-                'P': _('Positive filter (excluding KWIC)'),
-                'w': _('Word sketch item'),
-                't': _('Term'),
-                'e': _('GDEX'),
-                'x': _('Switch KWIC'),
-                'X': _('Filter by aligned corpus'),
-                'g': _('Sort labels'),
+    desctext = {'q': 'Query',
+                'a': 'Query',
+                'L': 'Label filter',
+                'R': 'Query',
+                'r': 'Random sample',
+                's': 'Sort',
+                'f': 'Shuffle',
+                'D': 'Subparts filter',
+                'F': 'Filter all but first hit in the structure',
+                'n': 'Negative filter',
+                'N': 'Negative filter (excluding KWIC)',
+                'p': 'Positive filter',
+                'P': 'Positive filter (excluding KWIC)',
+                'w': 'Word sketch item',
+                't': 'Term',
+                'e': 'GDEX',
+                'x': 'Switch KWIC',
+                'X': 'Filter by aligned corpus',
+                'g': 'Sort labels',
                 }
     forms = {'q': ('first_form', 'cql'),
              'a': ('first_form', 'cql'),
@@ -439,6 +428,7 @@ def get_conc_desc (q=[], _cache_dir='cache', corpname='', subchash=None):
 
     for i in range (len(q)):
         size = saved.get ((subchash, q[:i+1]), ('',''))[1]
+        # TODO: L operation is missing size
         opid = q[i][0]
         if opid == 'L':
             args = str(abs(int(q[i].split()[-1])))
@@ -473,19 +463,19 @@ def get_full_ref (corp, pos):
     ds = corp.get_conf('DOCSTRUCTURE')
     refs = [(n, str(pos) if n == '#' else corp.get_attr(n).pos2str(pos))
             for n in fullref]
-    data['Refs'] = [{'name': n == '#' and _('Token number')
+    data['Refs'] = [{'name': n == '#' and 'Token number'
                              or corp.get_conf (n+'.LABEL') or n,
                      'id': n,
                      'val': v}
                     for n,v in refs]
     if ds + '#' not in fullref:
         data['Refs'].insert(0, {
-            'name': _('Document number'),
+            'name': 'Document number',
             'id': ds + '#',
             'val': str(corp.get_struct(ds).num_at_pos(pos))})
     if '#' not in fullref:
         data['Refs'].insert(0, {
-            'name': _('Token number'),
+            'name': 'Token number',
             'id': '#',
             'val': str(pos)})
     for n, v in refs:
@@ -508,6 +498,8 @@ def get_detail_context (corp, pos, hitlen=1,
         maxdetail = int (corp.get_conf ('MAXDETAIL'))
     except:
         maxdetail = 0
+    if corp.corpname.startswith('user/'):
+        maxdetail = 0
     if maxdetail:
         if detail_left_ctx > maxdetail:
             detail_left_ctx = maxdetail
@@ -523,6 +515,14 @@ def get_detail_context (corp, pos, hitlen=1,
                                               pos + hitlen + detail_right_ctx))
     for seg in region_left + region_kwic + region_right:
         seg['str'] = seg['str'].replace('===NONE===', '')
+        if 'conc' in seg['class']:
+            c = [x for x in seg['class'].split() if x.startswith('conc')][0]
+            seg['color'] = c[4:]
+            seg['class'] = seg['class'].replace(c, '').strip()
+        elif '#' in seg['class']:
+            c = [x for x in segment['class'].split() if x.startswith('#')][0]
+            seg['color'] = c
+            seg['class'] = seg['class'].replace(c, '').strip()
     for seg in region_kwic:
         if not seg['class']: seg['class'] = 'coll'
     data['content'] = region_left + region_kwic + region_right
@@ -536,6 +536,7 @@ def get_detail_context (corp, pos, hitlen=1,
                                       detail_right_ctx + detail_ctx_incr))
     if corp.get_conf('RIGHTTOLEFT') == '1': data['righttoleft'] = True
     data['pos'] = pos
+    data['maxcontext'] = maxdetail
     return data
 
 
@@ -649,7 +650,7 @@ def translate_words(c1, c2, data):
     dictname = '%s-%s' % (c1.get_conf('LANGUAGE'), c2.get_conf('LANGUAGE'))
     translator = Translator(dictname)
     if not translator:
-        return {'error': _("Unsupported language pair %s") % (dictname)}
+        return {'error': "Unsupported language pair %s" % (dictname)}
     return {'data': translator.get_subdict(data.split(','))}
 
 def translate_kwic(c1, corpname2, data):

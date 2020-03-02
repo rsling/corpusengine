@@ -1,4 +1,4 @@
-# Copyright (c) 2003-2017  Milos Jakubicek, Jan Busta, Vojtech Kovar, Vit Baisa
+# Copyright (c) 2003-2019  Milos Jakubicek, Jan Busta, Vojtech Kovar, Vit Baisa
 
 import re
 

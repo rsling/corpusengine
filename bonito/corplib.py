@@ -1,5 +1,6 @@
 #!/usr/bin/python
-# Copyright (c) 2003-2017  Pavel Rychly, Vojtech Kovar, Milos Jakubicek, Milos Husak, Vit Baisa
+# Copyright (c) 2003-2019  Pavel Rychly, Vojtech Kovar, Milos Jakubicek
+#                          Milos Husak, Vit Baisa
 
 import manatee
 import os, sys, glob
@@ -20,11 +21,17 @@ class CorpusManager:
         self.corplist = corplist
         self.subcpath = subcpath
         self.gdexdict = dict(gdexpath)
+        self.user_gdex_path = ""
         self.missing_subc_error = u''
         self.jobclient = jobclient
         self.obsolete_subcorp = ''
         self.obsolete_has_subcdef = False
         self.abs_corpname = abs_corpname
+
+    def get_gdex_conf_path(self, conf):
+        if not self.user_gdex_path:
+            return self.gdexdict.get(conf, "")
+        return conf and os.path.join(self.user_gdex_path, conf) or ""
 
     def default_subcpath(self, corp):
         if type(corp) in (type(''), type(u'')): corp = self.get_Corpus (corp)
@@ -67,10 +74,20 @@ class CorpusManager:
                     subc.corpname = str(corpname) # never unicode (paths)
                     subc.subcname = subcname
                     subc.cm = self
+                    if os.path.exists(spath + 'def'):
+                        subc.subcdef = parse_subcdef(qsubcname, spath + 'def')
+                    else:
+                        subc.subcdef = [qsubcname, "", ""]
                     compl = complement and '1' or ''
                     subc.subchash = md5(open(spath).read()+compl).digest()
                     return subc
-            self.missing_subc_error = _('Subcorpus "%s" not found') % subcname
+                elif os.path.exists(spath + 'def'):
+                    self.obsolete_subcorp = subcname
+                    self.obsolete_has_subcdef = True
+                    self.subcdef = parse_subcdef(qsubcname, spath + 'def')
+                    break
+            if not self.obsolete_subcorp or not self.obsolete_has_subcdef:
+                self.missing_subc_error = 'Subcorpus "%s" not found' % subcname
             return corp
         else:
             return corp
@@ -98,6 +115,9 @@ class CorpusManager:
         for sp in self.subcpath:
             subc += [(x, 1) for x in\
                     glob.glob(os.path.join(sp, enc_corpname, '*.subc'))]
+            subc += [(x, 2) for x in\
+                    glob.glob(os.path.join(sp, enc_corpname, '*.subcdef'))\
+                    if not os.path.exists(x[:-3])]
         subc += [(x, 0) for x in glob.glob(os.path.join(\
                 self.default_subcpath(corpname).encode("utf-8"), '*.subc'))]
         return subc
@@ -106,8 +126,9 @@ class CorpusManager:
         from urllib import unquote_plus
         out = []
         for s in self.subcorpora(corpname):
-            n = os.path.splitext(os.path.basename(s[0]))[0]
-            out.append({'n': unquote_plus(n).decode('utf-8'), 'user': s[1]})
+            n = unquote_plus(os.path.splitext(os.path.basename(s[0]))[0])
+            if not n.startswith("###") and not n.endswith("###"):
+                out.append({'n': n.decode('utf-8'), 'user': s[1]})
         return sorted(out)
 
     def find_same_subcorp_file (self, subcorp, wanted_infix,
@@ -213,6 +234,7 @@ def ngrams(corp, words=[], wlattr='', wlpat='', wlminfreq=5, wlmaxitems=100,
           ngrams_max_n=2):
     import re
     from operator import itemgetter
+    total, totalfrq = 0, 0
     tmpcache_size = 1000000
     ngr_data_filename = str(corp.get_conf('PATH') + wlattr + '.ngr')
     try: ngr = manatee.NGram(ngr_data_filename)
@@ -263,6 +285,8 @@ def ngrams(corp, words=[], wlattr='', wlpat='', wlminfreq=5, wlmaxitems=100,
                     (blacklist and ngram in blacklist)):
                 continue
             items.append((freq, '  '.join(ngrwords[:n])))
+            total += 1
+            totalfrq += freq
         if len (items) > 5 * wlmaxitems:
             if wlsort == 'f':
                 items.sort(reverse=True)
@@ -274,11 +298,11 @@ def ngrams(corp, words=[], wlattr='', wlpat='', wlminfreq=5, wlmaxitems=100,
     if wlsort == 'f': items.sort(reverse=True)
     else: items.sort(key=itemgetter(1))
     del items [wlmaxitems:]
-    return [{'str': w, 'freq': f} for f, w in items]
+    return [{'str': w, 'freq': f} for f, w in items], total, totalfrq
 
 
 def ws_wordlist (corp, wlmaxitems=100, wlsort='', wlattr='ws_collocations',
-                 wlpat=''):
+                 wlpat='', wlminfreq=1, wlmaxfreq=0):
     import wmap
     wmap.setEncoding(corp.get_conf('ENCODING'))
     wsbasekw = 'TERMBASE' if wlattr == 'ws_terms' else 'WSBASE'
@@ -322,10 +346,13 @@ def ws_wordlist (corp, wlmaxitems=100, wlsort='', wlattr='ws_collocations',
         ws3 = ws_find_triple (ws1, id1, id2, id3)
         if not ws3: continue
         freq = ws_subc_freq (ws3, corp)
+        if freq < wlminfreq or\
+                (wlmaxfreq and freq > wlmaxfreq):
+            continue
         result.append ((-freq, w1, gramrel, w2, ws3.tell(), ws3.getrnk()))
     return [{'w1': w1, 'gramrel': g, 'w2': w2, 'seek': seek,
              'freq': -mfreq, 'str': ' '.join([w1, g, w2]),
-             'score': '%.2f' % score }
+             'score': '%.2f' % score, 'q': '[ws(2, %s)]' % seek }
                           for mfreq, w1, g, w2, seek, score in sorted (result)]
 
 
@@ -358,17 +385,18 @@ def wordlist (corp, words=[], wlattr='', wlpat='', wlminfreq=5, wlmaxitems=100,
                 if len (items) >= wlmaxitems:
                     break
             id = attr.str2id(word)
+            ww = attr.id2str(id) # with TRANSQUERY attrs, it may be ww!=word
             if id == -1:
                 frq = 0
             else:
                 frq = attrfreq[id]
-            if word and frq >= wlminfreq \
+            if ww and frq >= wlminfreq \
                     and (not wlmaxfreq or frq <= wlmaxfreq) \
-                    and (not blacklist or word not in blacklist):
+                    and (not blacklist or ww not in blacklist):
                 if wlnums == 'arf':
-                    items.append ((round(frq, 1), word))
+                    items.append ((round(frq, 1), ww))
                 else:
-                    items.append ((frq, word))
+                    items.append ((frq, ww))
                 total += 1
                 totalfrq += frq
     else: # word list according to pattern
@@ -487,7 +515,7 @@ def texttype_values (corp, subcorpattrs, list_all=False, hidenone=True):
                         else: i += 1
                 if hsep: # hierarchical
                     attrval ['hierarchical'] = hsep
-                    attrval ['Values'] = get_attr_hierarchy(vals, hsep, multisep)
+                    attrval ['Values'] = get_attr_hierarchy(vals, hsep)
                 else:
                     vals.sort()
                     attrval ['Values'] = vals
@@ -495,7 +523,7 @@ def texttype_values (corp, subcorpattrs, list_all=False, hidenone=True):
         attrlines.append ({'Line': attrvals})
     return attrlines
 
-def get_attr_hierarchy(vals, hsep, multisep):
+def get_attr_hierarchy(vals, hsep):
     result = {}
     values = set([])
     for v in vals:
@@ -507,30 +535,6 @@ def get_attr_hierarchy(vals, hsep, multisep):
             try: level = level[key]
             except: value = key + hsep + value; break
         level[value] = {}
-    return print_attr_hierarchy(result, hsep=hsep)
-
-def print_attr_hierarchy(layer, level=0, label='', hsep='::'):
-    if not layer: return []
-    result = []
-    if level > 0: startdiv = True
-    else: startdiv = False
-    for item in sorted(layer):
-        sub = print_attr_hierarchy(layer[item], level+1, label+hsep+item, hsep)
-        if sub: display_plus = True
-        else: display_plus = False
-        if label: full_value = label[len(hsep):] + hsep + item
-        else: full_value = item
-        result.append({ 'v': full_value,
-                        'key': label,
-                        'label': item,
-                        'shift': level * 16,
-                        'startdiv': startdiv,
-                        'enddiv': 0,
-                        'display_plus': display_plus,
-                      })
-        startdiv = False
-        result.extend(sub)
-    if level > 0: result[-1]['enddiv'] += 1
     return result
 
 def subc_freqs (subcorp, attr, minfreq=50, maxfreq=10000, last_id=None):
@@ -596,6 +600,7 @@ def subc_keywords_onstr (sc, scref, wlattr='word', wlminfreq=5, wlpat='.*',
     p = 1.0 * size_ref / size
     attr = sc.get_attr(wlattr)
     attrref = scref.get_attr(wlattr)
+    total, totalfrq = 0, 0
     if wlnums == 'frq':
         afreq = attr.freq
         rfreq = attrref.freq
@@ -632,11 +637,13 @@ def subc_keywords_onstr (sc, scref, wlattr='word', wlminfreq=5, wlpat='.*',
             relref = (fref * 1000000.0) / size_ref
             score = (rel + simple_n) / (relref + simple_n)
             items.append ((score, rel, relref, f, fref, w))
+            total += 1
+            totalfrq += f
         if len(items) > 4 * wlmaxitems:
             items.sort(reverse=True)
             del items[wlmaxitems:]
     items.sort(reverse=True)
-    return items[:wlmaxitems]
+    return items[:wlmaxitems], total, totalfrq
 
 
 def ngr_keywords (sc, scref, wlattr='word', wlminfreq=5, wlpat='.*',
@@ -645,6 +652,7 @@ def ngr_keywords (sc, scref, wlattr='word', wlminfreq=5, wlpat='.*',
     import re
     ngr_data_filename = str(sc.get_conf('PATH') + wlattr + '.ngr')
     ngrref_data_filename = str(scref.get_conf('PATH') + wlattr + '.ngr')
+    total, totalfrq = 0, 0
     try: ngr = manatee.NGram(ngr_data_filename)
     except: raise MissingSubCorpFreqFile(ngr_data_filename, sc)
     try: ngrref = manatee.NGram(ngrref_data_filename)
@@ -686,6 +694,8 @@ def ngr_keywords (sc, scref, wlattr='word', wlminfreq=5, wlpat='.*',
             (words and not whitelisted and not ngram in words) or
             (blacklist and ngram in blacklist)):
             continue
+        total += 1
+        totalfrq += freq
         # locate ngram in scref
         refngram = ngrref.locate_id(map(attrref.str2id, ngrwords))
         if refngram == -1: reff = 0
@@ -700,12 +710,13 @@ def ngr_keywords (sc, scref, wlattr='word', wlminfreq=5, wlpat='.*',
             items.sort(reverse=True)
             del items[wlmaxitems:]
     items.sort(reverse=True)
-    return items[:wlmaxitems]
+    return items[:wlmaxitems], total, totalfrq
 
 
 def ws_keywords (sc, scref, wlminfreq=10, wlmaxitems=100, simple_n=1.0,
                  ret_count=False, wlattr='ws_collocations', onealpha=True,
-                 alnum=False, blacklist=[], filter_singleword=True, wlpat=''):
+                 alnum=False, blacklist=[], filter_singleword=True, wlpat='',
+                 wlmaxfreq=0):
     import wmap
     wsbasekw = 'WSBASE'
     if wlattr == 'ws_terms': wsbasekw = 'TERMBASE'
@@ -717,6 +728,7 @@ def ws_keywords (sc, scref, wlminfreq=10, wlmaxitems=100, simple_n=1.0,
     ref_basewsbase = os.path.basename(scref.get_conf(wsbasekw))
     if not ref_basewsbase:
         raise RuntimeError('%s has no %s' % (scref.get_conf('NAME'), wsbasekw))
+    total, totalfrq = 0, 0
     freqs_file = subcorp_base_file(sc, basewsbase + '.hfrq', wsbasekw)
     lex_file = subcorp_base_file(sc, basewsbase + '.hlex', wsbasekw)
     ref_freqs_file = subcorp_base_file(scref, ref_basewsbase+'.hfrq', wsbasekw)
@@ -756,11 +768,14 @@ def ws_keywords (sc, scref, wlminfreq=10, wlmaxitems=100, simple_n=1.0,
         w2s = wsstrip and w2[:-wsstrip] or w2 # TODO: treat _xxx_ tokens
         if (wlattr == 'ws_terms' and filter_singleword and '_' not in w2s)\
                 or (freq < wlminfreq)\
+                or (wlmaxfreq and freq > wlmaxfreq)\
                 or (blacklist and (set(w2s.split('_')) & set(blacklist)))\
                 or (onealpha and not re_onealpha.match(w2s))\
                 or (alnum and not re_alnum_terms.match(w2s))\
                 or (re_wlpat and not re_wlpat.match(w2s)):
             continue
+        total += 1
+        totalfrq += freq
         result[(-score, w1, gramrel, w2s)] = [freq, float(freq)*1000000/size,
                                               ws3.tell()]
     result2 = {}
@@ -789,7 +804,7 @@ def ws_keywords (sc, scref, wlminfreq=10, wlmaxitems=100, simple_n=1.0,
                    for k, v in sorted (result.items())]
     if ret_count:
         return result_list, totalcount
-    return result_list
+    return result_list, total, totalfrq
 
 
 def create_hashws_cmd (corp, wsbasekw):
@@ -827,7 +842,7 @@ def compute_trends(corp, user, sattr, tattr, method, subcpath, url):
     cmd_desc = corp.get_conf('NAME')
     if subcpath:
         cmd_desc += ':' + os.path.basename(subcpath)[:-5]
-    desc = _('Trends computation (%s)') % cmd_desc
+    desc = 'Trends (%s)' % cmd_desc
     return run_bgjob(user, corp, cmd, desc, url)
 
 def compute_norms(corp, user, struct, subcpath, url):
@@ -837,7 +852,7 @@ def compute_norms(corp, user, struct, subcpath, url):
         subcmd = "wordcount '%s'" % subcpath
         cmd_desc += ':' + os.path.basename(subcpath)[:-5]
     cmd = "mknorms %s %s %s" % (corp.get_confpath(), struct, subcmd)
-    desc = _("Norms computation (%s)") % cmd_desc
+    desc = "Norms (%s)" % cmd_desc
     return run_bgjob(user, corp, cmd, desc, url)
 
 def compute_ngrams (user, corp, attrname, url):
@@ -846,13 +861,13 @@ def compute_ngrams (user, corp, attrname, url):
     th = max(2, int(log(corp.size(), 60))) # dynamic threshold
     cmd = " ".join(['genngr', corp.get_confpath(), baseattrname, str(th),
                     attrname])
-    desc = "N-grams computation ('%s' attribute)" % baseattrname
+    desc = "N-grams (%s)" % baseattrname
     return run_bgjob (user, corp, cmd, desc, url)
 
 def get_stat_desc (stat):
-    return {'arf':_('average reduced frequency'),
-            'frq':_('frequency'),
-            'docf':_('document frequency')}[stat]
+    return {'arf':'average reduced frequency',
+            'frq':'frequency',
+            'docf':'document frequency'}[stat]
 
 def compute_freqfile (user, corp, attrname, freqtype, url):
     freqdesc = get_stat_desc (freqtype)
@@ -860,13 +875,13 @@ def compute_freqfile (user, corp, attrname, freqtype, url):
         if not os.path.exists(corp.get_conf('TERMBASE') + '.lex'):
             raise Exception('Terms are not compiled for ' + corp.get_conf('NAME'))
         cmd = create_hashws_cmd (corp, 'TERMBASE')
-        desc = "Terms statistics (%s)" % freqdesc
+        desc = "Terms (%s)" % freqdesc
     elif attrname == 'ws_collocations':
         cmd = create_hashws_cmd (corp, 'WSBASE')
-        desc = "Collocations statistics (%s)" % freqdesc
+        desc = "Collocations (%s)" % freqdesc
     else:
         cmd = create_mkstats_cmd (corp, attrname, freqtype)
-        desc = "(Sub)corpus statistics (%s)" % freqdesc
+        desc = "(Sub)corpus (%s)" % freqdesc
     return run_bgjob (user, corp, cmd, desc, url)
 
 def run_bgjob (user, corp, cmd, desc, url):
@@ -897,8 +912,9 @@ def get_corp_info(corp, registry=0, gramrels=0, corpcheck=0, struct_attr_stats=0
             'info': corp.get_conf('INFO'),
             'encoding': corp.get_conf('ENCODING'),
             'tagsetdoc': corp.get_conf('TAGSETDOC'),
-            'unicameral': bool(corp.get_conf('NOLETTERCASE')),
-            'righttoleft': bool(corp.get_conf('RIGHTTOLEFT')),
+            'defaultattr': corp.get_conf('DEFAULTATTR'),
+            'unicameral': True if corp.get_conf('NOLETTERCASE') == '1' else False,
+            'righttoleft': True if corp.get_conf('RIGHTTOLEFT') == '1' else False,
             'errsetdoc': corp.get_conf('ERRSETDOC'),
             'wsattr': corp.get_conf('WSATTR'),
             'wsdef': corp.get_conf('WSDEF'),
@@ -913,7 +929,10 @@ def get_corp_info(corp, registry=0, gramrels=0, corpcheck=0, struct_attr_stats=0
             'newversion': corp.get_conf('NEWVERSION'),
             'structures': [],
             'is_error_corpus': False,
-            }
+            'structctx': corp.get_conf('STRUCTCTX'),
+            'deffilterlink': True if corp.get_conf('DEFFILTERLINK') == '1' else False
+
+    }
     structlist = filter(bool, corp.get_conf('STRUCTLIST').split(','))
     for struct in structlist:
         structure = {
@@ -934,10 +953,6 @@ def get_corp_info(corp, registry=0, gramrels=0, corpcheck=0, struct_attr_stats=0
         result['structures'].append(structure)
     if 'err' in structlist and 'corr' in structlist:
         result['is_error_corpus'] = True
-    try:
-        result['maxdetail'] = int(corp.get_conf('MAXDETAIL'))
-    except:
-        result['maxdetail'] = 0
     attrlist = corp.get_conf('ATTRLIST').split(',')
     wsdef = corp.get_conf('WSDEF')
     result['gramrels'] = []
@@ -984,7 +999,7 @@ def get_corp_info(corp, registry=0, gramrels=0, corpcheck=0, struct_attr_stats=0
             structs[s][0] = struct.size()
             sattr = struct.get_attr(a)
             structs[s][1].append((sa, l, sattr.id_range()))
-        for k in structs:
+        for k in structlist:
             if not structs[k][0]:
                 continue
             result['structs'].append((k, structs[k][0], sorted(structs[k][1],
@@ -1026,17 +1041,18 @@ def get_corp_info(corp, registry=0, gramrels=0, corpcheck=0, struct_attr_stats=0
             'Wposlist': [{'n': x[0], 'v': x[1]} for x in poslist],
             'Lposlist': [{'n': x[0], 'v': x[1]} for x in lposlist],
             'has_case': c.get_conf('NOLETTERCASE') != '1',
-            'has_lemma': 'lempos' in attrs or 'lemma' in attrs
+            'has_lemma': 'lempos' in attrs or 'lemma' in attrs,
+            'tagsetdoc': c.get_conf('TAGSETDOC')
         })
     return result
 
 def get_biterms(corp, l2_corp=None, limit=0):
     path = corp.get_conf('PATH')
     if not l2_corp.corpname:
-        raise Exception(_('Aligned corpus not specified'))
+        raise Exception('Aligned corpus not specified')
     fname = os.path.join(path, l2_corp.corpname.split('/')[-1] + '.biterms')
     if not os.path.exists(fname):
-        raise Exception(_('No bilingual terminology for') + ' ' + l2_corp.corpname)
+        raise Exception('No bilingual terminology for' + ' ' + l2_corp.corpname)
     f = open(fname)
     counter = 0
     while counter < limit or not limit:
@@ -1051,7 +1067,7 @@ def get_biterms(corp, l2_corp=None, limit=0):
 
 def get_trends(corp, sattr, attr, subcpath, trends_re, sort_by,
         filter_nonwords, filter_capitalized, method,
-        maxp, minfreq, trends_max_items, filter_by_trend):
+        maxp, minfreq, trends_max_items, filter_by_trend, trends_order):
     import math
     path = corp.get_conf('PATH')
     if subcpath:
@@ -1105,15 +1121,15 @@ def get_trends(corp, sattr, attr, subcpath, trends_re, sort_by,
                 if filter_by_trend < 0 and trend >= 0:
                     continue
             trends_items.append([id, w, trend, p, f, simple_trend])
+        rev = trends_order == 'desc'
         if sort_by == 'w':
-            trends_items.sort(key=lambda x:x[1])
+            trends_items.sort(key=lambda x:x[1], reverse=rev)
         elif sort_by == 't':
-            trends_items.sort(key=lambda x:x[2], reverse=True,
-                    cmp=lambda x,y: 1 if (abs(x)-abs(y)) >= 0 else -1)
+            trends_items.sort(key=lambda x:abs(x[2]), reverse=rev)
         elif sort_by == 'p':
-            trends_items.sort(key=lambda x:x[3])
+            trends_items.sort(key=lambda x:x[3], reverse=rev)
         elif sort_by == 'f':
-            trends_items.sort(key=lambda x:x[4], reverse=True)
+            trends_items.sort(key=lambda x:x[4], reverse=rev)
         del trends_items[trends_max_items:]
         if os.path.exists(spath):
             tids = [x[0] for x in trends_items]
