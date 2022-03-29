@@ -1,14 +1,10 @@
-from __future__ import division # we want float division!
-import os
 import manatee
 import random
 import yaml
-import re
-import classifiers
-from sanitization import sanitize
-from default import DEFAULT_CONFIG
+from .classifiers import Context
+from .sanitization import sanitize
+from .default import DEFAULT_CONFIG
 
-EVAL_FAILED_SCORE = 0
 GDEXATTR = 'gdex'
 DEFAULT_COEF = 999
 ALWAYS_EXPORT = ['words', 'lemmas']
@@ -43,10 +39,10 @@ class Sentence():
         for attr, attrib in self.attribs.items():
             if plural(attr) in ALWAYS_EXPORT + self.invoked_names:
                 text_iter = attrib.textat(self.ctx_beg)
-                variables[plural(attr)] = [text_iter.next() for _ in xrange(self.length)]
+                variables[plural(attr)] = [text_iter.next() for _ in range(self.length)]
         if 'tokens' in self.invoked_names:
             tokens = []
-            for pos in xrange(self.ctx_beg, self.ctx_end):
+            for pos in range(self.ctx_beg, self.ctx_end):
                 token = Token()
                 for attr, attrib in self.attribs.items():
                     setattr(token, attr, attrib.pos2str(pos))
@@ -56,7 +52,7 @@ class Sentence():
 
     def set_id_set(self, attrib):
         id_iter = attrib.posat(self.ctx_beg)
-        self.id_set = set([id_iter.next() for _ in xrange(self.ctx_beg, self.ctx_end)])
+        self.id_set = set([id_iter.next() for _ in range(self.ctx_beg, self.ctx_end)])
 
 
 
@@ -68,9 +64,7 @@ class CollocCache:
 
     def set_default_conc(self, conc):
         self.default_conc = conc
-        for key in self.cache.keys():
-            if key[0] is None:
-                del(self.cache[key])
+        self.cache = {k:v for k, v in self.cache.items() if k is not None}
 
     def get_collocs(self, keyword, colfuncc, attr, minfreq, mincnt, fromw, tow, maxitems):
         if self.default_conc is not None:
@@ -90,7 +84,7 @@ class CollocCache:
         return self.cache[cache_key]
 
     def _get_conc(self, attr, keyword):
-        query = u' '.join([u'[%s=="%s"]' % (attr, token.replace(u'"',u'\\"')) for token in keyword])
+        query = ' '.join(['[%s=="%s"]' % (attr, token.replace('"','\\"')) for token in keyword])
         result = self.corpus.eval_query(query)
         result.thisown = False
         conc = manatee.Concordance(self.corpus, result)
@@ -100,12 +94,19 @@ class CollocCache:
 
 
 class FreqCache():
-    def __init__(self, attrib):
-        self.attrib = attrib
-        self.size = attrib.size()
+    def __init__(self, corp, attr):
+        self.corp = corp
+        self.attr = attr
+        self.size = corp.size()
         self.cache = {}
-    def __getitem__(self, value):
-        return self.cache.setdefault(value, self.attrib.freq(self.attrib.str2id(value)))
+    def __getitem__(self, key):
+        if key in self.cache:
+            return self.cache[key]
+        else:
+            attrib = self.corp.get_attr(self.attr)
+            value = attrib.freq(attrib.str2id(key))
+            self.cache[key] = value
+            return value
 
 
 
@@ -114,15 +115,13 @@ def check_configuration(config):
         return (False, 'TABs are not allowed by YAML syntax.')
     try:
         config_dict = yaml.safe_load(config)
-    except Exception, e:
+    except Exception as e:
         return (False, 'Configuration is not valid YAML: ' + str(e))
-    if not hasattr(config_dict, 'has_key'):
-        return (False, 'Configuration must be a YAML associative array')
-    if not config_dict.has_key('formula'):
+    if 'formula' not in config_dict:
         return (False, 'Configuration must contain key "formula"')
     try:
-        ast, _ = sanitize(unicode(config_dict['formula']))
-    except Exception, e:
+        ast, _ = sanitize(str(config_dict['formula']))
+    except Exception as e:
         return (False, str(e))
     try:
         compile(ast, '<string>', mode='eval')
@@ -133,8 +132,7 @@ def check_configuration(config):
 
 
 class GDEX:
-    def __init__(self, corp, conf_path=None, precalculated=True, debug=False, config=None):
-        self.debug = debug
+    def __init__(self, corp, conf_path=None, precalculated=True, config=None):
         manatee.setEncoding(corp.get_conf('ENCODING'))
         attribs = dict([(attr, corp.get_attr(attr)) for attr in corp.get_conf('ATTRLIST').split(',')])
         self.default_attrib = attribs[corp.get_conf('DEFAULTATTR')]
@@ -151,73 +149,39 @@ class GDEX:
                 else:
                     config = DEFAULT_CONFIG
             config_dict = yaml.safe_load(config)
-            ast, self.invoked_names = sanitize(unicode(config_dict['formula']))
+            ast, self.invoked_names = sanitize(str(config_dict['formula']))
             self.code_object = compile(ast, '<string>', mode='eval')
-            self.variables = config_dict.get('variables', {})
-            if 'debug' in config_dict:
-                self.debug = bool(config_dict['debug']) or debug
             if 'frequency_reference_corpus' in config_dict:
-                self.freq_corpus = manatee.Corpus(config_dict['frequency_reference_corpus'])
-                freq_attrlist = self.freq_corpus.get_conf('ATTRLIST').split(',')
-                if 'word' in freq_attrlist:
-                    self.word_freq_cache = FreqCache(self.freq_corpus.get_attr('word'))
-                if 'lemma' in freq_attrlist:
-                    self.lemma_freq_cache = FreqCache(self.freq_corpus.get_attr('lemma'))
+                freq_corpus = manatee.Corpus(config_dict['frequency_reference_corpus'])
+                freq_attrlist = freq_corpus.get_conf('ATTRLIST').split(',')
             else:
-                self.freq_corpus = corp
-                if 'word' in attribs:
-                    self.word_freq_cache = FreqCache(attribs['word'])
-                if 'lemma' in attribs:
-                    self.lemma_freq_cache = FreqCache(attribs['lemma'])
-            self.coll_cache = CollocCache(corp)
+                freq_corpus = corp
+                freq_attrlist = attribs
+            self.context = Context()
+            self.context.constants = config_dict.get('variables', {}) # bad naming
+            if 'word' in freq_attrlist:
+                self.context.word_freq_cache = FreqCache(freq_corpus, 'word')
+            if 'lemma' in freq_attrlist:
+                self.context.lemma_freq_cache = FreqCache(freq_corpus, 'lemma')
+            self.context.coll_cache = CollocCache(corp)
     
     def get_score(self, sentence, devel_mode=False):
         if self.precalculated:
             return float(self.gdex_attrib.pos2str(sentence.ctx_beg + sentence.kw_start)) / DEFAULT_COEF
-        # prepare variables
-        variables = dict(self.variables.items() + sentence.export_vars().items())
-        # prepare classifiers
-        from classifiers import all, match, count_matches, blacklist, whitelist, mw_blacklist, greylist, optimal_interval, legacy_optimal_interval, minmax, space_separated
-        from random import random
-        keyword_position = lambda: classifiers.keyword_position(variables)
-        def is_whole_sentence(pattern='^[.!?]$'):
-            return classifiers.is_whole_sentence(variables, pattern)
-        def keyword_repetition(tokens=None):
-            return classifiers.keyword_repetition(variables, tokens)
-        keyword_not_capitalized = lambda: classifiers.keyword_not_capitalized(variables)
-        def word_frequency(word, normalize=None):
-            return classifiers.token_frequency(self.word_freq_cache, word, normalize)
-        def lemma_frequency(lemma, normalize=None):
-            return classifiers.token_frequency(self.lemma_freq_cache, lemma, normalize)
-        word_occurrences = lambda word: word_frequency(word) # legacy
-        def lemma_collocation_scores(fromw=-5, tow=5, minfreq=5, mincnt=3, maxitems=1000000, colfunc='LOGDICE'):
-            return classifiers.collocation_scores(self.coll_cache, variables, 'lemma', fromw, tow, minfreq, mincnt, maxitems, colfunc)
-        # developer mode
+        self.context.variables = sentence.export_vars()
+        self.context.subscores = {}
+        score = eval(self.code_object, self.context.get_dict())
+        score = float(score)
         if devel_mode:
-            subscores = {}
-            def _(label, subscore):
-                subscores[label] = float(subscore)
-                return subscore
+            return score, self.context.subscores
         else:
-            _ = lambda label, subscore: subscore
-        # evaluate
-        try:
-            score = eval(self.code_object)
-            if devel_mode:
-                return score, subscores
-            else:
-                return min(max(float(score), 0), 1)
-        except Exception, e:
-            if self.debug:
-                raise
-            else:
-                return EVAL_FAILED_SCORE
+            return min(max(score, 0), 1)
 
     def set_concordance(self, conc):
         conc.sync()
         self.conc = conc
         if not self.precalculated:
-            self.coll_cache.set_default_conc(conc)
+            self.context.coll_cache.set_default_conc(conc)
 
     # legacy
     def entryConc(self, conc, collattrname=None, collattrvalue=None):
@@ -226,7 +190,7 @@ class GDEX:
     def get_sentences(self, sample_size):
         kw = manatee.KWICLines(self.conc.corp(), self.conc.RS(), '-1:s', '1:s', 'word', 'word', 's', '#')
         sample_size = min(sample_size, self.conc.size())
-        sample = sorted(random.Random(5).sample(xrange(self.conc.size()), sample_size))
+        sample = sorted(random.Random(5).sample(range(self.conc.size()), sample_size))
         last_index = 0
         for i in sample:
             kw.skip(i - last_index)
@@ -258,7 +222,7 @@ class GDEX:
                 score = self.get_score(s)
                 if score >= min_score:
                     lines.append((score, s))
-        lines.sort(reverse=True)
+        lines.sort(key=lambda s: s[0], reverse=True)
         k = min(len(lines), k)
         if min_distance > 0:
             lines = self.deduplicate(lines, min_distance, k)

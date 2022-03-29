@@ -1,6 +1,5 @@
-#!/usr/bin/python2
+#!/usr/bin/python3
 
-import sys
 import argparse
 import manatee
 from gdex import GDEX, Sentence, DEFAULT_COEF
@@ -28,22 +27,22 @@ else:
     gdex = GDEX(C, precalculated=False)
     
 lastpos = 0
-for s_id in xrange(struct.size()):
+for s_id in range(struct.size()):
     s_beg = struct.beg(s_id)
     s_end = struct.end(s_id)
-    for pos in xrange(lastpos, s_beg):
-        print format % int(args.top_score * POSITION_NOT_IN_SENTENCE_SCORE)
+    for pos in range(lastpos, s_beg):
+        print(format % int(args.top_score * POSITION_NOT_IN_SENTENCE_SCORE))
     if s_end > s_beg:
-        gdex_sentence = Sentence(C, s_beg, s_end, s_beg, 1, gdex.attribs, gdex.invoked_names)
+        gdex_sentence = Sentence(s_beg, s_end, s_beg, 1, attribs=gdex.attribs, invoked_names=gdex.invoked_names)
         if args.sentence_only:
             score = format % int(args.top_score * gdex.get_score(gdex_sentence))
-            for pos in xrange(s_beg, s_end):
-                print score
+            for pos in range(s_beg, s_end):
+                print(score)
         else:
-            print format % int(args.top_score * gdex.get_score(gdex_sentence))
+            print(format % int(args.top_score * gdex.get_score(gdex_sentence)))
             while gdex_sentence.next_kw():
-                print format % int(args.top_score * gdex.get_score(gdex_sentence))
+                print(format % int(args.top_score * gdex.get_score(gdex_sentence)))
     lastpos = s_end
-for pos in xrange(lastpos, C.size()):
-    print format % int(args.top_score * POSITION_NOT_IN_SENTENCE_SCORE)
+for pos in range(lastpos, C.size()):
+    print(format % int(args.top_score * POSITION_NOT_IN_SENTENCE_SCORE))
  

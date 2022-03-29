@@ -4,10 +4,10 @@ PERMITTED_FUNCTIONS = ['abs', 'min', 'max', 'sum', 'len', 'random', 'int',
                        'all', 'is_whole_sentence', 'match', 'count_matches', 'blacklist', 'whitelist', 'mw_blacklist', 'greylist', 'optimal_interval', 'legacy_optimal_interval', 'word_frequency', 'lemma_frequency', 'word_occurrences', 'keyword_position', 'minmax', 'keyword_repetition', 'keyword_not_capitalized', 'space_separated', 'lemma_collocation_scores',
                        '_'
                       ]
-PERMITTED_NODES = [ast.Expression, ast.Num, ast.Str, ast.Call, ast.keyword,
+PERMITTED_NODES = [ast.Expression, ast.Constant, ast.Num, ast.Str, ast.Call, ast.keyword,
                    ast.BinOp, ast.Add, ast.Sub, ast.Mult, ast.Div, ast.FloorDiv, ast.Mod,
                    ast.Compare, ast.Lt, ast.LtE, ast.Gt, ast.GtE, ast.Eq, ast.NotEq,
-                   ast.UnaryOp, ast.Not,
+                   ast.UnaryOp, ast.Not, ast.USub,
                    ast.BoolOp, ast.And, ast.Or,
                    ast.Attribute, ast.Subscript, ast.Index, ast.comprehension, ast.ListComp, ast.Slice,
                    ast.Load,
