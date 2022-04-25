@@ -3,6 +3,9 @@
 #include <config.hh>
 #include "corpconf.hh"
 #include "langcodes.cc"
+#include <libgen.h>
+#include <climits>
+#include <cstdlib>
 
 CorpInfo::CorpInfo (type_t t, bool no_defaults)
     :no_defaults (no_defaults), type (t)
@@ -74,7 +77,20 @@ static void set_defs_from_array (CorpInfo::MSS &opts,
     }
 }
 
+static void update_relative_path (CorpInfo::MSS &opts, string conffile, const char *opt)
+{
+    if (!opts[opt].empty() && opts[opt][0] == '.') {
+        char registry_realpath[PATH_MAX];
+        if (realpath(conffile.c_str(), registry_realpath) == 0)
+            throw runtime_error("realpath failed");
+        char *registry_dirname = dirname(registry_realpath);
+
+        opts[opt] = string(registry_dirname) + "/" + opts[opt];
+    }
+}
+
 void CorpInfo::set_defaults (CorpInfo *global, type_t d_type) {
+    conffile = global->conffile;
     if (no_defaults)
         return;
     static const char *attr_defs[] 
@@ -105,9 +121,11 @@ void CorpInfo::set_defaults (CorpInfo *global, type_t d_type) {
                 opts ["PATH"] = path;
             }
         }
+        update_relative_path(opts, global->conffile, "PATH");
         if (opts["SUBCBASE"] == "") {
             opts["SUBCBASE"] = opts["PATH"] + "subcorp/";
         }
+        update_relative_path(opts, global->conffile, "SUBCBASE");
         if ((opts["ENCODING"] == "utf-8") || 
             !strcasecmp(opts["ENCODING"].c_str(), "utf8")) {
             opts["ENCODING"] = "UTF-8";
@@ -189,7 +207,7 @@ void CorpInfo::set_defaults (CorpInfo *global, type_t d_type) {
         }
 #ifdef SKETCH_ENGINE
         if (opts["TERMBASE"].empty())
-            opts["TERMBASE"] = opts["PATH"] + "terms-ws";
+            opts["TERMBASE"] = opts["PATH"] + "terms";
         if (opts["WSMINHITS"].empty())
             opts["WSMINHITS"] = "0";
         if (opts["WSATTR"].empty()) {
@@ -231,7 +249,19 @@ void CorpInfo::set_defaults (CorpInfo *global, type_t d_type) {
         }
         if (opts["WSPOSLIST"].empty())
             opts["WSPOSLIST"] = opts["LPOSLIST"];
+        if (opts["DIAPOSATTRS"].empty())
+            opts["DIAPOSATTRS"] = find_opt("ATTRLIST");
+        update_relative_path(opts, global->conffile, "WSDEF");
+        update_relative_path(opts, global->conffile, "WSBASE");
+        update_relative_path(opts, global->conffile, "WSTHES");
+        update_relative_path(opts, global->conffile, "TERMDEF");
+        update_relative_path(opts, global->conffile, "TERMBASE");
+        update_relative_path(opts, global->conffile, "HISTDEF");
+        update_relative_path(opts, global->conffile, "GDEXDEFAULTCONF");
 #endif
+        update_relative_path(opts, global->conffile, "SUBCDEF");
+        update_relative_path(opts, global->conffile, "VERTICAL");
+
         for (VSC::iterator i = attrs.begin(); i != attrs.end(); i++)
             (*i).second->set_defaults (this, Attr_type);
         for (VSC::iterator i = structs.begin(); i != structs.end(); i++) {
@@ -240,9 +270,19 @@ void CorpInfo::set_defaults (CorpInfo *global, type_t d_type) {
         }
         for (VSC::iterator i = procs.begin(); i != procs.end(); i++)
             (*i).second->set_defaults (this, Proc_type);
+
         break;
     case Attr_type:
         opt_defs = attr_defs;
+        if (str2bool (global->opts["NESTED"]))
+            opts["MULTIVALUE"] = "y";
+        if (!opts["DYNLIB"].empty()) {
+            if (opts["DYNLIB"] == "pipe") {
+                update_relative_path(opts, global->conffile, "DYNAMIC");
+            } else {
+                update_relative_path(opts, global->conffile, "DYNLIB");
+            }
+        }
         opts["ENCODING"] = global->opts["ENCODING"];
         if (opts["LOCALE"].empty()) {
             if (!global->opts["DEFAULTLOCALE"].empty()) {
@@ -262,11 +302,10 @@ void CorpInfo::set_defaults (CorpInfo *global, type_t d_type) {
             }
             opts["LOCALE"] = global->opts["DEFAULTLOCALE"] = "C";
         }
-        if (str2bool (global->opts["NESTED"]))
-            opts["MULTIVALUE"] = "y";
         break;
     case Struct_type:
         opts["ENCODING"] = global->opts["ENCODING"];
+        this->conffile = global->conffile;
         for (VSC::iterator i = attrs.begin(); i != attrs.end(); i++) {
             set_defs_from_array ((*i).second->opts, struct_attr_defs);
             (*i).second->set_defaults (this, Attr_type);

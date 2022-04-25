@@ -1,6 +1,6 @@
 // Copyright (c) 2004-2016  Pavel Rychly, Milos Jakubicek
 
-#include <finlib/fromtof.hh>
+#include "fromtof.hh"
 #include "config.hh"
 #include "subcorp.hh"
 #include <iostream>
@@ -8,6 +8,17 @@
 #include <unordered_map>
 
 using namespace std;
+
+typedef const pair<Position,Position> onerange;
+
+namespace std {
+    template <> struct hash<onerange> {
+        size_t operator()(const onerange &r) const {
+            return ph(r.first)*3 xor ph(r.second);
+        }
+    private: hash<Position> ph;
+    };
+}
 
 int main (int argc, char **argv) 
 {
@@ -20,27 +31,27 @@ int main (int argc, char **argv)
     try {
         Corpus corp (argv[1]);
         Structure *st = corp.get_struct (argv[2]);
-        if (CorpInfo::str2bool(st->conf->opts["NESTED"])) {
-            cerr << "Norm structure must not be NESTED, exiting.\n";
-            return 3;
-        }
-        unordered_map<uint64_t,uint64_t> norms;
+        unordered_map<onerange,uint64_t> norms;
         string normattrname;
         
+        bool token_counts = not (argc >= 4 && argv[3][0] != '-');
+
         // init norms hash
-        cerr << "preparing norm counts ..." << endl;
-        if (argc >= 4 && argv[3][0] != '-') {
+        if (token_counts) {
+            cerr << "preparing token counts ..." << endl;
+            for (NumOfPos i = 0; i < st->size(); i++) {
+                Position beg = st->rng->beg_at(i);
+                Position end = st->rng->end_at(i);
+                norms[onerange(beg,end)] += end - beg;
+            }
+        } else {
+            cerr << "preparing norm counts ..." << endl;
             normattrname = argv[3];
             PosAttr *na = st->get_attr (normattrname);
             TextIterator *it = na->textat (0);
             for (NumOfPos i = 0; i < st->size(); i++)
-                norms[st->rng->beg_at(i)] = atoi (it->next());
+                norms[onerange(st->rng->beg_at(i),st->rng->end_at(i))] = atoi (it->next());
             delete it;
-        } else {
-            for (NumOfPos i = 0; i < st->size(); i++) {
-                Position beg = st->rng->beg_at(i);
-                norms[beg] = st->rng->end_at(i) - beg;
-            }
         }
         SubCorpus *subc = NULL;
         string path = st->conf->opts["PATH"];
@@ -53,10 +64,15 @@ int main (int argc, char **argv)
         CorpInfo::VSC::const_iterator sattr = st->conf->attrs.begin();
         for (; sattr != st->conf->attrs.end(); ++sattr) {
             const string &aname = sattr->first;
-            if (aname == normattrname)
-                continue;
-            cerr << "saving norms for " << aname << " ..." << endl;
-            ToFile<int64_t> normf (path + aname + ".norm");
+            string normf_path;
+            if (token_counts) {
+                cerr << "saving .token for " << aname << " ..." << endl;
+                normf_path = path + aname + ".token";
+            } else {
+                cerr << "saving norms for " << aname << " ..." << endl;
+                normf_path = path + aname + ".norm";
+            }
+            ToFile<int64_t> normf (normf_path);
             PosAttr *at = st->get_attr (aname);
             int id, id_range = at->id_range();
             for (id = 0; id < id_range; id++) {
@@ -66,7 +82,7 @@ int main (int argc, char **argv)
                 if (subc)
                     rs = subc->filter_query (rs);
                 while (!rs->end()) {
-                    ntotal += norms[rs->peek_beg()];
+                    ntotal += norms[onerange(rs->peek_beg(),rs->peek_end())];
                     rs->next();
                 }
                 delete pos;

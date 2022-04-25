@@ -1,6 +1,6 @@
 // Copyright (c) 1999-2015 Pavel Rychly, Milos Jakubicek
 
-#include <finlib/regpref.hh>
+#include "regpref.hh"
 #include <cstring>
 #include <cstdlib>
 #include <new>
@@ -53,7 +53,7 @@ public:
         loc2tab.insert (CT::value_type ("POSIX", NULL));
 #ifdef BUILDIN_PCRE_TABLES
 #define INSTALL_PCRE(x) loc2tab.insert (CT::value_type (#x, pcre_tables_##x))
-#include <finlib/buildin_tables.cc>
+#include "buildin_tables.cc"
 #endif
     }
     tab_t operator [] (const char *locale) {

@@ -5,8 +5,8 @@
 #include "conccrit.hh"
 #include "bgrstat.hh"
 #include "utf8.hh"
-#include <finlib/fsstat.hh>
-#include <finlib/srtruns.hh>
+#include "fsstat.hh"
+#include "srtruns.hh"
 #include "frsop.hh"
 #include <algorithm>
 #include <unordered_map>
@@ -132,8 +132,11 @@ void Corpus::freq_dist (RangeStream *r, const char *crit, NumOfPos limit,
         combine_multivalue_attrs(&tocomp, &cr, &data, 0, &multival);
     } while (r->next());
     PosAttr* first_struct_attr = NULL;
-    if (cr[0]->get_attr() && strchr(cr[0]->get_attr()->name.c_str(), '.'))
+    Frequency* norm = NULL;
+    if (cr[0]->get_attr() && strchr(cr[0]->get_attr()->name.c_str(), '.')) {
         first_struct_attr = cr[0]->get_attr();
+        norm = first_struct_attr->get_stat("token:l");
+    }
     // free criteria
     for (ci = cr.begin(); ci != cr.end(); ci++)
         delete *ci;
@@ -146,10 +149,11 @@ void Corpus::freq_dist (RangeStream *r, const char *crit, NumOfPos limit,
             if (first_struct_attr) {
                 int id = first_struct_attr->str2id ((*mi).first.c_str());
                 if (id >= 0)
-                    normval = first_struct_attr->norm (id);
+                    normval = norm->freq (id);
             }
             norms.push_back (normval);
         }
+    delete norm;
     delete r;
 }
 

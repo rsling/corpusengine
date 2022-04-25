@@ -1,11 +1,12 @@
 /* -*- C++ -*- */
-//  Copyright (c) 1999-2016  Pavel Rychly, Milos Jakubicek
+//  Copyright (c) 1999-2020  Pavel Rychly, Milos Jakubicek
 
 %{
-//  Copyright (c) 1999-2016  Pavel Rychly, Milos Jakubicek
+//  Copyright (c) 1999-2020  Pavel Rychly, Milos Jakubicek
 #include "concord/concord.hh"
 #include "finlib/log.hh"
 #include "query/cqpeval.hh"
+#include "wordlist.hh"
 %}
 
 typedef long long int Position;
@@ -15,7 +16,6 @@ typedef int ConcIndex;
 %include exception.i 
 %include std_string.i
 %include std_vector.i
-
 
 %feature("exceptionclass") EvalQueryException;
 /** Exception thrown for CQL parsing errors */
@@ -132,15 +132,6 @@ public:
 #ifdef SWIGPYTHON
 /* must be extended before %template(StrVector/IntVector/NumVector) */
 %extend std::vector<std::string> {
-    %pythonprepend vector {
-        if len(args) > 0 and getEncoding():
-            from types import UnicodeType
-            args = tuple([[x.encode(getEncoding()) for x in args[0] if type(x) is UnicodeType]] + list(args[1:]))
-    }
-    %pythonappend __getitem__ {
-        if getEncoding():
-            val = unicode(val, getEncoding(), errors='replace')
-    }
     %pythoncode {
     def __str__ (self):
         if getEncoding():
@@ -165,9 +156,13 @@ public:
 
 #endif
 
+%include std_string.i
+%include std_vector.i
+%include std_pair.i
 %template(IntVector)    std::vector<int>;
 %template(NumVector)    std::vector<NumOfPos>;
 %template(StrVector)    std::vector<std::string>;
+%template()    std::vector<Frequency*>;
 
 #ifdef SWIGPYTHON
 /* both str and unicode are considered to be string/char* */
@@ -183,7 +178,7 @@ public:
         }
         if (obj == Py_None)
             return NULL;
-        if PyUnicode_Check(obj) {
+        if (PyUnicode_Check(obj)) {
             if (enc[0])
                 *encString = PyUnicode_AsEncodedString(obj, enc, "replace");
             else
@@ -275,5 +270,29 @@ const std::string version() {
     return version.str();
 }
 %}
+
+%nodefaultctor Frequency;
+class Frequency
+{
+public:
+    virtual double freq (int id);
+};
+
+/** WordList - see PosAttr for method description */
+%nodefaultctor WordList;
+class WordList
+{
+public:
+    int id_range ();
+    const char* id2str (int id);
+    int str2id(const char *str);
+    FastStream *id2poss (int id);
+    IDPosIterator *idposat (Position pos);
+    Generator<int> *regexp2ids (const char *pat, bool ignorecase, const char *filter_pat = NULL);
+    IdStrGenerator *regexp2strids (const char *pat, bool ignorecase, const char *filter_pat = NULL);
+    Generator<std::string> *dump_str();
+    const std::string attr_path;
+    Frequency *get_stat (const char *frqtype) throw (FileAccessError);
+};
 
 // vim: ts=4 sw=4 sta et sts=4 si cindent tw=80:

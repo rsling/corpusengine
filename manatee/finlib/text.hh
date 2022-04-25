@@ -3,9 +3,9 @@
 #ifndef TEXT_HH
 #define TEXT_HH
 
-#include <finlib/binfile.hh>
-#include <finlib/huffman.hh>
-#include <finlib/fstream.hh>
+#include "binfile.hh"
+#include "huffman.hh"
+#include "fstream.hh"
 
 template <class TextFileClass>
 class huff_text {

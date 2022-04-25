@@ -1,8 +1,8 @@
 # Process this file with autoconf to produce a configure script.
-# Copyright (c) 2003-2019  Pavel Rychly, Milos Jakubicek, Ondrej Herman, Jan Michelfeit
+# Copyright (c) 2003-2020  Pavel Rychly, Milos Jakubicek, Ondrej Herman, Jan Michelfeit
 
-AC_COPYRIGHT([Copyright (c) 2003-2019, Pavel Rychly, Milos Jakubicek, Ondrej Herman, Jan Michelfeit])
-AC_INIT(manatee, open-2.167.10, pary@fi.muni.cz)
+AC_COPYRIGHT([Copyright (c) 2003-2020, Pavel Rychly, Milos Jakubicek, Ondrej Herman, Jan Michelfeit])
+AC_INIT(manatee, open-2.207.2, pary@fi.muni.cz)
 AC_CONFIG_AUX_DIR(config)
 AC_CONFIG_MACRO_DIR(config)
 AC_CONFIG_SRCDIR(corp/corpus.hh)
@@ -13,16 +13,38 @@ AM_CONFIG_HEADER(config.hh)
 AC_PROG_CXX
 AC_LANG([C++])
 AX_CXX_COMPILE_STDCXX_11
+AX_GCC_BUILTIN(__builtin_expect)
+AX_GCC_BUILTIN(__builtin_clzll)
+AX_GCC_BUILTIN(__builtin_ctzll)
+if test "x$ax_cv_have___builtin_expect" = "xyes"; then
+	AC_DEFINE([LIKELY(condition)], [__builtin_expect(static_cast<bool>(condition), 1)], [Defined so that it works in C++])
+	AC_DEFINE([UNLIKELY(condition)], [__builtin_expect(static_cast<bool>(condition), 0)], [Defined so that it works in C++])
+else
+	AC_DEFINE([LIKELY(condition)], [(condition)], [Defined so that it works in C++])
+	AC_DEFINE([UNLIKELY(condition)], [(condition)], [Defined so that it works in C++])
+fi
 
 # Check for ln -s, fall back to cp -p
 AC_PROG_LN_S
 
 # Check for availability of bison/byacc/yacc
-AC_PROG_YACC
+YACC=bison
+AC_SUBST(YACC)
+
+AM_CXXFLAGS="-fexceptions -fstack-protector --param=ssp-buffer-size=4"
+AM_CPPFLAGS="-Wall -Wp,-D_FORTIFY_SOURCE=2 -Wno-deprecated"
 
 # Checks for opening shared libraries suite.
 LT_INIT([dlopen])
 AC_CHECK_LIB([ltdl], [lt_dlinit])
+
+AX_SUBDIRS_CONFIGURE([hat-trie], [--with-pic])
+cd hat-trie; ln -sf src hat-trie; cd ..
+
+AC_SUBST([LIBTOOL], ["\$(SHELL) \$(abs_top_builddir)/libtool"])
+# use absolute path to libtool so that build in the symlinked hat-trie directory works
+AC_DEFINE([LEXICON_USE_FSA3], [1], ["Use FSA3 automata for lexicons"])
+
 
 AC_ARG_ENABLE(pthread,[AS_HELP_STRING([--disable-pthread],[disable the threading with pthread])],,
 		    enable_pthread="yes")
@@ -31,14 +53,12 @@ if test "x$enable_pthread" = "xyes" ; then
     PTHREAD_LIBS="-pthread"
 fi
 AC_SUBST(PTHREAD_LIBS)
-AM_CXXFLAGS="-fexceptions -fstack-protector --param=ssp-buffer-size=4"
-AM_CPPFLAGS="-Wall -Wp,-D_FORTIFY_SOURCE=2 -Wno-deprecated"
 AC_SUBST(AM_CXXFLAGS)
 AC_SUBST(AM_CPPFLAGS)
 
 # Checks for header files.
 AC_HEADER_STDC
-AC_CHECK_HEADERS([locale.h stdlib.h string.h unistd.h])
+AC_CHECK_HEADERS([locale.h stdlib.h string.h unistd.h fsa3/writefsa.h hat-trie/hat-trie.h])
 
 # Checks for typedefs, structures, and compiler characteristics.
 AC_SYS_LARGEFILE
@@ -57,7 +77,7 @@ case $host_os in
 esac
 
 # Swig
-AX_PKG_SWIG([1.3], [], [ AC_MSG_ERROR([SWIG is required to build.]) ])
+AX_PKG_SWIG([3.0], [], [ AC_MSG_ERROR([SWIG is required to build.]) ])
 
 # Python
 AC_ARG_ENABLE(python,[AS_HELP_STRING([--disable-python],[disable the python API])],,
@@ -223,7 +243,18 @@ AC_ARG_ENABLE(cxxlib,[AS_HELP_STRING([--enable-cxxlib],[install C++ libraries])]
 ],[cxxlib=false])
 AM_CONDITIONAL(CXXLIB, test x$cxxlib = xtrue)
 
+AC_ARG_ENABLE(assert,[AS_HELP_STRING([--enable-assert],[compile assertions (use for debugging purposes only)])],
+[
+   case "${enableval}" in
+       yes) assert=true
+	AC_DEFINE(DEBUG, 1, [enable assertions])
+	AC_MSG_NOTICE([assertions enabled])
+	;;
+       no)  assert=false ;;
+       *) AC_MSG_ERROR(bad value ${enableval} for --enable-assert) ;;
+     esac
+],[assert=false])
 
-AC_CONFIG_FILES(Makefile finlib/Makefile src/Makefile corp/Makefile concord/Makefile query/Makefile api/Makefile config/dpkg-control)
+AC_CONFIG_FILES(Makefile finlib/Makefile src/Makefile corp/Makefile concord/Makefile query/Makefile api/Makefile config/dpkg-control fsa3/Makefile)
 
 AC_OUTPUT

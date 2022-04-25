@@ -1,6 +1,6 @@
-// Copyright (c) 2016 Pavel Rychly, Milos Jakubicek
+// Copyright (c) 2016-2020 Pavel Rychly, Milos Jakubicek
 
-#include <finlib/seek.hh>
+#include "seek.hh"
 #include <cstdio>
 #include "config.hh"
 #include "corpus.hh"
@@ -12,14 +12,17 @@ using namespace std;
 
 int main (int argc, const char **argv) {
 	const char *corpname = "susanne";
+    const char *attr = "word";
 	if (argc > 1) {
 		corpname = argv[1];
+        if (argc > 2)
+            attr = argv[2];
 	}
 	string inputQuery;
 	try {
 		getline(cin, inputQuery);
 		Corpus *corp = new Corpus(corpname);
-		PosAttr *src = corp->get_attr("word");
+		PosAttr *src = corp->get_attr(attr);
 		DynFun *fun = createDynFun ("", "internal", "lowercase"); // lowercase = dummy
         PosAttr *a = createDynAttr ("index", src->attr_path + ".regex",
                                     src->name + ".regex", fun, src, src->locale,

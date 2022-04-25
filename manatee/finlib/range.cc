@@ -1,8 +1,8 @@
 // Copyright (c) 1999-2013  Pavel Rychly, Milos Jakubicek
 
-#include <finlib/binfile.hh>
-#include <finlib/range.hh>
-#include <finlib/fromtof.hh>
+#include "binfile.hh"
+#include "range.hh"
+#include "fromtof.hh"
 #include <cstdio>
 
 
@@ -350,15 +350,15 @@ Position part_range<IntRanges>::find_beg (Position pos)
 ranges* create_ranges(const std::string &path, const std::string &type)
 {
     if (type == "file32") {
-        return new int_ranges<BinCachedFile<rangeitem<int32_t> > > (path);
+        return new int_ranges<MapBinFile<rangeitem<int32_t> > > (path);
     } else if (type == "map32") {
         return new int_ranges<MapBinFile<rangeitem<int32_t> > > (path);
     } else if (type == "file64") {
-        return new int_ranges<BinCachedFile<rangeitem<int64_t> > > (path);
+        return new int_ranges<MapBinFile<rangeitem<int64_t> > > (path);
     } else if (type == "map64") {
         return new int_ranges<MapBinFile<rangeitem<int64_t> > > (path);
     } else
-        return new int_ranges<BinFile<rangeitem<int32_t> > > (path);
+        return new int_ranges<MapBinFile<rangeitem<int32_t> > > (path);
 }
 
 // vim: ts=4 sw=4 sta et sts=4 si cindent tw=80:

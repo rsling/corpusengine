@@ -1,9 +1,9 @@
 // Copyright (c) 1999-2011  Pavel Rychly
 
 #include <config.hh>
-#include <finlib/excep.hh>
-#include <finlib/seek.hh>
-#include <finlib/huffman.hh>
+#include "excep.hh"
+#include "seek.hh"
+#include "huffman.hh"
 #include <cstring>
 #include <climits>
 

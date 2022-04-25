@@ -3,7 +3,7 @@
 #ifndef SRTRUNS_HH
 #define SRTRUNS_HH
 
-#include <finlib/excep.hh>
+#include "excep.hh"
 #include <algorithm>
 
 

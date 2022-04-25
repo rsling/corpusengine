@@ -3,7 +3,7 @@
 #ifndef CQPEVAL_HH
 #define CQPEVAL_HH
 
-#include <finlib/frstream.hh>
+#include "frstream.hh"
 #include "corpus.hh"
 
 class EvalQueryException: public std::exception {

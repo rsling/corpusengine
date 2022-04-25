@@ -3,8 +3,8 @@
 #ifndef RANGE_HH
 #define RANGE_HH
 
-#include <finlib/frstream.hh>
-#include <finlib/fstream.hh>
+#include "frstream.hh"
+#include "fstream.hh"
 #include <string>
 
 

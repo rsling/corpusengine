@@ -1,13 +1,11 @@
-#!/usr/bin/env python
-from __future__ import print_function
-from __future__ import unicode_literals
-
+#!/usr/bin/python3
 import sys
 import re
 import os
 import logging
 import argparse
-from io import open
+import locale
+import urllib.request
 import manatee
 manatee.setEncoding('UTF-8')
 
@@ -32,6 +30,14 @@ def parse_poslist(poslist):
     if '' in parts:
         raise ValueError()
     return [parts[i:i+2] for i in range(0, len(parts), 2)]
+
+def check_locale(l):
+    try:
+        locale._setlocale(locale.LC_MONETARY, l)
+    except locale.Error:
+        return False
+    else:
+        return True
 
 parser = argparse.ArgumentParser(description='Check corpus registry file')
 parser.add_argument('--chroot', help='Root directory prefix', default='')
@@ -90,22 +96,37 @@ if not C.find_opt('ENCODING'):
     warning("ENCODING not specified")
 
 language = C.find_opt('LANGUAGE')
+defaultlocale = C.find_opt('DEFAULTLOCALE')
 if not language:
     warning("LANGUAGE not specified")
-elif C.find_opt('DEFAULTLOCALE') == 'C':
+elif defaultlocale == 'C':
     s = manatee.StrVector()
     manatee.languages(s)
     supported_languages = list(s)
     if language not in supported_languages:
         warning("Language '%s' is not supported and DEFAULTLOCALE is C" % language)
+if not check_locale(defaultlocale):
+    error(f"Locale {defaultlocale} is not supported")
+for attr in attrs + structattrs:
+    attrlocale = C.find_opt(attr + '.LOCALE')
+    if attrlocale == defaultlocale:
+        continue
+    if not check_locale(attrlocale):
+        error(f"Locale {attrlocale} of attribute {attr} is not supported")
 
 for subcorpattr in subcorpattrs:
     if subcorpattr not in structattrs:
         error("%s from SUBCORPATTRS does not exist!" % subcorpattr)
 
 if 'tag' in attrs:
-    if not C.find_opt('TAGSETDOC'):
+    tagsetdoc = C.find_opt('TAGSETDOC')
+    if not tagsetdoc:
         warning("TAGSETDOC not specified")
+    else:
+        try:
+            urllib.request.urlopen(tagsetdoc, timeout=3)
+        except:
+            warning("TAGSETDOC seems to be a broken link")
     wposlist = C.find_opt('WPOSLIST')
     if not wposlist:
         warning("WPOSLIST not specified")
@@ -148,8 +169,14 @@ elif doc + '.wordcount' not in structattrs:
 if not re.match('^[_a-zA-Z][_a-zA-Z0-9]*$', os.path.basename(corpname)):
     warning("Corpus registry file name should only contain alphanumeric characters + underscore and not begin with a digit")
 
-if not C.find_opt('INFOHREF'):
+infohref = C.find_opt('INFOHREF')
+if not infohref:
     warning("INFOHREF not specified")
+else:
+    try:
+        urllib.request.urlopen(infohref, timeout=3)
+    except:
+        warning("INFOHREF seems to be a broken link")
 
 if '@' not in C.find_opt('MAINTAINER'):
     warning("MAINTAINER does not look like an e-mail address")
@@ -199,7 +226,7 @@ if 'lemma' in attrs and C.find_opt('lemma.FROMATTR') == 'lempos_lc':
     error("lemma made from lempos_lc")
 
 if os.path.dirname(C.find_opt('WSBASE')) != os.path.dirname(C.find_opt('WSTHES')):
-    warning("WSBASE and WSTHES in different directories")
+    error("WSBASE and WSTHES in different directories")
 
 tld = doc+'.tld'
 if tld in structattrs and C.find_opt('%s.DYNAMIC' % tld) == 'url3domain':

@@ -1,11 +1,12 @@
 // Copyright (c) 2019  Milos Jakubicek
 
 #include <config.hh>
-#include <finlib/consumer.hh>
-#include <finlib/writelex.hh>
-#include <finlib/revidx.hh>
+#include "consumer.hh"
+#include "writelex.hh"
+#include "revidx.hh"
 #include <corpus.hh>
 #include <cqpeval.hh>
+#include <revit.hh>
 #include <iostream>
 #include <unistd.h>
 #include <cstdlib>
@@ -68,11 +69,11 @@ int main (int argc, char **argv)
         delete wlex;
 
         // filter old rev and write filtered items
-        file_delta_revidx rev (outname + "_tmp"); 
+        map_delta_revidx rev (outname + "_tmp");
         drevcons = RevFileConsumer::create (outname, 50000000);
 
         // simulate new text
-        IDPosIterator *new_text = new IDPosIteratorFromRevs<file_delta_revidx> (&rev, 0);
+        IDPosIterator *new_text = new IDPosIteratorFromRevs<map_delta_revidx> (&rev, 0);
         PosAttr *pa = corp->get_attr(srcattr);
         IDIterator *old_text = pa->posat(0);
         Position pos = 0, size = corp->size();

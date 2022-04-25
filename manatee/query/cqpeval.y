@@ -48,8 +48,7 @@ PosAttr* getAttr(const char* name) {
      return getAttr(s);
 }
 
-const char* unescapeString(const char* s) {
-     size_t len = strlen(s);
+char* unescapeString(const char* s, size_t len) {
      char* unescaped = new char[len+1];
      size_t i, j;
      for (i = 0, j = 0; i < len; i++, j++) {
@@ -61,20 +60,12 @@ const char* unescapeString(const char* s) {
      return unescaped;
 }
 
-FastStream* exactMatch(const char* attrName, const char* str) {
-    PosAttr* attr = getAttr(attrName);
-    const char *unescaped = unescapeString(str);
-    int id = attr->str2id(unescaped);
-    delete [] unescaped;
-     return attr->id2poss(id);
-}
-
 const int WORD_LESS_OR_EQUALS = -1;
 const int WORD_GREATER_OR_EQUALS = 1;
 const bool ignoreCase = false;
 
 struct globOp {
-     RQFilterFreq::Op op;
+     FilterCondFreq::Op op;
      int neg;
 };
 
@@ -176,6 +167,7 @@ stringstream seek;
      rep repData;
      globOp globop;
      int i;
+     FilterCond *fc;
 }
 
 %type <fs> attval attvaland attvallist thesaurus_default oneposition position muPart meetOp unionOp
@@ -184,6 +176,7 @@ stringstream seek;
 %type <globop> globCondCmp
 %type <repData> repOpt
 %type <evalRes> sequence seq atomQuery repetition query
+%type <fc> condExpr condConj condAtom
 
 %type <num> NUMBER NNUMBER
 %type <str> word WORD REGEXP KW_MEET KW_UNION KW_WITHIN KW_CONTAINING KW_WS KW_SWAP KW_CCOLL KW_FREQ KW_TERM
@@ -203,171 +196,89 @@ stringstream seek;
 %%
 
 list :
-     START_QUERY query
-     {
-          queryResult = $2;
-     }
-|    START_ONEPOS attvallist
-     {
-          queryResult = createEvalResult($2);
-     }
-;
+     START_QUERY query { queryResult = $2; }
+|    START_ONEPOS attvallist { queryResult = createEvalResult($2); };
 
 query:
-     sequence
-     {
-          $$ = $1;
-     }
-|    globCond
-     {
-          $$ = createEvalResult($1);
-     }
-|    within_containing
-     {
-          $$ = createEvalResult($1);
-     }
-;
+     sequence { $$ = $1; }
+|    globCond { $$ = createEvalResult($1); }
+|    within_containing { $$ = createEvalResult($1); };
 
 globCond:
-     globPart BIN_AND NUMBER DOT word EQ NUMBER DOT word
-     {
-          $$ = new RQFilterPos($1, getAttr($5), getAttr($9), RQFilterPos::F_EQ, $3, $7);
+     globPart BIN_AND condExpr {
+          $$ = new RQFilterCond($1, $3);
+     };
+
+condExpr:
+     condExpr BIN_OR condConj { $$ = new FilterCondOr($1, $3); }
+|    condConj { $$ = $1; };
+
+condConj:
+     condConj BIN_AND condAtom { $$ = new FilterCondAnd($1, $3); }
+|    condAtom { $$ = $1; };
+
+condAtom:
+     LPAREN condExpr RPAREN { $$ = $2; }
+|    NOT LPAREN condExpr RPAREN { $$ = new FilterCondNot($3); }
+|    NUMBER DOT word EQ NUMBER DOT word {
+         $$ = new FilterCondVal(currCorp, getAttr($3), getAttr($7),
+              $1, $5, FilterCondVal::F_EQ);
      }
-|    globPart BIN_AND NUMBER DOT word NEQ NUMBER DOT word
-     {
-          $$ = new RQFilterPos($1, getAttr($5), getAttr($9), RQFilterPos::F_NEQ, $3, $7);
+|    NUMBER DOT word NEQ NUMBER DOT word {
+         $$ = new FilterCondVal(currCorp, getAttr($3), getAttr($7),
+               $1, $5, FilterCondVal::F_NEQ);
      }
-|    globPart BIN_AND KW_FREQ LPAREN NUMBER DOT word RPAREN globCondCmp NUMBER
-     {
-          $$ = new RQFilterFreq($1, getAttr($7), $9.op, $9.neg, $5, $10);
-     }
-;
+|    KW_FREQ LPAREN NUMBER DOT word RPAREN globCondCmp NUMBER {
+         $$ = new FilterCondFreq(getAttr($5), $3, $8, $7.op, $7.neg);
+     };
 
 globPart:
-     globCond
-     {
-          $$ = $1;
-     }
-|    sequence
-     {
-          $$ = $1.toRangeStream();
-     }
-;
+     globCond { $$ = $1; }
+|    sequence { $$ = $1.toRangeStream(); };
 
 globCondCmp:
-     EQ
-     {
-          $$.op = RQFilterFreq::F_EQ;
-          $$.neg = 0;
-     }
-|    NEQ
-     {
-          $$.op = RQFilterFreq::F_EQ;
-          $$.neg = 1;
-     }
-|    LEQ
-     {
-          $$.op = RQFilterFreq::F_LEQ;
-          $$.neg = 0;
-     }
-|    GEQ
-     {
-          $$.op = RQFilterFreq::F_GEQ;
-          $$.neg = 0;
-     }
-|    LSTRUCT
-     {
-          $$.op = RQFilterFreq::F_GEQ;
-          $$.neg = 1;
-     }
-|    NOT GEQ
-     {
-          $$.op = RQFilterFreq::F_GEQ;
-          $$.neg = 1;
-     }
-|    RSTRUCT
-     {
-          $$.op = RQFilterFreq::F_LEQ;
-          $$.neg = 1;
-     }
-|    NOT LEQ
-     {
-          $$.op = RQFilterFreq::F_LEQ;
-          $$.neg = 1;
-     }
-;
+     EQ { $$.op = FilterCondFreq::F_EQ; $$.neg = 0; }
+|    NEQ { $$.op = FilterCondFreq::F_EQ; $$.neg = 1; }
+|    LEQ { $$.op = FilterCondFreq::F_LEQ; $$.neg = 0; }
+|    GEQ { $$.op = FilterCondFreq::F_GEQ; $$.neg = 0; }
+|    LSTRUCT { $$.op = FilterCondFreq::F_GEQ; $$.neg = 1; }
+|    NOT GEQ { $$.op = FilterCondFreq::F_GEQ; $$.neg = 1; }
+|    RSTRUCT { $$.op = FilterCondFreq::F_LEQ; $$.neg = 1; }
+|    NOT LEQ { $$.op = FilterCondFreq::F_LEQ; $$.neg = 1; };
 
 within_containing:
      query KW_WITHIN within_containing_sufix
-     {
-          $$ = new RQinNode($1.toRangeStream(), $3);
-     }
+     { $$ = new RQinNode($1.toRangeStream(), $3); }
 |    query NOT KW_WITHIN within_containing_sufix
-     {
-          $$ = new RQnotInNode($1.toRangeStream(), $4);
-     }
-
-
+     { $$ = new RQnotInNode($1.toRangeStream(), $4); }
 |    query KW_CONTAINING within_containing_sufix
-     {
-          $$ = new RQcontainNode($1.toRangeStream(), $3);
-     }
+     { $$ = new RQcontainNode($1.toRangeStream(), $3); }
 |    query NOT KW_CONTAINING within_containing_sufix
-     {
-          $$ = new RQnotContainNode($1.toRangeStream(), $4);
-     }
-
-
+     { $$ = new RQnotContainNode($1.toRangeStream(), $4); }
 |    query KW_WITHIN aligned_part_labels
-     {
-          $$ = new RQinNode($1.toRangeStream(), $3);
-     }
+     { $$ = new RQinNode($1.toRangeStream(), $3); }
 |    query KW_WITHIN NOT aligned_part_no_labels
-     {
-          $$ = new RQnotInNode($1.toRangeStream(), $4);
-     }
+     { $$ = new RQnotInNode($1.toRangeStream(), $4); }
 |    query NOT KW_WITHIN aligned_part_no_labels
-     {
-          $$ = new RQnotInNode($1.toRangeStream(), $4);
-     }
-
+     { $$ = new RQnotInNode($1.toRangeStream(), $4); }
 
 |    query KW_CONTAINING aligned_part_labels
-     {
-          $$ = new RQcontainNode($1.toRangeStream(), $3);
-     }
+     { $$ = new RQcontainNode($1.toRangeStream(), $3); }
 |    query KW_CONTAINING NOT aligned_part_no_labels
-     {
-          $$ = new RQnotContainNode($1.toRangeStream(), $4);
-     }
+     { $$ = new RQnotContainNode($1.toRangeStream(), $4); }
 |    query NOT KW_CONTAINING aligned_part_no_labels
-     {
-          $$ = new RQnotContainNode($1.toRangeStream(), $4);
-     }
-;
+     { $$ = new RQnotContainNode($1.toRangeStream(), $4); };
 
 within_containing_sufix:
-     within_number
-     {
-          $$ = $1;
-     }
-|    NOT within_number
-     {
-          $$ = new RQoutsideNode($2, defaultCorp->size());
-     }
-|    sequence
-     {
-          $$ = $1.toRangeStream();
-     }
-;
+     within_number { $$ = $1; }
+|    NOT within_number { $$ = new RQoutsideNode($2, defaultCorp->size()); }
+|    sequence { $$ = $1.toRangeStream(); };
 
 within_number:
-     NUMBER
-     {
+     NUMBER {
           FastStream* f = new SequenceStream(0, lastPosition, defaultCorp->size());
           $$ = new RQRepeatFSNode(f, $1, $1);
-     }
-;
+     };
 
 aligned_part_labels:
      word COLON {
@@ -375,9 +286,7 @@ aligned_part_labels:
           alCorp = currCorp->get_aligned($1);
           alCorp->set_default_attr(currCorp->get_default_attr()->name);
           currCorp = alCorp;
-     }
-     sequence
-     {
+     } sequence {
           currCorp = tmpCorp;
           $$ = currCorp->map_aligned(alCorp, $4.toRangeStream(), true);
      }
@@ -389,51 +298,25 @@ aligned_part_no_labels:
           alCorp = currCorp->get_aligned($1);
           alCorp->set_default_attr(currCorp->get_default_attr()->name);
           currCorp = alCorp;
-     }
-     sequence
-     {
+     } sequence {
           currCorp = tmpCorp;
           $$ = currCorp->map_aligned(alCorp, $4.toRangeStream(), false);
      }
 ;
 
 sequence:
-     seq
-     {
-          $$ = $1;
-     }
-|    NOT seq
-     {
-          $$ = $2.complement();
-     }
-|    sequence BIN_OR seq
-     {
-          $$ = operationOr($1, $3);
-     }
-|    sequence BIN_OR NOT seq
-     {
-          $$ = operationOr($1, $4.complement());
-     }
-;
+     seq { $$ = $1; }
+|    NOT seq { $$ = $2.complement(); }
+|    sequence BIN_OR seq { $$ = operationOr($1, $3); }
+|    sequence BIN_OR NOT seq { $$ = operationOr($1, $4.complement()); };
 
 seq:
-     repetition
-     {
-          $$ = $1;
-     }
-|    seq repetition
-     {
-          $$ = concat($1, $2);
-     }
-;
+     repetition { $$ = $1; }
+|    seq repetition { $$ = concat($1, $2); };
 
 repetition:
-     atomQuery
-     {
-          $$ = $1;
-     }
-|    atomQuery repOpt
-     {
+     atomQuery { $$ = $1; }
+|    atomQuery repOpt {
           RangeStream* r = NULL;
           if ($2.min == 0 && $2.max == 1) {
                if ($1.r == NULL) {
@@ -442,160 +325,82 @@ repetition:
                     r = $1.r;
                }
                r = new RQOptionalNode(r);
-          } else if ($1.r == NULL && $1.fcount == 0) {
+          } else if ($1.r == NULL && $1.fcount == 1) {
                r = new RQRepeatFSNode($1.f, $2.min, $2.max);
           } else {
                r = new RQRepeatNode($1.toRangeStream(), $2.min, $2.max);
           }
           $$ = createEvalResult(r);
      }
-|    LSTRUCT structure RSTRUCT
-     {
+|    LSTRUCT structure RSTRUCT {
           FastStream* begs = new BegsOfRStream($2);
           $$ = createEvalResult(new Pos2Range(begs, 0, 0));
      }
-|    LSTRUCT structure SLASH RSTRUCT
-     {
+|    LSTRUCT structure SLASH RSTRUCT {
           $$ = createEvalResult($2);
      }
-|    LSTRUCT SLASH structure RSTRUCT
-     {
+|    LSTRUCT SLASH structure RSTRUCT {
           FastStream* ends = new EndsOfRStream($3);
           $$ = createEvalResult(new Pos2Range(ends, 0, 0));
      }
 ;
 
 atomQuery:
-     position
-     {
-          $$ = createEvalResult($1);
-     }
-|    LPAREN sequence RPAREN
-     {
-          $$ = $2;
-     }
-|    LPAREN within_containing RPAREN
-     {
-          $$ = createEvalResult($2);
-     }
-;
+     position { $$ = createEvalResult($1); }
+|    LPAREN sequence RPAREN { $$ = $2; }
+|    LPAREN within_containing RPAREN { $$ = createEvalResult($2); };
 
 repOpt:
-     STAR
-     {
-          $$.min = 0;
-          $$.max = -1;
-     }
-|    PLUS
-     {
-          $$.min = 1;
-          $$.max = -1;
-     }
-|    QUEST
-     {
-          $$.min = 0;
-          $$.max = 1;
-     }
-|    LBRACE NUMBER RBRACE
-     {
-          $$.min = $2;
-          $$.max = $2;
-     }
-|    LBRACE NUMBER COMMA NUMBER RBRACE
-     {
-          $$.min = $2;
-          $$.max = $4;
-     }
-|    LBRACE COMMA NUMBER RBRACE
-     {
-          $$.min = 0;
-          $$.max = $3;
-     }
-|    LBRACE NUMBER COMMA RBRACE
-     {
-          $$.min = $2;
-          $$.max = -1;
-     }
-;
+     STAR { $$.min = 0; $$.max = -1; }
+|    PLUS { $$.min = 1; $$.max = -1; }
+|    QUEST { $$.min = 0; $$.max = 1; }
+|    LBRACE NUMBER RBRACE { $$.min = $2; $$.max = $2; }
+|    LBRACE NUMBER COMMA NUMBER RBRACE { $$.min = $2; $$.max = $4; }
+|    LBRACE COMMA NUMBER RBRACE { $$.min = 0; $$.max = $3; }
+|    LBRACE NUMBER COMMA RBRACE { $$.min = $2; $$.max = -1; };
 
 structure:
-     word
-     {
-          $$ = currCorp->get_struct($1)->rng->whole();
-     }
-|    word
-     {
-          currStruc = currCorp->get_struct($1);
-          currCorp = currStruc;
-     }
-     attvallist
-     {
-          $$ = currStruc->rng->part($3);
-          currCorp = defaultCorp;
-     }
-;
+     word { $$ = currCorp->get_struct($1)->rng->whole(); }
+|    word { currStruc = currCorp->get_struct($1); currCorp = currStruc; }
+     attvallist { $$ = currStruc->rng->part($3); currCorp = defaultCorp; };
 
 position:
-     oneposition
-     {
-          $$ = $1;
-     }
-|    NUMBER COLON oneposition
-     {
-          $$ = new AddLabel($3, $1);
-     }
-;
+     oneposition { $$ = $1; }
+|    NUMBER COLON oneposition { $$ = new AddLabel($3, $1); };
 
 oneposition:
-     REGEXP
-     {
-          $$ = currCorp->get_default_attr()->regexp2poss($1, ignoreCase);
-     }
-|    LBRACKET attvallist RBRACKET
-     {
-          $$ = $2;
-     }
-|    thesaurus_default
-     {
-          $$ = $1;
-     }
-|    muPart
-     {
-          $$ = $1;
-     }
-|    LBRACKET RBRACKET
-     {
-          $$ = new SequenceStream(0, lastPosition, defaultCorp->size());
+     REGEXP { $$ = currCorp->get_default_attr()->regexp2poss($1, ignoreCase); }
+|    LBRACKET attvallist RBRACKET { $$ = $2; }
+|    thesaurus_default { $$ = $1; }
+|    muPart { $$ = $1; }
+|    LBRACKET RBRACKET {
+           $$ = new SequenceStream(0, lastPosition, defaultCorp->size());
      }
 ;
 
 thesaurus_default:
-     TEQ NUMBER REGEXP
-     {
+     TEQ NUMBER REGEXP {
           #ifdef SKETCH_ENGINE
           $$ = id2thesposs(currCorp, $3, $2, true);
           #else
           throw EvalQueryException("thesaurus not available in NoSketchEngine");
           #endif
      }
-|    TEQ REGEXP
-     {
+|    TEQ REGEXP {
           #ifdef SKETCH_ENGINE
           $$ = id2thesposs(currCorp, $2, 0, true);
           #else
           throw EvalQueryException("thesaurus not available in NoSketchEngine");
           #endif
      }
-|    TEQ TEQ NUMBER REGEXP
-     {
+|    TEQ TEQ NUMBER REGEXP {
           #ifdef SKETCH_ENGINE
           $$ = id2thesposs(currCorp, $4, $3, false);
           #else
           throw EvalQueryException("thesaurus not available in NoSketchEngine");
           #endif
      }
-|    TEQ TEQ REGEXP
-     {
+|    TEQ TEQ REGEXP {
           #ifdef SKETCH_ENGINE
           $$ = id2thesposs(currCorp, $3, 0, false);
           #else
@@ -605,28 +410,17 @@ thesaurus_default:
 ;
 
 muPart:
-     LPAREN meetOp RPAREN
-     {
-          $$ = $2;
-     }
-|    LPAREN unionOp RPAREN
-     {
-          $$ = $2;
-     }
-;
+     LPAREN meetOp RPAREN { $$ = $2; }
+|    LPAREN unionOp RPAREN { $$ = $2; };
 
 meetOp:
-     KW_MEET position position
-     {
-          $$ = concatFs($2, $3);
-     }
-|    KW_MEET position position integer integer
-     {
+     KW_MEET position position { $$ = concatFs($2, $3); }
+|    KW_MEET position position integer integer {
           int num1 = $4;
           int num2 = $5;
 
           if (num1 == num2) {
-               $$ = concatFs($2, $3);
+               $$ = new QAndNode($2, new QMoveNode ($3, -num1));
           } else if (num1 > num2) {
                $$ = new EmptyStream();
           } else {
@@ -638,119 +432,76 @@ meetOp:
 ;
 
 integer:
-     NUMBER
-     {
-          $$ = $1;
-     }
-|    NNUMBER
-     {
-          $$ = $1;
-     }
-;
+     NUMBER { $$ = $1; }
+|    NNUMBER { $$ = $1; };
 
 unionOp:
-     KW_UNION position position
-     {
-          $$ = new QOrNode($2, $3);
-     }
-;
+     KW_UNION position position { $$ = new QOrNode($2, $3); };
 
 attvallist:
-     attvaland
-     {
-          $$ = $1;
-     }
-|    attvallist BIN_OR attvaland
-     {
-          $$ = new QOrNode($1, $3);
-     }
-;
+     attvaland { $$ = $1; }
+|    attvallist BIN_OR attvaland { $$ = new QOrNode($1, $3); };
 
 attvaland:
-     attval
-     {
-          $$ = $1;
-     }
-|    attvaland BIN_AND attval
-     {
-          $$ = new QAndNode($1, $3);
-     }
-;
+     attval { $$ = $1; }
+|    attvaland BIN_AND attval { $$ = new QAndNode($1, $3); };
 
 word: WORD | KW_MEET | KW_UNION | KW_WITHIN | KW_CONTAINING | KW_FREQ
            | KW_WS | KW_TERM | KW_SWAP | KW_CCOLL
 ;
 
 wsseekpart:
-     NUMBER
-     {
-          seek << $1;
-     }
-|    {
-          /* empty */
-     }
-;
+     NUMBER { seek << $1; }
+|    { /* empty */ };
 
 wsseek:
      wsseekpart
-|    wsseek COLON { seek << ":"; } wsseekpart
-;
+|    wsseek COLON { seek << ":"; } wsseekpart;
 
 attval:
-     word EQ REGEXP
-     {
+     word EQ REGEXP {
           $$ = getAttr($1)->regexp2poss($3, ignoreCase);
      }
-|    word NEQ REGEXP
-     {
+|    word NEQ REGEXP {
           FastStream* f = getAttr($1)->regexp2poss($3, ignoreCase);
           $$ = new QNotNode(f, defaultCorp->size());
      }
-|    word EQ EQ REGEXP
-     {
-          $$ = exactMatch($1, $4);
+|    word EQ EQ REGEXP {
+          PosAttr *pa = getAttr($1);
+          $$ = pa->id2poss((pa->str2id($4)));
      }
-|    word NEQ EQ REGEXP
-     {
-          FastStream* f = exactMatch($1, $4);
+|    word NEQ EQ REGEXP {
+          PosAttr *pa = getAttr($1);
+          FastStream *f = pa->id2poss((pa->str2id($4)));
           $$ = new QNotNode(f, defaultCorp->size());
      }
-|    word LEQ REGEXP
-     {
+|    word LEQ REGEXP {
           $$ = getAttr($1)->compare2poss($3, WORD_LESS_OR_EQUALS, ignoreCase);
      }
-|    word NOT LEQ REGEXP
-     {
+|    word NOT LEQ REGEXP {
           FastStream* f = getAttr($1)->compare2poss($4, WORD_LESS_OR_EQUALS, ignoreCase);
           $$ = new QNotNode(f, defaultCorp->size());
      }
-|    word GEQ REGEXP
-     {
+|    word GEQ REGEXP {
           $$ = getAttr($1)->compare2poss($3, WORD_GREATER_OR_EQUALS, ignoreCase);
      }
-|    word NOT GEQ REGEXP
-     {
+|    word NOT GEQ REGEXP {
           FastStream* f = getAttr($1)->compare2poss($4, WORD_GREATER_OR_EQUALS, ignoreCase);
           $$ = new QNotNode(f, defaultCorp->size());
      }
-|    POSNUM NUMBER
-     {
+|    POSNUM NUMBER {
           $$ = new SequenceStream($2, $2, defaultCorp->size());
      }
-|    POSNUM NUMBER NNUMBER
-     {
+|    POSNUM NUMBER NNUMBER {
           $$ = new SequenceStream($2, -1*$3, defaultCorp->size());
      }
-|    NOT attval
-     {
+|    NOT attval {
           $$ = new QNotNode($2, defaultCorp->size());
      }
-|    LPAREN attvallist RPAREN
-     {
+|    LPAREN attvallist RPAREN { 
           $$ = $2;
      }
-|    KW_WS LPAREN NUMBER COMMA wsseek RPAREN
-     {
+|    KW_WS LPAREN NUMBER COMMA wsseek RPAREN {
           #ifdef SKETCH_ENGINE
           int level = $3;
           $$ = getWMapPoss(currCorp->get_conf("WSBASE"), level, seek.str().c_str());
@@ -760,19 +511,7 @@ attval:
           throw EvalQueryException("word sketches not available in NoSketchEngine");
           #endif
      }
-|    KW_TERM LPAREN NUMBER COMMA wsseek RPAREN
-     {
-          #ifdef SKETCH_ENGINE
-          int level = $3;
-          $$ = getWMapPoss(currCorp->get_conf("TERMBASE"), level, seek.str().c_str());
-          seek.str(string());
-          seek.clear();
-          #else
-          throw EvalQueryException("terms not available in NoSketchEngine");
-          #endif
-     }
-|    KW_WS LPAREN REGEXP COMMA REGEXP COMMA REGEXP RPAREN
-     {
+|    KW_WS LPAREN REGEXP COMMA REGEXP COMMA REGEXP RPAREN {
           #ifdef SKETCH_ENGINE
           const char* gr = $5;
           const char *pat1 = (const char *) $3;
@@ -782,35 +521,28 @@ attval:
           throw EvalQueryException("word sketches not available in NoSketchEngine");
           #endif
      }
-|    KW_TERM LPAREN REGEXP COMMA REGEXP COMMA REGEXP RPAREN
-     {
+|    KW_TERM LPAREN REGEXP RPAREN {
           #ifdef SKETCH_ENGINE
-          const char* gr = $5;
-          const char *pat1 = (const char *) $3;
-          const char *pat2 = (const char *) $7;
-          $$ = getWMapPossMatchingRegexp(currCorp->get_conf("TERMBASE"), gr, pat1, pat2);
+          const char *term = (const char *) $3;
+          $$ = getTermPossMatchingRegexp(currCorp->get_conf("TERMBASE"), term);
           #else
           throw EvalQueryException("terms not available in NoSketchEngine");
           #endif
      }
-|    KW_SWAP LPAREN NUMBER COMMA attvallist RPAREN
-     {
+|    KW_SWAP LPAREN NUMBER COMMA attvallist RPAREN {
           FastStream* src = $5;
           int coll = $3;
           $$ = new SwapKwicColl(src, coll);
      }
-|    KW_CCOLL LPAREN NUMBER COMMA NUMBER COMMA attvallist RPAREN
-     {
+|    KW_CCOLL LPAREN NUMBER COMMA NUMBER COMMA attvallist RPAREN {
           FastStream* src = $7;
           int from = $3;
           int to = $5;
           $$ = new ChangeLabel(src, from, to);
      }
-|    thesaurus_default
-     {
+|    thesaurus_default {
           $$ = $1;
-     }
-     ;
+     };
 
 %%
 
@@ -838,11 +570,8 @@ char* readRegexp() {
           pos++;
      }
      int size = pos-from;
-     char* regexp = (char*) malloc(sizeof(char)*(size+1));
-     memcpy(regexp, &query[from], size);
-     regexp[size] = '\0';
      pos++;
-     return regexp;
+     return unescapeString(&(query[from]), size);
 }
 
 bool cqlIsAlpha(char c) {

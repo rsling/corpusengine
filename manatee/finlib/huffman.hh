@@ -4,7 +4,7 @@
 #define HUFFMAN_HH
 
 
-#include <finlib/bitio.hh>
+#include "bitio.hh"
 typedef unsigned long CodeType;
 
 class huffman_data {

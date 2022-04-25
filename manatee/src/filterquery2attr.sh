@@ -1,4 +1,5 @@
 #!/bin/bash
+set -euo pipefail
 
 if [ $# -ne 3 ]; then
 	echo "Usage $0 CORPUS SRC_ATTR DST_ATTR < QUERY_FILE"

@@ -3,7 +3,7 @@
 #ifndef FSSTAT_HH
 #define FSSTAT_HH
 
-#include <finlib/fstream.hh>
+#include "fstream.hh"
 
 // compute Average Reduced Frequency
 double compute_ARF (FastStream *s, int freq, Position size);

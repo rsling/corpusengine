@@ -1,7 +1,8 @@
 // Copyright (c) 2014-2016  Milos Jakubicek
 
-#include <finlib/writelex.hh>
-#include <finlib/consumer.hh>
+#include "lexicon.hh"
+#include "writelex.hh"
+#include "consumer.hh"
 #include "posattr.hh"
 #include "corpus.hh"
 #include "utf8.hh"
@@ -18,43 +19,34 @@ inline bool is_utf8char_begin (const unsigned char c)
 
 int main (int argc, char **argv)
 {
-    if (argc < 3) {
-        fputs ("usage: mkregexattr corpus attr\n", stderr);
-        return 2;
-    }
     try {
-        Corpus c (argv[1]);
-        CorpInfo *ci = c.conf;
-        string attr = argv[2];
-        string path = ci->opts["PATH"];
-        int dotidx = attr.find ('.');
-        string attr_name = attr;
-        if (dotidx >= 0) {
-            // struct_name.attr_name
-            path = ci->find_struct (string (attr, 0, dotidx))->opts["PATH"];
-            attr_name = string (attr, dotidx +1);
-        }
-        PosAttr *at = c.get_attr (attr, true);
-        path += attr_name + ".regex";
+        string attrpath = "";
 
-        { // delete existing lexicons
-        ToFile<int> lex (path + ".lex");
-        ToFile<int> lexidx (path + ".lex.idx");
-        ToFile<int> lexsrt (path + ".lex.srt");
+        switch (argc) {
+        default:
+            fputs ("usage: mkregexattr corpus attr\n", stderr);
+            fputs ("       mkregexattr attrpath\n", stderr);
+            return 2;
+        case 3:
+            attrpath = Corpus(argv[1]).get_conf("PATH") + argv[2];
+            break;
+        case 2:
+            attrpath = argv[1];
         }
-        write_lexicon wl (path, 500000);
+        string path = attrpath + ".regex";
+        lexicon *lex = new_lexicon (attrpath);
+
+#ifdef LEXICON_USE_FSA3
+        write_fsalex wl (path, true, false);
+#else
+        write_lexicon wl (path, 500000, false);
+#endif
         RevFileConsumer *rev = RevFileConsumer::create (path);
 
-        int did, id, id_range = at->id_range();
+        int did, id, id_range = lex->size();
         for (id = 0; id < id_range; id++) {
-            if (at->freq(id) <= 0)
-                continue;
-            ostringstream oss;
-            oss << '^' << at->id2str (id) << '$';
-            string s = oss.str();
-            size_t bytes = strlen (s.c_str());
-            if (!bytes)
-                continue;
+            string s = string("^").append(lex->id2str(id)).append("$");
+            size_t bytes = s.size();
             size_t len = utf8len (s.c_str());
             const char *end = s.c_str() + bytes;
             for (size_t l = 1; l <= NGRLENGTH && l <= len; l++) {

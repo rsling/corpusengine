@@ -1,22 +1,60 @@
-//  Copyright (c) 1999-2013  Pavel Rychly, Milos Jakubicek
+//  Copyright (c) 1999-2021  Pavel Rychly, Milos Jakubicek
 
 #include "corpus.hh"
 using namespace std;
 
-Structure::Structure (CorpInfo *i, const string &path, const string &n)
+Structure::Structure (CorpInfo *i, const string &path, const string &n, Corpus *c)
     : Corpus (i, Struct_type), 
-      rng (create_ranges(path + ".rng", i->opts["TYPE"])), name (n), 
+      corpus (c), rng (create_ranges(path + ".rng", i->opts["TYPE"])), name (n),
     endtagstring ("</" + name + '>')
 {
 }
 
 Structure::Structure (CorpInfo *i, const string &n, VirtualCorpus *vc)
-    : Corpus (i, Struct_type), rng (setup_virtstructrng (vc, n)), 
+    : Corpus (i, Struct_type), corpus (NULL), rng (setup_virtstructrng (vc, n)),
       name (n), endtagstring ("</" + n + '>')
 {
     virt = virtcorp2virtstruc (vc, n);
 }
 
+class StructNums: public FastStream {
+protected:
+    ranges *rng;
+    RangeStream *src;
+    Position currnum;
+    Position blockend;
+    NumOfPos finval;
+public:
+    StructNums (ranges *rngi, RangeStream *srci)
+        : rng(rngi), src(srci), currnum(-1), finval(rng->size()) {find(0);}
+    virtual ~StructNums() {delete src;}
+    virtual Position peek() {return currnum;}
+    virtual Position next() {
+        Position ret = currnum;
+        if (currnum < finval && ++currnum > blockend)
+            find (currnum);
+        return ret;
+    }
+    virtual Position find (Position pos) {
+        if (currnum == finval || src->end() || pos >= rng->size()) {
+            currnum = finval;
+            blockend = finval;
+        } else {
+            src->find_beg(rng->beg_at(pos));
+            Position s = rng->num_next_pos(src->peek_beg());
+            if (currnum < s)
+                currnum = s;
+            blockend = rng->num_next_pos(src->peek_end() -1);
+        }
+        return currnum;
+    }
+    virtual NumOfPos rest_min() {return src->rest_min();}
+    virtual NumOfPos rest_max() {return src->rest_max();}
+    virtual Position final() {return finval;}
+    virtual void add_labels(Labels &lab) {src->add_labels (lab);}
+};
+
+FastStream *Structure::part_nums (RangeStream *r) {return new StructNums(rng, r);}
 
 class StructPosAttr : public PosAttr
 {
@@ -105,8 +143,7 @@ public:
     }
     virtual IDIterator *posat (Position pos) {return new IDIter(st, pa, pos);}
     virtual IDPosIterator *idposat (Position pos)
-        {return new IDPosIterator(new IDIter(st, pa, pos),
-                                  new SequenceStream(pos, size()-1, size()));}
+        {return new IDPosIterator(new IDIter(st, pa, pos), size());}
     virtual TextIterator *textat (Position pos) {NOTIMPLEMENTED}
     virtual FastStream *id2poss (int id) {NOTIMPLEMENTED}
     virtual FastStream *dynid2srcids (int id) {return pa->dynid2srcids(id);}
@@ -114,12 +151,11 @@ public:
     virtual FastStream *compare2poss (const char *pat, int, bool) {NOTIMPLEMENTED}
     virtual Generator<int> *regexp2ids (const char *pat, bool ignorecase, const char *filter_pat)
         {return pa->regexp2ids (pat,ignorecase,filter_pat);}
-    virtual NumOfPos freq (int id) {return pa->freq (id);}
-    virtual NumOfPos docf (int id) {return pa->docf (id);}
-    virtual float arf (int id) {return pa->arf (id);}
-    virtual float aldf (int id) {return pa->aldf (id);}
-    virtual NumOfPos norm (int id) {return pa->norm (id);}
+    virtual IdStrGenerator *regexp2strids (const char *pat, bool ignorecase, const char *filter_pat = NULL)
+        {return pa->regexp2strids (pat,ignorecase,filter_pat);}
     virtual NumOfPos size () {return corpsize;}
+    virtual IdStrGenerator *dump_str() {return pa->dump_str();}
+    virtual Frequency* get_stat (const char *frqtype) {return pa->get_stat(frqtype);}
 };
 
 

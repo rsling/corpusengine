@@ -1,6 +1,6 @@
 // Copyright (c) 1999-2017  Pavel Rychly, Milos Jakubicek
 
-#include <finlib/fsop.hh>
+#include "fsop.hh"
 #include <algorithm>
 #include <functional>
 #include <iostream>
@@ -430,7 +430,7 @@ struct less_peek_struct
 static less_peek_struct less_peek;
 
 QOrVNode::QOrVNode (vector<FastStream*> *source, bool skip_duplicates)
-    : skip (skip_duplicates), src (new pss_vector), finval (0)
+    : skip (skip_duplicates), src (), finval (0)
 {
     for (vector<FastStream*>::iterator i=source->begin(); 
          i < source->end(); ++i) {
@@ -438,59 +438,58 @@ QOrVNode::QOrVNode (vector<FastStream*> *source, bool skip_duplicates)
             delete *i;
             continue;
         }
-        src->push_back (pos_stream_pair ((*i)->peek(), *i));
+        src.push_back (pos_stream_pair ((*i)->peek(), *i));
         if ((*i)->final() > finval)
             finval = (*i)->final();
     }
     delete source;
-    if (src->empty()) {
+    if (src.empty()) {
         FastStream *dummy = new EmptyStream();
-        src->push_back (pos_stream_pair (dummy->peek(), dummy));
+        src.push_back (pos_stream_pair (dummy->peek(), dummy));
     }
-    make_heap (src->begin(), src->end(), not2(less_peek));
+    make_heap (src.begin(), src.end(), not2(less_peek));
 }
 
 QOrVNode::~QOrVNode ()
 {
-    for (pss_vector::iterator i=src->begin(); i < src->end(); ++i)
+    for (pss_vector::iterator i=src.begin(); i < src.end(); ++i)
         delete (*i).second;
-    delete src;
 }
 
 inline void QOrVNode::updatefirst()
 {
-    int len = src->size();
-    pos_stream_pair first = (*src)[0];
+    size_t len = src.size();
+    pos_stream_pair first = src[0];
     Position value = first.second->peek();
     if (value >= first.second->final())
         value = finval;
     first.first = value;
-    int hole = 0;
-    int child = 2;
+    size_t hole = 0;
+    size_t child = 2;
     while (child <= len) {
-        if ((child == len) || less_peek ((*src)[child -1], (*src)[child]))
+        if ((child == len) || less_peek (src[child -1], src[child]))
             child--;
-        if ((*src)[child].first >= value)
+        if (src[child].first >= value)
             break;
-        (*src)[hole] = (*src)[child];
+        src[hole] = src[child];
         hole = child;
         child = 2 * child + 2;
     }
-    (*src)[hole] = first;
+    src[hole] = first;
 }
 
 Position QOrVNode::peek ()
 {
-    return (*src) [0].first;
+    return src [0].first;
 }
 
 Position QOrVNode::next ()
 {
-    Position ret = (*src) [0].second->next();
+    Position ret = src [0].second->next();
     updatefirst();
-    while (skip && (*src)[0].first == ret && (*src) [0].first < finval) {
+    while (skip && src[0].first == ret && src[0].first < finval) {
         //throw out the same values
-        (*src) [0].second->next();
+        src[0].second->next();
         updatefirst();
     }
     return ret;
@@ -499,10 +498,10 @@ Position QOrVNode::next ()
 Position QOrVNode::find (Position pos)
 {
     do {
-        (*src) [0].second->find (pos);
+        src[0].second->find (pos);
         updatefirst();
-    } while (pos > (*src) [0].first && (*src) [0].first < finval);
-    return (*src) [0].first;
+    } while (pos > src[0].first && src[0].first < finval);
+    return src[0].first;
 }
 
 
@@ -510,8 +509,8 @@ Position QOrVNode::find (Position pos)
 NumOfPos QOrVNode::rest_min ()
 {
     NumOfPos r, result = 0;
-    pss_vector::iterator first = src->begin();
-    pss_vector::iterator last = src->end();
+    pss_vector::iterator first = src.begin();
+    pss_vector::iterator last = src.end();
     while (first != last) {
         if (result < (r = (*first++).second->rest_max()))
             result = r;
@@ -522,8 +521,8 @@ NumOfPos QOrVNode::rest_min ()
 NumOfPos QOrVNode::rest_max ()
 {
     NumOfPos sum = 0;
-    pss_vector::iterator first = src->begin();
-    pss_vector::iterator last = src->end();
+    pss_vector::iterator first = src.begin();
+    pss_vector::iterator last = src.end();
     while (first != last) {
         sum += (*first++).second->rest_max();
     }
@@ -537,10 +536,10 @@ Position QOrVNode::final ()
 
 void QOrVNode::add_labels (Labels &lab)
 {
-    (*src) [0].second->add_labels(lab);
+    src[0].second->add_labels(lab);
     for (unsigned int i = 1;
-         skip && i < src->size() && (*src)[0].first == (*src)[i].first; i++)
-        (*src) [i].second->add_labels(lab);
+         skip && i < src.size() && src[0].first == src[i].first; i++)
+        src[i].second->add_labels(lab);
 }
 
 FastStream * QOrVNode::create (std::vector<FastStream*> *fsv,

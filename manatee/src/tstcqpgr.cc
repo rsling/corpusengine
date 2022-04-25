@@ -1,6 +1,6 @@
 // Copyright (c) 1999-2016 Pavel Rychly, Milos Jakubicek, Radoslav Rabara
 
-#include <finlib/seek.hh>
+#include "seek.hh"
 #include <cstdio>
 #include "cqpeval.hh"
 #include "config.hh"

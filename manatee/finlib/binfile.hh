@@ -4,8 +4,8 @@
 #define BINFILE_HH
 
 #include <config.hh>
-#include <finlib/excep.hh>
-#include <finlib/seek.hh>
+#include "excep.hh"
+#include "seek.hh"
 #include <string>
 #include <cstdio>
 #include <fcntl.h>
@@ -24,11 +24,7 @@
       (((x) & 0x0000ff00) <<  8) | (((x) & 0x000000ff) << 24))
 #endif
 
-#ifdef HAVE_MMAP
 #include <sys/mman.h>
-#elif defined USE_CREATEFILE
-#include <windows.h>
-#endif
 
 
 // -------------------- BinFile<AtomType> --------------------
@@ -260,28 +256,18 @@ public:
     typedef value_type* iterator;
     typedef const value_type* const_iterator;
     static const int buffsize = 0;
-protected:
+    const std::string name;
     AtomType *mem;
     AtomType *base;
     off_t size_s;
+    off_t file_size;
+protected:
     bool nomap;
-#ifdef USE_CREATEFILE
-    HANDLE hMap;
-    HANDLE hFile;
-#endif
 public:
     MapBinFile (const std::string &filename);
     ~MapBinFile () {
         if (nomap) delete[] mem;
-        else {
-#ifdef HAVE_MMAP
-            munmap ((void *)mem, (size_s + (base - mem)) * sizeof (AtomType));
-#elif defined USE_CREATEFILE
-            UnmapViewOfFile (mem);
-            CloseHandle (hMap);
-            CloseHandle (hFile);
-#endif
-        }
+        else munmap ((void *)mem, file_size);
     }
 
     iterator at (off_t pos) {return base + pos;}
@@ -301,54 +287,37 @@ public:
 #endif
 
 template <class AtomType>
-MapBinFile<AtomType>::MapBinFile (const std::string &filename)
+MapBinFile<AtomType>::MapBinFile (const std::string &filename) :
+    name (filename)
 {
-    struct stat st;
-    if (stat (filename.c_str(), &st) < 0)
-        throw FileAccessError (filename, "MapBinFile:stat");
-    size_s = st.st_size / sizeof (AtomType);
-    if (st.st_size % sizeof (AtomType))
-        size_s++;
+    int fd = open (filename.c_str(), O_RDONLY);
+    if (fd < 0)
+        throw FileAccessError (filename, "MapBinFile:open");
+    file_size = lseek (fd, 0, SEEK_END);
+    if (file_size < 0) {
+        close (fd);
+        throw FileAccessError (filename, "MapBinFile:open");
+    }
 
-#if defined HAVE_MMAP || defined USE_CREATEFILE
-    nomap = st.st_size < MIN_MAP_SIZE;
-#else
-    nomap = true;
-#endif
+    size_s = (file_size + sizeof (AtomType) - 1) / sizeof (AtomType);
+    nomap = file_size < MIN_MAP_SIZE;
+
     if (nomap) {
         mem = new AtomType [size_s];
-        FILE *f = fopen (filename.c_str(), "rb");
-        if (!f) {
+        ssize_t read_size = pread (fd, mem, file_size, 0);
+        if (read_size < 0 || read_size < file_size) {
             delete[] mem;
-            throw FileAccessError (filename, "MapBinFile:fopen");
-        }
-        if ((off_t) fread (mem, 1, st.st_size, f) < st.st_size) {
-            delete[] mem;
+            close (fd);
             throw FileAccessError (filename, "MapBinFile:fread");
         }
-        fclose (f);
     } else {
-#ifdef HAVE_MMAP
-        int fd = open (filename.c_str(), O_RDONLY);
-        if (fd < 0) 
-            throw FileAccessError (filename, "MapBinFile:open");
-        mem = (AtomType *) mmap (0, st.st_size, PROT_READ, MAP_SHARED, fd, 0);
-        if (mem == MAP_FAILED)
+        mem = (AtomType *) mmap (0, file_size, PROT_READ, MAP_SHARED, fd, 0);
+        if (mem == MAP_FAILED) {
+            close (fd);
             throw FileAccessError (filename, "MapBinFile:mmap");
-        close (fd);
-#elif defined USE_CREATEFILE
-        hFile = CreateFile (filename.c_str(), GENERIC_READ, FILE_SHARE_READ, 
-                            NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
-        if (!hFile)
-            throw FileAccessError (filename, "MapBinFile:CreateFile");
-        hMap = CreateFileMapping (hFile, NULL, PAGE_READONLY, 0, 0, NULL);
-        if (!hMap)
-            throw FileAccessError (filename, "MapBinFile:CreateFileMapping");
-        mem = (AtomType *) MapViewOfFile (hMap, FILE_MAP_READ, 0, 0, 0);
-        if (!mem)
-            throw FileAccessError (filename, "MapBinFile:MapViewOfFile");
-#endif
+        }
     }
+    close (fd);
     base = mem;
 }
 

@@ -1,4 +1,4 @@
-// Copyright (c) 1999-2015  Pavel Rychly, Milos Jakubicek
+// Copyright (c) 1999-2019  Pavel Rychly, Milos Jakubicek
 
 #ifndef FINLIB_FRSOP_HH
 #define FINLIB_FRSOP_HH
@@ -7,8 +7,8 @@
 #include <queue>
 #include <map>
 #include <set>
-#include <finlib/frstream.hh>
-#include <finlib/fsop.hh>
+#include "frstream.hh"
+#include "fsop.hh"
 
 //XXX asi by to melo byt nejak jinak
 #define MAX_RANGE_SIZE 100
@@ -35,7 +35,7 @@ class Pos2Range: public RangeStream {
     int delta_end;
 public:
     Pos2Range (FastStream *input, int beg=0, int end=1)
-        : in (input), finin (in->final()), finout (finin + end), 
+        : in (input), finin (in->final()), finout ((finin + end < 0) ? maxPosition : finin + end),
           delta_beg (beg), delta_end (end) {}
     virtual ~Pos2Range() {delete in;}
     REQUIRED_RangeStream_METHODS;

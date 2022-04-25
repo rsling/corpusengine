@@ -1,10 +1,10 @@
-// Copyright (c) 2006-2009  Pavel Rychly
+// Copyright (c) 2006-2016  Pavel Rychly
 
 #include <config.hh>
-#include <finlib/lexicon.hh>
-#include <finlib/binfile.hh>
-#include <finlib/bitio.hh>
-#include <finlib/fromtof.hh>
+#include "lexicon.hh"
+#include "binfile.hh"
+#include "bitio.hh"
+#include "fromtof.hh"
 #include <iostream>
 #include <cstdlib>
 
@@ -54,7 +54,7 @@ int main (int argc, char **argv)
     }
 
     try {
-	map_lexicon lex (path);
+	lexicon *lex = new_lexicon (path);
 	BinCachedFile<unsigned char> text (path + ".text");
 	typedef read_bits<BinCachedFile<unsigned char>::const_iterator,
 	    uint8_t, uint64_t> bits_t;
@@ -78,8 +78,9 @@ int main (int argc, char **argv)
 		cout << (bits.delta() -1) << '\n';
 	} else {
 	    while (text_size--)
-		cout << lex.id2str (bits.delta() -1) << '\n';
+		cout << lex->id2str (bits.delta() -1) << '\n';
 	}
+	delete lex;
     } catch (exception &e) {
 	cerr << e.what() << endl;
 	return 1;

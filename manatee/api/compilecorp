@@ -1,5 +1,5 @@
 #!/bin/bash -e
-# Copyright 2007-2017  Jan Pomikalek, Milos Jakubicek
+# Copyright 2007-2021  Jan Pomikalek, Milos Jakubicek
 
 set -o pipefail
 set -o errtrace
@@ -85,9 +85,10 @@ explicitly requested.
     --recompile-sketches    recompile word sketches, thesaurus and histograms 
                             (implies --recompile-thesaurus
                             --recompile-histograms)
-    --recompile-terms       recompile word sketch terms
+    --recompile-terms       recompile terms
+    --replace-terms         atomically recompile terms
+                            (requires double space during compilation)
 
-    --recompile-hashws      recompile word sketch hashes
     --recompile-thesaurus   recompile thesaurus
     --recompile-histograms  recompile histograms
     --recompile-subcorpora  recompile subcorpora
@@ -99,7 +100,6 @@ explicitly requested.
     --recompile-lcm         recompile longest commonest match
 
     --no-ske                disable all features unavailable in NoSketch Engine
-    --no-hashws             do not compile word sketch hashes
     --no-check              do not run corpcheck at the end
     --no-sketches           do not compile word sketches
                             (implies --no-thesaurus --no-histograms)
@@ -123,6 +123,7 @@ explicitly requested.
     RECOMPILE_CORPUS=0
     RECOMPILE_SKETCHES=0
     RECOMPILE_TERMS=0
+    REPLACE_TERMS=0
     RECOMPILE_HASHWS=0
     RECOMPILE_THESAURUS=0
     RECOMPILE_HISTOGRAMS=0
@@ -154,8 +155,8 @@ explicitly requested.
 
     OPTS=`getopt -n $THIS -o h -l help,recompile-corpus,recompile-sketches,\
 recompile-thesaurus,recompile-histograms,recompile-subcorpora,recompile-sizes,\
-recompile-align,recompile-hashws,recompile-terms,recompile-bidicts,\
-recompile-biterms,recompile-trends,recompile-lcm,no-hashws,no-sketches,\
+recompile-align,recompile-terms,replace-terms,recompile-bidicts,\
+recompile-biterms,recompile-trends,recompile-lcm,no-sketches,\
 no-thesaurus,no-histograms,no-subcorpora,no-sizes,no-parallel,no-align,\
 no-alignsizes,do-bidicts,no-biterms,no-terms,no-trends,no-lcm,no-check,\
 parallel:,lexicon-cache: \
@@ -173,7 +174,7 @@ parallel:,lexicon-cache: \
                                      RECOMPILE_HISTOGRAMS=1; 
                                      shift;;
              --recompile-terms)      RECOMPILE_TERMS=1; shift;;
-             --recompile-hashws)     RECOMPILE_HASHWS=1; shift;;
+             --replace-terms)        REPLACE_TERMS=1; shift;;
              --recompile-thesaurus)  RECOMPILE_THESAURUS=1; shift;;
              --recompile-histograms) RECOMPILE_HISTOGRAMS=1; shift;;
              --recompile-subcorpora) RECOMPILE_SUBCORPORA=1; shift;;
@@ -184,7 +185,6 @@ parallel:,lexicon-cache: \
              --recompile-trends)     RECOMPILE_TRENDS=1; shift;;
              --recompile-lcm)        RECOMPILE_LCM=1; shift;;
              --no-ske)        NO_SKE=1; shift;;
-             --no-hashws)     NO_HASHWS=1; shift;;
              --no-sketches)   NO_SKETCHES=1;
                               NO_THESAURUS=1;
                               NO_HISTOGRAMS=1;
@@ -236,10 +236,8 @@ parallel:,lexicon-cache: \
     checkprogram encodevert
     checkprogram corpinfo
     checkprogram mksubc
-    if [ $NO_HASHWS = 0 ]; then
-        HINT="or use --no-hashws"
-        checkprogram hashws "$HINT"
-    fi
+    checkprogram mkstats
+    checkprogram mktokencov
     if [ $NO_SKETCHES = 0 ]; then
         HINT="or use --no-sketches"
         checkprogram genws "$HINT"
@@ -249,6 +247,11 @@ parallel:,lexicon-cache: \
         checkprogram sconll2sketch "$HINT"
         checkprogram sconll2wmap "$HINT"
         checkprogram m4 "$HINT"
+    fi
+    if [ $NO_TERMS = 0 ]; then
+        HINT="or use --no-terms"
+        checkprogram genterms "$HINT"
+        checkprogram mkdrev "$HINT"
     fi
     if [ $NO_THESAURUS = 0 ]; then
         HINT="or use --no-thesaurus"
@@ -261,7 +264,7 @@ parallel:,lexicon-cache: \
     fi
     if [ $NO_SIZES = 0 ]; then
         HINT="or use --no-sizes"
-        checkprogram addwcattr "$HINT"
+        checkprogram mkwc "$HINT"
     fi
     if [ $NO_ALIGN = 0 ]; then
         HINT="or use --no-align"
@@ -319,9 +322,12 @@ parallel:,lexicon-cache: \
     VIRTUAL="`corpinfo -g VIRTUAL "$CORPUS"`"
     TERMDEF="`corpinfo -g TERMDEF "$CORPUS"`"
     TERMBASE="`corpinfo -g TERMBASE "$CORPUS"`"
+    REFCORPUS="`corpinfo -g REFCORPUS "$CORPUS"`"
     ATTRLIST="`corpinfo -g ATTRLIST "$CORPUS"`"
     DIACHRONIC="`corpinfo -g DIACHRONIC "$CORPUS"`"
+    DIAPOSATTRS="`corpinfo -g DIAPOSATTRS "$CORPUS"`"
     SUBCBASE="`corpinfo -g SUBCBASE "$CORPUS"`"
+    STARATTR="`corpinfo -g STARATTR "$CORPUS"`"
 
     # print settings
     echo "PATH=$PATH_"
@@ -338,8 +344,10 @@ parallel:,lexicon-cache: \
     echo "ALIGNED=$ALIGNED"
     echo "TERMDEF=$TERMDEF"
     echo "TERMBASE=$TERMBASE"
+    echo "REFCORPUS=$REFCORPUS"
     echo "ATTRLIST=$ATTRLIST"
     echo "DIACHRONIC=$DIACHRONIC"
+    echo "DIAPOSATTRS=$DIAPOSATTRS"
     echo "SUBCBASE=$SUBCBASE"
 
     # create and store log filepath
@@ -431,8 +439,45 @@ parallel:,lexicon-cache: \
             for STAT in arf docf aldf; do
                 mkstats "$CORPUS" $ATTR $STAT
             done
+            [ $STARATTR ] && mkstats "$CORPUS" $ATTR star:f
         done
+        echo "Compiling structure coverage..."
+        mktokencov "$CORPUS"
         CORPUS_COMPILED=1
+    fi
+
+    # SIZES ################################################################
+
+    SIZES_COMPILED=0
+    COMPILED_SIZES_FILE="$PATH_"/sizes
+    if [ $CORPUS_COMPILED = 1 ]; then
+        [ -f $COMPILED_SIZES_FILE ] && SIZES_COMPILED=1
+    fi
+
+    if [ $NO_SIZES = 1 ]; then
+        echo "Compiling sizes disabled; skipping..."
+    elif [ $CORPUS_COMPILED = 0 ]; then
+        echo "Corpus is not compiled; skipping sizes..."
+    else
+        COMPILE_SIZES=0
+        if [ $SIZES_COMPILED = 1 ]; then
+            echo "Sizes are compiled"
+            if [ $RECOMPILE_SIZES = 1 ]; then
+                echo "Deleting existing sizes..."
+                rm -f $COMPILED_SIZES_FILE
+                COMPILE_SIZES=1
+            fi
+        else
+            COMPILE_SIZES=1
+        fi
+
+        if [ $COMPILE_SIZES = 1 ]; then
+            if [ $NO_ALIGNSIZES = 1 ]; then
+                mksizes "$CORPUS" --no-alignsizes
+            else
+                mksizes "$CORPUS"
+            fi
+        fi
     fi
 
     # SUBCORPORA ################################################################
@@ -456,7 +501,7 @@ parallel:,lexicon-cache: \
         
     SKETCHES_COMPILED=0
     COMPILED_WS_FILE="$WSBASE.lex"
-    if [ "$WSBASE" != "none" -a -e "$COMPILED_WS_FILE" ]; then
+    if [ -e "$COMPILED_WS_FILE" ]; then
         SKETCHES_COMPILED=1
     fi
 
@@ -464,8 +509,6 @@ parallel:,lexicon-cache: \
         echo "Compiling word sketches disabled; skipping..."
     elif [ -z "$WSDEF" ]; then
         echo "WSDEF attribute is not set; skipping word sketches..."
-    elif [ "$WSBASE" = "none" ]; then
-        echo "WSBASE is set to none; skipping word sketches..."
     else
         COMPILE_SKETCHES=0
         if [ $SKETCHES_COMPILED = 1 ]; then
@@ -521,6 +564,8 @@ parallel:,lexicon-cache: \
                 # remove TMPWSDEF
                 rm -f "$TMPWSDEF"
             fi
+            echo "Compiling word sketch FSA"
+            sortws "$CORPUS" | mkfsa > "$WSBASE".wl.fsa
 
             # cache will get cleared
             touch "$PATH_/$PRIMARYATTR".lex
@@ -550,12 +595,14 @@ parallel:,lexicon-cache: \
         if [ $LCM_COMPILED = 0 -o $RECOMPILE_LCM = 1 ]; then
             echo "Compiling longest commonest match..."
             ske mklcm -c $CORPUS -j "$CPUS" > "$WSBASE".lcm
+            echo "Compiling frequent text types..."
+            ske mkftt -c $CORPUS -j "$CPUS" > "$WSBASE".ftt
             if [ -n "$WSOLDSCORES" ]; then
-                mkwmrank -o "$WSBASE" "$WSBASE".lcm
+                mkwmrank -o "$WSBASE" -c "$WSBASE".lcm -t "$WSBASE".ftt
             else
-                mkwmrank "$WSBASE" "$WSBASE".lcm
+                mkwmrank "$WSBASE" -c "$WSBASE".lcm -t "$WSBASE".ftt
             fi
-            rm "$WSBASE".lcm
+            rm "$WSBASE".lcm "$WSBASE".ftt
             echo "...finished compiling longest commonest match."
         fi
     fi
@@ -563,8 +610,8 @@ parallel:,lexicon-cache: \
     # TERMS ####################################################################
 
     TERMS_COMPILED=0
-    COMPILED_TERMS_FILE="$TERMBASE.lex"
-    if [ "$TERMBASE" != "none" -a -e "$COMPILED_TERMS_FILE" ]; then
+    COMPILED_TERMS_FILE="$TERMBASE.fsa"
+    if [ -e "$COMPILED_TERMS_FILE" ]; then
         TERMS_COMPILED=1
     fi
 
@@ -572,8 +619,6 @@ parallel:,lexicon-cache: \
         echo "Compiling terms disabled; skipping..."
     elif [ -z "$TERMDEF" ]; then
         echo "TERMDEF attribute is not set; skipping terms..."
-    elif [ "$TERMBASE" = "none" ]; then
-        echo "TERMBASE is set to none; skipping terms..."
     else
         COMPILE_TERMS=0
         if [ $TERMS_COMPILED = 1 ]; then
@@ -581,6 +626,14 @@ parallel:,lexicon-cache: \
             if [ $RECOMPILE_TERMS = 1 ]; then
                 echo "Deleting existing terms..."
                 rm -f "$TERMBASE"#*.* "$TERMBASE".*
+                COMPILE_TERMS=1
+            elif [ $REPLACE_TERMS = 1 ]; then
+                echo "Existing terms will be atomically replaced at the end of the compilation..."
+                TERMDIR="`dirname $TERMBASE`"
+                echo TERMDIR=$TERMDIR
+                TERMTMPDIR="`mktemp -d -p $TERMDIR COMPILETERMS.XXXXXXX`"
+                ORIGTERMBASE="$TERMBASE"
+                TERMBASE="$TERMTMPDIR/`basename $TERMBASE`"
                 COMPILE_TERMS=1
             else
                 if [ "$TERMDEF" -nt "$COMPILED_TERMS_FILE" ]; then
@@ -603,76 +656,26 @@ parallel:,lexicon-cache: \
             fi
 
             echo "Using term definitions from $TERMDEF"
-            # virtualizing wmap only works only when all segments map to whole corpora
-            if [ "$VIRTUAL" ] && (! grep -1q ',[0-9]\+\s*$\|^0*[1-9][0-9]*,' "$VIRTUAL"); then
-                virtws "$CORPUS"
-            else
-                if [ $NO_PARALLEL = 1 ]; then
-                    genws -p "$CORPUS" "$WSATTR" "$TERMBASE" "$TERMDEF" | mkwmap "$TERMBASE"
-                else
-                    parws "$CORPUS" "$TERMDEF" "$TERMBASE" "$CPUS"
-                    for TERMLOG in "$TERMBASE"\#*.log; do
-                        echo Echoing output from "$TERMLOG"
-                        cat "$TERMLOG"
-                        rm "$TERMLOG"
-                    done
-                fi
-                mkwmrank "$TERMBASE"
+            genterms -p "$CORPUS" "$TERMBASE" "$TERMDEF" | mkdrev -s -l -1 -c -b 50000000 "$TERMBASE.tmp"
+            if [ -s "$TERMBASE.lex.isrt" ]; then
+                dumpdrev -c "$TERMBASE.tmp" | maplexrev -c "$TERMBASE.lex.isrt" | mkdrev -s -l -1 -c -b 50000000 "$TERMBASE"
             fi
+            rm -f $TERMBASE.tmp* "$TERMBASE.lex.isrt" "$TERMBASE.lex.srt"
 
             # remove TMPTERMDEF
             rm -f "$TMPTERMDEF"
+            if [ $TERMS_COMPILED = 1 -a $REPLACE_TERMS = 1 ]; then
+                rm -f "$ORIGTERMBASE"#*.* "$ORIGTERMBASE".*
+                # here is a tiny race condition, please ignore it :)
+                mv "$TERMTMPDIR"/* "$TERMDIR"
+                rmdir "$TERMTMPDIR"
+                TERMBASE="$ORIGTERMBASE"
+            fi
 
             # cache will get cleared
             touch "$PATH_/$PRIMARYATTR".lex
 
             TERMS_COMPILED=1
-        fi
-
-        # TERM HASHWS
-        TERM_HASHWS_COMPILED=0
-        TERM_HFRQ_FILE="$TERMBASE".hfrq
-        TERM_HLEX_FILE="$TERMBASE".hlex
-        if [ -e "$TERM_HFRQ_FILE" -a -e "$TERM_HLEX_FILE" ]; then
-            TERM_HASHWS_COMPILED=1
-        fi
-        # do automatically
-        if [ $TERM_HASHWS_COMPILED = 0 ]; then
-            echo "compiling term hashes..."
-            hashws "$CORPUS" "$TERM_HFRQ_FILE" "$TERM_HLEX_FILE" "$TERMBASE"
-            echo "term hashes compiled."
-        fi
-    fi
-
-    # HASHWS ###################################################################
-
-    HASHWS_COMPILED=0
-    HFRQ_FILE="$WSBASE".hfrq
-    HLEX_FILE="$WSBASE".hlex
-    if [ $SKETCHES_COMPILED = 1 -a -e "$HFRQ_FILE" -a -e "$HLEX_FILE" ]; then
-        HASHWS_COMPILED=1
-    fi
-
-    if [ $NO_HASHWS = 1 ]; then
-        echo "Compiling word sketch hashes disabled; skipping..."
-    elif [ $SKETCHES_COMPILED = 0 ]; then
-        echo "Word sketches are not compiled; skipping word sketch hashes..."
-    else
-        COMPILE_HASHWS=0
-        if [ $HASHWS_COMPILED = 1 ]; then
-            echo "Word sketch hashes are compiled"
-            if [ $RECOMPILE_HASHWS = 1 ]; then
-                echo "Deleting existing word sketch hashes..."
-                rm -f "$HFRQ_FILE" "$HLEX_FILE"
-                COMPILE_HASHWS=1
-            fi
-        else
-            COMPILE_HASHWS=1
-        fi
-        if [ $COMPILE_HASHWS = 1 ]; then
-            echo "Compiling word sketch hashes..."
-            hashws "$CORPUS" "$HFRQ_FILE" "$HLEX_FILE" "$WSBASE"
-            echo "Word sketch hashes compiled."
         fi
     fi
 
@@ -769,13 +772,9 @@ parallel:,lexicon-cache: \
         if [ ${#ALIGNDEFS[*]} != ${#ALIGNS[*]} ]; then
             echo "Number of alignment definitions in ALIGNDEF does not match number of aligned corpora in ALIGNED; skipping alignment..."
         else
-            if [ $RECOMPILE_ALIGN = 1 ]; then
-                echo "Deleting existing alignments..."
-                rm -rf "$PATH_"/align.*
-            fi
             for I in `seq 0 ${#ALIGNDEFS[*]} | head -n -1`; do
                 echo -n "Compiling alignment for corpus ${ALIGNS[$I]}..."
-                if [ -f $PATH_/align.${ALIGNS[$I]} ]; then
+                if [ -f $PATH_/align.${ALIGNS[$I]} ] && [ $RECOMPILE_ALIGN = 0 ] ; then
                     echo " already compiled; skipping..."
                 else
                     if [ -n "`echo "${ALIGNDEFS[$I]}" | grep '|'`" ]; then
@@ -786,40 +785,6 @@ parallel:,lexicon-cache: \
                     echo " done."
                 fi
             done
-        fi
-    fi
-
-    # SIZES ################################################################
-
-    SIZES_COMPILED=0
-    COMPILED_SIZES_FILE="$PATH_"/sizes
-    if [ $CORPUS_COMPILED = 1 ]; then
-        [ -f $COMPILED_SIZES_FILE ] && SIZES_COMPILED=1
-    fi
-
-    if [ $NO_SIZES = 1 ]; then
-        echo "Compiling sizes disabled; skipping..."
-    elif [ $CORPUS_COMPILED = 0 ]; then
-        echo "Corpus is not compiled; skipping sizes..."
-    else
-        COMPILE_SIZES=0
-        if [ $SIZES_COMPILED = 1 ]; then
-            echo "Sizes are compiled"
-            if [ $RECOMPILE_SIZES = 1 ]; then
-                echo "Deleting existing sizes..."
-                rm -f $COMPILED_SIZES_FILE
-                COMPILE_SIZES=1
-            fi
-        else
-            COMPILE_SIZES=1
-        fi
-
-        if [ $COMPILE_SIZES = 1 ]; then
-            if [ $NO_ALIGNSIZES = 1 ]; then
-                mksizes "$CORPUS" --no-alignsizes
-            else
-                mksizes "$CORPUS"
-            fi
         fi
     fi
 
@@ -855,14 +820,26 @@ parallel:,lexicon-cache: \
 
     # BILINGUAL TERMINOLOGY EXTRACTION #########################################
 
+    REF_TERMS_COMPILED=0
+    if [ -n "$REFCORPUS" ]; then
+        REF_TERMBASE=`corpinfo -g TERMBASE "$REFCORPUS"`
+        if [ -e "$REF_TERMBASE.rev" ]; then
+            REF_TERMS_COMPILED=1
+        fi
+    fi
+
     if [ $NO_BITERMS = 1 ]; then
         echo "Compiling bilingual terminology disabled; skipping..."
     elif [ $CORPUS_COMPILED = 0 ]; then
         echo "Corpus is not compiled; skipping bilingual terminology"
     elif [ -z "$ALIGNED" ]; then
         echo "No parallel corpora specified in ALIGNED; skipping bilingual terminology..."
-    elif [ $TERMS_COMPILED = 0 ]; then
-        echo "Terms not compiled; skipping bilingual terminology"
+    elif [ ! -e "$TERMBASE.rev" ]; then
+        echo "Corpus has no terms; skipping bilingual terminology"
+    elif [ -z "$REFCORPUS" ]; then
+        echo "No reference corpus specified in REFCORPUS; skipping bilingual terminology"
+    elif [ $REF_TERMS_COMPILED = 0 ]; then
+        echo "Reference corpus has no terms; skipping bilingual terminology"
     else
         ALIGNS=(`echo $ALIGNED | sed 's/,/ /g'`)
         if [ $RECOMPILE_BITERMS = 1 ]; then
@@ -870,18 +847,26 @@ parallel:,lexicon-cache: \
             rm -rf "$PATH_"/*.biterms
         fi
         for I in `seq 0 ${#ALIGNS[*]} | head -n -1`; do
-            AL_TERMBASE=`corpinfo -g TERMBASE ${ALIGNS[$I]}`
-            AL_TERM_HFRQ_FILE="$AL_TERMBASE".hfrq
-            AL_TERM_HLEX_FILE="$AL_TERMBASE".hlex
-            AL_COMPILED_TERMS_FILE="$AL_TERMBASE.lex"
             if [ -f $PATH_/${ALIGNS[$I]}.biterms ]; then
                 echo "Bilingual terminology for ${ALIGNS[$I]} already compiled; skipping..."
-            elif [ "$AL_TERMBASE" != "none" -a -e "$AL_COMPILED_TERMS_FILE"\
-                -a -e "$AL_TERM_HFRQ_FILE" -a -e "$AL_TERM_HLEX_FILE" ]; then
-                biterms $CORPUS ${ALIGNS[$I]} > $PATH_/${ALIGNS[$I]}.biterms
-            else
-                echo "Aligned corpus ${ALIGNS[$I]} has not compiled terms; skipping..."
+                continue
             fi
+            AL_REFCORPUS=`corpinfo -g REFCORPUS ${ALIGNS[$I]}`
+            if [ -z "$AL_REFCORPUS" ]; then
+                echo "No reference corpus specified for ${ALIGNS[$I]}; skipping..."
+                continue
+            fi
+            AL_TERMBASE=`corpinfo -g TERMBASE ${ALIGNS[$I]}`
+            if [ ! -e "$AL_TERMBASE.rev" ]; then
+                echo "Aligned corpus ${ALIGNS[$I]} has no terms; skipping..."
+                continue
+            fi
+            AL_REF_TERMBASE=`corpinfo -g TERMBASE "$AL_REFCORPUS"`
+            if [ ! -e "$AL_REF_TERMBASE.rev" ]; then
+                echo "Reference corpus $AL_REFCORPUS for corpus ${ALIGNS[$I]} has no terms; skipping..."
+                continue
+            fi
+            biterms $CORPUS ${ALIGNS[$I]} > $PATH_/${ALIGNS[$I]}.biterms
         done
     fi
 
@@ -899,12 +884,12 @@ parallel:,lexicon-cache: \
             rm -rf "$PATH_"/*.trends "$PATH_"/*.minigraphs
         fi
         for DIASTRUCT in `echo $DIACHRONIC | tr "," " "`; do
-            for ATTR in `echo $ATTRLIST | tr "," " "`; do
+            for ATTR in `echo $DIAPOSATTRS | tr "," " "`; do
                 if [ -f "$PATH_"/$DIASTRUCT.$ATTR.mkts_all.trends -a -f "$PATH_"/$DIASTRUCT.$ATTR.linreg_all.trends -a \
                      -f "$PATH_"/$DIASTRUCT.$ATTR.mkts_all.minigraphs -a -f "$PATH_"/$DIASTRUCT.$ATTR.linreg_all.minigraphs ]; then
                     echo "Trends already compiled for $DIASTRUCT/$ATTR; skipping..."
                 else
-                    mktrends $CORPUS $DIASTRUCT $ATTR mkts_all,linreg_all 5 1
+                    mktrends $CORPUS $DIASTRUCT $ATTR mkts_all,linreg_all 5 0.15
                 fi
             done
         done

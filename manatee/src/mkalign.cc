@@ -1,8 +1,8 @@
 // Copyright (c) 2011-2016  Pavel Rychly, Milos Jakubicek
 
-#include <finlib/fromtof.hh>
-#include <finlib/bitio.hh>
-#include <finlib/log.hh>
+#include "fromtof.hh"
+#include "bitio.hh"
+#include "log.hh"
 #include "config.hh"
 #include "levels.hh"
 #include <iostream>

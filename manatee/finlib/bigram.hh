@@ -3,8 +3,8 @@
 #ifndef BIGRAM_HH
 #define BIGRAM_HH
 
-#include <finlib/binfile.hh>
-#include <finlib/fromtof.hh>
+#include "binfile.hh"
+#include "fromtof.hh"
 #include <utility>   // class pair<T1,T2>
 
 typedef std::pair<int,int> bgrpair;

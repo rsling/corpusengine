@@ -4,9 +4,9 @@
 #define FSOP_HH
 
 #ifndef SWIG
-#include <finlib/fstream.hh>
-#include <finlib/binfile.hh>
-#include <finlib/generator.hh>
+#include "fstream.hh"
+#include "binfile.hh"
+#include "generator.hh"
 #include <vector>
 #include <queue>
 #include <stdexcept>
@@ -102,7 +102,7 @@ public:
     Fast2Gen (FastStream *fs): f(fs), last(fs->final()) {}
     virtual Value next() {return f->next();}
     virtual bool end() {return f->peek() >= last;}
-    virtual int size() {
+    virtual const int size() const {
         return max(int(f->rest_max()), numeric_limits<int>::max());
     }
     virtual ~Fast2Gen() {delete f;}
@@ -137,10 +137,23 @@ private:
     AtomType *current;
     AtomType *last;
     Position finval;
+    AtomType *mem;
 public:
     MemFastStream (AtomType *base, NumOfPos size, Position finval=maxPosition)
-        :current (base), last (base + size -1), finval (finval)
+        :current (base), last (base + size -1), finval (finval), mem (base)
         {}
+    MemFastStream (FastStream *src, NumOfPos size) {
+        AtomType *mem = new AtomType[size];
+        AtomType *it = mem;
+        Position p, fin = src->final();
+        while ((p = src->next()) < fin && it < mem + size)
+            *it++ = p;
+        if (it != mem + size || p < fin)
+            throw runtime_error("FastStream size does not match expected size");
+        delete src;
+        MemFastStream<AtomType> (mem, size, fin);
+    }
+    virtual ~MemFastStream () { delete [] mem;}
     virtual Position peek ()
         {return (current <= last) ? *current : finval;}
     virtual Position next ()
@@ -177,32 +190,6 @@ Position MemFastStream<AtomType>::find (Position pos)
     return *current;
 }
 
-
-template <class AtomType>
-class Fast2Mem: public FastStream {
-private:
-    AtomType *mem;
-    MemFastStream<AtomType> *mfs;
-public:
-    Fast2Mem (FastStream *src, NumOfPos size) {
-        mem = new AtomType[size];
-        AtomType *it = mem;
-        Position p, fin = src->final();
-        while ((p = src->next()) < fin && it < mem + size)
-            *it++ = p;
-        if (it != mem + size || p < fin)
-            throw runtime_error("FastStream size does not match expected size");
-        delete src;
-        mfs = new MemFastStream<AtomType> (mem, size, fin);
-    }
-    ~Fast2Mem () {delete mfs; delete[] mem;}
-    virtual Position peek () {return mfs->peek();}
-    virtual Position next () {return mfs->next();}
-    virtual Position find (Position pos) {return mfs->find (pos);}
-    virtual NumOfPos rest_min () {return mfs->rest_min();}
-    virtual NumOfPos rest_max () {return mfs->rest_max();}
-    virtual Position final () {return mfs->final();}
-};
 
 
 class FileFastStream: public FastStream {
@@ -347,7 +334,7 @@ class QOrVNode: public FastStream {
     inline void updatefirst();
     bool skip;
 protected:
-    pss_vector *src;
+    pss_vector src;
     Position finval;
 public:
     QOrVNode (std::vector<FastStream*> *source, bool skip_duplicates = true);
@@ -361,6 +348,16 @@ public:
     virtual void add_labels (Labels &lab);
     static FastStream *create (std::vector<FastStream*> *source,
                                bool skip_duplicates = true);
+};
+
+template<class Source>
+class QOrVNode_clean: public QOrVNode
+{
+    Source *data_to_del;
+public:
+    QOrVNode_clean (std::vector<FastStream*> *source, Source *data)
+        : QOrVNode (source, false), data_to_del (data) {}
+    virtual ~QOrVNode_clean() {delete data_to_del;}
 };
     
 class QMoveNode: public FastStream {

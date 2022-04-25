@@ -1,4 +1,4 @@
-#!/usr/bin/env python
+#!/usr/bin/python3
 # Copyright 2007-2016  Pavel Rychly, Milos Jakubicek
 from __future__ import unicode_literals
 from __future__ import print_function
@@ -143,10 +143,10 @@ def corp_query (corp, query, refattr, ctxSize, hardcut, attrs, structs,
 
 if __name__ == '__main__':
     from sys import argv, path
-    from distutils.sysconfig import get_python_lib;
+    import sysconfig
     args = {"-r" : None, "-c" : 15, "-h" : -1, "-a": "DEFAULTATTR",
             "-s" : "", "-k" : "<,>", "-g" : None, "-d": "DEFAULTATTR",
-            "-m" : get_python_lib() + "/bonito/", "-e": "/", "-l": " ",
+            "-m" : sysconfig.get_paths()['purelib'] + "/bonito/", "-e": "/", "-l": " ",
             "-n" : False}
     if argv[2:]:
         args["-d"] = manatee.Corpus (argv[1]).get_conf ("DEFAULTATTR")

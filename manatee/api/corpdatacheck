@@ -1,4 +1,4 @@
-#!/usr/bin/env python
+#!/usr/bin/python3
 from __future__ import print_function
 from __future__ import unicode_literals
 
@@ -153,19 +153,6 @@ if wsdef:
                 warning("word sketch is empty")
             else:
                 raise
-
-print(" * wordcount")
-wcattr = C.get_conf('DOCSTRUCTURE') + '.wordcount'
-if wcattr in structattrs:
-    try:
-        wc = C.get_attr(wcattr)
-        if wc.id_range() <= 1:
-            warning("the number of distinct values of %s is %d" % (wcattr, wc.id_range()))
-        idgen = wc.regexp2ids(".*[^0-9].*", False)
-        if not idgen.end():
-            warning("%s has non-numerical values: %s" % (wcattr, wc.id2str(idgen.next())))
-    except Exception as e:
-        error("checking %s failed: %s" % (wcattr, str(e)))
 
 print(" * sizes")
 sizesfile = os.path.join(C.get_conf('PATH'), 'sizes')

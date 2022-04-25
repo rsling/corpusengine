@@ -29,7 +29,7 @@ public:
     CorpInfo (CorpInfo *x);
     ~CorpInfo ();
     std::string dump (int indent=0);
-    void set_defaults(CorpInfo *global = NULL, type_t d_type=Corpus_type);
+    void set_defaults(CorpInfo *global, type_t d_type);
     MSS& find_attr (const std::string &attr);
     CorpInfo* find_struct (const std::string &attr)
         {return find_sub (attr, structs);}

@@ -2,7 +2,7 @@
 
 #include "concord.hh"
 #include "conccrit.hh"
-#include <finlib/regpref.hh>
+#include "regpref.hh"
 #include <algorithm>
 #include <cmath>
 

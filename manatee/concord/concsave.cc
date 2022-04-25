@@ -1,6 +1,6 @@
 //  Copyright (c) 2003-2014  Pavel Rychly, Milos Jakubicek
 
-#include <finlib/fromtof.hh>
+#include "fromtof.hh"
 #include <cstdlib>
 #include <fcntl.h>
 #include "concord.hh"
@@ -252,9 +252,9 @@ void Concordance::load_file (Corpus *corpus, FILE *f, const string fname) {
 
 void Concordance::save (int fileno, bool save_linegroup, bool partial,
                         bool append) {
-    save (fdopen (fileno,  "wb"), static_cast<ostringstream*>(&(ostringstream()
-          << "<file descriptor:" << fileno << ">"))->str().c_str(),
-          save_linegroup, partial, append);
+    char filename[32];
+    snprintf(filename, sizeof(filename), "<file descriptor:%d>", fileno);
+    save (fdopen (fileno,  "wb"), filename, save_linegroup, partial, append);
 }
 
 void Concordance::save (const char *filename, bool save_linegroup, bool partial,

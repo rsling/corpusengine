@@ -1,6 +1,6 @@
 // Copyright (c) 2016  Milos Jakubicek
 
-#include <finlib/consumer.hh>
+#include "consumer.hh"
 #include "posattr.hh"
 #include "corpus.hh"
 #include "config.hh"

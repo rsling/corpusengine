@@ -193,6 +193,15 @@ public:
     virtual ~OutRef() {}
 };
 
+class ORdummy: public OutRef {
+public:
+    ORdummy() {}
+    virtual bool output (ostream& out, Position pos) {
+        return false;
+    }
+    virtual ~ORdummy() {}
+};
+
 class ORpossion: public OutRef {
 public:
     ORpossion() {}
@@ -288,9 +297,11 @@ void split_references (Corpus *corp, const char *astr, ORvec &refs,
         } catch (AttrNotFound &e) {
             if (!ignore_nondef)
                 throw e;
+            else refs.push_back(new ORdummy());
         } catch (CorpInfoNotFound &e) {
             if (!ignore_nondef)
                 throw e;
+            else refs.push_back(new ORdummy());
         }
     }
 }

@@ -1,5 +1,5 @@
 #!/bin/bash -eu
-# Copyright 2013-2015  Milos Jakubicek
+# Copyright 2013-2019  Milos Jakubicek
 set -o pipefail
 
 if [ $# = 1 ]; then
@@ -20,18 +20,11 @@ CORPUS=$1
 PATH_="`corpinfo -p "$CORPUS"`"
 DOCSTRUCTURE="`corpinfo -g DOCSTRUCTURE "$CORPUS"`"
 NONWORDRE="`corpinfo -g NONWORDRE "$CORPUS"`"
-WORDCOUNTATTR="`corpinfo -g $DOCSTRUCTURE.wordcount.TYPE "$CORPUS" 2>/dev/null || :`"
 VIRTUAL="`corpinfo -g VIRTUAL "$CORPUS" 2>/dev/null`"
 COMPILED_SIZES_FILE="$PATH_/sizes"
 WORDCOUNT=0
 
 if [ "$VIRTUAL" ]; then
-	if [ $WORDCOUNTATTR ]; then
-		mknorms "$CORPUS" $DOCSTRUCTURE wordcount
-		WORDCOUNT=`lsclex -f "$CORPUS" $DOCSTRUCTURE.wordcount | awk '{s+=$2*$3};END{print s}' || echo 0`
-	elif [ $DOCSTRUCTURE ]; then
-		echo "warning: you should virtualize $DOCSTRUCTURE.wordcount and rerun this script"
-	fi
 	RECOMPILE=0
 	SEGMENTS=
 	while read LINE; do
@@ -70,33 +63,9 @@ fi
 # not VIRTUAL or VIRTUAL with at least one subcorpus
 if [ $WORDCOUNT -ne 0 ]; then
 	: # we have wordcount from VIRTUAL corpus
-elif [ `corpinfo -g $DOCSTRUCTURE.PATH "$CORPUS" 2>/dev/null` ]; then
-	TMPDIR=${TMPDIR-/tmp}
-	ADDWCTMPDIR=`mktemp -d "$TMPDIR"/addwcattr.XXXXXXXXXX`
-	ATTR=`corpinfo -g word.TYPE $CORPUS >&/dev/null && echo word || corpinfo -g DEFAULTATTR $CORPUS`
-	addwcattr "$CORPUS" "$DOCSTRUCTURE" "$NONWORDRE" "$ATTR" |
-	encodevert -p "$ADDWCTMPDIR" -a x -s "$DOCSTRUCTURE" -x;
-	tr '\0' '\n' < $ADDWCTMPDIR/$DOCSTRUCTURE.wordcount.lex > $ADDWCTMPDIR/tmp_lex
-	od -td4 -w4 -Anone -v $ADDWCTMPDIR/$DOCSTRUCTURE.wordcount.rev.cnt > $ADDWCTMPDIR/tmp_revcnt
-	mv $ADDWCTMPDIR/$DOCSTRUCTURE.wordcount.* "$PATH_"
-	TMPCORP=$CORPUS
-	if [ -z "$WORDCOUNTATTR" ]; then
-		echo "warning: $DOCSTRUCTURE does not have attribute 'wordcount' which has just been automatically computed; add the following line to the '$DOCSTRUCTURE' structure in your corpus configuration file."
-		echo 'ATTRIBUTE "wordcount"'
-		TMPCORP=`mktemp "$TMPDIR"/mknormscorpus.XXXXXXXXX`
-		echo "PATH \"$PATH_\"" > $TMPCORP
-		corpinfo -d $CORPUS | awk "/^STRUCTURE \"$DOCSTRUCTURE\"/ {p=1;} /^}$/ {if (p) exit;} {if (p) print;}" >> $TMPCORP
-		echo "ATTRIBUTE \"wordcount\"" >> $TMPCORP
-		echo "}" >> $TMPCORP
-	fi
-	WORDCOUNT=`paste $ADDWCTMPDIR/tmp_lex $ADDWCTMPDIR/tmp_revcnt |awk '{s+=$1*$2};END{print s}'`
-	mknorms "$TMPCORP" $DOCSTRUCTURE wordcount
-	echo "Removing $TMPDIR..."
-	rm -rf $ADDWCTMPDIR
-	[ -z "$WORDCOUNTATTR" ] && { echo "Removing $TMPCORP..."; rm $TMPCORP; }
 else
-	echo "No document structure ($DOCSTRUCTURE) found"
-	WORDCOUNT=`lsclex -f "$CORPUS" word | cut -f2,3 | grep -v "^$NONWORDRE	" | awk -F"\t" '{SUM+=$2} END {print SUM}'`
+    ATTR=`corpinfo -g word.TYPE "$CORPUS" >&/dev/null && echo word || corpinfo -g DEFAULTATTR "$CORPUS"`
+    WORDCOUNT=`mkwc "$CORPUS" "$ATTR"`
 fi
 TOKENCOUNT=`corpinfo -s "$CORPUS"`
 echo -e "tokencount $TOKENCOUNT\nwordcount $WORDCOUNT" > $COMPILED_SIZES_FILE
@@ -107,11 +76,6 @@ PARCOUNT=`corpinfo -t p "$CORPUS" 2>/dev/null || echo 0`
 SENTCOUNT=`corpinfo -t s "$CORPUS" 2>/dev/null || echo 0`
 [ -z $SENTCOUNT ] && SENTCOUNT=0
 echo -e "doccount $DOCCOUNT\nparcount $PARCOUNT\nsentcount $SENTCOUNT" >> $COMPILED_SIZES_FILE
-SMALLESTNORM=`(ls -rS $PATH_/$DOCSTRUCTURE.*.norm || : ) | head -n 1`
-if [ "$SMALLESTNORM" ]; then
-	NORMSUM=`od -td8 -w8 -Anone "$SMALLESTNORM" | awk '{s+=$1}; END{print s}'`
-        echo -e "normsum $NORMSUM" >> $COMPILED_SIZES_FILE
-fi
 ALIGNED="`corpinfo -g ALIGNED "$CORPUS"`"
 if [ $NO_ALIGNSIZES = 1 ]; then
     echo "Alignment size computation disabled; skipping..."

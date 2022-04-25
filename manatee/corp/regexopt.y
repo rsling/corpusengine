@@ -1,5 +1,5 @@
 %{
-//  Copyright (c) 2016-2017 Radoslav Rabara, Ondrej Herman, Milos Jakubicek
+//  Copyright (c) 2016-2020 Radoslav Rabara, Ondrej Herman, Milos Jakubicek
 %}
 
 %define api.prefix {regexopt}
@@ -17,7 +17,7 @@
 #include <finlib/fsop.hh>
 #include <finlib/seek.hh>
 #include <iostream>
-#include "posattr.hh"
+#include "wordlist.hh"
 #include "regexopt.hh"
 #include "regexoptwalker.cc"
 
@@ -186,8 +186,8 @@ nested:
 
 %%
 extern int yydebug;
-FastStream *optimize_regex (PosAttr *attr, const char *regexPattern, const char *encoding) {
-	//TODO encoding is ignored
+FastStream *optimize_regex (WordList *attr, const char *regexPattern, const char *encoding) {
+	//TODO encoding is ignored (backward compatibility with ANTLR-based parser)
 	if (regexPattern == NULL || regexPattern[0] == '\0') {
     	return new EmptyStream();
     }

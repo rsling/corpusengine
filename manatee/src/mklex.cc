@@ -1,7 +1,8 @@
-// Copyright (c) 2015  Milos Jakubicek
+// Copyright (c) 2015-2020  Milos Jakubicek
 
-#include <finlib/writelex.hh>
+#include "writelex.hh"
 #include <iostream>
+#include <unistd.h>
 
 using namespace std;
 

@@ -1,12 +1,11 @@
-//  Copyright (c) 2004-2017  Pavel Rychly, Milos Jakubicek
+//  Copyright (c) 2004-2020  Pavel Rychly, Milos Jakubicek
 
 #ifndef VIRTCORP_HH
 #define VIRTCORP_HH
 
-#include <finlib/fstream.hh>
-#include <finlib/range.hh>
-#include <vector>
-#include <string>
+#include "fstream.hh"
+#include "range.hh"
+#include "binfile.hh"
 
 class Corpus;
 class PosAttr;

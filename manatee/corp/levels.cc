@@ -3,9 +3,9 @@
 
 #include "levels.hh"
 #include "posattr.hh"
-#include <finlib/frstream.hh>
-#include <finlib/binfile.hh>
-#include <finlib/bitio.hh>
+#include "frstream.hh"
+#include "binfile.hh"
+#include "bitio.hh"
 
 using namespace std;
 
@@ -403,9 +403,8 @@ public:
                                         const char *filter_pat=NULL) {
         return src->regexp2ids (pat, ignorecase, filter_pat);
     }
-    virtual NumOfPos freq (int id) {return src->freq(id);}
-    virtual NumOfPos norm (int id) {return src->norm(id);}
     virtual NumOfPos size() {return level->levelsize;}
+    virtual Frequency* get_stat(const char *frqtype) {return src->get_stat(frqtype);}
 };
 
 // vim: ts=4 sw=4 sta et sts=4 si cindent tw=80:

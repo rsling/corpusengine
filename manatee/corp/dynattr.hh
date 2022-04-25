@@ -1,10 +1,11 @@
-//  Copyright (c) 2000-2011  Pavel Rychly, Milos Jakubicek
+//  Copyright (c) 2000-2017  Pavel Rychly, Milos Jakubicek
 
 #ifndef DYNATTR_HH
 #define DYNATTR_HH
 
+class PosAttr;
 #include "dynfun.hh"
-#include "posattr.hh"
+#include <string>
 
 PosAttr *createDynAttr (const std::string &type, const std::string &apath, 
             const std::string &n,

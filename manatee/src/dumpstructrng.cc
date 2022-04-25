@@ -1,5 +1,5 @@
 #include <corpus.hh>
-#include <finlib/fromtof.hh>
+#include "fromtof.hh"
 #include <iostream>
 #include <stdint.h>
 

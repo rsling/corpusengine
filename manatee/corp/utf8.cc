@@ -252,7 +252,7 @@ const unsigned char * utf8_toupper (const unsigned char *src) {
 }
 
 /* returns bytes with first char capitalized */
-const unsigned char * utf8capital (const unsigned char *bytes)
+const unsigned char * utf8_capital (const unsigned char *bytes)
 {
     static unsigned char *result = NULL;
     static size_t ressize = 0;
@@ -268,6 +268,81 @@ const unsigned char * utf8capital (const unsigned char *bytes)
     uni2utf8 (uni_toupper(utf82uni (bytes)), r);
     strcpy ((char *) r, (const char *) bytes);
     return result;
+}
+
+const unsigned char trailing_bytes_for_UTF8(unsigned char c)
+{
+    if (c < 192) return 0;
+    if (c < 224) return 1;
+    if (c < 240) return 2;
+    if (c < 248) return 3;
+    if (c < 252) return 4;
+    return 5;
+}
+
+// based on public domain https://github.com/JeffBezanson/cutef8/blob/master/utf8.c
+const int utf8valid(const unsigned char *bytes)
+{
+    size_t length = strlen ((const char*) bytes);
+    const unsigned char *p, *pend = (unsigned char*)bytes + length;
+    unsigned char c;
+    int ret = 1; /* ASCII */
+    size_t ab;
+
+    for (p = (unsigned char*)bytes; p < pend; p++) {
+        c = *p;
+        if (c < 128)
+            continue;
+        ret = 2; /* non-ASCII UTF-8 */
+        if ((c & 0xc0) != 0xc0)
+            return 0;
+        ab = trailing_bytes_for_UTF8(c);
+        if (length < ab)
+            return 0;
+        length -= ab;
+
+        p++;
+        /* Check top bits in the second byte */
+        if ((*p & 0xc0) != 0x80)
+            return 0;
+
+        /* Check for overlong sequences for each different length */
+        switch (ab) {
+            /* Check for xx00 000x */
+        case 1:
+            if ((c & 0x3e) == 0) return 0;
+            continue;   /* We know there aren't any more bytes to check */
+
+            /* Check for 1110 0000, xx0x xxxx */
+        case 2:
+            if (c == 0xe0 && (*p & 0x20) == 0) return 0;
+            break;
+
+            /* Check for 1111 0000, xx00 xxxx */
+        case 3:
+            if (c == 0xf0 && (*p & 0x30) == 0) return 0;
+            break;
+
+            /* Check for 1111 1000, xx00 0xxx */
+        case 4:
+            if (c == 0xf8 && (*p & 0x38) == 0) return 0;
+            break;
+
+            /* Check for leading 0xfe or 0xff,
+               and then for 1111 1100, xx00 00xx */
+        case 5:
+            if (c == 0xfe || c == 0xff ||
+                (c == 0xfc && (*p & 0x3c) == 0)) return 0;
+            break;
+        }
+
+        /* Check for valid bytes after the 2nd, if any; all must start 10 */
+        while (--ab > 0) {
+            if ((*(++p) & 0xc0) != 0x80) return 0;
+        }
+    }
+
+    return ret;
 }
 
 // vim: ts=4 sw=4 sta et sts=4 si cindent tw=80:

@@ -1,6 +1,6 @@
 //  Copyright (c) 1999-2013  Pavel Rychly, Milos Jakubicek
 
-#include <finlib/regpref.hh>
+#include "regpref.hh"
 #include "config.hh"
 #include "subcorp.hh"
 #include "concord.hh"
@@ -9,7 +9,7 @@
 #ifdef SKETCH_ENGINE
 #include "wmap.hh"
 #include "frsop.hh"
-#include <finlib/fsop.hh>
+#include "fsop.hh"
 #endif
 
 #include <cstdlib>

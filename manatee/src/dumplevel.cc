@@ -1,6 +1,6 @@
 //  Copyright (c) 2012-2013  Pavel Rychly
 
-#include <finlib/log.hh>
+#include "log.hh"
 #include "config.hh"
 #include "levels.hh"
 #include <iostream>

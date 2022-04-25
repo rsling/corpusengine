@@ -1,13 +1,14 @@
 // Copyright (c) 1999-2009  Pavel Rychly
 
 #include <config.hh>
-#include <finlib/srtruns.hh>
-#include <finlib/bigram.hh>
+#include "srtruns.hh"
+#include "bigram.hh"
 #include <cstdio>
 #include <iostream>
 #include <vector>
 #include <unistd.h>
 #include "message.hh"
+#include "util.hh"
 
 using namespace std;
 
@@ -205,8 +206,8 @@ void joinbgrsrange (const string &base, int fromn, int ton)
 
 static void rename_bgr_files (string frombase, string tobase)
 {
-    rename((frombase + ".cnt").c_str(), (tobase + ".cnt").c_str()); 
-    rename((frombase + ".idx").c_str(), (tobase + ".idx").c_str()); 
+    checked_rename((frombase + ".cnt").c_str(), (tobase + ".cnt").c_str());
+    checked_rename((frombase + ".idx").c_str(), (tobase + ".idx").c_str());
 }
 
 

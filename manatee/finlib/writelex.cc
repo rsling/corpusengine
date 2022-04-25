@@ -1,11 +1,13 @@
-// Copyright (c) 2001-2019  Pavel Rychly, Milos Jakubicek
+// Copyright (c) 2001-2019  Pavel Rychly, Milos Jakubicek, Pavel Smerk
 
 #ifdef USE_CREATEFILE
 #undef USE_CREATEFILE
 #endif
 
-#include <finlib/writelex.hh>
-#include <finlib/log.hh>
+#include "writelex.hh"
+#include "binfile.hh"
+#include "log.hh"
+#include "util.hh"
 #include <algorithm>
 #include <iostream>
 #include <unistd.h>
@@ -14,6 +16,10 @@
 #ifdef HAVE_MMAP
 #include <sys/mman.h>
 #endif
+
+extern "C" {
+#include <fsa3/writefsa.h>
+}
 
 using namespace std;
 
@@ -52,7 +58,7 @@ write_lexicon::write_lexicon (const string &filename, int maxitems, bool app)
     fseek (lexf, 0, SEEK_END);
     lexftell = ftell (lexf);
     if (nextid > 0)
-        lex = new map_lexicon(filename);
+        lex = new_lexicon(filename);
     last_lexf_ovf = numeric_limits<lexpos>::max();
     while(lexftell > last_lexf_ovf)
         last_lexf_ovf += numeric_limits<lexpos>::max();
@@ -106,7 +112,7 @@ int write_lexicon::new_item (const char *str)
     if (added.size() > max_added_items) {
         added_was_cleared = true;
         flush_hash();
-        lex = new map_lexicon(filename);
+        lex = new_lexicon(filename);
         lexf = fopen ((filename + ".lex").c_str(), "ab");
         lidxf = new ToFile<lexpos>(filename + ".lex.idx", true);
         lsrtf = new ToFile<lexpos>(filename + ".lex.srt", true);
@@ -140,8 +146,8 @@ int write_lexicon::pop_added_load()
 }
 
 struct compare_lex_items {
-    map_lexicon *lex;
-    compare_lex_items (map_lexicon *l) :lex (l) {}
+    lexicon *lex;
+    compare_lex_items (lexicon *l) :lex (l) {}
     inline bool operator() (const int &x, const int &y)
     {
         return strcmp (lex->id2str (x), lex->id2str (y)) < 0;
@@ -179,7 +185,7 @@ int make_lex_srt_file (const string &filename)
         throw FileAccessError (fname, "make_lex_srt_file:fread");
 #endif
 
-    map_lexicon *tmplex = new map_lexicon (filename);
+    lexicon *tmplex = new_lexicon (filename);
     compare_lex_items lexsrt (tmplex);
     sort (srtfile, srtfile + srtsize, lexsrt);
     delete tmplex;
@@ -264,5 +270,129 @@ int write_unique_lexicon::str2id (const char *str)
     return id;
 }
 
+// ------------------ write_fsalex ---------------------
+
+write_fsalex::write_fsalex (const string &filename, bool write_lexf, bool append)
+    : filename (filename), hash (0), nextid (1),
+      write_lexfiles (write_lexf), lexftell (0), oldlex (0),
+      lovff (0), last_lexf_ovf (numeric_limits<lexpos>::max())
+{
+    if (append) {
+        try {
+            oldlex = new_lexicon (filename);
+        } catch (FileAccessError&) {
+            this->open_outfiles();
+        }
+    } else this->open_outfiles();
+}
+
+void write_fsalex::open_outfiles (void)
+{
+    hash = hattrie_create();
+
+    if (write_lexfiles) {
+        lexf = fopen((filename + ".lex.tmp").c_str(), "wb");
+        lidxf = new ToFile<lexpos>(filename + ".lex.idx.tmp");
+    }
+
+    lsrtf = new ToFile<lexpos>(filename + ".lex.srt.tmp");
+
+    if (oldlex) {
+        lexicon *lex = oldlex;
+        oldlex = 0;
+        for (int id = 0; id < lex->size(); ++id)
+            str2id(lex->id2str(id));
+        delete lex;
+    }
+}
+
+write_fsalex::~write_fsalex ()
+{
+    CERR << "lexicon (" << filename << ") writing FSA...\n";
+    if (oldlex) {
+        delete oldlex;
+        CERR << "Writing FSA finished\n";
+        return;
+    }
+    hattrie_iter_t *it = hattrie_iter_begin (hash, true);
+    size_t len;
+    fsm fsa;
+    fsm_init (&fsa);
+    while (! hattrie_iter_finished (it)) {
+        unsigned char *word = (unsigned char *) hattrie_iter_key (it, &len);
+        lsrtf->put ((unsigned int) *hattrie_iter_val (it) - 1);
+        add_word (&fsa, word, len-1);
+        hattrie_iter_next (it);
+    }
+    hattrie_iter_free (it);
+    hattrie_free (hash);
+
+    // write and rename .lex, .lex.idx
+    if (write_lexfiles) {
+        fclose (lexf);
+        checked_rename((filename + ".lex.tmp").c_str(), (filename + ".lex").c_str());
+        delete lidxf;
+        checked_rename((filename + ".lex.idx.tmp").c_str(), (filename + ".lex.idx").c_str());
+    }
+
+    // write and rename .srt
+    delete lsrtf;
+    checked_rename((filename + ".lex.srt.tmp").c_str(), (filename + ".lex.srt").c_str());
+
+    // write and rename .isrt
+    FromFile <lexpos> ff_lsrtf (filename + ".lex.srt");
+    lexpos *isrtf = new lexpos[nextid];
+    int idx = 0;
+    while (! ff_lsrtf)
+        isrtf[ff_lsrtf.get()] = idx++;
+    ToFile<lexpos> *lisrtf = new ToFile<lexpos> (filename + ".lex.isrt.tmp");
+    for (int i = 0; i < idx; i++)
+        lisrtf->put(isrtf[i]);
+    delete[] isrtf;
+    delete lisrtf;
+    checked_rename((filename + ".lex.isrt.tmp").c_str(), (filename + ".lex.isrt").c_str());
+
+    if (lovff) {
+        delete lovff;
+        checked_rename((filename + ".lex.ovf.tmp").c_str(), (filename + ".lex.ovf").c_str());
+    } else unlink((filename + ".lex.ovf").c_str());
+
+    // write and rename .fsa
+    FILE *f = fopen ((filename + ".fsa.tmp").c_str(), "wb");
+    if (write_fsa (&fsa, f)) {
+        CERR << "Writing FSA failed\n";
+        return;
+    }
+    fclose (f);
+    checked_rename((filename + ".fsa.tmp").c_str(), (filename + ".fsa").c_str());
+    CERR << "Writing FSA finished\n";
+}
+
+int write_fsalex::str2id (const char *str)
+{
+    size_t len = strlen (str) + 1;
+    len = min (len, 32767UL); // hat-trie cannot store keys longer than 32767, details at https://github.com/dcjones/hat-trie/issues/30
+    if (oldlex) {
+        int id = oldlex->str2id(str);
+        if (id != -1) return id;
+        else open_outfiles();
+    }
+    value_t *tmp = hattrie_get (hash, str, len);
+    if (! *tmp) { // new item
+        *tmp = nextid++;
+        if (write_lexfiles) {
+            fwrite (str, len, 1, lexf);
+            lidxf->put (lexftell);
+            if (lexftell > last_lexf_ovf) {
+                if (!lovff)
+                    lovff = new ToFile<lexpos>(filename + ".lex.ovf.tmp", false);
+                lovff->put (*tmp - 1);
+                last_lexf_ovf += numeric_limits<lexpos>::max();
+            }
+            lexftell += len;
+        }
+    }
+    return *tmp - 1;
+}
 
 // vim: ts=4 sw=4 sta et sts=4 si cindent tw=80:

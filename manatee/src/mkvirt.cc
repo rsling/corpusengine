@@ -1,9 +1,10 @@
-// Copyright (c) 2011-2017  Pavel Rychly, Milos Jakubicek
+// Copyright (c) 2011-2018  Pavel Rychly, Milos Jakubicek
 
-#include <finlib/writelex.hh>
-#include <finlib/log.hh>
+#include "writelex.hh"
+#include "log.hh"
 #include "virtcorp.hh"
 #include "corpus.hh"
+#include "util.hh"
 #include <sstream>
 #include <fstream>
 #include <iostream>
@@ -135,13 +136,6 @@ void write_full_frq(VirtualCorpus *vcorp, const string &attrname,
     }
 }
 
-void checked_rename(const string src, const string dst)
-{
-    if(rename(src.c_str(), dst.c_str()))
-        throw runtime_error("renaming '" + src + "' to '" + dst + "': "
-                + strerror(errno));
-}
-
 void prune_lex (PosAttr *pa, const string& target, bool verbose)
 {
     if (verbose)
@@ -174,7 +168,7 @@ void recompute_mappings (VirtualCorpus *vcorp, const string& attr,
                          const string& target, const char* defvalue,
                          bool verbose)
 {
-    map_lexicon wl (target);
+    lexicon *wl = new_lexicon (target);
     for (size_t i = 0; i < vcorp->segs.size(); i++) {
         if (verbose)
             CERR << "lexicon: mapping:" << i << endl;
@@ -184,13 +178,14 @@ void recompute_mappings (VirtualCorpus *vcorp, const string& attr,
         try {
             a = vcorp->segs[i].corp->get_attr (attr);
             for (int id = 0; id < a->id_range(); id++)
-                newid (wl.str2id (a->id2str (id)));
+                newid (wl->str2id (a->id2str (id)));
         } catch (AttrNotFound&) {
-            newid (wl.str2id (defvalue));
+            newid (wl->str2id (defvalue));
         }
         } // newid
-        compute_orgid (target + n2str(i, ""), wl.size());
+        compute_orgid (target + n2str(i, ""), wl->size());
     }
+    delete wl;
 }
 
 void usage()

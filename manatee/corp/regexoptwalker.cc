@@ -103,9 +103,9 @@ class TreeWalker {
 private:
 	Node *firstNode, *lastNode;
 	vector<Node*> nodes;
-	PosAttr *a;
+	WordList *a;
 
-	TreeWalker(PosAttr *a) : a(a) {
+	TreeWalker(WordList *a) : a(a) {
 		nodes.reserve (32);
 		firstNode = Node::createStr("^", false);
 		lastNode = Node::createStr("$", false);
@@ -252,7 +252,7 @@ private:
 		return f;
 	}
 public:
-	static FastStream *walk(PosAttr *a, Node *tree) {
+	static FastStream *walk(WordList *a, Node *tree) {
 		TreeWalker t(a);
 		// std::cerr << *tree << std::endl;
 		FastStream *f = t.walk(tree, true, true);

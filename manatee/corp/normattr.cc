@@ -1,7 +1,7 @@
-//  Copyright (c) 2016  Milos Jakubicek
+//  Copyright (c) 2016-2020  Milos Jakubicek
 
 #include "posattr.hh"
-#include <finlib/revidx.hh>
+#include "revidx.hh"
 
 class NormPosAttr : public PosAttr
 {
@@ -28,11 +28,8 @@ public:
     virtual Generator<int> *regexp2ids (const char *pat, bool ignorecase,
                                         const char *filter_pat)
         {return srcattr->regexp2ids (pat, ignorecase, filter_pat);}
-    virtual NumOfPos freq (int id) {return srcattr->freq (id);}
-    virtual NumOfPos docf (int id) {return srcattr->docf (id);;}
-    virtual float arf (int id) {return srcattr->arf (id);}
-    virtual float aldf (int id) {return srcattr->aldf (id);}
-    virtual NumOfPos norm (int id) {return srcattr->norm (id);}
+    virtual IdStrGenerator *regexp2strids (const char *pat, bool ignorecase, const char *filter_pat)
+        {return srcattr->regexp2strids (pat, ignorecase, filter_pat);}
     virtual NumOfPos size () {return srcattr->size();}
     virtual FastStream *id2poss (int id) {
         FastStream *fs = rev.id2poss (id);
@@ -56,6 +53,8 @@ public:
     }
     virtual FastStream *compare2poss (const char *pat, int cmp, bool ignorecase)
         {NOTIMPLEMENTED}
+    virtual IdStrGenerator *dump_str() {return srcattr->dump_str();}
+    virtual Frequency* get_stat (const char *frqtype) {return srcattr->get_stat(frqtype);}
 };
 
 PosAttr *createNormPosAttr (PosAttr *src, PosAttr *norm) {

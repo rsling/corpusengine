@@ -97,6 +97,7 @@ const char * getlastn (const char* x, int len)
 
 const char * utf8getlastn (const char* x, int len)
 {
+    if (!utf8valid((const unsigned char*) x)) return "\xef\xbf\xbd";
     return utf8suffix (x, len);
 }
 
@@ -123,8 +124,57 @@ const char * lowercase (const char* x, const char *locale)
     return result;
 }
 
-const char * url3domain (const char* url, int level) {
-    return _url3domain(url, level);
+#define TLD(tld) tld,
+static const std::unordered_set<std::string> tlds = {
+    #include "tlds.h"
+};
+#undef TLD
+
+const char * url3domain (const char* url, int level)
+{
+    static char *result = NULL;
+    static size_t ressize = 0;
+    const char *firstslash = strchr (url, '/');
+    if (firstslash && firstslash != url &&
+        *(firstslash - 1) == ':' && *(firstslash + 1) == '/')
+        url = firstslash + 2; // skip protocol name
+    if (!strncmp(url, "www.", 4))
+        url += 4;
+    const char *end = url;
+    while (*end && *end != '/')
+        end++;
+    while (end != url && (isdigit (*(end - 1)) || *(end - 1) == ':'))
+        end--; // skip port number
+    const char *beg = (level ? end : url);
+    if(level) {
+        level++;
+        const char* parts[level];
+        while (level--) {
+            if (beg != url)
+                beg--;
+            while (beg != url && *beg != '.')
+                beg--;
+            parts[(sizeof parts / sizeof *parts) - level - 1] = beg == url ? beg : beg + 1;
+        }
+
+        if((sizeof parts / sizeof *parts) >= 2) {
+            std::string s(parts[1], end - parts[1]);
+            if (tlds.count(s)) {
+                beg = parts[(sizeof parts / sizeof *parts) - 1];
+            } else {
+                beg = parts[(sizeof parts / sizeof *parts) - 2];
+            }
+        }
+    }
+
+    size_t len = end - beg;
+    if (ressize <= len) {
+        ressize = len + 1;
+        result = (char *) realloc (result, ressize);
+    }
+    strncpy (result, beg, len);
+    result[len] = '\0';
+    return result;
 }
 
 const char * url2domain (const char* url, int level)
@@ -182,6 +232,24 @@ const char * ascii (const char *x, const char *encoding, const char *locale)
     result [ressize - out_len] = '\0';
     setlocale (LC_CTYPE, prev_locale);
     return result;
+}
+
+const char * utf8lowercase (const char *src)
+{
+    if (!utf8valid((const unsigned char*) src)) return "\xef\xbf\xbd";
+    return (const char*) utf8_tolower ((const unsigned char*) src);
+}
+
+const char * utf8uppercase (const char *src)
+{
+    if (!utf8valid((const unsigned char*) src)) return "\xef\xbf\xbd";
+    return (const char*) utf8_toupper ((const unsigned char*) src);
+}
+
+const char * utf8capital (const char *src)
+{
+    if (!utf8valid((const unsigned char*) src)) return "\xef\xbf\xbd";
+    return (const char*) utf8_capital ((const unsigned char*) src);
 }
 
 // vim: ts=4 sw=4 sta et sts=4 si cindent tw=80:

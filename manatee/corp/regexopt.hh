@@ -1,12 +1,12 @@
-// Copyright (c) 2016 Milos Jakubicek
+// Copyright (c) 2016-2020 Milos Jakubicek
 
 #ifndef REGEXOPT_HH
 #define REGEXOPT_HH
 
-#include <finlib/frstream.hh>
-#include "posattr.hh"
+#include "frstream.hh"
+class WordList;
 
-FastStream * optimize_regex (PosAttr *a, const char *pat, const char *encoding);
+FastStream * optimize_regex (WordList *a, const char *pat, const char *encoding);
 
 class RegexOptException: public std::exception {
     const std::string _what;

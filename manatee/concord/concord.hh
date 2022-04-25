@@ -197,7 +197,7 @@ public:
 
     //-------------------- statistics --------------------
     int distribution (std::vector<int> &vals, std::vector<int> &beginnings,
-                      int yrange);
+                      int yrange, bool normalize=true);
     NumOfPos redfreq ();
     double compute_ARF();
     void sort (const char *crit, bool uniq = 0);

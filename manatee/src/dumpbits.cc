@@ -1,9 +1,9 @@
 // Copyright (c) 2016  Milos Jakubicek
 
 #include <config.hh>
-#include <finlib/binfile.hh>
-#include <finlib/bitio.hh>
-#include <finlib/fromtof.hh>
+#include "binfile.hh"
+#include "bitio.hh"
+#include "fromtof.hh"
 #include <iostream>
 #include <cstdlib>
 

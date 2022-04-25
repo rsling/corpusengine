@@ -1,17 +1,16 @@
-//  Copyright (c) 1999-2017  Pavel Rychly, Milos Jakubicek
+//  Copyright (c) 1999-2020  Pavel Rychly, Milos Jakubicek
 
 #include "config.hh"
 #include "subcorp.hh"
 #include "dynattr.hh"
 #include "normattr.hh"
-#include <finlib/binfile.hh>
-#include <finlib/fromtof.hh>
-#include <finlib/fsop.hh>
+#include "binfile.hh"
+#include "fromtof.hh"
+#include "fsop.hh"
 #include <cstdlib>
 #include <fstream>
 #include <limits>
 #include <math.h>
-#include <iostream>
 
 using namespace std;
 
@@ -22,8 +21,18 @@ inline PosAttr *createDynAttr (CorpInfo::MSS &ao, const string &apath,
     DynFun *fun = createDynFun (ao["FUNTYPE"].c_str(), 
                                 ao["DYNLIB"].c_str(), ao["DYNAMIC"].c_str(),
                                 ao["ARG1"].c_str(), ao["ARG2"].c_str());
-    return createDynAttr (ao["DYNTYPE"], apath, n, fun, from, ao["LOCALE"],
-                          CorpInfo::str2bool (ao["TRANSQUERY"]), ownedByCorpus);
+    PosAttr *da = createDynAttr (ao["DYNTYPE"], apath, n, fun, from, ao["LOCALE"],
+                                 CorpInfo::str2bool (ao["TRANSQUERY"]), ownedByCorpus);
+    try {
+        DynFun *fun2 = createDynFun (ao["FUNTYPE"].c_str(), ao["DYNLIB"].c_str(),
+                                     ao["DYNAMIC"].c_str(), ao["ARG1"].c_str(),
+                                     ao["ARG2"].c_str());
+        // fun2 is needed iff TRANSQUERY
+        PosAttr *ro = createDynAttr ("index", apath + ".regex", n + ".regex", fun2, da, ao["LOCALE"],
+                                    CorpInfo::str2bool (ao["TRANSQUERY"]));
+        da->regex = ro;
+    } catch (FileAccessError&) {errno = 0;}
+    return da;
 }
 
 
@@ -76,7 +85,7 @@ Structure *Corpus::setup_struct (const string &name)
             string path = conf->opts ["PATH"];
             if (!conf->opts ["SUBCPATH"].empty())
                 ci->opts ["SUBCPATH"] = conf->opts ["SUBCPATH"];
-            s = new Structure (ci, path + name, name);
+            s = new Structure (ci, path + name, name, this);
         }
         structs.push_back (pair<string,Structure*> (name, s));
         s->complement = is_complement();
@@ -210,7 +219,103 @@ const string Corpus::get_sizes()
     return sizes;
 }
 
+WordList *Corpus::get_wordlist (const string &path)
+{
+    string name = path;
+    size_t p = path.rfind('/');
+    if (p != string::npos)
+        name.erase (0, p);
+    p = name.find('.');
+    if (p != string::npos)
+        name.erase (p);
+    return ::get_wordlist (path, "", name, get_conf("LOCALE"), get_conf("ENCODING"));
+}
+
+struct freqitem {
+    double freq;
+    int id;
+    string str;
+    bool operator< (const freqitem& other) const {
+        return freq > other.freq;
+    }
+};
+
+inline void get_top (vector<freqitem> &out, int id, const string &str, NumOfPos frq, NumOfPos &out_count,
+                     NumOfPos &out_total_frq, NumOfPos wlminfreq, NumOfPos wlmaxfreq, NumOfPos wlmaxitems)
+{
+    if (frq >= wlminfreq && (!wlmaxfreq || frq <= wlmaxfreq)) {
+        out_count++;
+        out_total_frq += frq;
+        if (out.size() < (size_t) wlmaxitems) {
+            out.push_back ({double(frq), id, str});
+            push_heap (out.begin(), out.end());
+        } else if (out.front().freq < frq) {
+            pop_heap (out.begin(), out.end());
+            out.pop_back();
+            out.push_back ({double(frq), id, str});
+            push_heap (out.begin(), out.end());
+        }
+    }
+}
+
+void wordlist (WordList *wl, const char *wlpat, vector<Frequency*> &addfreqs, Frequency *sortfreq,
+               vector<string> &whitelist, vector<string> &blacklist,
+			   NumOfPos wlminfreq, NumOfPos wlmaxfreq, NumOfPos wlmaxitems, const char *nonwordre,
+               vector<string> &out_list, NumOfPos &out_count, NumOfPos &out_total_frq)
+{
+    unordered_set<string> *wlist = NULL;
+    unordered_set<int> *blist = NULL;
+    if (!whitelist.empty())
+        wlist = new unordered_set<string>(whitelist.begin(), whitelist.end());
+    NumOfPos maxitems = wlmaxitems;
+    if (!blacklist.empty()) {
+        maxitems += blacklist.size();
+        blist = new unordered_set<int>();
+        for (auto it = blacklist.begin(); it != blacklist.end(); it++) {
+            int id = wl->str2id((*it).c_str());
+            if (id != -1)
+                blist->insert(id);
+        }
+    }
+    out_count = 0;
+    out_total_frq = 0;
+
+    vector<freqitem> pairs;
+    if (wlist) {
+        for (auto it = wlist->begin(); it != wlist->end(); it++) {
+            const string &str = *it;
+            int id = wl->str2id (str.c_str());
+            double frq = 0;
+            if (id != -1)
+                frq = sortfreq->freq (id);
+            get_top (pairs, id, str, frq, out_count, out_total_frq, wlminfreq, wlmaxfreq, wlmaxitems);
+        }
+    } else {
+        auto *gen = wl->regexp2strids (wlpat, 0, nonwordre);
+        while (!gen->end()) {
+            int id = gen->getId();
+            get_top (pairs, id, gen->getStr(), sortfreq->freq (id), out_count, out_total_frq, wlminfreq, wlmaxfreq, maxitems);
+            gen->next();
+        }
+        delete gen;
+    }
+    sort_heap (pairs.begin(), pairs.end());
+
+    for (auto it = pairs.begin(); it != pairs.end(); it++) {
+        if (!blist || blist->find((*it).id) == blist->end()) {
+            ostringstream oss;
+            oss << fixed << (*it).str << '\v' << (*it).freq;
+            for (auto f = addfreqs.begin(); f != addfreqs.end(); f++) {
+                double frq = 0;
+                if ((*it).id != -1)
+                    frq = (*f)->freq((*it).id);
+                oss << '\v' << frq;
+            }
+            out_list.push_back (oss.str());
+        }
+    }
+}
+
 const char *manatee_version() {return VERSION_STR;}
 
 // vim: ts=4 sw=4 sta et sts=4 si cindent tw=80:
-

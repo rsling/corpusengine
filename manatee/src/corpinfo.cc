@@ -1,7 +1,7 @@
 //  Copyright (c) 2001-2016  Pavel Rychly
 
 #include "corpus.hh"
-#include <finlib/fingetopt.hh>
+#include "fingetopt.hh"
 #include <unistd.h>
 #include <iostream>
 #include <iomanip>

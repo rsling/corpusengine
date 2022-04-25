@@ -6,17 +6,26 @@
 /* MacOS/DARWIN system */
 #undef DARWIN
 
+/* enable assertions */
+#undef DEBUG
+
 /* define if the compiler supports basic C++11 syntax */
 #undef HAVE_CXX11
 
 /* Define to 1 if you have the <dlfcn.h> header file. */
 #undef HAVE_DLFCN_H
 
+/* Define to 1 if you have the <fsa3/writefsa.h> header file. */
+#undef HAVE_FSA3_WRITEFSA_H
+
 /* Define to 1 if you have the `getopt' function. */
 #undef HAVE_GETOPT
 
 /* Define to 1 if you have the `getpagesize' function. */
 #undef HAVE_GETPAGESIZE
+
+/* Define to 1 if you have the <hat-trie/hat-trie.h> header file. */
+#undef HAVE_HAT_TRIE_HAT_TRIE_H
 
 /* Define to 1 if you have the <inttypes.h> header file. */
 #undef HAVE_INTTYPES_H
@@ -85,6 +94,21 @@
 /* Define to 1 if you have the <unistd.h> header file. */
 #undef HAVE_UNISTD_H
 
+/* Define to 1 if the system has the `__builtin_clzll' built-in function */
+#undef HAVE___BUILTIN_CLZLL
+
+/* Define to 1 if the system has the `__builtin_ctzll' built-in function */
+#undef HAVE___BUILTIN_CTZLL
+
+/* Define to 1 if the system has the `__builtin_expect' built-in function */
+#undef HAVE___BUILTIN_EXPECT
+
+/* "Use FSA3 automata for lexicons" */
+#undef LEXICON_USE_FSA3
+
+/* Defined so that it works in C++ */
+#undef LIKELY
+
 /* Define to 1 if `lstat' dereferences a symlink specified with a trailing
    slash. */
 #undef LSTAT_FOLLOWS_SLASHED_SYMLINK
@@ -115,6 +139,9 @@
 
 /* Define to 1 if you have the ANSI C header files. */
 #undef STDC_HEADERS
+
+/* Defined so that it works in C++ */
+#undef UNLIKELY
 
 /* Define to 1 if using ICU regexps */
 #undef USE_ICU

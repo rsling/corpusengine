@@ -1,23 +1,23 @@
-// Copyright (c) 1999-2015  Pavel Rychly, Milos Jakubicek
+// Copyright (c) 1999-2019  Pavel Rychly, Milos Jakubicek
 
 #ifndef BITIO_HH
 #define BITIO_HH
 
+#include <config.hh>
 #include <stdint.h>
+#include <assert.h>
 
 #define SHL(V,N) ((((long long) (sizeof(V) * 8)) <= (N)) ? (((void)(V)), 0) : ((V) << (N)))
 #define SHR(V,N) ((((long long) (sizeof(V) * 8)) <= (N)) ? (((void)(V)), 0) : ((V) >> (N)))
-
-#if defined __GNUC__ && (__GNUC__ > 3 || (__GNUC__ == 3 && __GNUC_MINOR__ >= 4))
-#define GCC_HAS_BUILTINS  1
 #define ULL_BITLENGTH (8 * sizeof (unsigned long long))
-#endif
 
 template <class ValueType>
 inline int_fast32_t ceilog_2 (ValueType x)
 {
-    //assert (x);
-#ifdef GCC_HAS_BUILTINS
+#ifdef DEBUG
+    assert (x);
+#endif
+#ifdef HAVE___BUILTIN_CLZLL
     return (x > 1) ? (ULL_BITLENGTH - __builtin_clzll (x - 1)) : 0;
 #else // assumes x > 0
     int_fast32_t v = 0;
@@ -30,8 +30,10 @@ inline int_fast32_t ceilog_2 (ValueType x)
 template <class ValueType>
 inline int_fast32_t floorlog_2 (ValueType x)
 {
-    //assert (x);
-#ifdef GCC_HAS_BUILTINS
+#ifdef DEBUG
+    assert (x);
+#endif
+#ifdef HAVE___BUILTIN_CLZLL
     return x ? (ULL_BITLENGTH - 1 - __builtin_clzll (x)) : -1;
 #else
     int_fast32_t v = -1;
@@ -143,12 +145,18 @@ public:
         }
     void gamma (ValueType x)
         {
+#ifdef DEBUG
+    assert (x);
+#endif
             int_fast32_t len = floorlog_2 (x);
             unary (len +1);
             binary_fix (x ^ (SHL(ValueType(1), len)), len);
         }
     void delta (ValueType x)
         {
+#ifdef DEBUG
+    assert (x);
+#endif
             int_fast32_t len = floorlog_2 (x);
             gamma (len +1);
             binary_fix (x ^ (SHL(ValueType(1), len)), len);
@@ -251,7 +259,7 @@ public:
                 bits = atomsize;
             }
             // now assuming curr != 0
-#ifdef GCC_HAS_BUILTINS
+#ifdef HAVE___BUILTIN_CTZLL
             int_fast32_t trail_zeros = __builtin_ctzll (curr);
             bits -= trail_zeros + 1;
             curr >>= trail_zeros + 1;

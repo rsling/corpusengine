@@ -1,4 +1,4 @@
-#!/usr/bin/env python
+#!/usr/bin/python3
 # Copyright (c) 2014-2016  Milos Jakubicek
 from __future__ import print_function
 from __future__ import unicode_literals
@@ -49,13 +49,13 @@ def print_aligned (al1_struc, al2_struc, al1_attr, al2_attr, al1_beg, al1_end,
         al2_tokens.insert (g2[i] - al2_begpos + i, G_TAG)
 
     if separate_docs and al1_endpos > d[0].end(d[1]):
-        binary_stdout.write('<doc>')
+        binary_stdout.write(b'<doc>')
         d[1] = d[0].num_at_pos(al1_endpos)
 
     binary_stdout.write(" ".join(al1_tokens).replace(" %s " % G_TAG, "").encode('utf-8'))
-    binary_stdout.write("\n")
+    binary_stdout.write(b"\n")
     binary_stdout.write(" ".join(al2_tokens).replace(" %s " % G_TAG, "").encode('utf-8'))
-    binary_stdout.write("\n")
+    binary_stdout.write(b"\n")
 
 def process_MLTStream (al1_struc, al2_struc, al1_attr, al2_attr, g1_struc,
         g2_struc, map_file, separate_docs, d):

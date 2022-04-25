@@ -5,8 +5,8 @@
 #include "conccrit.hh"
 #include "concstat.hh"
 #include "bgrstat.hh"
-#include <finlib/fsstat.hh>
-#include <finlib/srtruns.hh>
+#include "fsstat.hh"
+#include "srtruns.hh"
 #include "frsop.hh"
 #include <algorithm>
 #include <math.h>
@@ -15,7 +15,7 @@
 using namespace std;
 
 int Concordance::distribution (vector<int> &vals, vector<int> &beginnings,
-                               int yrange)
+                               int yrange, bool normalize)
 {
     vector<int>::iterator i;
     for (i = vals.begin(); i < vals.end(); i++)
@@ -33,9 +33,11 @@ int Concordance::distribution (vector<int> &vals, vector<int> &beginnings,
     }
     unlock();
     int maxy = *max_element (vals.begin(), vals.end());
-    double mult = (yrange - 1.0) / maxy;
-    for (i = vals.begin(); i < vals.end(); i++)
-        *i = int (round (*i * mult));
+    if (normalize) {
+        double mult = (yrange - 1.0) / maxy;
+        for (i = vals.begin(); i < vals.end(); i++)
+            *i = int (round (*i * mult));
+    }
     return maxy;
 }
 

@@ -1,7 +1,7 @@
 // Copyright (c) 2000-2009  Pavel Rychly
 
 #include <config.hh>
-#include <finlib/bigram.hh>
+#include "bigram.hh"
 #include "message.hh"
 #include <unistd.h>
 #include <iostream>

@@ -1,15 +1,17 @@
-//  Copyright (c) 1999-2017  Pavel Rychly, Milos Jakubicek
+//  Copyright (c) 1999-2018  Pavel Rychly, Milos Jakubicek
 
 #ifndef CORPUS_HH
 #define CORPUS_HH
 
-#include <finlib/range.hh>
+#include "range.hh"
 #include "posattr.hh"
 #include "corpconf.hh"
 #include "virtcorp.hh"
 #include "excep.hh"
 #include "levels.hh"
+#include "wordlist.hh"
 #include <vector>
+#include <unordered_set>
 
 using namespace std;
 
@@ -82,6 +84,7 @@ public:
                                       bool add_labels = true);
     const string get_sizes();
     void compile_docf (const char *attr, const char *docstruc);
+    void compile_star (const char *attr, const char *docstruc, const char *strucattr);
     void compile_frq (const char *attr);
     void compile_arf (const char *attr);
     void compile_aldf (const char *attr);
@@ -91,26 +94,54 @@ public:
                     vector<string> &words, vector<NumOfPos> &freqs,
                     vector<NumOfPos> &norms);
     virtual bool is_complement() { return false; }
+    virtual WordList *get_wordlist (const string &path);
 };
 
 
 class Structure: public Corpus {
 public:
+    Corpus *corpus;
     ranges *rng;
     const string name;
     string endtagstring;
     bool complement;
-    Structure (CorpInfo *i, const string &path, const string &n);
+private:
+    NumOfPos cached_size = -1;
+public:
+    Structure (CorpInfo *i, const string &path, const string &n, Corpus *c);
     Structure (CorpInfo *i, const string &n, VirtualCorpus *vc);
     virtual ~Structure() {delete rng;}
     virtual Position size () {return rng->size();}
+    virtual Position search_size () {
+        if (cached_size != -1)
+            return cached_size;
+        if (corpus && !conf->opts ["SUBCPATH"].empty()) {
+            RangeStream *rs = corpus->filter_query(rng->whole());
+            while (!rs->end()) {
+                cached_size++;
+                rs->next();
+            }
+            delete rs;
+            cached_size++;
+        } else
+            cached_size = rng->size();
+        return cached_size;
+    }
     virtual bool is_complement() {return complement;}
+    virtual FastStream *part_nums (RangeStream *r);
 //      RangeStream *whole();
 //      RangeStream *part (FastStream *filter);
 };
 
-const char *manatee_version();
 
+const char *manatee_version();
+void wordlist (WordList *wl, const char *wlpat, vector<Frequency*> &addfreqs, Frequency *sortfreq,
+               vector<string> &whitelist, vector<string> &blacklist,
+			   NumOfPos wlminfreq, NumOfPos wlmaxfreq, NumOfPos wlmaxitems, const char *nonwordre,
+               vector<string> &out_list, NumOfPos &out_count, NumOfPos &out_count_total);
+void calc_average_structattr (Corpus *c, const char *structname,
+                              const char *attrname, RangeStream *q, double &avg,
+                              NumOfPos &docf);
 #endif
 
 // vim: ts=4 sw=4 sta et sts=4 si cindent tw=80:

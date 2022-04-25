@@ -1,10 +1,10 @@
-// Copyright (c) 1999-2013  Pavel Rychly, Milos Jakubicek
+// Copyright (c) 1999-2019  Pavel Rychly, Milos Jakubicek
 
 #ifndef COMPSTREAM_HH
 #define COMPSTREAM_HH
 
-#include <finlib/fstream.hh>
-#include <finlib/bitio.hh>
+#include "fstream.hh"
+#include "bitio.hh"
 
 //-------------------- GolombPosStream<bitIterator> --------------------
 
@@ -57,7 +57,7 @@ protected:
     Position finval;
     NumOfPos rest;
     Position current;
-    void read_next () {
+    virtual void read_next () {
         if (rest > 0) {
             rest--;
             current += rb.delta();
@@ -66,10 +66,11 @@ protected:
     }
 
 public:
-    DeltaPosStream (bitIterator bi, NumOfPos count, Position fin, int skipbits=0)
+    DeltaPosStream (bitIterator bi, NumOfPos count, Position fin, int skipbits=0,
+                    bool dont_read = false)
         : bits (bi), rb (bits, skipbits), finval (fin), rest (count), 
         current (-1)
-        {read_next();}
+        {if (!dont_read) read_next();}
     virtual Position peek () {return current;}
     virtual Position next () {
         Position ret = current;
@@ -85,6 +86,32 @@ public:
     virtual NumOfPos rest_max () {return rest + (current!=finval);}
     virtual Position final () {return finval;}
     bool operator == (const DeltaPosStream &x) const {return rb == x.rb;}
+};
+
+
+//-------------------- CollDeltaPosStream<bitIterator> --------------------
+
+template <class bitIterator>
+class CollDeltaPosStream: public DeltaPosStream<bitIterator> {
+protected:
+    Position current_coll;
+    virtual void read_next () {
+        if (this->rest > 0) {
+            this->rest--;
+            this->current += this->rb.delta() -1;
+            current_coll = this->rb.gamma() -1;
+            if (current_coll % 2 == 1)
+                current_coll = - current_coll;
+            current_coll /= 2;
+            current_coll += this->current;
+        } else
+            this->current = this->finval;
+    }
+public:
+    CollDeltaPosStream (bitIterator bi, NumOfPos count, Position fin, int skipbits=0)
+        : DeltaPosStream<bitIterator>::DeltaPosStream (bi, count, fin, skipbits, true)
+        {this->current=0; read_next();}
+    virtual void add_labels (Labels &lab) {lab[1] = current_coll;}
 };
 
 

@@ -1,13 +1,17 @@
-// Copyright (c) 2001-2016  Pavel Rychly, Milos Jakubicek
+// Copyright (c) 2001-2018  Pavel Rychly, Milos Jakubicek
 
 #ifndef WRITELEX_HH
 #define WRITELEX_HH
 
-#include <finlib/lexicon.hh>
-#include <finlib/fromtof.hh>
+#include "lexicon.hh"
+#include "fromtof.hh"
 #include <math.h>
 #include <unordered_map>
 #include <functional>
+
+extern "C" {
+#include <hat-trie/hat-trie.h>
+}
 
 class write_lexicon
 {
@@ -26,7 +30,7 @@ class write_lexicon
     off_t lexftell;
     off_t last_lexf_ovf;
     int nextid;
-    map_lexicon *lex;
+    lexicon *lex;
     bool append, cache_was_cleared, added_was_cleared;
     int cache_miss, cache_queries;
     int new_item (const char *str);
@@ -56,6 +60,26 @@ class write_unique_lexicon
 public:
     write_unique_lexicon (const std::string &filename);
     ~write_unique_lexicon ();
+    int str2id(const char *str);
+    int size() {return nextid;}
+};
+
+class write_fsalex
+{
+    const std::string filename;
+    hattrie_t* hash;
+    int nextid;
+    bool write_lexfiles;
+    FILE *lexf;
+    ToFile<lexpos> *lsrtf, *lidxf;
+    off_t lexftell;
+    lexicon *oldlex;
+    ToFile<lexpos> *lovff;
+    off_t last_lexf_ovf;
+    void open_outfiles (void);
+public:
+    write_fsalex (const std::string &filename, bool write_lexfiles = true, bool append = true);
+    ~write_fsalex ();
     int str2id(const char *str);
     int size() {return nextid;}
 };

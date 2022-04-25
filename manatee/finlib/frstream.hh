@@ -3,7 +3,7 @@
 #ifndef FRSTREAM_HH
 #define FRSTREAM_HH
 
-#include <finlib/fstream.hh>
+#include "fstream.hh"
 
 
 class RangeStream {

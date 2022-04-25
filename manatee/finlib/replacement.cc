@@ -1,7 +1,7 @@
 // Copyright (c) 2013  Pavel Rychly
 
 #include <config.hh>
-#include <finlib/fingetopt.hh>
+#include "fingetopt.hh"
 
 #if ! HAVE_GETOPT
 

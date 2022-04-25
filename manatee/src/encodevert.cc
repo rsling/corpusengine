@@ -1,11 +1,11 @@
 // Copyright (c) 1999-2017  Pavel Rychly, Milos Jakubicek
 
-#include <finlib/fstream.hh>
-#include <finlib/writelex.hh>
-#include <finlib/fromtof.hh>
-#include <finlib/fingetopt.hh>
-#include <finlib/consumer.hh>
-#include <finlib/log.hh>
+#include "fstream.hh"
+#include "writelex.hh"
+#include "fromtof.hh"
+#include "fingetopt.hh"
+#include "consumer.hh"
+#include "log.hh"
 #include "config.hh"
 #include "corpconf.hh"
 #include <sstream>
@@ -275,32 +275,42 @@ int make_smaller_cache (int cache_size, const char *cache, const char *name)
 
 class write_attr {
 public:
-    string name;
+    const string name;
 protected:
     Position currpos;
     char *default_val;
     bool noregopt;
+    vector<NumOfPos> size;
 public:
     write_attr (const string &filename, const char *def, bool noregexopt)
         : name (filename), default_val (strdup(def)),
-          noregopt (noregexopt || skip_regexopt) {}
+          noregopt (noregexopt || skip_regexopt), size(0) {}
     virtual ~write_attr () {
         free(default_val);
+        if (!size.empty()) {
+            ToFile<int64_t> frqf (name + ".token");
+            for (vector<NumOfPos>::const_iterator it = size.begin();
+                 it != size.end(); it++)
+                frqf.put (*it);
+        }
     }
-    virtual void write (char *str, const char *curr_fileline = 0) = 0;
+    virtual void write (char *str, const char *curr_fileline = 0,
+                        NumOfPos size = 0) = 0;
     virtual void fill_up_to (Position pos) = 0;
-    virtual void write (const char *str, Position pos, const char *curr_fileline=0) = 0;
+    virtual void write (const char *str, Position pos, const char *curr_fileline=0,
+                        NumOfPos size = 0) = 0;
     Position get_pos() {return currpos;}
     virtual void compile_regexopt () {
         if (!noregopt && !corpname.empty()) {
-            size_t slash = name.rfind('/');
-            if (slash != name.npos)
-                name = string (name, slash + 1);
+            string aname = name;
+            size_t slash = aname.rfind('/');
+            if (slash != aname.npos)
+                aname = string (aname, slash + 1);
             CERR << "Creating regular expression optimization attribute "
-                 << name << endl;
-            if (system (("mkregexattr " + corpname + " " + name).c_str()) != 0)
+                 << aname << endl;
+            if (system (("mkregexattr " + corpname + " " + aname).c_str()) != 0)
                 CERR << "ERROR: failed to create regular expression attribute "
-                     << name << endl;
+                     << aname << endl;
         }
     }
 };
@@ -353,12 +363,17 @@ enc_err err_attr_undef ("undefined structure attribute",
                         "structure attribute (%s) not defined, ignoring");
 enc_err err_empty_line ("empty line", "empty line, ignoring");
 enc_err err_many_attr ("too many attributes", "too many attributes");
+enc_err err_overlong_attr ("overlong attribute value", "overlong attribute value");
 
 class write_full_attr: public write_attr {
     int reset_mem_counter;
     bool force_mem;
 protected:
+#ifdef LEXICON_USE_FSA3
+    write_fsalex *lex;
+#else
     write_lexicon *lex;
+#endif
     RevFileConsumer *rev;
     TextConsumer *corp;
     bool multivalue;
@@ -370,8 +385,12 @@ public:
                 int lexiconsize=0, bool noregexopt=false)
         : write_attr (filename, def, noregexopt), reset_mem_counter (0),
         force_mem (lexiconsize != 0),
+#ifdef LEXICON_USE_FSA3
+        lex (new write_fsalex(filename, true)),
+#else
         lex (new write_lexicon(filename, tt_scaling(tt, lex_mem, lexiconsize))),
-        rev (RevFileConsumer::create (name, tt_scaling(tt, rev_mem), 1, append_opt)),
+#endif
+        rev (RevFileConsumer::create (name, tt_scaling(tt, rev_mem), -1, append_opt)),
         corp (TextConsumer::create (tt, name, append_opt)),
         multivalue (multiv), multisep (multis) {
         currpos = append_opt ? corp->curr_size() : 0;
@@ -382,23 +401,37 @@ public:
         if (lex_size > 10000)
             compile_regexopt();
     }
-    void write (char *str, const char *curr_fileline = 0) {
+    void write (char *str, const char *curr_fileline = 0, NumOfPos s = 0) {
         if (!str)
             str = default_val;
         char *begin = str;
         size_t end;	
         for (; *str == ' '; str++);
-        for (end = strlen(str) - 1; str[end] == ' '; end--);
-        if (begin != str || end != strlen(str) - 1) {
-            str[end + 1] = 0;
+        for (end = strlen(str); end && str[end-1] == ' '; end--);
+        if (begin != str || end != strlen(str)) {
+            str[end] = 0;
             if (!curr_fileline) {
                 curr_fileline = fileline();
             }
             err_strip_space.emit_err (curr_fileline);
         }
-        int id = lex->str2id (str);
+        if (end > 32767) {
+            end = 32767;
+            str[end] = 0;
+            if (!curr_fileline) {
+                curr_fileline = fileline();
+            }
+            err_overlong_attr.emit_err (curr_fileline);
+        }
+        unsigned id = lex->str2id (str);
         corp->put (id);
         rev->put (id, currpos);
+        if (s) {
+            if (id < size.size())
+                size[id] += s;
+            else
+                size.push_back (s);
+        }
         if (multivalue) {
             if (!multisep) {
                 // multisep == "" --> store characters
@@ -425,6 +458,7 @@ public:
                 }
             }
         }
+#ifndef LEXICON_USE_FSA3
         // check lexicon cache size at each 1k for structattrs, 10M for posattrs
         if (!force_mem && currpos %
                 (corp->get_type() == TextConsumer::tint ? 1000 : 10000000)==0) {
@@ -462,10 +496,11 @@ public:
                 }
             }
         }
+#endif
         currpos++;
     }
     void fill_up_to (Position pos) {
-        int id;
+        size_t id;
         if (currpos < pos) {
             id = lex->str2id (default_val);
             while (currpos < pos) {
@@ -474,7 +509,8 @@ public:
             }
         }
     }
-    void write (const char *str, Position pos, const char *curr_fileline=0) {
+    void write (const char *str, Position pos, const char *curr_fileline=0,
+                NumOfPos size=0) {
         if (pos < currpos) {
             if (!curr_fileline)
                 curr_fileline = fileline();
@@ -485,7 +521,7 @@ public:
             return;
         }
         fill_up_to (pos);
-        write ((char *) str, curr_fileline);
+        write ((char *) str, curr_fileline, size);
     }
 };
 
@@ -506,28 +542,43 @@ public:
         if (lex_size > 10000)
             compile_regexopt();
     }
-    void write (char *str, const char *curr_fileline = 0) {
+    void write (char *str, const char *curr_fileline = 0, NumOfPos s = 0) {
         if (!str)
             str = default_val;
         char *begin = str;
         size_t end;
         for (; *str == ' '; str++);
-        for (end = strlen(str) - 1; str[end] == ' '; end--);
-        if (begin != str || end != strlen(str) - 1) {
-            str[end + 1] = 0;
+        for (end = strlen(str); end && str[end-1] == ' '; end--);
+        if (begin != str || end != strlen(str)) {
+            str[end] = 0;
             if (!curr_fileline) {
                 curr_fileline = fileline();
             }
             err_strip_space.emit_err (curr_fileline);
         }
-        lex->str2id (str);
+        if (end > 32767) {
+            end = 32767;
+            str[end] = 0;
+            if (!curr_fileline) {
+                curr_fileline = fileline();
+            }
+            err_overlong_attr.emit_err (curr_fileline);
+        }
+        unsigned id = lex->str2id (str);
+        if (s) {
+            if (id < size.size())
+                size[id] += s;
+            else
+                size.push_back (s);
+        }
         currpos++;
     }
     void fill_up_to (Position pos) {
         for (; currpos < pos; currpos++)
             lex->str2id (default_val);
     }
-    void write (const char *str, Position pos, const char *curr_fileline=0) {
+    void write (const char *str, Position pos, const char *curr_fileline=0,
+                NumOfPos size = 0) {
         if (pos < currpos) {
             if (!curr_fileline)
                 curr_fileline = fileline();
@@ -538,7 +589,7 @@ public:
             return;
         }
         fill_up_to (pos);
-        write ((char *) str, curr_fileline);
+        write ((char *) str, curr_fileline, size);
     }
 
 };
@@ -620,14 +671,15 @@ protected:
             nesteditem = true;
             regnum++;
             if (!i->value.empty())
-                store_val (i->value.c_str(), i->val_fileline);
+                store_val (i->value.c_str(), i->val_fileline, i->end - i->beg);
         }
         notstored.clear();
     }
-    virtual void store_val (const char *valuestr, const string &val_fileline) {
+    virtual void store_val (const char *valuestr, const string &val_fileline,
+                            NumOfPos size) {
         if (!vals)
             vals = new write_full_attr (path + ".val", TextConsumer::tint);
-        vals->write (valuestr, regnum, val_fileline.c_str());
+        vals->write (valuestr, regnum, val_fileline.c_str(), size);
     }
 public:
     write_region (const string &filename, const string &type, bool nested)
@@ -765,7 +817,8 @@ public:
             delete (*i).second;
         }
     }
-    virtual void store_val (const char *valuestr, const string &val_fileline) {
+    virtual void store_val (const char *valuestr, const string &val_fileline,
+                            NumOfPos size) {
         const char *s = valuestr;
         char attr_name [80];
         static char *value = NULL;
@@ -814,7 +867,7 @@ public:
             }
             /* XXX subst_ent & iconv (value) */
             if (a != ignored_attr)
-                a->write (value, regnum, val_fileline.c_str());
+                a->write (value, regnum, val_fileline.c_str(), size);
             s = skip_white (s);
         }
     }    
@@ -1160,8 +1213,9 @@ int encode (const string &corp_name, const string &corp_path,
     err_attr_undef.emit_summary();
     err_empty_line.emit_summary();
     err_many_attr.emit_summary();
+    err_overlong_attr.emit_summary();
     if (!verbose)
-        CERR << "Only first 100 occurrencies emitted, use -v to emit each occurrence.\n";
+        CERR << "Only first 100 occurrences emitted, use -v to emit each occurrence.\n";
 
     if (pipe_failed) return 1;
     else return 0;

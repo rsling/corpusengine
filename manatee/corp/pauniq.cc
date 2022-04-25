@@ -1,11 +1,17 @@
-//  Copyright (c) 1999-2015  Pavel Rychly, Milos Jakubicek
+//  Copyright (c) 1999-2021  Pavel Rychly, Milos Jakubicek
 
 #include "posattr.hh"
 #include "dynattr.hh"
 #include "regexopt.hh"
-#include <finlib/fsop.hh>
-#include <finlib/lexicon.hh>
-#include <finlib/regexplex.hh>
+#include "fsop.hh"
+#include "lexicon.hh"
+#include "regexplex.hh"
+
+class UniqFrequency: public Frequency {
+public:
+    UniqFrequency (WordList *w) {}
+    double freq(int id) {return 1;}
+};
 
 class UniqPosAttr : public PosAttr
 {
@@ -19,49 +25,42 @@ public:
     };
     class TextIter: public TextIterator {
         SequenceStream it;
-        map_lexicon &lex;
+        lexicon *lex;
     public:
-        TextIter (Position first, map_lexicon &l): 
-            it(first, l.size() -1, -1), lex(l) {}
-        virtual const char *next() {return lex.id2str (it.next());}
+        TextIter (Position first, lexicon *l):
+            it(first, l->size() -1, -1), lex(l) {}
+        virtual const char *next() {return lex->id2str (it.next());}
         virtual ~TextIter() {}
     };
-    map_lexicon lex;
-    MapBinFile<int64_t> *normf;
+    lexicon *lex;
     PosAttr *regex;
     
     UniqPosAttr (const std::string &path, const std::string &n, const std::string &locale, 
                  const std::string &encoding, int text_size)
-        :PosAttr (path, n, locale, encoding), lex (path), normf (NULL),
-         regex (NULL)
+        :PosAttr (path, n, locale, encoding), lex (new_lexicon (path)), regex (NULL)
     {
-        try {
-            normf = new  MapBinFile<int64_t> (path + ".norm");
-        } catch (FileAccessError&) {errno = 0;}
         try {
             DynFun *fun = createDynFun ("", "internal", "lowercase"); // lowercase = dummy here
             regex = createDynAttr ("index", path + ".regex", n + ".regex", fun,
                                    this, locale, false);
         } catch (FileAccessError&) {errno = 0;}
     }
-    virtual ~UniqPosAttr () {delete normf; delete regex;}
+    virtual ~UniqPosAttr () {delete regex; delete lex;}
 
-    virtual int id_range () {return lex.size();}
-    virtual const char* id2str (int id) {return lex.id2str (id);}
-    virtual int str2id(const char *str) {return lex.str2id (str);}
+    virtual int id_range () {return lex->size();}
+    virtual const char* id2str (int id) {return lex->id2str (id);}
+    virtual int str2id(const char *str) {return lex->str2id (str);}
     virtual int pos2id (Position pos) {return pos;}
-    virtual const char* pos2str (Position pos) {return lex.id2str (pos);}
+    virtual const char* pos2str (Position pos) {return lex->id2str (pos);}
     virtual IDIterator *posat (Position pos)
-        {return new IDIter (pos, lex.size());}
+        {return new IDIter (pos, lex->size());}
     virtual IDPosIterator *idposat (Position pos)
-        {return new IDPosIterator (new IDIter (pos, lex.size()),
-                                   new SequenceStream (0, size()-1, size()));}
+        {return new IDPosIterator (new IDIter (pos, lex->size()), size());}
     virtual TextIterator *textat (Position pos) {return new TextIter (pos, lex);}
     virtual FastStream *id2poss (int id) 
-        {return new SequenceStream (id, id, lex.size());}
-    virtual FastStream *dynid2srcids (int id) {return new EmptyStream();}
+        {return new SequenceStream (id, id, lex->size());}
     virtual FastStream *compare2poss (const char *pat, int cmp, bool ignorecase) {
-        return ::compare2poss<UniqPosAttr, map_lexicon>
+        return ::compare2poss<UniqPosAttr>
             (*this, lex, pat, cmp, ignorecase);
     }
     virtual FastStream *regexp2poss (const char *pat, bool ignorecase) {
@@ -69,23 +68,24 @@ public:
         if (regex)
             fs = optimize_regex (regex, pat, encoding);
         return new Gen2Fast<int>(
-            ::regexp2ids<map_lexicon>(lex, pat, locale, encoding, ignorecase,
-                                      NULL, fs));
+            ::regexp2ids (lex, pat, locale, encoding, ignorecase, NULL, fs));
     }
     virtual Generator<int> *regexp2ids (const char *pat, bool ignorecase,
                                         const char *filter_pat) {
         FastStream *fs = NULL;
         if (regex)
             fs = optimize_regex (regex, pat, encoding);
-        return ::regexp2ids<map_lexicon> (lex, pat, locale, encoding,
-                                          ignorecase, filter_pat, fs);
+        return ::regexp2ids (lex, pat, locale, encoding, ignorecase, filter_pat, fs);
     }
-    virtual NumOfPos freq (int id) {return 1;}
-    virtual NumOfPos docf (int id) {return 1;}
-    virtual float arf (int id) {return 1;}
-    virtual float aldf (int id) {return 1;}
-    virtual NumOfPos norm (int id) {return normf ? (*normf)[id] : 1;}
-    virtual NumOfPos size () {return lex.size();}
+    virtual IdStrGenerator *regexp2strids (const char *pat, bool ignorecase, const char *filter_pat = NULL) {
+        FastStream *fs = NULL;
+        if (regex)
+            fs = optimize_regex (regex, pat, encoding);
+        return ::regexp2strids (lex, pat, locale, encoding, ignorecase, filter_pat, fs);
+    }
+    virtual NumOfPos size () {return lex->size();}
+    virtual IdStrGenerator *dump_str() {return lex->pref2strids("");}
+    virtual Frequency* get_stat (const char *frqtype) {return new UniqFrequency(this);}
 };
 
 PosAttr *createUniqPosAttr (const std::string &path, const std::string &n,

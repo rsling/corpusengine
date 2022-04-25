@@ -1,10 +1,10 @@
 // Copyright (c) 1999-2013  Pavel Rychly, Milos Jakubicek
 
 #include <config.hh>
-#include <finlib/consumer.hh>
-#include <finlib/fromtof.hh>
-#include <finlib/bititer.hh>
-#include <finlib/bitio.hh>
+#include "consumer.hh"
+#include "fromtof.hh"
+#include "bititer.hh"
+#include "bitio.hh"
 #include <unistd.h>
 #include <iostream>
 #include <cstdlib>

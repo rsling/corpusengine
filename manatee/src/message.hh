@@ -4,7 +4,7 @@
 #define MESSAGES_HH
 
 #include <cstdio>
-#include <finlib/fingetopt.hh>
+#include "fingetopt.hh"
 
 class message
 {

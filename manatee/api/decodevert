@@ -1,4 +1,4 @@
-#!/usr/bin/env python
+#!/usr/bin/python3
 #  Copyright (c) 2014  Pavel Rychly
 from __future__ import print_function
 from __future__ import unicode_literals
@@ -82,17 +82,13 @@ class StructLines:
             return (tok, self.pos, '<%s%s%s>' % (self.name, attrs, close), self)
 
 
-def decode_corpus (corp, attrs=None, structs=None, fromtok=None, totok=None):
-    if attrs is None:
-        attrs = corp.get_conf('ATTRLIST')
-    if structs is None:
-        structs = corp.get_conf('STRUCTLIST')
-    if fromtok is None:
-        fromtok = 0
-    if totok is None:
-        totok = corp.size()
+def decode_corpus (corp, do_dyn):
+    attrs = corp.get_conf('ATTRLIST')
+    structs = corp.get_conf('STRUCTLIST')
+    fromtok = 0
+    totok = corp.size()
     attrs = [corp.get_attr(a).textat(fromtok) for a in attrs.split(',')
-             if not corp.get_conf(a+'.DYNAMIC')]
+             if do_dyn or not corp.get_conf(a+'.DYNAMIC')]
     structs = [StructLines(corp, s, fromtok) for s in structs.split(',')]
     nextstruct = PriorityQueue()
     for s in structs:
@@ -113,9 +109,12 @@ def decode_corpus (corp, attrs=None, structs=None, fromtok=None, totok=None):
         binary_stdout.write(b'\n')
             
 if __name__ == "__main__":
+    do_dyn = False
     if sys.argv[1:]:
         manatee.setEncoding("UTF-8")
-        decode_corpus (manatee.Corpus(sys.argv[1]))
+        if len(sys.argv) > 2 and sys.argv[2] == "--dynattr":
+            do_dyn = True
+        decode_corpus (manatee.Corpus(sys.argv[1]), do_dyn)
     else:
-        print("Usage: %s CORPUS" % sys.argv[0], file=sys.stderr)
+        print("Usage: %s CORPUS [--dynattr]" % sys.argv[0], file=sys.stderr)
         print("Decodes a corpus -- creates a vertical file from encoded data", file=sys.stderr)

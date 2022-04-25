@@ -3,7 +3,7 @@
 #ifndef BITITER_HH
 #define BITITER_HH
 
-#include <finlib/seek.hh>
+#include "seek.hh"
 #include <iterator>
 
 

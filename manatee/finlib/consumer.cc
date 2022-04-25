@@ -1,13 +1,13 @@
 // Copyright (c) 2003-2016  Pavel Rychly, Milos Jakubicek
 
-#include <finlib/seek.hh>
-#include <finlib/excep.hh>
-#include <finlib/consumer.hh>
-#include <finlib/bititer.hh>
-#include <finlib/bitio.hh>
-#include <finlib/fromtof.hh>
-#include <finlib/binfile.hh>
-#include <finlib/fstream.hh>
+#include "seek.hh"
+#include "excep.hh"
+#include "consumer.hh"
+#include "bititer.hh"
+#include "bitio.hh"
+#include "fromtof.hh"
+#include "binfile.hh"
+#include "fstream.hh"
 #include <limits>
 #include <stdexcept>
 
@@ -22,12 +22,13 @@ public:
 };
 
 class write_oneseg : public write_segfile {
+    string path;
 protected:
     FILE *segf;
     ToFile<uint32_t> seg;
 public:
     write_oneseg (const string &filename, bool append=false)
-        : segf (fopen ((filename + ".seg").c_str(), (append ? "rb+" : "wb"))), 
+        : path (filename), segf (fopen ((filename + ".seg").c_str(), (append ? "rb+" : "wb"))),
         seg (segf) {}
     virtual ~write_oneseg () {fclose (segf);}
     virtual void write (off_t bytes, int bits) {
@@ -39,7 +40,9 @@ public:
     virtual void get_last (off_t &bytes, int &bits) {
         uint32_t storedbits;
         fseeko (segf, -4, SEEK_END);
-        fread (&storedbits, sizeof (storedbits), 1 , segf);
+        if (fread (&storedbits, sizeof (storedbits), 1 , segf) != 1) {
+            throw runtime_error("write_oneseg::get_last(): fread failed");
+        }
         fseeko (segf, -4, SEEK_END);
         bytes = storedbits / 8;
         bits = storedbits % 8;
@@ -66,12 +69,16 @@ public:
     virtual void get_last (off_t &bytes, int &bits) {
         uint32_t storedbytes;
         fseeko (segf, -4, SEEK_END);
-        fread (&storedbytes, sizeof (storedbytes), 1 , segf);
+        if (fread (&storedbytes, sizeof (storedbytes), 1 , segf) != 1) {
+            throw runtime_error("write_bigseg::get_last(): fread failed");
+        }
         fseeko (segf, -4, SEEK_END);
         bytes = storedbytes;
         int8_t storedbits;
         fseeko (seg2f, -1, SEEK_END);
-        fread (&storedbits, sizeof (storedbits), 1 , seg2f);
+        if (fread (&storedbits, sizeof (storedbits), 1 , seg2f) != 1) {
+            throw runtime_error("write_bigseg::get_last(): fread failed");
+        }
         fseeko (seg2f, -1, SEEK_END);
         bits = storedbits;
     }
@@ -107,11 +114,15 @@ public:
         uint16_t last_off_val;
         uint32_t last_seg_val;
         fseeko (offf, -2, SEEK_END);
-        fread (&last_off_val, sizeof (last_off_val), 1 , offf);
+        if (fread (&last_off_val, sizeof (last_off_val), 1 , offf) != 1) {
+            throw runtime_error("write_gigaseg::get_last(): fread failed");
+        }
         fseeko (offf, -2, SEEK_END);
         segnum = ftello (offf) / sizeof(uint16_t) % 16;
         fseeko (segf, -4, SEEK_END);
-        fread (&last_seg_val, sizeof (last_seg_val), 1 , segf);
+        if (fread (&last_seg_val, sizeof (last_seg_val), 1 , segf) != 1) {
+            throw runtime_error("write_gigaseg::get_last(): fread failed");
+        }
         if (segnum == 0)
             fseeko (segf, -4, SEEK_END);
         lastseg = off_t(last_seg_val) * 2048;
@@ -131,12 +142,13 @@ protected:
     Writer *delta;
     static const char signature[7];
     write_segfile *seg;
+    string path;
 public:
     DeltaTextConsumer (const string &path, int seg_size, write_segfile *seg,
                        bool append)
         : seg_size (seg_size), append_to_end (append),
           textf (fopen (path.c_str(), (append_to_end ? "rb+" : "wb"))),
-          text_size (0), seg (seg)
+          text_size (0), seg (seg), path (path)
     {
         if (!textf) throw FileAccessError (path, "DeltaTextConsumer()");
         if (append_to_end) {
@@ -155,7 +167,9 @@ public:
             unsigned char last_byte;
             seg->get_last (bytes, skip_bits);
             fseeko (textf, -1, SEEK_END);
-            fread (&last_byte, 1, 1, textf);
+            if (fread (&last_byte, 1, 1, textf) != 1) {
+                throw FileAccessError(path, "DeltaTextConsumer(): fread");
+            }
             fseeko (textf, bytes, SEEK_SET);
             deltafile = new OutFileBits_tell(textf);
             delta = new Writer (*deltafile);
@@ -173,7 +187,7 @@ public:
             delta = new Writer (*deltafile);
         }
     }
-    virtual ~DeltaTextConsumer() 
+    virtual ~DeltaTextConsumer() noexcept(false)
     {
         seg->write (deltafile->tell(), delta->bitslen());
         delete delta;
@@ -182,7 +196,9 @@ public:
         if (!append_to_end) {
             // write header
             fseeko (textf, 0, SEEK_SET);
-            fwrite (signature, sizeof (signature) -1, 1, textf);
+            if (fwrite (signature, sizeof (signature) -1, 1, textf) != 1) {
+                throw FileAccessError(path, "~DeltaTextConsumer(): fwrite");
+            }
         }
 
         // write seg_size and text_size
@@ -216,22 +232,28 @@ class IntTextConsumer: public TextConsumer {
 protected:
     static const char signature[16];
     FILE *textf;
+    string path;
 public:
     IntTextConsumer (const string &path, bool append=false)
-        : textf (fopen (path.c_str(), (append ? "rb+" : "wb")))
+        : textf (fopen (path.c_str(), (append ? "rb+" : "wb"))), path (path)
     {
         if (!textf) throw FileAccessError (path, "IntTextConsumer");
         if (append)
             fseeko (textf, 0, SEEK_END);
-        else
-            fwrite (signature, 16, 1, textf);
+        else {
+            if (fwrite (signature, 16, 1, textf) != 1) {
+                throw FileAccessError (path, "IntTextConsumer(): fwrite");
+            }
+        }
     }
     virtual ~IntTextConsumer() {
         fclose (textf);
     }
     virtual void put (int id) {
         int32_t idt = id;
-        fwrite (&idt, sizeof (int32_t), 1, textf);
+        if (fwrite (&idt, sizeof (int32_t), 1, textf) != 1) {
+            throw FileAccessError (path, "~IntTextConsumer(): fwrite");
+        }
     }
     virtual Position curr_size()
     {

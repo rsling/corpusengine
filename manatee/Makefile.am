@@ -1,4 +1,4 @@
-SUBDIRS = finlib corp query concord src api
+SUBDIRS = hat-trie fsa3 finlib corp query concord src api
 ACLOCAL_AMFLAGS = -I config
 
 doxygen:

@@ -56,7 +56,7 @@ static const char *str2lower (const char *str, const char *locale,
 
  // USE_ICU
 #elif defined BUILDIN_PCRE_TABLES
-#include <finlib/regpref.hh>
+#include "regpref.hh"
 
 static const char *str2lower (const char *str, const char *locale, 
                         const char *encoding)

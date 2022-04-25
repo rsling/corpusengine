@@ -1,14 +1,16 @@
-//  Copyright (c) 2002-2015  Pavel Rychly, Milos Jakubicek
+//  Copyright (c) 2002-2021  Pavel Rychly, Milos Jakubicek
 
 #include "subcorp.hh"
 #include "frsop.hh"
 #include "cqpeval.hh"
-#include <finlib/fromtof.hh>
+#include "fromtof.hh"
 #include <dirent.h>
 #include <iostream>
 #include <sys/stat.h>
 #include <stdint.h>
 #include <memory>
+#include <algorithm>
+
 
 using namespace std;
 
@@ -93,6 +95,21 @@ string SubCorpus::get_info()
     return "";
 }
 
+WordList *SubCorpus::get_wordlist (const string &path) {
+    string prefix = path;
+    size_t dot = prefix.rfind('/');
+    if (dot != string::npos)
+        prefix = prefix.substr (dot+1);
+    string name = prefix;
+    dot = name.find('.');
+    if (dot != string::npos)
+        name.erase (dot);
+    return ::get_wordlist (path, get_conf("SUBCPATH") + prefix, name,
+                           get_conf("LOCALE"), get_conf("ENCODING"), true,
+                           complement? Corpus::get_wordlist(path) : 0);
+}
+
+
 static inline bool isDir (const char *path)
 {
     struct stat st;
@@ -169,56 +186,19 @@ void find_subcorpora (const char *subcdir,
 
 // -------------------SubCorpPosAttr -----------------------
 
-#define GET_FREQ(freqf, func) \
-    if (freqf) { \
-        NumOfPos freq = (*(freqf))[id]; \
-        if (complement) \
-            return attr->func (id) - freq; \
-        return freq; \
-    } else \
-        return -1LL;
-
-template <class NormClass=MapBinFile<int64_t>,
-          class FreqClass=MapBinFile<uint32_t>,
-          class FloatFreqClass=MapBinFile<float> >
 class SubCorpPosAttr : public PosAttr
 {
     PosAttr *attr;
-    NormClass *normf, *freq64f;
-    FreqClass *freqf, *docff;
-    FloatFreqClass *arff, *aldff;
     bool complement;
 public:
     SubCorpPosAttr (PosAttr *pa, const string &subcpath, bool complement)
-        : PosAttr (pa->attr_path, pa->name, pa->locale, pa->encoding),
-          attr (pa), normf (NULL), freq64f (NULL), freqf (NULL), docff (NULL),
-          arff (NULL), aldff (NULL), complement (complement)
+        : PosAttr (pa->attr_path, pa->name, pa->locale, pa->encoding, subcpath + pa->name),
+          attr (pa), complement (complement)
     {
         const string path = subcpath + pa->name;
-        try {
-            freqf = new FreqClass (path + ".frq");
-        } catch (FileAccessError&) {
-            try {
-                freq64f = new NormClass (path + ".frq64");
-            } catch (FileAccessError&) {errno = 0;}
-        }
-        try {
-            normf = new NormClass (path + ".norm");
-        } catch (FileAccessError&) {errno = 0;}
-        try {
-            docff = new FreqClass (path + ".docf");
-        } catch (FileAccessError&) {errno = 0;}
-        try {
-            arff = new FloatFreqClass (path + ".arf");
-        } catch (FileAccessError&) {errno = 0;}
-        try {
-            aldff = new FloatFreqClass (path + ".aldf");
-        } catch (FileAccessError&) {errno = 0;}
     }
     virtual ~SubCorpPosAttr () {
         delete attr;
-        delete freqf; delete freq64f;
-        delete normf; delete docff; delete arff; delete aldff;
     }
     virtual int id_range () {return attr->id_range();}
     virtual const char* id2str (int id) {return attr->id2str (id);}
@@ -237,20 +217,22 @@ public:
     virtual Generator<int> *regexp2ids (const char *pat, bool ignorecase,
                                         const char *filter_pat = NULL)
             {return attr->regexp2ids (pat, ignorecase, filter_pat);}
+    virtual IdStrGenerator *regexp2strids (const char *pat, bool ignorecase, const char *filter_pat = NULL)
+            {return attr->regexp2strids (pat, ignorecase, filter_pat);}
     virtual NumOfPos size() {return attr->size();}
     // non-forwarding methods follow
-    virtual NumOfPos freq (int id) {if(id < 0) return 0; if (freqf) {GET_FREQ (freqf, freq)}
-                                    else {GET_FREQ (freq64f, freq)}}
-    virtual NumOfPos docf (int id) {if(id < 0) return 0; GET_FREQ (docff, docf)}
-    virtual float arf (int id) {if(id < 0) return 0; GET_FREQ (arff, arf)}
-    virtual float aldf (int id) {if(id < 0) return 0; GET_FREQ (aldff, aldf)}
-    virtual NumOfPos norm (int id) {if (normf) {if(id < 0) return 0; GET_FREQ (normf, norm)}
-                                    else return freq (id);}
+    virtual Frequency *get_stat (const char *frqtype) {
+        Frequency *freq = ::get_stat(get_freqpath(), frqtype);
+        if (complement)
+            return new ComplementFrequency(attr->get_stat(frqtype), freq);
+        return freq;
+    }
+    virtual IdStrGenerator *dump_str() {return attr->dump_str();}
 };
 
 PosAttr * createSubCorpPosAttr (PosAttr *pa, const string &subcpath,
                                 bool complement) {
-    return new SubCorpPosAttr<> (pa, subcpath, complement);
+    return new SubCorpPosAttr (pa, subcpath, complement);
 }
 
 void merge_subcorpora(const char *subc1, const char *subc2, const char *subcout)

@@ -1,4 +1,4 @@
-#!/usr/bin/env python
+#!/usr/bin/python3
 #  Copyright (c) 2008-2015  Pavel Rychly, Milos Jakubicek, Vit Baisa
 from __future__ import print_function
 from __future__ import unicode_literals
@@ -33,8 +33,10 @@ def process_def_file (corpname, subcdir, infile):
     sys.stdout.write("Compiling subcorpora...\n")
     infile = open(infile)
     corp = manatee.Corpus(corpname)
-    if not os.path.isdir(subcdir):
+    try:
         os.mkdir(subcdir)
+    except FileExistsError:
+        pass
     frqattrs = []
     attrlist = corp.get_conf("ATTRLIST")
     while 1:

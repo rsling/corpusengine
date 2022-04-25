@@ -1,7 +1,7 @@
 // Copyright (c) 2000-2015  Pavel Rychly
 
-#include <finlib/bigram.hh>
-#include <finlib/fingetopt.hh>
+#include "bigram.hh"
+#include "fingetopt.hh"
 #include "corpus.hh"
 #include "bgrstat.hh"
 #include <unistd.h>

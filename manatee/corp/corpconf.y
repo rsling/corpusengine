@@ -341,9 +341,9 @@ CorpInfo *loadCorpInfo (const std::string &corp_name_or_path, bool no_defaults) 
 
 	yyparse();
 
-	if (!no_defaults) {
-		result->set_defaults();
-	}
     result->conffile = configPath;
+	if (!no_defaults) {
+		result->set_defaults(result, CorpInfo::Corpus_type);
+	}
     return result;
 }

@@ -1,25 +1,32 @@
 /* -*- C++ -*- */
-//  Copyright (c) 1999-2016  Pavel Rychly, Milos Jakubicek
+//  Copyright (c) 1999-2020  Pavel Rychly, Milos Jakubicek
 
 %module manatee
 
 // prevent colisions with wmap
 #define SwigPyIterator manatee_SwigPyIterator
 
+%ignore regexp_pattern::regexp_pattern();
+
 %{
-//  Copyright (c) 1999-2016  Pavel Rychly, Milos Jakubicek
+//  Copyright (c) 1999-2020  Pavel Rychly, Milos Jakubicek
 #include "concget.hh"
 #include "concstat.hh"
 #include "cqpeval.hh"
 #include "frsop.hh"
 #include "subcorp.hh"
+#include "keyword.hh"
 #include <finlib/bigram.hh>
 #include <finlib/fsstat.hh>
+#include <finlib/regpref.hh>
 #include <math.h>
 #include <algorithm>
 %}
 
 %include common.i
+%include typemaps.i
+%include std_unordered_set.i
+%template() std::unordered_set<std::string>;
 
 void languages (std::vector<std::string> &out);
 
@@ -42,6 +49,15 @@ public:
 };
 
 %template(IntGenerator)  Generator<int>;
+%template(StringGenerator)  Generator<std::string>;
+
+class IdStrGenerator {
+public:
+    virtual void next();
+    virtual bool end();
+    virtual int getId();
+    virtual std::string getStr();
+};
 
 /** Stream of ranges */
 class RangeStream {
@@ -49,14 +65,14 @@ public:
     /** Moves stream to next range */
     virtual bool next() throw (FileAccessError)=0;
     /** Tests whether the stream is at the end */
-    virtual bool end();
+    virtual bool end() const;
     /** Gets begin of current range  */
-    virtual Position peek_beg();
+    virtual Position peek_beg() const;
     /** Gets end of current range  */
-    virtual Position peek_end();
-    /** Gets begin of the first range after position pos */
+    virtual Position peek_end() const;
+    /** Gets begin of the first range starting on or after position pos */
     virtual Position find_beg (Position pos);
-    /** Gets end of the first range after position pos */
+    /** Gets begin of the first range ending on or after position pos */
     virtual Position find_end (Position pos);
     %extend {
         /** Gets number of remaining ranges in the stream */
@@ -70,7 +86,7 @@ public:
         }
         /** Fills in a list of collocations, odd positions are label numbers,
          * even positions are collocation positions relative to KWIC beg */
-        void collocs (std::vector<int> &colls) {
+        void collocs (std::vector<int> &colls) const {
             Labels lab;
             self->add_labels (lab);
             for (Labels::iterator it = lab.begin(); it != lab.end(); it++) {
@@ -105,7 +121,7 @@ public:
 };
 
 /** Corpus positional attribute */
-class PosAttr
+class PosAttr : public WordList
 {
 public:
     /** Gets number of IDs */
@@ -142,27 +158,26 @@ public:
             return self->regexp2ids(pat, false, filter_pat);
         }
     }
+    /** Iterates over all strings */
+    virtual Generator<std::string> *dump_str();
     /** Gets frequency of a given ID */
-    virtual NumOfPos freq (int id);
-    /** Gets document frequency of a given ID */
-    virtual NumOfPos docf (int id);
-    /** Gets average reduced frequency of a given ID */
-    virtual float arf (int id);
-    /** Gets average logarithm-distanced frequency of a given ID */
-    virtual float aldf (int id);
-    /** Gets norm of a given ID */
-    virtual NumOfPos norm (int id);
+    virtual NumOfPos freq (int id) throw (FileAccessError);
     /** Gets size (number of positions) of a given ID */
     virtual NumOfPos size ();
     /** Name of the attribute */
     const std::string name;
+    /** Data path of the attribute */
+    const std::string attr_path;
 };
+
 
 /** Corpus structure */
 class Structure {
 public:
     /** Gets number of structures */
     NumOfPos size()=0;
+    /** Gets number of structures (differs from size() for subcorpora) */
+    NumOfPos search_size()=0;
     /** Creates a PosAttr object for a given attribute of this structure */
     PosAttr *get_attr (const char *attr_name) throw (AttrNotFound);
     /** Name of the structure */
@@ -230,6 +245,11 @@ public:
      */
     void compile_aldf (const char *attr);
     /**
+     * Computes star rating for attribute 'attr' as average value of structure
+     * attribute 'structattr' on structure 'struc'
+     */
+    void compile_star (const char *attr, const char *docstruc, const char *structattr);
+    /**
      * Computes document structure frequency, i.e. in how many documents
      * indicated by the "struc" structure each item of the "attr" positional
      * attribute appears
@@ -246,6 +266,9 @@ public:
     void freq_dist (DisownRangeStream *r, const char *crit, int limit,
                     Tokens &words, std::vector<NumOfPos> &freqs,
                     std::vector<NumOfPos> &norms);
+    /** Open wordlist at the given path */
+    WordList *get_wordlist (const std::string path) throw (FileAccessError);
+
     %newobject eval_query;
     %newobject filter_fstream;
     %extend {
@@ -264,6 +287,10 @@ public:
                         Tokens &words, std::vector<NumOfPos> &freqs,
                         std::vector<NumOfPos> &norms) {
             self->freq_dist (new Pos2Range(r),crit,limit,words,freqs,norms);
+        }
+        /** Creates RangeStream from FastStream */
+        RangeStream *Pos2Range (DisownFastStream *f) {
+            return new Pos2Range (f);
         }
         /** Creates FastStream from RangeStream */
         FastStream *Range2Pos (DisownRangeStream *r) {
@@ -461,13 +488,15 @@ public:
      */
     void sort_idx (const char *crit,Tokens &chars,std::vector<int> &idxs,
                    bool firstCharOnly);
-    /** Compute distribution over the corpus
-     * @param[out] vals Resulting values
-     * @param[out] vals Resulting beginnings
-     * @param[in] yrange Range of the y-scale
+    /** Compute the corpus position hstogram of the elements
+     * @param[out] vals Histogram bin values
+     * @param[out] beginnings Corpus positions of the bin beginnings
+     * @param[in] yrange Number of bins to calculate
+     * @param[in] normalize Scale vals to [0, yrange-1], otherwise provide raw counts
+     * @return Maximum raw bin value
      */
     void distribution (std::vector<int> &vals, std::vector<int> &beginnings,
-                       int yrange);
+                       int yrange, bool normalize=true);
     /** Compute Average Reduced Frequency (ARF) */
     double compute_ARF();
     /** Annotates concordance line linenum by the given group */
@@ -758,8 +787,7 @@ bool create_subcorpus (const char *subcpath, Corpus *corp,
 
 %{
     bool create_subcorpus_from_query (const char *subcpath, Corpus *corp,
-                       const char *structname, const char *query)
-    throw (FileAccessError, AttrNotFound, CorpInfoNotFound, EvalQueryException) {
+                       const char *structname, const char *query) {
         return create_subcorpus (subcpath, corp, structname, query);
     }
 %}
@@ -815,7 +843,7 @@ double compute_fALD (FastStream *s, Position size);
 
 %{
 struct labstat { int psum, pcount, nsum, ncount; Position pos; };
-void estimate_colloc_poss(FastStream *s, std::vector<int> &collposs, int maxcoll) {
+void estimate_colloc_poss(FastStream *s, std::vector<Position> &collposs, int maxcoll) {
     Labels lab;
     std::vector<labstat> stats;
     labstat lstat = {0, 0, 0, 0, 0};
@@ -861,11 +889,13 @@ void estimate_colloc_poss(FastStream *s, std::vector<int> &collposs, int maxcoll
  * @param[out] collposs Vector of collocation positions
  * @param[in] maxcoll Number of collocations
  */
-void estimate_colloc_poss(FastStream *s, std::vector<int> &collposs, int maxcoll);
+void estimate_colloc_poss(FastStream *s, std::vector<Position> &collposs, int maxcoll);
 
 /** Encapsulates corpus configuration file info */
 class CorpInfo {
 public:
+    /** "Clever" bool check (y/Yes/t/True/1 vs n/No/f/False/O) */
+    static bool str2bool (const std::string &str);
     /** Dumps the configuration in proper format to a string */
     std::string dump (int indent=0);
     /** Adds attribute to configuration */
@@ -894,6 +924,48 @@ CorpInfo *loadCorpInfoDefaults (const char *corp_name_or_path);
 
 /** Creates CorpInfo object by path/name of corpus only using the registry contents */
 CorpInfo *loadCorpInfoNoDefaults (const char *corp_name_or_path);
+
+%nodefaultctor kwitem;
+struct kwitem {
+    int id1, id2;
+    float score;
+    std::string str;
+    double *freqs;
+    %extend {
+        PyObject * get_freqs(int size) {
+            int i;
+            PyObject *l = PyList_New(size);
+            for (i = 0; i < size; i++) {
+                PyObject *o = PyFloat_FromDouble((double) self->freqs[i]);
+                PyList_SetItem(l, i, o);
+            }
+            return l;
+        }
+    }
+};
+
+%apply std::vector<std::string>& INPUT {std::vector<std::string> &filters }
+%apply std::vector<string>& INPUT {std::vector<string> &addfreqs }
+%apply std::unordered_set<std::string>& INPUT {std::unordered_set<std::string> &whitelist, std::unordered_set<std::string> &blacklist }
+
+class Keyword {
+public:
+    Keyword (Corpus *c1, Corpus *c2, WordList *wl1, WordList *wl2, float N,
+             unsigned maxlen, int minfreq, int maxfreq, std::unordered_set<std::string> &blacklist,
+             std::unordered_set<std::string> &whitelist, const char *frqtype, std::vector<string> &addfreqs,
+             std::vector<std::string> pos_filters, std::vector<std::string> neg_filters, FILE* progress);
+    int size();
+    const kwitem* next();
+    %extend {
+        PyObject * get_totals() {
+            PyObject *l = PyList_New(3);
+            PyList_SetItem(l, 0, PyLong_FromLongLong(self->totalcount));
+            PyList_SetItem(l, 1, PyLong_FromLongLong(self->totalfreq1));
+            PyList_SetItem(l, 2, PyLong_FromLongLong(self->totalfreq2));
+            return l;
+        }
+    }
+};
 
 
 class TokenLevel;
@@ -929,5 +1001,31 @@ public:
 TokenLevel *new_TokenLevel (const char *path);
 MLTStream *full_level (TokenLevel *level);
 
+%apply NumOfPos& OUTPUT { NumOfPos &out_count, NumOfPos &out_count_total };
+%apply std::vector<std::string>& INPUT {std::vector<std::string> &whitelist, std::vector<std::string> &blacklist, std::vector<std::string> &wlnums }
+%apply std::vector<Frequency*>& INPUT {std::vector<Frequency*> &addfreqs }
+%apply std::vector<std::string>& OUTPUT {std::vector<std::string> &out_list };
+void wordlist (WordList *wl, const char *wlpat, std::vector<Frequency*> &addfreqs, Frequency *sortfreq,
+               std::vector<std::string> &whitelist, std::vector<std::string> &blacklist,
+               NumOfPos wlminfreq, NumOfPos wlmaxfreq, NumOfPos wlmaxitems, const char *nonwordre,
+               std::vector<std::string> &out_list, NumOfPos &out_count, NumOfPos &out_count_total);
+
+%apply NumOfPos& OUTPUT { NumOfPos &docf };
+%apply double& OUTPUT { double &avg };
+void calc_average_structattr (Corpus *c, const char *structname, const char
+     *attrname, DisownRangeStream *q, double &avg, NumOfPos &docf);
+
+class regexp_pattern {
+public:
+    %extend {
+        regexp_pattern(char *pattern, char* locale=0, char *encoding=0) {
+            regexp_pattern *re = new regexp_pattern(pattern, locale, encoding);
+            if (re->compile()) throw runtime_error("failed to compile regexp");
+            return re;
+        };
+    }
+
+    bool match(char *str);
+};
 // vim: ts=4 sw=4 sta et sts=4 si cindent tw=80:
 

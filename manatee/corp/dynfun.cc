@@ -27,71 +27,8 @@ struct fun_item {
 #include <system_error>
 #include <regex>
 
-#define TLD(tld) tld,
-static const std::unordered_set<std::string> tlds = {
-    #include "tlds.h"
-};
-#undef TLD
-
-const char * _url3domain (const char* url, int level)
-{
-    static char *result = NULL;
-    static size_t ressize = 0;
-    const char *firstslash = strchr (url, '/');
-    if (firstslash && firstslash != url &&
-        *(firstslash - 1) == ':' && *(firstslash + 1) == '/')
-        url = firstslash + 2; // skip protocol name
-    if (!strncmp(url, "www.", 4))
-        url += 4;
-    const char *end = url;
-    while (*end && *end != '/')
-        end++;
-    while (end != url && (isdigit (*(end - 1)) || *(end - 1) == ':'))
-        end--; // skip port number
-    const char *beg = (level ? end : url);
-    if(level) {
-        level++;
-        const char* parts[level];
-        while (level--) {
-            if (beg != url)
-                beg--;
-            while (beg != url && *beg != '.')
-                beg--;
-            parts[(sizeof parts / sizeof *parts) - level - 1] = beg == url ? beg : beg + 1;
-        }
-
-        if((sizeof parts / sizeof *parts) >= 2) {
-            std::string s(parts[1], end - parts[1]);
-            if (tlds.count(s)) {
-                beg = parts[(sizeof parts / sizeof *parts) - 1];
-            } else {
-                beg = parts[(sizeof parts / sizeof *parts) - 2];
-            }
-        }
-    }
-
-    size_t len = end - beg;
-    if (ressize <= len) {
-        ressize = len + 1;
-        result = (char *) realloc (result, ressize);
-    }
-    strncpy (result, beg, len);
-    result[len] = '\0';
-    return result;
-}
-
 extern "C" {
 #include "stddynfun.c"
-}
-
-const unsigned char * utf8lowercase (const unsigned char *src)
-{
-    return utf8_tolower (src);
-}
-
-const unsigned char * utf8uppercase (const unsigned char *src)
-{
-    return utf8_toupper (src);
 }
 
 #define DEFFN(x) {#x, (void *)x}

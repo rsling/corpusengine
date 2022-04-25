@@ -1,6 +1,6 @@
 // Copyright (c) 1999-2015  Pavel Rychly, Milos Jakubicek
 
-#include <finlib/frstream.hh>
+#include "frstream.hh"
 #include "frsop.hh"
 #include <iostream>
 
@@ -582,7 +582,10 @@ Position RQRepeatFSNode::find_beg (Position pos)
 }
 
 Position RQRepeatFSNode::find_end (Position pos) {
-    return find_beg (pos - maxr);
+    Position beg = find_beg (pos - maxr);
+    if (peek_end() < pos && pos <= repend)
+        nextend = pos;
+    return beg;
 }
 
 Position RQRepeatFSNode::peek_beg () const {return repbeg;}
@@ -630,7 +633,7 @@ void RQRepeatNode::search_pool (Position start, int currrep)
 void RQRepeatNode::locate()
 {
     Position b = src->peek_beg();
-    while (output.empty() && b != finval) {
+    while (output.empty() && (b != finval || !begs.empty())) {
         if (begs.empty())
             begs.push (b);
         // fill up pool

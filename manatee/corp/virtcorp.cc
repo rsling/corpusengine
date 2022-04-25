@@ -1,10 +1,10 @@
-//  Copyright (c) 2004-2017  Pavel Rychly, Milos Jakubicek
+//  Copyright (c) 2004-2021  Pavel Rychly, Milos Jakubicek
 
 #include "corpus.hh"
 #include "virtcorp.hh"
-#include <finlib/lexicon.hh>
-#include <finlib/regexplex.hh>
-#include <finlib/log.hh>
+#include "lexicon.hh"
+#include "regexplex.hh"
+#include "log.hh"
 #include <fstream>
 #include <iostream>
 
@@ -92,9 +92,19 @@ static const char* n2str (int num, const char *suffix)
     return str;
 }
 
+class SingleValueFrequency : public Frequency {
+    string name;
+    NumOfPos default_size;
+public:
+    SingleValueFrequency(WordList *w, const char *n, NumOfPos size):
+        name (n), default_size (size) {}
+    double freq (int id) {return id == 0 ? default_size : 0;}
+};
+
 class SingleValueAttr : public PosAttr
 {
-    const string def;
+    static int id;
+    vector<string> def;
     NumOfPos corpsize;
     NumOfPos docsize;
     FastStream *full_fs() {return new SequenceStream (0, corpsize-1, corpsize);}
@@ -104,28 +114,27 @@ public:
                      const string &locale, const string &enc,
                      const string &defvalue, NumOfPos size,
                      NumOfPos docsize) :
-        PosAttr(path, name, locale, enc), def (defvalue), corpsize (size),
+        PosAttr(path, name, locale, enc), def (1, defvalue), corpsize (size),
         docsize (docsize) {}
     virtual int id_range () {return 1;}
-    virtual const char* id2str (int id) {return id == 0 ? def.c_str() : "";}
-    virtual int str2id (const char *str) {return !strcmp(str, def.c_str()) ? 0 : -1;}
+    virtual const char* id2str (int id) {return id == 0 ? def[0].c_str() : "";}
+    virtual int str2id (const char *str) {return !strcmp(str, def[0].c_str()) ? 0 : -1;}
     virtual int pos2id (Position pos) {return 0;}
-    virtual const char* pos2str (Position pos) {return def.c_str();}
+    virtual const char* pos2str (Position pos) {return def[0].c_str();}
     virtual IDIterator *posat (Position pos) {return new DummyIDIter();}
     virtual IDPosIterator *idposat (Position pos) {return new DummyIDPosIter (full_fs());}
-    virtual TextIterator *textat (Position pos) {return new DummyTextIter (def);}
+    virtual TextIterator *textat (Position pos) {return new DummyTextIter (def[0]);}
     virtual FastStream *id2poss (int id) {return id == 0 ? full_fs() : new EmptyStream();}
-    virtual FastStream *dynid2srcids (int id) {return new EmptyStream();}
     virtual FastStream *regexp2poss (const char *pat, bool ignorecase) {
         regexp_pattern re (pat, locale, encoding, ignorecase);
         if (re.compile())
             return new EmptyStream();
-        if (re.match(def.c_str()))
+        if (re.match(def[0].c_str()))
             return full_fs();
         return new EmptyStream();
     }
     virtual FastStream *compare2poss (const char *pat, int order, bool ignorecase) {
-        int cmp = strverscmp(def.c_str(), pat);
+        int cmp = strverscmp(def[0].c_str(), pat);
         if ((order < 0 && cmp <= 0) || (order > 0 && cmp >= 0))
             return full_fs();
         return new EmptyStream();
@@ -135,25 +144,28 @@ public:
         regexp_pattern re (pat, locale, encoding, ignorecase);
         if (re.compile())
             return new EmptyGenerator<int>();
-        if (re.match(def.c_str())) {
+        if (re.match(def[0].c_str())) {
             if (filter_pat) {
                 regexp_pattern re2 (filter_pat, locale, encoding, ignorecase);
                 if (re2.compile())
                     return full_gen();
-                if (re2.match(def.c_str()))
+                if (re2.match(def[0].c_str()))
                     return new EmptyGenerator<int>();
             }
             return full_gen();
         }
         return new EmptyGenerator<int>();
     }
-    virtual NumOfPos freq (int id) {return id == 0 ? corpsize : 0;}
-    virtual NumOfPos docf (int id) {return id == 0 ? docsize : 0;}
-    virtual float arf (int id) {return id == 0 ? corpsize : 0;}
-    virtual float aldf (int id) {return id == 0 ? corpsize : 0;}
-    virtual NumOfPos norm (int id) {return 0;}
+    virtual IdStrGenerator *regexp2strids (const char *pat, bool ignorecase, const char *filter_pat = NULL) {
+        return new AddStr<SingleValueAttr>(regexp2ids (pat, ignorecase, filter_pat), this);
+    }
     virtual NumOfPos size() {return corpsize;}
+    virtual IdStrGenerator *dump_str() {return new ArrayIdStrGenerator(&def, &SingleValueAttr::id);}
+    virtual Frequency *get_stat (const char *frqtype) {
+        return new SingleValueFrequency(this, frqtype, (!strcmp(frqtype, "docf") ? docsize : corpsize));
+    }
 };
+int SingleValueAttr::id = 0;
 
 class CombineFS: public FastStream {
     std::vector<const std::vector<VirtualCorpus::PosTrans>*> pt;
@@ -299,14 +311,11 @@ protected:
             delete tonewid;
         }
     };
-    map_lexicon lex;
+    lexicon *lex;
     vector<Segment> segs;
-    MapBinFile<int64_t> freqs;
     friend class VirtualCorpus;
     friend class IDIter;
-    NormClass *normf;
-    FreqClass *docff;
-    FloatFreqClass *arff, *aldff;
+    Frequency *frqf;
 
     FastStream *combine_poss (vector<FastStream*> &fsv) {
         std::vector<const std::vector<VirtualCorpus::PosTrans>*> pt;
@@ -321,9 +330,8 @@ public:
                     const string &locale, const string &enc,
                     bool ownedByCorpus = true, const string &def="",
                     const string &doc="")
-        : PosAttr (path, name, locale, enc), lex (path), segs(corpsegs.size()),
-          freqs (path + ".frq"), normf (NULL), docff (NULL), arff (NULL),
-          aldff (NULL), size_cached (-1)
+        : PosAttr (path, name, locale, enc), lex (new_lexicon (path)),
+          segs(corpsegs.size()), frqf (get_stat("frq"))
     {
         for (size_t i = 0; i < segs.size(); i++) {
             Segment* s=&segs[i];
@@ -343,23 +351,10 @@ public:
             s->tonewid = new MapBinFile<int32_t>(path + n2str(i, ".nid"));
             s->postrans = &corpsegs[i].postrans;
         }
-        try {
-            normf = new NormClass (path + ".norm");
-        } catch (FileAccessError&) {errno = 0;}
-        try {
-            docff = new FreqClass (path + ".docf");
-        } catch (FileAccessError&) {errno = 0;}
-        try {
-            arff = new FloatFreqClass (path + ".arf");
-        } catch (FileAccessError&) {errno = 0;}
-        try {
-            aldff = new FloatFreqClass (path + ".aldf");
-        } catch (FileAccessError&) {errno = 0;}
     }
-    virtual ~VirtualPosAttr()
-        {delete normf; delete docff; delete arff; delete aldff;}
+    virtual ~VirtualPosAttr() {delete lex; delete frqf;}
 protected:
-    NumOfPos size_cached;
+    NumOfPos size_cached = -1;
     Position locate_tran (Position pos, size_t &segnum, size_t &trannum) {
         // locate transition containing newpos pos, returns original position
         // XXX don't start from 0 for big postrans vectors
@@ -456,9 +451,9 @@ protected:
         }
     };
 public:
-    virtual int id_range () {return lex.size();}
-    virtual const char* id2str (int id) {return lex.id2str (id);}
-    virtual int str2id (const char *str) {return lex.str2id (str);}
+    virtual int id_range () {return lex->size();}
+    virtual const char* id2str (int id) {return lex->id2str (id);}
+    virtual int str2id (const char *str) {return lex->str2id (str);}
     virtual int pos2id (Position pos) {
         size_t sg, tr;
         Position orgpos = locate_tran (pos, sg, tr);
@@ -475,8 +470,7 @@ public:
     }
     virtual IDIterator *posat (Position pos) {return new IDIter (this, pos);}
     virtual IDPosIterator *idposat (Position pos)
-        {return new IDPosIterator (new IDIter (this, pos),
-                                   new SequenceStream (pos, size()-1, size()));}
+        {return new IDPosIterator (new IDIter (this, pos), size());}
     virtual TextIterator *textat (Position pos) {return new TextIter (this, pos);}
     virtual FastStream *id2poss (int id) {
         vector<FastStream*> fss;
@@ -484,7 +478,6 @@ public:
             fss.push_back(segs[s].src->id2poss((*segs[s].toorgid)[id]));
         return combine_poss(fss);
     }
-    virtual FastStream *dynid2srcids (int id) {return new EmptyStream();}
     virtual FastStream *compare2poss (const char *pat, int cmp, bool icase) {
         vector<FastStream*> fss;
         for (size_t s = 0; s < segs.size(); s++)
@@ -500,11 +493,16 @@ public:
     virtual Generator<int> *regexp2ids (const char *pat, bool ignorecase, 
                                         const char *filter) 
         {return ::regexp2ids (lex, pat, locale, encoding, ignorecase, filter);}
-    virtual NumOfPos freq (int id) {if(id < 0) return 0; return freqs [id];}
-    virtual NumOfPos docf (int id) {if(id < 0) return 0; return docff ? (*docff)[id] : -1LL;}
-    virtual float arf (int id) {if(id < 0) return 0; return arff ? (*arff)[id] : -1LL;}
-    virtual float aldf (int id) {if(id < 0) return 0; return aldff ? (*aldff)[id] : -1LL;}
-    virtual NumOfPos norm (int id) {if(id < 0) return 0; return normf ? (*normf)[id] : freq (id);}
+    virtual IdStrGenerator *regexp2strids (const char *pat, bool ignorecase, const char *filter_pat)
+        {return ::regexp2strids (lex, pat, locale, encoding, ignorecase, filter_pat);}
+    virtual NumOfPos freq (int id) {
+        if (id < 0) return 0;
+        return frqf->freq (id);
+    }
+    virtual Frequency* get_stat (const char *frqtype) {
+        if (!strcmp(frqtype, "frq")) return WordList::get_stat("frq:l");
+        return WordList::get_stat(frqtype);
+    }
     virtual NumOfPos size () {
         if (size_cached != -1)
             return size_cached;
@@ -518,6 +516,7 @@ public:
         }
         return size_cached;
     }
+    virtual IdStrGenerator *dump_str() {return lex->pref2strids("");}
 };
 
 

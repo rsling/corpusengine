@@ -1,4 +1,4 @@
-//  Copyright (c) 2002-2015  Pavel Rychly, Milos Jakubicek
+//  Copyright (c) 2002-2017  Pavel Rychly, Milos Jakubicek
 
 #ifndef SUBCORP_HH
 #define SUBCORP_HH
@@ -11,9 +11,8 @@ class SubCorpus : public Corpus {
 private:
     NumOfPos search_size_cached;
     const bool complement;
-protected:
-    ranges *subcorp;
 public:
+    ranges *subcorp;
     SubCorpus (const Corpus *corp, const std::string &sub,
                bool complement = false);
     virtual ~SubCorpus ();
@@ -22,6 +21,7 @@ public:
     virtual NumOfPos search_size();
     virtual std::string get_info();
     virtual bool is_complement() { return complement; }
+    virtual WordList* get_wordlist (const string &path);
 };
 
 bool create_subcorpus (const char *subcpath, RangeStream *r,

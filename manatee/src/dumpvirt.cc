@@ -1,6 +1,6 @@
 //  Copyright (c) 2013  Pavel Rychly
 
-//#include <finlib/log.hh>
+//#include "log.hh"
 //#include "config.hh"
 #include "corpus.hh"
 #include "virtcorp.hh"

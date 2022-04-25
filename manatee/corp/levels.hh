@@ -4,7 +4,7 @@
 #ifndef LEVEL_HH
 #define LEVEL_HH
 
-#include <finlib/fstream.hh>
+#include "fstream.hh"
 #include <string>
 
 class TokenLevel;

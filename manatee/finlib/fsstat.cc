@@ -1,6 +1,6 @@
 //  Copyright (c) 2002,2003  Pavel Rychly
 
-#include <finlib/fstream.hh>
+#include "fstream.hh"
 #include <cmath>
 
 // compute Average Reduced Frequency

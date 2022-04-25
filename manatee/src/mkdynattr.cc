@@ -1,8 +1,8 @@
 // Copyright (c) 2001-2016  Pavel Rychly, Milos Jakubicek
 
-#include <finlib/writelex.hh>
-#include <finlib/consumer.hh>
-#include <finlib/revidx.hh>
+#include "writelex.hh"
+#include "consumer.hh"
+#include "revidx.hh"
 #include "dynfun.hh"
 #include "posattr.hh"
 #include "corpus.hh"
@@ -26,7 +26,12 @@ inline void ensuresize (char *&ptr, int &allocsize, int needed,
 }
 
 void store_multival (int id, const char *str, const char *multisep, 
+#ifdef LEXICON_USE_FSA3
+                     write_fsalex &wl, RevFileConsumer *rev)
+#else
                      write_lexicon &wl, RevFileConsumer *rev)
+#endif
+
 {
     int did;
     if (!multisep || *multisep == '\0') {
@@ -95,10 +100,14 @@ int main (int argc, char **argv)
         if (multival)
             multisep = strdup (ao["MULTISEP"].c_str());
 
+#ifdef LEXICON_USE_FSA3
+        write_fsalex wl (path, true, false);
+#else
         long lexicon_size = 500000;
         if (!ao["LEXICONSIZE"].empty())
             lexicon_size = atol (ao["LEXICONSIZE"].c_str());
         write_lexicon wl (path, lexicon_size, false);
+#endif
         RevFileConsumer *rev = RevFileConsumer::create (path);
         ToFile<lexpos> *ridx = NULL;
         ridx = new ToFile<lexpos>(path + ".lex.ridx");
