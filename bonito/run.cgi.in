@@ -46,9 +46,9 @@ class BonitoCGI (WSEval, UserCGI):
     user_gdex_path = "" # /path/to/%s/gdex/ %s to be replaced with username
 
     # set available corpora, e.g.: corplist = ['susanne', 'bnc', 'biwec']
-    corplist = [u'susanne']
+    corplist = ['susanne']
     # set default corpus
-    corpname = u'susanne'
+    corpname = 'susanne'
     err_types_select = False
 
     def __init__ (self, user=None):
@@ -67,7 +67,7 @@ class BonitoCGI (WSEval, UserCGI):
 if __name__ == '__main__':
     # use run.cgi <url> <username> for debugging
     if len(sys.argv) > 1:
-        from urlparse import urlsplit
+        from urllib.parse import urlsplit
         us = urlsplit(sys.argv[1])
         os.environ['REQUEST_METHOD'] = 'GET'
         os.environ['REQUEST_URI'] = sys.argv[1]
@@ -77,18 +77,18 @@ if __name__ == '__main__':
         username = sys.argv[2]
     else:
         username = None
-    if not os.environ.has_key ('MANATEE_REGISTRY'):
+    if 'MANATEE_REGISTRY' not in os.environ:
         os.environ['MANATEE_REGISTRY'] = '@MANATEE_REGISTRY@'
-    if ";prof=" in os.environ['REQUEST_URI'] or "&prof=" in os.environ['REQUEST_URI']:
+    if ";prof=" in os.environ['QUERY_STRING'] or "&prof=" in os.environ['QUERY_STRING']:
         import cProfile, pstats, tempfile
         proffile = tempfile.NamedTemporaryFile()
         cProfile.run('''BonitoCGI().run_unprotected (selectorname="corpname",
                         outf=open(os.devnull, "w"))''', proffile.name)
         profstats = pstats.Stats(proffile.name)
-        print "<pre>"
+        print("<pre>")
         profstats.sort_stats('time','calls').print_stats(50)
         profstats.sort_stats('cumulative').print_stats(50)
-        print "</pre>"
+        print("</pre>")
     else:
         BonitoCGI(user=username).run_unprotected (selectorname='corpname')
 

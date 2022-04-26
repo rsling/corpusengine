@@ -35,25 +35,22 @@ class PyConc (manatee.Concordance):
             if params[0] in [',', ':']:
                 # seek list
                 slist = wmap.StrVector (params[1:].split(','))
-                self.ws = wmap.WMap (corp.get_conf('WSBASE'), self.corpname,
+                self.ws = wmap.WMap (corp.get_conf('WSBASE'), corp,
                                      params[0] == ":" and 1 or 2)
                 # self.* prevents freeing at the end of constructor (async conc)
                 fs = self.ws.filter_poss (slist)
             elif params[0] == '-':
                 # gramrel level
-                self.ws = wmap.WMap (corp.get_conf('WSBASE'), self.corpname, 1,
-                                     params[1:])
+                self.ws = wmap.WMap (corp.get_conf('WSBASE'), corp, 1, params[1:])
                 fs = self.ws.poss() # self to prevent freeing
             else:
                 # only one seek
-                self.ws = wmap.WMap (corp.get_conf('WSBASE'), self.corpname, 2,
-                                     params)
+                self.ws = wmap.WMap (corp.get_conf('WSBASE'), corp, 2, params)
                 fs = self.ws.poss() # self to prevent freeing (async conc)
             manatee.Concordance.__init__ (self, corp, fs)
         elif action == 't':
             import wmap
-            self.ws = wmap.WMap (corp.get_conf('TERMBASE'), self.corpname, 2,
-                                 params)
+            self.ws = wmap.WMap (corp.get_conf('TERMBASE'), corp, 2, params)
             manatee.Concordance.__init__ (self, corp, self.ws.poss())
         else:
             raise RuntimeError('Unknown action')
@@ -62,12 +59,15 @@ class PyConc (manatee.Concordance):
     def command_g (self, options):
         # sort according to linegroups
         import annotlib
-        annot = annotlib.get_stored_conc(self.pycorp, options)
+        a = annotlib.Annotation(self.pycorp, self.pycorp.annotation_group)
+        annot = manatee.Concordance(self.pycorp,
+                os.path.join(self.pycorp._conc_dir, options) + '.conc')
+        lmap = a.get_labelmap(options)
+        annot.labelmap = lmap
         self.set_linegroup_from_conc (annot)
-        lmap = annot.labelmap
         lmap[0] = None
-        ids = manatee.IntVector(lmap.keys())
-        strs = manatee.StrVector(map(annotlib.lngrp_sortstr, lmap.values()))
+        ids = manatee.IntVector(list(lmap.keys()))
+        strs = manatee.StrVector(list(map(annotlib.lngrp_sortstr, list(lmap.values()))))
         self.linegroup_sort(ids, strs)
 
     def command_E (self, options):
@@ -95,9 +95,9 @@ class PyConc (manatee.Concordance):
 
     def command_L (self, options):
         # filter by label
-        import annotlib
         annotname, options = options.rsplit(' ', 1)
-        annot = annotlib.get_stored_conc(self.pycorp, annotname)
+        annot = manatee.Concordance(self.pycorp,
+                os.path.join(self.pycorp._conc_dir, annotname) + '.conc')
         self.set_linegroup_from_conc (annot)
         if options[0] == '-':
             self.delete_linegroups (options[1:], True)
@@ -125,6 +125,7 @@ class PyConc (manatee.Concordance):
             self.add_aligned(options[1:])
             self.switch_aligned(options[1:])
             self.corpname = options[1:]
+            self.pycorp = manatee.Corpus(options[1:])
         else:
             self.swap_kwic_coll (int(options))
 
@@ -155,7 +156,7 @@ class PyConc (manatee.Concordance):
         self.delete_pnfilter (collnum, ispositive)
 
     def xfreq_dist (self, crit, limit=1, sortkey='f', normwidth=300, ml='',
-            ftt_include_empty='', wlmaxfreq=0):
+            ftt_include_empty='', wlmaxfreq=0, showrel=1, showreltt=0):
         # ml = determines how the bar appears (multilevel x text type)
         normheight=15
         def compute_corrections (freqs, norms):
@@ -165,9 +166,8 @@ class PyConc (manatee.Concordance):
                 sizes = dict([x.split() 
                               for x in self.pycorp.get_sizes().split('\n')
                               if ' ' in x and len(x.split()) == 2])
-                sumn = float (sizes.get('normsum') or sizes.get('wordcount') 
-                              or self.pycorp.size())
-                sumf = float (sum(freqs))
+                sumn = self.pycorp.search_size()
+                sumf = sum(freqs)
                 corr = min (sumf / max (freqs), sumn / max (norms))
                 return normwidth / sumf * corr, normwidth / sumn * corr
             
@@ -185,7 +185,7 @@ class PyConc (manatee.Concordance):
             return self.pycorp.get_conf (attr + '.LABEL') or attr
         head = [{'n': label (attrs[x]), 's': x/2, 'id': attrs[x]}
                 for x in range(0, len(attrs), 2)]
-        head.append ({'n': 'Frequency', 's': 'freq'})
+        head.append ({'n': 'Frequency', 's': 'frq'})
         
         tofbar, tonbar = compute_corrections (freqs, norms)
         maxf = max(freqs) # because of bar height
@@ -201,41 +201,53 @@ class PyConc (manatee.Concordance):
                 if maxrel < newrel:
                     maxrel = newrel
             head.append ({'n': ('Rel [%]'), 's': 'rel'})
-            lines = [{'Word':[{'n': '  '.join(n.split('\v'))} for n in w.split('\t')],
-                      'freq': f, 'fbar': int(f*tofbar)+1,
-                      'norm': nf, 'nbar': int(nf*tonbar),
-                      'relbar': 1 + int(f*tofbar*normwidth / (nf*tonbar*maxrel)),
-                      'norel': ml,
-                      'freqbar': int(normheight*(f+1)/(maxf+1)+1),
-                      'rel': round (f*tofbar / (nf*tonbar) * 100, 1)}
-                     for w,f,nf in zip (words, freqs, norms) if f <= wlmaxfreq]
+            lines = []
+            for w,f,nf in zip (words, freqs, norms):
+                if f <= wlmaxfreq:
+                    line = {'Word':[{'n': '  '.join(n.split('\v'))} for n in w.split('\t')],
+                          'frq': f,
+                          'fbar': int(f*tofbar)+1,
+                          'norm': nf,
+                          'nbar': int(nf*tonbar),
+                          'relbar': 1 + int(f*tofbar*normwidth / (nf*tonbar*maxrel)),
+                          'norel': ml,
+                          'freqbar': int(normheight*(f+1)/(maxf+1)+1)
+                    }
+                    if showrel:
+                        line['rel'] = round (f*tofbar / (nf*tonbar) * 100, 5)
+                    if showreltt:
+                        line['reltt'] = f / nf * 1000000
+                    lines.append(line)
         else:
             lines = [{'Word':[{'n': '  '.join(n.split('\v'))} for n in w.split('\t')],
-                      'freq': f, 'fbar': int(f*tofbar)+1,
+                      'frq': f, 'fbar': int(f*tofbar)+1,
                       'norel': 1}
                      for w,f,nf in zip (words, freqs, norms) if f <= wlmaxfreq]
 
         if ftt_include_empty and limit == 0 and '.' in attrs[0]:
             attr = self.pycorp.get_attr(attrs[0])
-            all_vals = [attr.id2str(i) for i in xrange(attr.id_range())]
+            all_vals = [attr.id2str(i) for i in range(attr.id_range())]
             used_vals = [line['Word'][0]['n'] for line in lines]
             for v in all_vals:
                 if v in used_vals: continue
-                lines.append({ 'Word': [{'n': v}],
-                               'freq': 0, 'rel': 0, 'norm': 0, 'nbar': 0,
-                               'relbar':0, 'norel': ml, 'freq': 0,
-                               'freqbar': 0, 'fbar': 0,
-                             })
+                line = { 'Word': [{'n': v}],
+                    'frq': 0, 'rel': 0, 'norm': 0, 'nbar': 0, 'relbar':0,
+                    'norel': ml, 'frq': 0, 'freqbar': 0, 'fbar': 0}
+                if showrel:
+                    line['rel'] = 0
+                if showreltt:
+                    line['showreltt'] = 0
+                lines.append(line)
 
         if (sortkey.isdigit()) and (int(sortkey)<len(lines[0]['Word'])):
             sortkey = int (sortkey)
             lines = [(x['Word'][sortkey]['n'], x) for x in lines]
             lines.sort()
         else:
-            if sortkey not in ('freq', 'rel'):
-                sortkey = 'freq'
+            if sortkey not in ('frq', 'rel'):
+                sortkey = 'frq'
             lines = [(x[sortkey], x) for x in lines]
-            lines.sort()
+            lines.sort(key=lambda x: x[0])
             lines.reverse()
 
         return {'Head': head, 'total': len(lines), 'totalfrq': sum(freqs),
@@ -246,7 +258,7 @@ class PyConc (manatee.Concordance):
         begs = manatee.IntVector (xrange)
         vals = manatee.IntVector (xrange)
         self.distribution (vals, begs, yrange)
-        return zip (vals, begs)
+        return list(zip(vals, begs))
 
     def collocs (self, cattr='-', csortfn='m', cbgrfns='mt',
                  cfromw=1, ctow=1, cminfreq=5, cminbgr=3, cmaxitems=30):
@@ -302,11 +314,11 @@ class PyConc (manatee.Concordance):
         ids = manatee.IntVector()
         freqs = manatee.IntVector()
         conc.get_linegroup_stat (ids, freqs)
-        info = dict(zip(ids, freqs))
+        info = dict(list(zip(ids, freqs)))
         if not info:
             # no annotation
             return 0, 0, [0]*(len(self.selected_grps)+1)
         hist = [info.get(i,0) for i in self.selected_grps]
         hist.append (conc.size() - sum(hist))
-        cnt, maxid = max(zip(freqs, ids))
+        cnt, maxid = max(list(zip(freqs, ids)))
         return maxid, (cnt/float(conc.size())), hist

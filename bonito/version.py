@@ -1,2 +1,2 @@
-version = 'open-4.24.6'
-manatee_minversion = '2.159.5'
+version = 'open-5.55.5'
+manatee_minversion = '2.185'

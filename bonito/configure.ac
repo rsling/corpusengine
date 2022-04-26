@@ -1,16 +1,16 @@
 # Process this file with autoconf to produce a configure script.
-# Copyright (c) 2003-2019  Pavel Rychly, Vojtech Kovar, Milos Jakubicek, Vit Baisa
+# Copyright (c) 2003-2021  Pavel Rychly, Vojtech Kovar, Milos Jakubicek, Vit Baisa
 
-AC_COPYRIGHT([Copyright (c) 2003-2019, Pavel Rychly, Vojtech Kovar, Milos Jakubicek, Vit Baisa])
-AC_INIT(bonito, open-4.24.6, pary@fi.muni.cz)
-AC_SUBST(MANATEE_MINVERSION, 2.159.5)
+AC_COPYRIGHT([Copyright (c) 2003-2021, Pavel Rychly, Vojtech Kovar, Milos Jakubicek, Vit Baisa])
+AC_INIT(bonito, open-5.55.5, pary@fi.muni.cz)
+AC_SUBST(MANATEE_MINVERSION, 2.185)
 AC_CONFIG_AUX_DIR(config)
 AC_CONFIG_SRCDIR(conclib.py)
 AM_INIT_AUTOMAKE
 
 
 # Checks for programs.
-AM_PATH_PYTHON(2.4)
+AM_PATH_PYTHON(3.6)
 
 # Checks for libraries.
 

@@ -53,8 +53,8 @@ def createDaemon(maxfd=None):
       # and inherits the parent's process group ID.  This step is required
       # to insure that the next call to os.setsid is successful.
       pid = os.fork()
-   except OSError, e:
-      raise Exception, "%s [%d]" % (e.strerror, e.errno)
+   except OSError as e:
+      raise Exception("%s [%d]" % (e.strerror, e.errno))
 
    if (pid == 0):	# The first child.
       # To become the session leader of this new session and the process group
@@ -101,8 +101,8 @@ def createDaemon(maxfd=None):
          # longer a session leader, preventing the daemon from ever acquiring
          # a controlling terminal.
          pid = os.fork()	# Fork a second child.
-      except OSError, e:
-         raise Exception, "%s [%d]" % (e.strerror, e.errno)
+      except OSError as e:
+         raise Exception("%s [%d]" % (e.strerror, e.errno))
 
       if (pid == 0):	# The second child.
          # Since the current working directory may be a mounted filesystem, we
@@ -158,7 +158,7 @@ def createDaemon(maxfd=None):
          maxfd = MAXFD
   
    # Iterate through and close all file descriptors.
-   for fd in xrange(0, maxfd):
+   for fd in range(0, maxfd):
       try:
          os.close(fd)
       except OSError:	# ERROR, fd wasn't open to begin with (ignored)

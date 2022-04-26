@@ -1,9 +1,9 @@
 # Copyright (c) 2014-2019  Milos Jakubicek
 
 import socket, sys, re, manatee, time
-from BaseHTTPServer import HTTPServer, BaseHTTPRequestHandler
-from urllib import unquote
-from httplib import HTTPConnection
+from http.server import HTTPServer, BaseHTTPRequestHandler
+from urllib.parse import unquote
+from http.client import HTTPConnection, HTTPResponse
 from pyconc import PyConc
 
 server_host = 'localhost'
@@ -38,7 +38,6 @@ class ConcRequestHandler (BaseHTTPRequestHandler):
         self.send_response (200)
         self.end_headers()
         self.wfile.write ("%d\n%d\n%d\n" % (finished, concsize, fullsize))
-        self.wfile.close()
 
     def send_conc (self, minsize=None):
         csize = self.server.conc.size()
@@ -57,14 +56,13 @@ class ConcRequestHandler (BaseHTTPRequestHandler):
         self.send_header('Content-type', 'application/octet-stream')
         self.end_headers()
         conc.save (self.wfile.fileno(), False, True) # partial
-        self.wfile.close()
         
 class ConcServer (HTTPServer):
 
     def __init__(self, logfile):
         HTTPServer.__init__ (self, (server_host, 0), ConcRequestHandler)
         self.conc = None
-        self.logfile = open(logfile, "w", 0) # unbuffered => always flush
+        self.logfile = open(logfile, "w", 1) # unbuffered => always flush (after every line)
         sys.stderr = self.logfile
         self.logfile.write("Started\n")
     
@@ -72,20 +70,29 @@ def get_server_conc_sizes (server_port):
     conn = HTTPConnection (server_host, server_port, timeout=60)
     conn.request ("GET", "/conc_info")
     response = conn.getresponse()
-    return map(int, response.read().split("\n")[:3])
+    return list(map(int, response.read().split("\n")[:3]))
+
+# Python 3 HTTPResponse always wraps the socket in a buffered file object,
+# this ugly hack replaces the file object inside the HTTPResponse with an
+# unbuffered one. We're accessing the socket directly, but the buffering
+# consumes bytes from it, rendering them inaccessible.
+#
+# Introduced in https://github.com/python/cpython/commit/7e11b3f52247f0a0fd8be8879873a74d4ec02b38
+class myHTTPResponse(HTTPResponse):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fp = args[0].makefile('rb', 0)
 
 def get_server_conc (corp, server_port, minsize):
     sleeptime = 1
-    conn = HTTPConnection (server_host, server_port, timeout=60)
+    conn = HTTPConnection (server_host, server_port, timeout=60.)
+    conn.response_class = myHTTPResponse
     while True:
         conn.request ("GET", "/send_conc?minsize=%d" % minsize)
-        conn.sock.setblocking(1)
+        conn.sock.setblocking(True)
         response = conn.getresponse()
         if response.status == 200:
-            try:
-                fileno = response.fileno()
-            except AttributeError:
-                fileno = response.fp.fileno()
+            fileno = response.fileno()
             conc = PyConc (corp, 'l', fileno)
             conc.port = server_port
             return conc

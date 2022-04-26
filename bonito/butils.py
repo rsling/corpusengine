@@ -32,6 +32,16 @@ else:
     def flck_unlock (file):
         fcntl.lockf (file, fcntl.LOCK_UN, 0, 0, 0)
 
+
+def open_exclusive_file_with_wait(filename, no_tries=50, delay=1):
+    import time
+    for i in range(no_tries):
+        try:
+            return open(filename, 'x')
+        except FileExistsError:
+            time.sleep(delay)
+    return open(filename, 'x')
+
 escape_regexp = re.compile(r'[][.*+{}?()|\\"$^]')
 def escape (s):
     """ Escape CQL attribute value to protect it against RE evaluation """
@@ -50,16 +60,15 @@ except ImportError:
 # borrowed from stackoverflow, question #2301789
 def reverse_readline(filename, buf_size=8192, maxlines=1000):
     """a generator that returns the lines of a file in reverse order"""
-    from os import SEEK_END
+    from os import SEEK_END, SEEK_SET
     with open(filename) as fh:
         segment = None
         offset = 0
-        fh.seek(0, SEEK_END)
-        total_size = remaining_size = fh.tell()
+        total_size = remaining_size = fh.seek(0, SEEK_END)
         counter = 0
         while remaining_size > 0 and counter < maxlines:
             offset = min(total_size, offset + buf_size)
-            fh.seek(-offset, SEEK_END)
+            fh.seek(total_size - offset, SEEK_SET)
             buffer = fh.read(min(remaining_size, buf_size))
             remaining_size -= buf_size
             lines = buffer.split('\n')

@@ -1,5 +1,5 @@
-#!/usr/bin/env python
-# Copyright (c) 2003-2019  Pavel Rychly, Vojtech Kovar, Milos Jakubicek,
+#!/usr/bin/python3
+# Copyright (c) 2003-2020  Pavel Rychly, Vojtech Kovar, Milos Jakubicek,
 #                          Milos Husak, Vit Baisa
 
 import manatee
@@ -21,9 +21,9 @@ def printkwic (conc, froml=0, tol=5, leftctx='15#', rightctx='15#',
     kl = manatee.KWICLines (conc.corp(), conc.RS (True), leftctx, rightctx,
                             attrs, 'word', 'p', refs, maxcontext)
     while kl.nextline ():
-        print '%s %s <%s> %s' % (kl.get_refs(), strip_tags (kl.get_left()),
+        print('%s %s <%s> %s' % (kl.get_refs(), strip_tags (kl.get_left()),
                                  strip_tags (kl.get_kwic()),
-                                 strip_tags (kl.get_right()))
+                                 strip_tags (kl.get_right())))
 
 
 def pos_ctxs (min_hitlen, max_hitlen, max_ctx=3):
@@ -76,6 +76,7 @@ def kwicpage (conc, fromp=1, leftctx='40#', rightctx='40#', attrs='word',
         for old, new in zip(out['Lines'], sen_lines):
             old['Sen_Left'] = new['Left']
             old['Sen_Right'] = new['Right']
+            old['Sen_Kwic'] = new['Kwic']
             old['Tbl_refs'] = new['Refs']
     if conc.size() > pagesize:
         out['fromp'] = fromp
@@ -114,7 +115,7 @@ def add_aligns(result, conc, fromline, toline, leftctx='40#', rightctx='40#',
                                         al_corp.get_conf('RIGHTTOLEFT') == '1'))
             for al_line in al_lines[-1]:
                 al_line['has_no_kwic'] = True
-    aligns = zip(*al_lines)
+    aligns = list(zip(*al_lines))
     for i, line in enumerate(result['Lines']):
         line['Align'] = aligns[i]
     
@@ -122,8 +123,9 @@ def kwiclines (conc, fromline, toline, leftctx='40#', rightctx='40#',
                attrs='word', ctxattrs='word', refs='#', structs='p',
                labelmap={}, righttoleft=False, viewmode='kwic', reflinks=[]):
     lines = []
+    # TODO: should be probably refs and refs.count(',') + 1 or 0
     refslen = refs.count(',') + 1
-    if reflinks:
+    if len(reflinks):
         refs = refs + ',=' + ',='.join(reflinks)
     leftlabel, rightlabel = 'Left', 'Right'
     if righttoleft:
@@ -195,14 +197,14 @@ def kwiclines (conc, fromline, toline, leftctx='40#', rightctx='40#',
 
 def strkwiclines (conc, fromline, toline=None, leftctx='40#', rightctx='40#'):
     def tokens2str (tokens):
-        return ''.join ([tokens[i] for i in xrange(0, len(tokens), 2)])
+        return ''.join ([tokens[i] for i in range(0, len(tokens), 2)])
     toline = toline or fromline +1
     kl = manatee.KWICLines (conc.corp(), conc.RS (True, fromline, toline),
                             leftctx, rightctx, 'word', 'word','','')
     return [{'left': tokens2str (kl.get_left()),
              'kwic': tokens2str (kl.get_kwic()),
              'right': tokens2str (kl.get_right())}
-            for line in xrange (fromline, toline) if kl.nextline ()]
+            for line in range (fromline, toline) if kl.nextline ()]
 
 
 def get_sort_idx (conc, q=[], pagesize=20, enc='latin1'):
@@ -214,7 +216,7 @@ def get_sort_idx (conc, q=[], pagesize=20, enc='latin1'):
     if '.' in crit.split('/')[0]: just_letters = False
     else: just_letters = True
     conc.sort_idx(crit, vals, idx, just_letters)
-    out = zip(vals, idx)
+    out = list(zip(vals, idx))
     if just_letters:
         result = []; keys = []
         for v, p in out:
@@ -275,11 +277,11 @@ def get_sync_conc (corp, q, save, _cache_dir, pid_dir, subchash, samplesize,
 def get_async_conc (corp, q, save, _cache_dir, pid_dir, subchash, samplesize,
                     fullsize, minsize):
     r, w = os.pipe()
-    r, w = os.fdopen(r,'r'), os.fdopen(w,'w')
+    r, w = os.fdopen(r,'rb'), os.fdopen(w,'wb')
     if os.fork() == 0: # child
         r.close() # child writes
         title = "conc;%s;%s;%s;" % (corp.get_conffile(), q[0][0], q[0][1:])
-        set_proctitle(title.encode("utf-8"))
+        set_proctitle(title)
         # close stdin/stdout/stderr so that the webserver closes
         # connection to client when parent ends, comment for debugging
         os.close(0); os.close(1); os.close(2)
@@ -288,13 +290,13 @@ def get_async_conc (corp, q, save, _cache_dir, pid_dir, subchash, samplesize,
                                                     subchash, q, -1)
             if type(server) == int:
                 # conc got started meanwhile by another process
-                w.write (str(server))
+                w.write (str(server).encode())
                 w.close()
                 os._exit(0)
             sys.stderr = server.logfile
             conc = compute_conc (corp, q, _cache_dir, subchash,
                                  samplesize, fullsize, pid_dir, save)
-            w.write (str(server.server_port))
+            w.write (str(server.server_port).encode())
             w.close()
             server.timeout = 5
             server.conc = conc
@@ -307,12 +309,12 @@ def get_async_conc (corp, q, save, _cache_dir, pid_dir, subchash, samplesize,
             add_to_map (_cache_dir, pid_dir, subchash, q, conc.size())
             os.remove (pidfile)
             os._exit(0)
-        except Exception, e:
-            import traceback, cPickle
+        except Exception as e:
+            import traceback, pickle
             if not w.closed:
                 stack = traceback.format_exception(*sys.exc_info())
                 e = (e, stack)
-                w.write (cPickle.dumps(e))
+                w.write (pickle.dumps(e))
                 w.close()
             traceback.print_exc (None, open(pidfile, "a"))
             del_from_map (_cache_dir, subchash, q)
@@ -321,30 +323,30 @@ def get_async_conc (corp, q, save, _cache_dir, pid_dir, subchash, samplesize,
         w.close() # parent reads
         server_port = r.read()
         try:
-            server_port = int (server_port)
-        except ValueError, msg:
+            server_port = int (server_port.decode())
+        except ValueError as msg:
             if not server_port:
                 raise ValueError('Error while computing concordance')
             else:
-                import cPickle
-                e = cPickle.loads (server_port)
-                args = list(e[0].args)
-                args.append("".join(e[1]))
-                e[0].args = tuple(args)
-                raise Exception(len(str(e[0][0])) > 2 and e[0][0] or e[0][1])
+                import pickle
+                e = pickle.loads (server_port)
+                args = ' '.join(e[0].args)
+                if len(args) < 3:
+                    args = args + '\n' + ''.join(e[1])
+                raise Exception(args)
         r.close()
         conc = get_existing_conc (corp, subchash, q, _cache_dir, pid_dir,
                                   minsize, server_port)
         conc.port = server_port
         return conc
 
-def get_conc (corp, minsize=None, q=[], fromp=0, pagesize=0, async=0, save=0, \
+def get_conc (corp, minsize=None, q=[], fromp=0, pagesize=0, asyn=0, save=0, \
               _cache_dir='cache', samplesize=0, debug=False):
     if not q:
         return None
     q = tuple (q)
     if not minsize:
-        if len(q) > 1 or not async: # subsequent concordance processing
+        if len(q) > 1 or not asyn: # subsequent concordance processing
                                     # by its methods needs whole concordance
             minsize = -1
         else:
@@ -369,12 +371,12 @@ def get_conc (corp, minsize=None, q=[], fromp=0, pagesize=0, async=0, save=0, \
             if c:
                 fullsize = c.fullsize()
     else:
-        async = 0
+        asyn = 0
 
     # cache miss or not used
     if not conc:
         toprocess = 1
-        if async and len(q) == 1: # asynchronous processing
+        if asyn and len(q) == 1: # asynchronous processing
             conc = get_async_conc (corp, q, save, _cache_dir, pid_dir,
                                    subchash, samplesize, fullsize, minsize)
         else: # synchronous processing
@@ -457,6 +459,7 @@ def get_conc_desc (q=[], _cache_dir='cache', corpname='', subchash=None):
             if not formname[0]: url1p = ''
             desc.append ((op, args, url1p, url2p, size, formname[0], da))
     return desc
+
 def get_full_ref (corp, pos):
     data = {}
     fullref = corp.get_conf('FULLREF').split(',')
@@ -595,7 +598,7 @@ def fcs_search(corp, fcs_query, max_rec, start):
         raise Exception(16, attr, 'Unsupported index')
     try: # try to get concordance
         conc = get_conc(corp, q=['q' + rq])
-    except Exception, e:
+    except Exception as e:
         raise Exception(10, repr(e), 'Query syntax error')
     page = kwicpage(conc) # convert concordance
     if len(page['Lines']) < start:
@@ -631,7 +634,7 @@ def fcs_scan(corpname, scan_query, max_ter, start):
                 value = value[1:-1].strip()
             else:
                 raise Exception
-    except Exception, e:
+    except Exception as e:
         raise Exception(10, scan_query, 'Query syntax error')
     if not attr in attrs:
          raise Exception(16, attr, 'Unsupported index')
@@ -660,7 +663,7 @@ def translate_kwic(c1, corpname2, data):
     try:
         alignstruct = c1.get_conf('ALIGNSTRUCT')
         align = c1.get_struct(alignstruct)
-    except Exception, e:
+    except Exception as e:
         return ({}, {})
     dictname = '%s-%s' % (c1.get_conf('LANGUAGE'), c2.get_conf('LANGUAGE'))
     translator = Translator(dictname)
@@ -672,13 +675,14 @@ def translate_kwic(c1, corpname2, data):
         attr = c1.get_attr('lemma')
     except:
         attr = c1.get_attr('word')
+    MAXHITLEN = 3 # do not translate very long KWICs
     for item in data.split('\t'):
         toknum, hitlen = item.split(':')
-        for i in range(int(hitlen)):
+        for i in range(min(MAXHITLEN, int(hitlen))):
             p = int(toknum)+i
             ltt = attr.id2str(attr.pos2id(p))#.lower()
             toknum2words[p] = ltt
-            if ltt not in translations.keys():
+            if ltt not in list(translations.keys()):
                 translations[ltt] = set([(s, w.lower())
                         for s,w in translator.get_translations(ltt)])
             if align:

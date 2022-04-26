@@ -2,7 +2,7 @@
 
 pkgpython_PYTHON = CGIPublisher.py version.py butils.py \
 	corplib.py conclib.py conccgi.py usercgi.py daemonize.py \
-	concsrv.py conccache.py pyconc.py jobrunner.py exportlib.py
+	concsrv.py conccache.py pyconc.py jobrunner.py exportlib.py annotlib.py
 
 pkgdata_SCRIPTS = run.cgi
 bin_SCRIPTS = setupbonito
@@ -22,16 +22,10 @@ dist_pkgdatamisc_DATA = $(patsubst %,files/misc/%,$(FILES_MISC))
 
 SKETEMPLATES=
 
-SETUPDIRS = $(DIRS)
-SETUPFILES = $(FILES) $(FILES_MISC:%=misc/%)
-
 edit = sed \
 	-e 's,@libdir\@,$(pkgpythondir),g' \
 	-e 's,@datadir\@,$(pkgdatadir),g' \
-	-e 's,@pythonpath\@,$(PYTHON),g' \
-	-e 's,@setupfiles\@,$(SETUPFILES),g' \
-	-e 's,@setupdirs\@,$(SETUPDIRS),g'
-
+	-e 's,@pythonpath\@,$(PYTHON),g' 
 
 run.cgi: Makefile $(srcdir)/run.cgi.in
 	rm -f $@ $@.tmp

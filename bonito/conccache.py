@@ -1,9 +1,9 @@
 # Copyright (c) 2003-2019  Pavel Rychly, Vojtech Kovar, Milos Jakubicek
 
-import cPickle, os, manatee
+import pickle, os, manatee
 from butils import flck_sh_lock, flck_ex_lock, flck_unlock
 from socket import error as socketerror
-from httplib import BadStatusLine
+from http.client import BadStatusLine
 from concsrv import ConcServer, get_server_conc_sizes, get_server_conc
 from pyconc import PyConc
 
@@ -14,7 +14,7 @@ def load_map (_cache_dir):
         return {}
     try:
         flck_sh_lock (f)
-        ret = cPickle.load (f)
+        ret = pickle.load (f)
         flck_unlock (f)
     except:
         os.rename (_cache_dir + '00CONCS.map',
@@ -24,7 +24,7 @@ def load_map (_cache_dir):
 
 def uniqname (key, used):
     name = '#'.join ([''.join ([c for c in w if c.isalnum()]) for w in key])
-    name = name[1:15].encode("UTF-8") # UTF-8 because os.path manipulations
+    name = name[1:15]
     if not name:
         name = 'noalnums'
     if name in used:
@@ -44,14 +44,14 @@ def add_to_map (_cache_dir, pid_dir, subchash, key, size):
         kmap = {}
     flck_ex_lock (f)
     if kmap is None:
-        kmap = cPickle.load (f)
-    ret = uniqname (key, [r for (r,s) in kmap.values()])
-    if kmap.has_key ((subchash,key)):
-        ret, storedsize = kmap [subchash,key]
+        kmap = pickle.load (f)
+    ret = uniqname (key, [r for (r,s) in list(kmap.values())])
+    if (subchash,key) in kmap:
+        ret, storedsize = kmap.get((subchash,key), (0, 0))
         if storedsize < size:
             kmap [subchash,key] = (ret, size)
             f.seek(0)
-            cPickle.dump (kmap, f)
+            pickle.dump (kmap, f)
         try:
             server = int(open(pid_dir + ret + ".pid").readline()[:-1])
         except:
@@ -59,7 +59,7 @@ def add_to_map (_cache_dir, pid_dir, subchash, key, size):
     else:
         kmap [subchash,key] = (ret, size)
         f.seek(0)
-        cPickle.dump (kmap, f)
+        pickle.dump (kmap, f)
         server = ConcServer (pid_dir + ret + ".log")
         pidfile = open(pid_dir + ret + ".pid", "w")
         pidfile.write (str(server.server_port) + "\n")
@@ -74,11 +74,11 @@ def del_from_map (_cache_dir, subchash, key):
     except IOError:
         return
     flck_ex_lock (f)
-    kmap = cPickle.load (f)
+    kmap = pickle.load (f)
     try:
         del kmap [subchash,key]
         f.seek(0)
-        cPickle.dump (kmap, f)
+        pickle.dump (kmap, f)
     except KeyError:
         pass
     f.close() # also automatically flck_unlock (f)

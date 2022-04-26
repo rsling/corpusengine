@@ -1,6 +1,6 @@
-#!/usr/bin/python
+#!/usr/bin/python3
 
-# Copyright (c) 2014-2019  Milos Jakubicek
+# Copyright (c) 2014-2020  Milos Jakubicek
 
 """JobRunner: simple job management module
 
@@ -43,33 +43,17 @@ import json
 jobs = json.loads(jobs[0])
 """
 
-from BaseHTTPServer import HTTPServer, BaseHTTPRequestHandler
-from httplib import BadStatusLine
-from subprocess import Popen, PIPE, STDOUT, call, CalledProcessError
-from urllib import unquote_plus, urlencode
-from urllib2 import urlopen
+from http.server import HTTPServer, BaseHTTPRequestHandler
+from subprocess import Popen, PIPE, STDOUT, call, CalledProcessError, check_output
+from urllib.parse import unquote_plus, urlencode
+from urllib.request import urlopen
 from datetime import datetime
 from glob import glob
 from socket import setdefaulttimeout, getfqdn
 from email.mime.text import MIMEText
-import sys, os, re, signal, signalfd, json, hashlib, shlex, time, smtplib
+import sys, os, re, signal, json, hashlib, shlex, time, smtplib, inspect
 from version import version
-
-try:
-    from subprocess import check_output
-except ImportError:
-    def check_output(*popenargs, **kwargs): # from Python 2.7
-        if 'stdout' in kwargs:
-            raise ValueError('stdout argument not allowed, will be overridden.')
-        process = Popen(stdout=PIPE, *popenargs, **kwargs)
-        output, unused_err = process.communicate()
-        retcode = process.poll()
-        if retcode:
-            cmd = kwargs.get("args")
-            if cmd is None:
-                cmd = popenargs[0]
-            raise CalledProcessError(retcode, cmd, output=output)
-        return output
+import re
 
 server_name = 'localhost'
 server_port = 8333
@@ -78,12 +62,15 @@ job_log = "%s/jobs.log" % job_dir
 admin_email = 'root@localhost'
 jobprefix = "localhost"
 
+td = re.compile('[- :]')
+
 sig_desc = dict((getattr(signal, n), n) \
            for n in dir(signal) if n.startswith('SIG') and '_' not in n )
 
 job_attrs = ["actions", "cgroup", "cpu", "esttime", "ionice", "mem", "nice",
              "pid", "progress", "retcode", "starttime", "status", "stderr",
-             "stdout", "user", "cmd", "srv", "desc", "corpus", "url", "notify"]
+             "stdout", "user", "cmd", "srv", "desc", "corpus", "url", "notify",
+             "endtime"]
 
 class JobServer (BaseHTTPRequestHandler):
     """Server class
@@ -111,30 +98,24 @@ class JobServer (BaseHTTPRequestHandler):
         if not hasattr (self, command):
             self.send_error (400)
             return
-        if q.has_key("version") and q['version'] != version:
+        if "version" in q and q['version'] != version:
             JobServer.log_event (0,
                          'Version incompatibility detected: %s vs. %s, exiting'
                          % (q['version'], version))
             self.server.wannadie = True
             return
-        if q.has_key("jobid") and \
+        if "jobid" in q and \
            not self.has_access (q["user"], q["superuser"], q["jobid"], command):
             self.send_error (401)
             return
-        args = getattr (self, command).func_code.co_varnames
-        if q.has_key("user") and not "user" in args:
-            del q["user"]
-        if q.has_key("superuser") and not "superuser" in args:
-            del q["superuser"]
-        if q.has_key("user_email") and not "user_email" in args:
-            del q["user_email"]
-        if q.has_key("version") and not "version" in args:
-            del q["version"]
-        result = getattr (self, command) (**q)
+        method = getattr (self, command)
+        args = set(inspect.getfullargspec(method).args)
+        q = { k:v for k,v in q.items() if k in args } # remove parameters not used in the method to be called
+        result = method (**q)
         self.send_header('Access-Control-Allow-Origin', '*')
         self.send_header('Content-type', 'text/plain; charset=UTF-8')
         self.end_headers()
-        self.wfile.write(result)
+        self.wfile.write(result.encode('utf-8'))
 
     def has_access (self, user, superuser, jobid, command=''):
         """Returns True iff superuser is True or user is owner of jobid
@@ -170,13 +151,13 @@ class JobServer (BaseHTTPRequestHandler):
         fd = None
         md5 = hashlib.md5()
         cmd_list = shlex.split (cmd)
-        md5.update (json.dumps(sorted(cmd_list)))
+        md5.update (json.dumps(sorted(cmd_list)).encode())
         jobid = self.server.jobprefix + ':' + md5.hexdigest()
         fname = "%s/%s" % (job_dir, jobid)
         open_flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL
         while not fd:
             try:
-                fd = os.open (fname + ".pid", open_flags, 0644)
+                fd = os.open (fname + ".pid", open_flags, 0o644)
             except OSError: # already running?
                 pid = int(open (fname + ".pid").readline().split("\t")[1])
                 if JobServer.is_pid_alive (pid):
@@ -186,7 +167,7 @@ class JobServer (BaseHTTPRequestHandler):
         pidf = os.fdopen (fd, "w")
         outf = open(fname + ".out", "w")
         errf = open(fname + ".err", "w")
-        signalfd.sigprocmask (signalfd.SIG_BLOCK, [signal.SIGCHLD])
+        signal.pthread_sigmask(signal.SIG_BLOCK, [signal.SIGCHLD])
         proc = Popen (cmd_list, stdout=outf, stderr=errf, close_fds=True,
                       preexec_fn=os.setsid)
         outf.close()
@@ -195,17 +176,17 @@ class JobServer (BaseHTTPRequestHandler):
         params = ["pid\t" + str(proc.pid), "starttime\t" + starttime,
                   "user\t" + user, "cmd\t" + cmd, "srv\t" + getfqdn(),
                   "desc\t" + desc,
-                  "corpus\t" + corpus, "url\t" + url, "notify\t", "retcode\t"]
+                  "corpus\t" + corpus, "url\t" + url, "notify\t"]
         pidf.write ("\n".join (params) + "\n")
         pidf.close()
-        msg = "started (%s)" % ",".join (map(lambda x: x.replace("\t","="), params))
+        msg = "started (%s)" % ",".join ([x.replace("\t","=") for x in params])
         jobid = fname.split("/")[-1]
         JobServer.log_event (jobid, msg)
-        signalfd.sigprocmask (signalfd.SIG_UNBLOCK, [signal.SIGCHLD])
+        signal.pthread_sigmask(signal.SIG_UNBLOCK, [signal.SIGCHLD])
         self.send_response (200, "Job started")
         return jobid
 
-    def job_change (self, jobid=None, key=None, value=None, user_email='', format='json'): # format=json because of Crystal always sending it
+    def job_change (self, jobid=None, key=None, value=None, user_email=''):
         """Change a job's attribute
         Args:
             jobid: ID of the job (string)
@@ -375,7 +356,10 @@ class JobServer (BaseHTTPRequestHandler):
         """
         if not jobid:
             jobf = open (jobfile)
-            jobid = os.path.basename(jobfile).rsplit(".", 1)[0]
+            if jobf.name.endswith(".done"):
+                jobid = os.path.basename(jobfile).rsplit('.', 2)[0]
+            else:
+                jobid = os.path.basename(jobfile).rsplit(".", 1)[0]
         else:
             jobf = open("%s/%s.pid" % (job_dir, jobid))
         job = jobf.read().split("\n")
@@ -386,12 +370,11 @@ class JobServer (BaseHTTPRequestHandler):
             attr, value = line.split("\t")
             d[attr] = value
         d.update((x, "") for x in job_attrs if x not in d)
-        if not d.has_key("pid"):
+        if "pid" not in d:
             d.update((x, "err") for x in job_attrs)
             return d
         # finished jobs:
         if jobf.name.endswith(".done"):
-            d['jobid'] = os.path.basename(jobfile).rsplit('.', 2)[0]
             if d["retcode"] == "0" or d["retcode"] == "":
                 d["status"] = ('-', 'Completed')
             else:
@@ -402,7 +385,7 @@ class JobServer (BaseHTTPRequestHandler):
                 except:
                     d["stdout"] = d["stderr"] = "Not available"
             end = datetime.fromtimestamp (os.path.getctime (jobf.name))
-            start = datetime.strptime(d["starttime"][:-7],"%Y-%m-%d %H:%M:%S")
+            start = datetime(*[int(x) for x in td.split(d["starttime"][:-7])])
             d["esttime"] = str(end - start)[:-7]
             d["progress"] = "100"
             d["nice"] = d["cgroup"] = d["cpu"] = d["mem"] = d["ionice"] \
@@ -411,13 +394,13 @@ class JobServer (BaseHTTPRequestHandler):
         # unfinished jobs:
         cmd = "sed '$a\\' %s/%s.err | tr '\r' '\n' | tac | grep -o -m 1 '[0-9\.]\+ *%%' | sed 's/ *%%//'" % (job_dir, jobid)
         try:
-            progress = check_output (cmd, shell=True)[:-1]
+            progress = check_output (cmd, shell=True, encoding='utf-8')[:-1]
         except CalledProcessError:
             progress = "0"
         d["progress"] = progress or "0"
         try:
             ps = check_output (['ps','-o','s=,nice=,cgroup=,%cpu=,%mem=',
-                                d["pid"]], stderr=STDOUT)
+                                d["pid"]], stderr=STDOUT, encoding='utf-8')
         except CalledProcessError:
             ps = ""
         if not ps:
@@ -441,7 +424,7 @@ class JobServer (BaseHTTPRequestHandler):
         d["cpu"] = ps[3]
         d["mem"] = ps[4]
         try:
-            io = check_output (['ionice', '-p', d["pid"]], stderr=open('/dev/null', 'w'))
+            io = check_output (['ionice', '-p', d["pid"]], stderr=open('/dev/null', 'w'), encoding='utf-8')
         except CalledProcessError:
             io = "?"
         d["ionice"] = io.strip()
@@ -450,7 +433,7 @@ class JobServer (BaseHTTPRequestHandler):
             if progress <= 0:
                 raise ValueError
             now = datetime.now()
-            start = now.strptime(d["starttime"][:-7],"%Y-%m-%d %H:%M:%S")
+            start = datetime(*[int(x) for x in td.split(d["starttime"][:-7])])
             delta = now - start
             est_whole = delta * 100 / progress
             d["esttime"] = str(est_whole - delta)[:-7]
@@ -470,11 +453,11 @@ class JobServer (BaseHTTPRequestHandler):
         for jobf in jobfiles:
             try:
                 jobs.append (JobServer.job_info (jobfile=jobf))
-            except IOError: # some jobs may finished meanwhile
+            except IOError: # some jobs may have finished meanwhile
                 pass
         return json.dumps(jobs)
 
-    def job_progress (self, jobid=None, user_email='', format='json'): # format=json because of Crystal always sending it
+    def job_progress (self, jobid=None, user_email='', superuser=False):
         """Retrieve job info for a particular job
         Args:
             jobid: ID of the job (string)
@@ -503,6 +486,8 @@ class JobServer (BaseHTTPRequestHandler):
                      'notifyme': notifyme,
                      'esttime': ji['esttime'],
                      'status': ji['status'],
+                     'stdout': superuser and ji.get('stdout') or None,
+                     'stderr': superuser and ji.get('stderr') or None
                    }
         return json.dumps([ji_final])
 
@@ -518,10 +503,10 @@ class JobServer (BaseHTTPRequestHandler):
         if finished == 'true':
             jobfiles += glob (job_dir + "/" + "*.pid.done")
         grep = Popen("xargs grep -l '^user	%s$'" % user, shell=True,
-                     stdin=PIPE, stdout=PIPE)
+                     stdin=PIPE, stdout=PIPE, encoding='utf-8')
         jobfiles, _err = grep.communicate("\n".join(jobfiles))
         jobfiles = jobfiles.split("\n")[:-1]
-        self.send_response (200, "Listing done")
+        self.send_response(200, "Listing done")
         return JobServer.list_jobs (jobfiles)
 
     def list_all_jobs (self, finished=False):
@@ -553,8 +538,13 @@ class JobServer (BaseHTTPRequestHandler):
     @staticmethod
     def log_event (jobid, message):
         """Log message to the server's log file"""
+        if os.path.getsize(job_log) > 1000000000: # "rotate" when log is >1G
+            if JobServer.log_file:
+                JobServer.log_file.close()
+            os.rename(job_log, job_log + '.old')
+            sys.stdout = sys.stderr = JobServer.log_file = open(job_log, "a", 1)
         if not JobServer.log_file:
-            JobServer.log_file = open(job_log, "a", 0)
+            JobServer.log_file = open(job_log, "a", 1)
         JobServer.log_file.write ("JOBSERVER - - [%s] \"JOB %s\": %s" % (datetime.now().strftime("%d/%b/%Y %H:%M:%S"), jobid, message))
         JobServer.log_file.write ("\n")
         JobServer.log_file.flush()
@@ -592,22 +582,32 @@ stderr: %s\n"""
         try:
             pid, retcode = os.waitpid (-1, os.WNOHANG)
             while (pid, retcode) != (0, 0):
-                pidfile = Popen("grep -sl 'pid	%d' %s/*.pid"
-                                % (pid, job_dir), stdout=PIPE, shell=True).communicate()[0][:-1]
+                pidfile = ''
+                for fname in glob('%s/*.pid' % job_dir):
+                    if 'pid\t%d' % pid in open(fname, 'r').read():
+                       pidfile = fname
+                       break
                 if pidfile and not os.WIFSTOPPED (retcode) and not os.WIFCONTINUED (retcode):
+                    # from Python 3.9 on, use:
+                    # retcode = os.waitstatus_to_exitcode(retcode)
                     msg = "finished with return code %d" % retcode
                     if os.WIFSIGNALED (retcode):
-                        msg += ", because it was signaled %s" % sig_desc[os.WTERMSIG (retcode)]
+                        sigcode = os.WTERMSIG(retcode)
+                        msg += ", because it was signaled %s" % sig_desc[sigcode]
+                        exitcode = sigcode
+                    elif os.WIFEXITED(retcode):
+                        exitcode = os.WEXITSTATUS(retcode)
+                    pidf = open(pidfile, "a")
+                    pidf.write ("endtime\t%s\n" % str(datetime.now()))
+                    pidf.write ("retcode\t%d\n" % exitcode)
+                    pidf.close()
                     jobid = os.path.basename(pidfile).rsplit(".", 1)[0]
                     JobServer.log_event (jobid, msg)
                     out = JobServer.list_jobs([pidfile])
                     out = json.loads (out)[0]
-                    pidf = open(pidfile, "a")
-                    pidf.write ("retcode\t%d\n" % retcode)
-                    pidf.close()
                     pidbase = pidfile[:-4]
                     os.rename (pidfile, pidfile + ".done")
-                    if retcode == 0:
+                    if exitcode == 0:
                         os.unlink (pidbase + ".err")
                         os.unlink (pidbase + ".out")
                         if out["notify"]:
@@ -627,7 +627,7 @@ stderr: %s\n"""
                         err.write ("\n===== EXIT INFORMATION =====\n")
                         err.write ("Return code: %d\n" % retcode)
                         if os.WIFSIGNALED (retcode):
-                            err.write ("Was signaled: %s\n" % sig_desc[os.WTERMSIG (retcode)])
+                            err.write ("Was signaled: %s\n" % sig_desc[exitcode])
                         else:
                             err.write ("Was signaled: no\n")
                         err.close()
@@ -657,7 +657,7 @@ stderr: %s\n"""
                             JobServer.log_event (jobid, "notified failure to admins at %s" % admin_email)
                             s.quit()
                 pid, retcode = os.waitpid (-1, os.WNOHANG)
-        except OSError:  # [Errno 10] No child processes
+        except ChildProcessError:  # [Errno 10] No child processes
             pass
 
 class JobClient():
@@ -697,7 +697,7 @@ class JobClient():
                             str(self.port), "-d", self.jobdir, "-l",
                             self.jobdir + "/jobs.log", "-e", self.admin_email,
                             "-f", self.jobprefix],
-                           stdin=PIPE, stdout=PIPE, stderr=PIPE)
+                           stdin=PIPE, stdout=PIPE, stderr=PIPE, encoding='utf-8')
         # wait to read "STARTED\n" confirming server is up and bound to its port
         ll = jobserver.stdout.readline()
         if not ll.startswith('STARTED'):
@@ -717,6 +717,7 @@ class JobClient():
         Returns:
             output of the requested JobServer's method
         """
+        
         if type(params) == type({}):
             params.update({'user_email': self.user_email,
                            'user': self.user,
@@ -727,21 +728,22 @@ class JobClient():
             params += ';user_email=%s;user=%s;superuser=%s' % (self.user_email,
                                                      self.user, self.superuser)
         url = "http://%s:%d/%s?%s" % (self.name, self.port, cmd, params)
+
         try:
             setdefaulttimeout (None)
             if self.name == 'localhost': # check version of running jobserver
                 url += ';version=' + version
             f = urlopen (url)
-        except (IOError, BadStatusLine) as e:
+        except IOError as e:
             if not self.autostart:
                 raise
             self.start_server ()
             setdefaulttimeout (10)
             f = urlopen (url)
-        return f.read(), f.getcode()
+        return f.read().decode(), f.getcode()
 
 def usage (jobdir, name, port, email, jobprefix):
-    print """Usage: %s [ OPTIONS ]
+    print("""Usage: %s [ OPTIONS ]
 Options may be:
 -h, --help       Show this help
 -d, --dir DIR    Use DIR as job directory, defaults to %s
@@ -750,7 +752,7 @@ Options may be:
 -e, --email EMAIL  Server admin e-mail, defaults to %s
 -f, --jobprefix PREFIX	Prefix for jobids, defaults to ""
 -l, --log FILE   Logfile, defaults to stderr""" % \
-(sys.argv[0], jobdir, name, port, email)
+(sys.argv[0], jobdir, name, port, email))
 
 if __name__ == '__main__':
     from getopt import getopt
@@ -773,12 +775,25 @@ if __name__ == '__main__':
             jobprefix = a
     httpd = HTTPServer((server_name, server_port), JobServer)
     signal.signal (signal.SIGCHLD, JobServer.job_finished)
-    sys.stderr = open(job_log, "a", 0)
+    origstderr = sys.stderr
+    try:
+        sys.stderr = open(job_log, "a", 1)
+        test_access = open(job_dir + "/test_access", "w")
+        os.unlink(job_dir + "/test_access")
+    except:
+        sys.stderr.write("Cannot write to job log file (%s) or job directory (%s), exiting\n" % (job_log, job_dir))
+        if origstderr != sys.stderr:
+            origstderr.write("Cannot write to job log file (%s) or job directory (%s), exiting\n" % (job_log, job_dir))
+        sys.exit(1)
     sys.stdout.write ("STARTED\n")
     sys.stdout.flush()
     sys.stdout = sys.stderr
     httpd.wannadie = False
     httpd.jobprefix = jobprefix
     while not httpd.wannadie:
-        try: httpd.handle_request()
-        except: continue
+        try:
+            httpd.handle_request()
+        except KeyboardInterrupt:
+            sys.exit(1)
+        except:
+            continue

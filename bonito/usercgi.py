@@ -17,9 +17,9 @@ def load_opt_file (options, filepath, option_list=[], selector=''):
         except ValueError:
             continue
         attr = a.strip()
-        read_options[attr] = v.strip('\n').decode('utf8')
+        read_options[attr] = v.strip('\n')
     if selector: CGIPublisher.choose_selector(read_options, selector)
-    for k, v in read_options.items():
+    for k, v in list(read_options.items()):
         if not option_list or k in option_list:
             if v.startswith(("{", "[")):
                 try:
@@ -73,21 +73,23 @@ def set_inner_value(options, path, new_value):
 
 
 class UserCGI (CGIPublisher.CGIPublisher):
-    _ca_user_info = u''
-    _ca_api_info = u''
-    _options_dir = u''
-    _email = u''
-    _default_user = u'defaults'
+    _ca_user_info = ''
+    _ca_api_info = ''
+    _options_dir = ''
+    _email = ''
+    _default_user = 'defaults'
     _superuser = False
     _admin_email = ''
     _from_email = ''
     _mail_server = 'localhost'
     _job_server = 'localhost'
     _job_port = 8333
-    _job_dir = u''
+    _job_dir = ''
     _job_autostart = True
-    _data_dir = u''
+    _data_dir = ''
     _job_prefix = 'localhost'
+    _lexonomy_url = 'https://www.lexonomy.eu'
+    user_gdex_path = ''
     # list of usernames granted access to job management
     _superusers = []
     attrs2save = []
@@ -113,7 +115,7 @@ class UserCGI (CGIPublisher.CGIPublisher):
     url_username = ''
     user_options = {}
 
-    def _setup_user (self, corpname=''):
+    def _setup_user (self):
         if not self._user:
             self._user = os.getenv('HTTP_X_USERNAME')
         if not self._user:
@@ -130,6 +132,8 @@ class UserCGI (CGIPublisher.CGIPublisher):
         if os.getenv('HTTP_X_WORDLIST_MAX_SIZE'):
             self._wordlist_max_size = int(os.getenv(
                                           'HTTP_X_WORDLIST_MAX_SIZE'))
+        self.annotation_group = os.getenv('HTTP_X_ANNOTATIONGROUP', '')\
+                or ('user_' + self._user)
         options = {}
         # TODO: remove when useropts is in place
         load_opt_file (options, os.path.join (self._options_dir,
@@ -151,11 +155,10 @@ class UserCGI (CGIPublisher.CGIPublisher):
             open(opt_filepath, 'w').close()
             return {'status': 'OK'}
         filt = corpus + ':'
-        towrite = []
+        target = open_exclusive_file_with_wait(opt_filepath + '.tmp.copy')
         source = open(opt_filepath)
-        target = open(opt_filepath + '.tmp.copy', 'w')
         for line in source:
-            if not line.decode('utf8').startswith(filt):
+            if not line.startswith(filt):
                 target.write(line)
         source.close()
         target.close()
@@ -177,6 +180,7 @@ class UserCGI (CGIPublisher.CGIPublisher):
 
     def set_user_options(self, options={}, corpus=''):
         import re
+        from butils import open_exclusive_file_with_wait
         def natural_key(x):
             return [ int(s) if s.isdigit() else s
                      for s in re.split(r'(\d+)', x[0]) ]
@@ -185,7 +189,7 @@ class UserCGI (CGIPublisher.CGIPublisher):
         opt_filepath = os.path.join (self._options_dir, self._user)
         result_options = {}
         load_opt_file(result_options, opt_filepath)
-        for k, v in sorted(options.items(), key=natural_key, reverse=True):
+        for k, v in sorted(list(options.items()), key=natural_key, reverse=True):
             option = k
             if corpus:
                 k = corpus + ':' + k
@@ -200,14 +204,20 @@ class UserCGI (CGIPublisher.CGIPublisher):
                 result_options[k] = v
         if not os.path.isdir(self._options_dir):
             os.makedirs(self._options_dir)
-        target = open(opt_filepath + '.tmp.copy', 'w')
+
+        try:
+            target = open_exclusive_file_with_wait(opt_filepath + '.tmp.copy')
+        except FileExistsError:
+            os.remove(opt_filepath + '.tmp.copy')
+            target = open_exclusive_file_with_wait(opt_filepath + '.tmp.copy')
+
         for k, v in sorted(result_options.items()):
             if type({}) == type(v) or type([]) == type(v):
                 v = json.dumps(v)
-            if isinstance(v, unicode): v = v.encode('utf8')
             target.write(str(k) + '\t' + str(v) + '\n')
         target.close()
         os.rename(opt_filepath + '.tmp.copy', opt_filepath)
+
         return {'status': 'OK'}
 
     def feedback(self, feedback_url='', navigator='', feedback_corpname='',
@@ -215,14 +225,15 @@ class UserCGI (CGIPublisher.CGIPublisher):
                  feedback_error='', feedback_email=''):
         def send_mail(subject, msg, sender, recipient, attachment, sender_name, replyto, mailserver):
             import smtplib
-            import urllib
+            import urllib.request, urllib.parse, urllib.error
             server = smtplib.SMTP(mailserver)
-            msg = urllib.unquote(msg).encode('utf-8')
-            from email.MIMEMultipart import MIMEMultipart
-            from email.MIMEBase import MIMEBase
-            from email.MIMEText import MIMEText
-            from email.Utils import formatdate
-            from email import Encoders
+            msg = urllib.parse.unquote(msg).encode('utf-8')
+            #from email.MIMEMultipart import MIMEMultipart
+            from email.mime.multipart import MIMEMultipart
+            from email.mime.base import MIMEBase
+            from email.mime.text import MIMEText
+            from email.utils import formatdate
+            from email import encoders
             m = MIMEMultipart('alternative')
             m['From'] = 'Sketch Engine Feedback <%s>' % sender
             m['To'] = recipient
