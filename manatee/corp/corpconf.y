@@ -15,48 +15,53 @@ CorpInfo* result;
 
 string s;
 static size_t pos;
+static size_t lineno;
 string fname;
 
 const int errorCtxLen = 30; // length of printed context
 
 string errorLeftCtx() {
-	size_t ctxStart = 0;
-	if (pos > errorCtxLen) {
-	    // print from the beginning of line or just previous `errorCtxLen` chars
-	    ctxStart = pos-errorCtxLen;
-	    size_t lineEnd = s.find('\n', pos-errorCtxLen);;
-	    if (lineEnd != string::npos) {
-		    size_t lineStart = lineEnd+1;
-		    if (lineStart < pos && pos-lineStart <= errorCtxLen)
-		        ctxStart += lineStart;
-		}
-	}
-	return s.substr(ctxStart,pos-ctxStart);
+    size_t ctxStart = 0;
+    if (pos > errorCtxLen) {
+        // print from the beginning of line or just previous `errorCtxLen` chars
+        ctxStart = pos - errorCtxLen;
+        size_t lineEnd = s.find('\n', ctxStart);
+        if (lineEnd != string::npos) {
+            size_t lineStart = lineEnd+1;
+            if (lineStart < pos)
+                ctxStart = lineStart;
+        }
+    }
+    auto u = s.substr(ctxStart, pos-ctxStart);
+    return u;
 }
 
 string errorRightCtx() {
-    size_t ctxLen = s.size()-pos;
+    size_t ctxLen = s.size() - pos;
     if (pos+errorCtxLen < s.size()) {
         // print the line from the end or just previous `errorCtxLen` chars
         ctxLen = errorCtxLen;
-        size_t lineEnd = s.find('\n', pos+1);
-        if (lineEnd != string::npos && lineEnd <= errorCtxLen)
-            ctxLen = lineEnd;
-	}
-	return s.substr(pos,ctxLen);
+        size_t lineEnd = s.find('\n', pos + 1);
+        if (lineEnd != string::npos && lineEnd <= pos + errorCtxLen)
+            ctxLen = lineEnd - pos;
+    }
+    return s.substr(pos, ctxLen);
 }
 
-void printErrorMsg(string msg) {
-	// print error msg and continue with parsing (consume error)
-	cerr << "error '" << msg << "', while parsing corp conf " << fname << ": on " << pos << ". token" << endl;;
-	cerr << errorLeftCtx() << "<*>" << errorRightCtx() << endl;
+void printErrorMsg(const char *s) {
+    stringstream ss;
+    ss << "error '" << s << "' while parsing corp conf " << fname
+        << " on line " << lineno << ": " << endl;
+    ss << errorLeftCtx() << "<*>" << errorRightCtx();
+    string corpConfErrMsg = ss.str();
+    throw runtime_error(corpConfErrMsg);
 }
 
 extern "C" {
      int yyparse(void);
      int yylex(void);
      void yyerror(const char* s) {
-        printErrorMsg(s);
+         printErrorMsg(s);
      }
      int corpconfwrap() {
         return 1;
@@ -219,8 +224,10 @@ int yylex() {
 		return yylex();
 	}
 
-	if (c == '\n' || c == '\r')
+	if (c == '\n' || c == '\r') {
+		lineno += 1;
 		return NL;
+	}
 	if (c == '{')
 		return LBRACE;
 	if (c == '}')
@@ -336,10 +343,14 @@ CorpInfo *loadCorpInfo (const std::string &corp_name_or_path, bool no_defaults) 
     input.close();
 
 	pos = 0;
+	lineno = 1;
 	s = getFileContent(configPath.c_str());
 	fname = configPath;
 
-	yyparse();
+	int ret = yyparse();
+        if (ret != 0) {
+            printErrorMsg("parse error");
+        }
 
     result->conffile = configPath;
 	if (!no_defaults) {

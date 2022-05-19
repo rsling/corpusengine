@@ -2,7 +2,7 @@
 # Copyright (c) 2003-2020  Pavel Rychly, Milos Jakubicek, Ondrej Herman, Jan Michelfeit
 
 AC_COPYRIGHT([Copyright (c) 2003-2020, Pavel Rychly, Milos Jakubicek, Ondrej Herman, Jan Michelfeit])
-AC_INIT(manatee, open-2.207.2, pary@fi.muni.cz)
+AC_INIT(manatee, open-2.208, pary@fi.muni.cz)
 AC_CONFIG_AUX_DIR(config)
 AC_CONFIG_MACRO_DIR(config)
 AC_CONFIG_SRCDIR(corp/corpus.hh)

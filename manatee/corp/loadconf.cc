@@ -82,55 +82,60 @@ CorpInfo* result;
 
 string s;
 static size_t pos;
+static size_t lineno;
 string fname;
 
 const int errorCtxLen = 30; // length of printed context
 
 string errorLeftCtx() {
-	size_t ctxStart = 0;
-	if (pos > errorCtxLen) {
-	    // print from the beginning of line or just previous `errorCtxLen` chars
-	    ctxStart = pos-errorCtxLen;
-	    size_t lineEnd = s.find('\n', pos-errorCtxLen);;
-	    if (lineEnd != string::npos) {
-		    size_t lineStart = lineEnd+1;
-		    if (lineStart < pos && pos-lineStart <= errorCtxLen)
-		        ctxStart += lineStart;
-		}
-	}
-	return s.substr(ctxStart,pos-ctxStart);
+    size_t ctxStart = 0;
+    if (pos > errorCtxLen) {
+        // print from the beginning of line or just previous `errorCtxLen` chars
+        ctxStart = pos - errorCtxLen;
+        size_t lineEnd = s.find('\n', ctxStart);
+        if (lineEnd != string::npos) {
+            size_t lineStart = lineEnd+1;
+            if (lineStart < pos)
+                ctxStart = lineStart;
+        }
+    }
+    auto u = s.substr(ctxStart, pos-ctxStart);
+    return u;
 }
 
 string errorRightCtx() {
-    size_t ctxLen = s.size()-pos;
+    size_t ctxLen = s.size() - pos;
     if (pos+errorCtxLen < s.size()) {
         // print the line from the end or just previous `errorCtxLen` chars
         ctxLen = errorCtxLen;
-        size_t lineEnd = s.find('\n', pos+1);
-        if (lineEnd != string::npos && lineEnd <= errorCtxLen)
-            ctxLen = lineEnd;
-	}
-	return s.substr(pos,ctxLen);
+        size_t lineEnd = s.find('\n', pos + 1);
+        if (lineEnd != string::npos && lineEnd <= pos + errorCtxLen)
+            ctxLen = lineEnd - pos;
+    }
+    return s.substr(pos, ctxLen);
 }
 
-void printErrorMsg(string msg) {
-	// print error msg and continue with parsing (consume error)
-	cerr << "error '" << msg << "', while parsing corp conf " << fname << ": on " << pos << ". token" << endl;;
-	cerr << errorLeftCtx() << "<*>" << errorRightCtx() << endl;
+void printErrorMsg(const char *s) {
+    stringstream ss;
+    ss << "error '" << s << "' while parsing corp conf " << fname
+        << " on line " << lineno << ": " << endl;
+    ss << errorLeftCtx() << "<*>" << errorRightCtx();
+    string corpConfErrMsg = ss.str();
+    throw runtime_error(corpConfErrMsg);
 }
 
 extern "C" {
      int yyparse(void);
      int yylex(void);
      void yyerror(const char* s) {
-        printErrorMsg(s);
+         printErrorMsg(s);
      }
      int corpconfwrap() {
         return 1;
      }
 }
 
-#line 134 "loadconf.cc"
+#line 139 "loadconf.cc"
 
 # ifndef YY_CAST
 #  ifdef __cplusplus
@@ -192,12 +197,12 @@ extern int yydebug;
 #if ! defined YYSTYPE && ! defined YYSTYPE_IS_DECLARED
 union YYSTYPE
 {
-#line 67 "corpconf.y"
+#line 72 "corpconf.y"
 
 	CorpInfo* ci;
 	const char* val;
 
-#line 201 "loadconf.cc"
+#line 206 "loadconf.cc"
 
 };
 typedef union YYSTYPE YYSTYPE;
@@ -573,8 +578,8 @@ static const yytype_int8 yytranslate[] =
   /* YYRLINE[YYN] -- Source line where rule number YYN was defined.  */
 static const yytype_uint8 yyrline[] =
 {
-       0,    83,    83,    83,    89,    91,    92,    93,    97,   103,
-     109,   118,   126,   127,   131,   137,   141,   145,   149
+       0,    88,    88,    88,    94,    96,    97,    98,   102,   108,
+     114,   123,   131,   132,   136,   142,   146,   150,   154
 };
 #endif
 
@@ -1378,88 +1383,88 @@ yyreduce:
   switch (yyn)
     {
   case 2:
-#line 83 "corpconf.y"
+#line 88 "corpconf.y"
         {
 		result = new CorpInfo();
 	}
-#line 1386 "loadconf.cc"
+#line 1391 "loadconf.cc"
     break;
 
   case 8:
-#line 98 "corpconf.y"
+#line 103 "corpconf.y"
         {
 		(yyval.ci) = new CorpInfo();
 		result->attrs.push_back (std::pair<std::string,CorpInfo*>((yyvsp[0].val), (yyval.ci)));
 		delete [] (yyvsp[0].val);
 	}
-#line 1396 "loadconf.cc"
+#line 1401 "loadconf.cc"
     break;
 
   case 9:
-#line 104 "corpconf.y"
+#line 109 "corpconf.y"
         {
 		(yyval.ci) = new CorpInfo();
 		result->structs.push_back (std::pair<std::string,CorpInfo*>((yyvsp[0].val), (yyval.ci)));
 		delete [] (yyvsp[0].val);
 	}
-#line 1406 "loadconf.cc"
+#line 1411 "loadconf.cc"
     break;
 
   case 10:
-#line 110 "corpconf.y"
+#line 115 "corpconf.y"
         {
 		(yyval.ci) = new CorpInfo();
 		result->procs.push_back (std::pair<std::string,CorpInfo*>((yyvsp[0].val), (yyval.ci)));
 		delete [] (yyvsp[0].val);
 	}
-#line 1416 "loadconf.cc"
+#line 1421 "loadconf.cc"
     break;
 
   case 11:
-#line 119 "corpconf.y"
+#line 124 "corpconf.y"
         {
 		(yyval.ci) = result;
 		result = (yyvsp[0].ci);
 	}
-#line 1425 "loadconf.cc"
+#line 1430 "loadconf.cc"
     break;
 
   case 13:
-#line 128 "corpconf.y"
+#line 133 "corpconf.y"
         {
 		result = (yyvsp[-4].ci);
 	}
-#line 1433 "loadconf.cc"
+#line 1438 "loadconf.cc"
     break;
 
   case 14:
-#line 132 "corpconf.y"
+#line 137 "corpconf.y"
         {
 		result->opts[(yyvsp[-1].val)] = (yyvsp[0].val);
 		delete [] (yyvsp[-1].val);
 		delete [] (yyvsp[0].val);
 	}
-#line 1443 "loadconf.cc"
+#line 1448 "loadconf.cc"
     break;
 
   case 16:
-#line 142 "corpconf.y"
+#line 147 "corpconf.y"
         {
 		(yyval.val) = (yyvsp[0].val);
 	}
-#line 1451 "loadconf.cc"
+#line 1456 "loadconf.cc"
     break;
 
   case 17:
-#line 146 "corpconf.y"
+#line 151 "corpconf.y"
         {
 		(yyval.val) = (yyvsp[0].val);
 	}
-#line 1459 "loadconf.cc"
+#line 1464 "loadconf.cc"
     break;
 
   case 18:
-#line 150 "corpconf.y"
+#line 155 "corpconf.y"
         {
 		char* c = new char[strlen((yyvsp[0].val))+2];
 		c[0] = '@';
@@ -1468,11 +1473,11 @@ yyreduce:
 		delete [] (yyvsp[0].val);
 		(yyval.val) = c;//"@" + $2;
 	}
-#line 1472 "loadconf.cc"
+#line 1477 "loadconf.cc"
     break;
 
 
-#line 1476 "loadconf.cc"
+#line 1481 "loadconf.cc"
 
       default: break;
     }
@@ -1704,7 +1709,7 @@ yyreturn:
 #endif
   return yyresult;
 }
-#line 160 "corpconf.y"
+#line 165 "corpconf.y"
 
 
 char corpconfCurrChar() {
@@ -1767,8 +1772,10 @@ int yylex() {
 		return yylex();
 	}
 
-	if (c == '\n' || c == '\r')
+	if (c == '\n' || c == '\r') {
+		lineno += 1;
 		return NL;
+	}
 	if (c == '{')
 		return LBRACE;
 	if (c == '}')
@@ -1884,10 +1891,14 @@ CorpInfo *loadCorpInfo (const std::string &corp_name_or_path, bool no_defaults) 
     input.close();
 
 	pos = 0;
+	lineno = 1;
 	s = getFileContent(configPath.c_str());
 	fname = configPath;
 
-	yyparse();
+	int ret = yyparse();
+        if (ret != 0) {
+            printErrorMsg("parse error");
+        }
 
     result->conffile = configPath;
 	if (!no_defaults) {
