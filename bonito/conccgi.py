@@ -1167,7 +1167,8 @@ class ConcCGI (UserCGI):
                 if showfpm:
                     item['fpm'] = (item.get('frq', 0) / float(csize)) * 1000000
                 if showpoc:
-                    item['poc'] = (item.get('frq', 0) / float(conc.fullsize())) * 100
+                    # 10M restriction -> use conc.size() (size of concordace computed on <=10M) insted of conc.fullsize() (whole corpus)
+                    item['poc'] = (item.get('frq', 0) / float(conc.size())) * 100 
         ## generating positive and negative filter references
         for b_index, block in enumerate(result['Blocks']):
             curr_fcrit = fcrit[b_index]
@@ -1640,7 +1641,10 @@ class ConcCGI (UserCGI):
         if relfreq and (self.wlsort == 'frq' or 'frq' in self.wlnums):
             size = sc.search_size()
             for item in result_list:
-                item['relfreq'] = round(item['frq'] * 1000000 / size, 5)
+                if self.usengrams:
+                    item['relfreq'] = round(item['frq'] * 1000000 / min([size, 1000000000]), 5)  # TODO - hack, because of 1 bilion restriction, fix when item['frq'] is computed for whole corpus
+                else:
+                    item['relfreq'] = round(item['frq'] * 1000000 / size, 5)
         if reldocf and (self.wlsort == 'docf' or 'docf' in self.wlnums):
             size = sc.get_struct(sc.get_conf("DOCSTRUCTURE")).search_size()
             for item in result_list:

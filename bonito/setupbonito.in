@@ -12,7 +12,7 @@ fi
 
 datadir=$DESTDIR@datadir@
 
-for d in $cgipath $datapath $datapath/cache $datapath/subcorp $datapath/options $datapath/jobs
+for d in $cgipath $datapath $datapath/cache $datapath/subcorp $datapath/options $datapath/jobs $datapath/registration
 do
     test -d $DESTDIR$d || mkdir -p $DESTDIR$d
 done
@@ -29,6 +29,9 @@ else
 fi
 
 touch $DESTDIR$datapath/htpasswd
+touch $DESTDIR$datapath/registration/users
+touch $DESTDIR$datapath/registration/invalid_users
+touch $DESTDIR$datapath/registration/admins
 
 if test -f $DESTDIR$cgipath/.htaccess
 then

@@ -2,12 +2,13 @@
 
 pkgpython_PYTHON = CGIPublisher.py version.py butils.py \
 	corplib.py conclib.py conccgi.py usercgi.py daemonize.py \
-	concsrv.py conccache.py pyconc.py jobrunner.py exportlib.py annotlib.py
+	concsrv.py conccache.py pyconc.py jobrunner.py exportlib.py annotlib.py \
+	registration.py
 
 pkgdata_SCRIPTS = run.cgi
 bin_SCRIPTS = setupbonito
 
-EXTRA_DIST = run.cgi.in setupbonito.in bonito_clear_cache misc/bonito_clear_cache.cron misc/skejobserver.conf misc/skejobserver.service
+EXTRA_DIST = run.cgi.in registration.cgi setupbonito.in bonito_clear_cache misc/bonito_clear_cache.cron misc/skejobserver.conf misc/skejobserver.service
 MOSTLYCLEANFILES = run.cgi setupbonito
 
 SKETEMPLATES=

@@ -259,9 +259,15 @@ def texttype_values (corp, subcorpattrs, list_all=False, hidenone=True):
                 n = n[1:]
                 slurp = 1
             attr = corp.get_attr (n)
+
+            attr_doc = corp.get_conf(n+'.ATTRDOC')
+            if attr_doc and os.path.exists(attr_doc):
+                with open(attr_doc, 'r') as attr_html:
+                    attr_doc = attr_html.read()
+
             attrval = { 'name': n,
                         'label': corp.get_conf (n+'.LABEL') or n,
-                        'attr_doc': corp.get_conf (n+'.ATTRDOC'),
+                        'attr_doc': attr_doc,
                         'attr_doc_label': corp.get_conf (n+'.ATTRDOCLABEL'),
                       }
             if slurp:
