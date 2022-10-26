@@ -69,11 +69,12 @@ class ToFile
 {
     FILE *output;
     bool closeatend;
+    std::string filename;
 public:
     ToFile (FILE *file): output (file), closeatend (false) {}
-    ToFile (const std::string &filename, bool append=false)
-        : output (fopen (filename.c_str(), append ? "ab" : "wb")), 
-          closeatend(true) 
+    ToFile (const std::string &fname, bool append=false)
+        : output (fopen (fname.c_str(), append ? "ab" : "wb")),
+          closeatend(true), filename (fname)
     {
         if (output == NULL)
             throw FileAccessError (filename, "ToFile: fopen");
@@ -82,13 +83,25 @@ public:
             fseek (output, 0, SEEK_END);
 #endif
     }
-    ~ToFile () { if (closeatend) fclose (output);}
-    void put (Value x) {fwrite (&x, sizeof (Value), 1, output);}
+    ~ToFile () noexcept(false) {
+        if (closeatend)
+            if (fclose (output))
+                throw FileAccessError (filename, "ToFile: fwrite");
+    }
+    void put (Value x) {
+        if (fwrite (&x, sizeof (Value), 1, output) != 1)
+            throw FileAccessError (filename, "ToFile: fwrite");
+    }
     void operator()(Value x) {put (x);}
     off_t tell() {return ftello (output) / sizeof (Value);}
-    void flush() {fflush (output);}
-    void takeback (int items) {fseeko (output, -items * (off_t) sizeof (Value),
-                                       SEEK_CUR);}
+    void flush() {
+        if (fflush (output))
+            throw FileAccessError (filename, "ToFile: fflush");
+    }
+    void takeback (int items) {
+        if (fseeko (output, -items * (off_t) sizeof (Value), SEEK_CUR))
+            throw FileAccessError (filename, "ToFile: fseeko");
+    }
 };
 
 

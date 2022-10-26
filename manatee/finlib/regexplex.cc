@@ -1,4 +1,4 @@
-// Copyright (c) 1999-2021  Pavel Rychly, Milos Jakubicek
+// Copyright (c) 1999-2022  Pavel Rychly, Milos Jakubicek
 
 #include <finlib/regexplex.hh>
 #include <algorithm>
@@ -188,8 +188,8 @@ IdStrGenerator *regexp2strids (lexicon *lex, const char *pattern,
             delete[] str_ids;
             ids = new EmptyIdStrGenerator();
         case 1: {
-            delete[] str_ids;
             ids = new SingleIdStrGenerator (str_ids[0], (*parts)[0].c_str());
+            delete[] str_ids;
         }
         default:
             ids = new ArrayIdStrGenerator (parts, str_ids);

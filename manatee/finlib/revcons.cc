@@ -57,7 +57,7 @@ struct idposcoll {
 
 static string numbered_name (const string &base, int num)
 {
-    char s[8];
+    char s[12];
     sprintf (s, "#%i", num);
     return base + s;
 }

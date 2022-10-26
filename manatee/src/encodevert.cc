@@ -612,7 +612,7 @@ write_attr *new_write_attr (const string &filename, CorpInfo::MSS &aopts,
 class int_writer {
 public:
     int_writer(){}
-    virtual ~int_writer(){}
+    virtual ~int_writer() noexcept(false) {}
     virtual void put (Position p) = 0;
     virtual void takeback (int count) = 0;
     virtual Position size() = 0;

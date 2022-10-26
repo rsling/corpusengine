@@ -2,12 +2,12 @@
 # Copyright (c) 2003-2020  Pavel Rychly, Milos Jakubicek, Ondrej Herman, Jan Michelfeit
 
 AC_COPYRIGHT([Copyright (c) 2003-2020, Pavel Rychly, Milos Jakubicek, Ondrej Herman, Jan Michelfeit])
-AC_INIT(manatee, open-2.208, pary@fi.muni.cz)
+AC_INIT([manatee],[open-2.214.1],[pary@fi.muni.cz])
 AC_CONFIG_AUX_DIR(config)
 AC_CONFIG_MACRO_DIR(config)
 AC_CONFIG_SRCDIR(corp/corpus.hh)
 AM_INIT_AUTOMAKE
-AM_CONFIG_HEADER(config.hh)
+AC_CONFIG_HEADERS([config.hh])
 
 # Checks for programs.
 AC_PROG_CXX
@@ -35,8 +35,8 @@ AM_CXXFLAGS="-fexceptions -fstack-protector --param=ssp-buffer-size=4"
 AM_CPPFLAGS="-Wall -Wp,-D_FORTIFY_SOURCE=2 -Wno-deprecated"
 
 # Checks for opening shared libraries suite.
-LT_INIT([dlopen])
-AC_CHECK_LIB([ltdl], [lt_dlinit])
+LT_INIT
+AC_CHECK_LIB([dl], [dlinit])
 
 AX_SUBDIRS_CONFIGURE([hat-trie], [--with-pic])
 cd hat-trie; ln -sf src hat-trie; cd ..
@@ -57,7 +57,6 @@ AC_SUBST(AM_CXXFLAGS)
 AC_SUBST(AM_CPPFLAGS)
 
 # Checks for header files.
-AC_HEADER_STDC
 AC_CHECK_HEADERS([locale.h stdlib.h string.h unistd.h fsa3/writefsa.h hat-trie/hat-trie.h])
 
 # Checks for typedefs, structures, and compiler characteristics.

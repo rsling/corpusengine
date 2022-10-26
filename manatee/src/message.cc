@@ -1,4 +1,4 @@
-// Copyright (c) 2001-2003  Pavel Rychly
+// Copyright (c) 2001-2022  Pavel Rychly
 
 #include <cstring>
 #include <cstdio>
@@ -30,10 +30,10 @@ void message::setup(const char *prog, const char *id, FILE *out)
 	p = prog;
     else
 	p++;
-    strncpy (s, p, sizeof (s));
+    strncpy (s, p, sizeof (s) - 1);
     if (id && *id) {
-	strncat (s, " ", sizeof (s));
-	strncat (s, id, sizeof (s));
+	strncat (s, " ", sizeof (s) - 1 - strlen(s));
+	strncat (s, id, sizeof (s) - 1 - strlen(s));
     }
     if (progname)
 	delete progname;

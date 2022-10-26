@@ -39,7 +39,7 @@ def is_compiled (corp, attr, method):
         attr = corp.get_attr (attr)
     try:
         stat = attr.get_stat(method)
-        sys.stdout.write("%s already compiled, skipping.\n" % method)
+        sys.stderr.write("%s already compiled, skipping.\n" % method)
         return True
     except (manatee.FileAccessError, wmapFileAccessError) as e:
         return False
@@ -47,25 +47,28 @@ def is_compiled (corp, attr, method):
 def compile_aldf (corp, attr, force):
     if not force and is_compiled (corp, attr, "aldf"):
         return
+    sys.stderr.flush()
     corp.compile_aldf (attr)
 
 def compile_arf (corp, attr, force):
     if not is_compiled (corp, attr, "frq"):
-        sys.stdout.write("Compiling frq (missing) first\n")
+        sys.stderr.write("Compiling frq (missing) first\n")
         compile_frq (corp, attr, False)
         corp = open_corpus() # must reopen freq files
     if not force and is_compiled (corp, attr, "arf"):
         return
+    sys.stderr.flush()
     corp.compile_arf (attr)
 
 def compile_frq (corp, attr, force):
     if not force and is_compiled (corp, attr, "frq"):
         return
+    sys.stderr.flush()
     corp.compile_frq (attr)
 
 def compile_fid (corp, attr, force):
     if not is_compiled (corp, attr, "frq"):
-        sys.stdout.write("Compiling frq (missing) first\n")
+        sys.stderr.write("Compiling frq (missing) first\n")
         compile_frq (corp, attr, False)
         corp = open_corpus() # must reopen freq files
     attr = corp.get_attr (attr)
@@ -85,9 +88,10 @@ def compile_docf (corp, attr, force):
     try:
         doc = corp.get_struct(doc_struc)
     except (manatee.AttrNotFound, wmapAttrNotFound):
-        sys.stdout.write ("No \"%s\" structure (DOCSTRUCTURE) available.\
+        sys.stderr.write ("No \"%s\" structure (DOCSTRUCTURE) available.\
             Can't compile document freqs for %s." % (doc_struc, attr))
         return
+    sys.stderr.flush()
     corp.compile_docf (attr, doc.name)
 
 def compile_star (corp, attr, force):
@@ -97,22 +101,24 @@ def compile_star (corp, attr, force):
     try:
         doc = corp.get_struct(doc_struc)
     except (manatee.AttrNotFound, wmapAttrNotFound):
-        sys.stdout.write ("No \"%s\" structure (DOCSTRUCTURE) available.\
+        sys.stderr.write ("No \"%s\" structure (DOCSTRUCTURE) available.\
             Can't compile star ratings for %s." % (doc_struc, attr))
         return
     star_attr = corp.get_conf("STARATTR")
     try:
         star = doc.get_attr(star_attr)
     except (manatee.AttrNotFound, wmapAttrNotFound):
-        sys.stdout.write ("No \"%s\" structure attribute (STARATTR) available.\
+        sys.stderr.write ("No \"%s\" structure attribute (STARATTR) available.\
             Can't compile star ratings for %s." % (star_attr, attr))
         return
+    sys.stderr.flush()
     corp.compile_star (attr, doc.name, star_attr)
 
 def compile_token (corp, attr, force):
     if not "." in attr:
-        sys.stdout.write ("Invalid attribute given for .token file (%s) -- only\
+        sys.stderr.write ("Invalid attribute given for .token file (%s) -- only\
             structure attributes allowed." % attr)
+        return
     if not force and is_compiled (corp, attr, "token:l"):
         return
     struc, attr = attr.split(".")
@@ -121,14 +127,14 @@ def compile_token (corp, attr, force):
         (['-s', subcpath + 'subc'] if subcpath else []), check=True)
 
 def usage():
-    print('Usage: mkstats [-f] CORPNAME ATTR STAT [ SUBCORP_FILE ]')
-    print('Compiles the given statistics for an attribute\n')
-    print('CORPNAME      corpus configuration file')
-    print('ATTR          attribute name (append .ngr for n-grams)')
-    print('STAT          statistics to be compiled, may be one of: '\
-                         + ', '.join (stat_names))
-    print('SUBCORP_FILE  subcorpus (.subc) file')
-    print(' -f           force recalculation of existing statistics')
+    print("""Usage: mkstats [-f] CORPNAME ATTR STAT [ SUBCORP_FILE ]
+Compiles the given statistics for an attribute
+CORPNAME      corpus configuration file
+ATTR          attribute name (append .ngr for n-grams)
+STAT          statistics to be compiled, may be one of: {}
+SUBCORP_FILE  subcorpus (.subc) file
+ -f           force recalculation of existing statistics"""\
+         .format(', '.join (stat_names)), file=sys.stderr)
     sys.exit(1)
 
 if __name__ == "__main__":
@@ -140,10 +146,11 @@ if __name__ == "__main__":
         attr = sys.argv[2]
         stat = sys.argv[3]
         if stat not in stat_names:
-            sys.stdout.write ("Invalid statistics name: %s\n" % stat)
-            sys.stdout.write ("Valid names are: %s\n" % ",".join (stat_names))
+            sys.stderr.write ("Invalid statistics name: %s\n" % stat)
+            sys.stderr.write ("Valid names are: %s\n" % ",".join (stat_names))
             usage()
-        sys.stdout.write("Compiling %s for attribute %s\n" % (stat, attr))
+        sys.stderr.write("Compiling %s for attribute %s\n" % (stat, attr))
+        sys.stderr.flush()
         globals()["compile_" + stat.rsplit(":",1)[0]] (corp, attr, force)
     else:
         usage()

@@ -4,46 +4,7 @@
 #define TEXT_HH
 
 #include "binfile.hh"
-#include "huffman.hh"
 #include "fstream.hh"
-
-template <class TextFileClass>
-class huff_text {
-protected:
-    static const int seg_size = 128;
-
-    huffman_data huff;
-    TextFileClass wordseq;
-    MapBinFile<uint32_t> segments;
-    const NumOfPos text_size;
-public:
-    huff_text (const std::string &filename, int text_size)
-	: huff ((filename + ".huff").c_str(), huffman_data::rw_READ), 
-	  wordseq (filename + ".text"), segments (filename + ".text.seg"),
-	  text_size (text_size)
-	{}
-    typedef read_huffman<typename TextFileClass::const_iterator> const_iterator;
-    const_iterator at (Position pos) {
-	if (pos < 0) pos = 0;
-	if (pos > text_size) pos = text_size;
-	NumOfPos rest = pos % seg_size;
-	uint32_t seek = segments [pos / seg_size];
-	const_iterator t (&huff, wordseq.at (seek/8), seek%8);
-	while (rest--)
-	    t.next();
-	return t;
-    }
-    int pos2id (Position pos) {
-	return at(pos).next();
-    }
-    NumOfPos size () {
-	return text_size;
-    }
-};
-
-typedef huff_text<MapBinFile<unsigned char> > map_huff_text;
-typedef huff_text<BinFile<unsigned char> > file_huff_text;
-
 
 template <class TextFileClass>
 class delta_text {

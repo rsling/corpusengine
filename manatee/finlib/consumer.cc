@@ -17,7 +17,7 @@ using namespace std;
 class write_segfile {
 public:
     virtual void write (off_t bytes, int bits) =0;
-    virtual ~write_segfile () {}
+    virtual ~write_segfile () noexcept(false) {}
     virtual void get_last (off_t &bytes, int &bits) =0;
 };
 

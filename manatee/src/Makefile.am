@@ -1,8 +1,8 @@
-# Copyright (c) 2003-2021  Pavel Rychly, Milos Jakubicek
+# Copyright (c) 2003-2022  Pavel Rychly, Milos Jakubicek
 
 bin_PROGRAMS = manateesrv corpinfo encodevert mkdynattr lscbgr lsclex mknorms \
 	mkvirt mkalign dumpattrtext dumpattrrev dumpstructrng mkregexattr lsalsize\
-	mknormattr filterquery2attr lskw maplexrev lswl mkwc mktokencov
+	mknormattr filterquery2attr lskw maplexrev lswl mkwc mktokencov filterlexrev
 dist_bin_SCRIPTS = filterquery2attr.sh
 noinst_PROGRAMS = tstcqpgr dumplevel dumpvirt tstregexopt cfreqs
 AM_DEFAULT_SOURCE_EXT=.cc

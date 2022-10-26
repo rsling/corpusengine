@@ -1,4 +1,4 @@
-//  Copyright (c) 2003-2014  Pavel Rychly, Milos Jakubicek
+//  Copyright (c) 2003-2022  Pavel Rychly, Milos Jakubicek
 
 #include "fromtof.hh"
 #include <cstdlib>
@@ -63,6 +63,10 @@ void Concordance::load_from_fileno(Corpus *corp, int fileno) {
     load_file (corp, fdopen (fileno,  "rb"), fname.str());
 }
 
+#define STR_HELPER(x) #x
+#define STR(x) STR_HELPER(x)
+#define WHERE(x) string(x __FILE__ ": " STR(__LINE__) " in ") + __func__
+#define FREAD_OR_THROW(PTR, SIZE, NMEMB, FILEPTR) if (fread(PTR, SIZE, NMEMB, FILEPTR) < (size_t) NMEMB) { throw FileAccessError (filename, WHERE("Cannot read at")); }
 void Concordance::load_file (Corpus *corpus, FILE *f, const string fname) {
     const char *filename = fname.c_str();
     rng = NULL;
@@ -95,9 +99,9 @@ void Concordance::load_file (Corpus *corpus, FILE *f, const string fname) {
         is_finished = true;
     int64_t file_size;
     ConcIndex size;
-    fread (&full_size, sizeof (full_size), 1, f);
-    fread (&file_size, sizeof (file_size), 1, f); // not used anymore
-    fread (&size, sizeof (size), 1, f);
+    FREAD_OR_THROW (&full_size, sizeof (full_size), 1, f);
+    FREAD_OR_THROW (&file_size, sizeof (file_size), 1, f); // not used anymore
+    FREAD_OR_THROW (&size, sizeof (size), 1, f);
     if (!size)
         return;
 
@@ -119,7 +123,7 @@ void Concordance::load_file (Corpus *corpus, FILE *f, const string fname) {
 
         // view
         ConcIndex csize;
-        fread (&csize, sizeof (csize), 1, f);
+        FREAD_OR_THROW (&csize, sizeof (csize), 1, f);
         if (csize) {
             ConcIndex* view_buf = new ConcIndex[csize];
             ret_read = fread (view_buf, sizeof (ConcIndex), csize, f);
@@ -136,7 +140,7 @@ void Concordance::load_file (Corpus *corpus, FILE *f, const string fname) {
         }
 
         // collocations
-        fread (&csize, sizeof (csize), 1, f);
+        FREAD_OR_THROW (&csize, sizeof (csize), 1, f);
         unsigned concnum = 0;
         while (csize && !feof(f)) {
             collocitem *ci = NULL;
@@ -146,7 +150,7 @@ void Concordance::load_file (Corpus *corpus, FILE *f, const string fname) {
                 co = coll_count [concnum - 1];
             }
             ci = (collocitem *) realloc (ci, (co + csize) * sizeof(collocitem));
-            fread (ci + co, sizeof (collocitem), csize, f);
+            FREAD_OR_THROW (ci + co, sizeof (collocitem), csize, f);
             if (concnum <= colls.size()) {
                 colls [concnum - 1] = ci;
                 coll_count [concnum - 1] = co + csize;
@@ -154,12 +158,12 @@ void Concordance::load_file (Corpus *corpus, FILE *f, const string fname) {
                 colls.push_back (ci);
                 coll_count.push_back (csize);
             }
-            fread (&csize, sizeof (csize), 1, f);
+            FREAD_OR_THROW (&csize, sizeof (csize), 1, f);
         }
 
         // aligned corpora
         uint16_t al_num = 0;
-        fread (&al_num, sizeof (al_num), 1, f);
+        FREAD_OR_THROW (&al_num, sizeof (al_num), 1, f);
         while (al_num > aligned.size())
             aligned.push_back (new CorpData());
         for (unsigned i = 0; i < aligned.size(); i++) {
@@ -186,7 +190,7 @@ void Concordance::load_file (Corpus *corpus, FILE *f, const string fname) {
                 msg << "Corpus " << corpname << " not aligned\n";
                 throw FileAccessError (filename, msg.str());
             }
-            fread (&allocated, sizeof (allocated), 1, f);
+            FREAD_OR_THROW (&allocated, sizeof (allocated), 1, f);
             cdata->rng = (ConcItem *) realloc (cdata->rng, (used + allocated)
                                                            * sizeof (ConcItem));
             size_t read = fread (cdata->rng + used, sizeof (ConcItem), allocated, f);
@@ -198,7 +202,7 @@ void Concordance::load_file (Corpus *corpus, FILE *f, const string fname) {
                 throw FileAccessError (filename, msg.str());
             }
             // aligned collocations
-            fread (&csize, sizeof (csize), 1, f);
+            FREAD_OR_THROW (&csize, sizeof (csize), 1, f);
             unsigned concnum = 0;
             while (csize && !feof(f)) {
                 collocitem *ci = NULL;
@@ -208,7 +212,7 @@ void Concordance::load_file (Corpus *corpus, FILE *f, const string fname) {
                     co = cdata->coll_count [concnum - 1];
                 }
                 ci = (collocitem *) realloc (ci, (co + csize) * sizeof(collocitem));
-                fread (ci + co, sizeof (collocitem), csize, f);
+                FREAD_OR_THROW (ci + co, sizeof (collocitem), csize, f);
                 if (concnum <= cdata->colls.size()) {
                     cdata->colls [concnum - 1] = ci;
                     cdata->coll_count [concnum - 1] = co + csize;
@@ -216,11 +220,11 @@ void Concordance::load_file (Corpus *corpus, FILE *f, const string fname) {
                     cdata->colls.push_back (ci);
                     cdata->coll_count.push_back (csize);
                 }
-                fread (&csize, sizeof (csize), 1, f);
+                FREAD_OR_THROW (&csize, sizeof (csize), 1, f);
             }
         }
         // linegroup
-        fread (&csize, sizeof (csize), 1, f);
+        FREAD_OR_THROW (&csize, sizeof (csize), 1, f);
         if (csize) {
             linegroup_t::value_type* lngroup_buf = new linegroup_t::value_type[csize];
             ret_read = fread (lngroup_buf, sizeof (linegroup_t::value_type),
@@ -296,9 +300,9 @@ void Concordance::save (FILE *f, const char *filename, bool save_linegroup,
             throw FileAccessError (filename, "Concordance::Concordance");
         fseek (f, 24, SEEK_SET);
         NumOfPos seek;
-        fread (&seek, sizeof (seek), 1, f);
+        FREAD_OR_THROW (&seek, sizeof (seek), 1, f);
         fseek (f, 32, SEEK_SET);
-        fread (&old_size, sizeof (old_size), 1, f);
+        FREAD_OR_THROW (&old_size, sizeof (old_size), 1, f);
         added = curr_used - old_size;
         fseek (f, seek, SEEK_SET);
     } else {

@@ -33,13 +33,16 @@ void update_multivalue(PosAttr *attr, std::vector<uint64_t> &tokencov, const cha
     for(int oid = 0; oid < attr->id_range(); oid++) {
         const char *full_value = attr->id2str(oid);
         if(!multisep || *multisep == 0) {  // zero-length MULTISEP, attribute value is split into bytes
-            if(strlen(full_value) > 1)
-                for(size_t i = 0; i < strlen(full_value) - 1; i++) {
-                    const char new_val[] = {full_value[i], 0};
-                    int nid = attr->str2id(new_val);
-                    tokencov[nid] += tokencov[oid];
-                }
+            if(strlen(full_value) <= 1)
+		continue;
+            for(size_t i = 0; i < strlen(full_value) - 1; i++) {
+                const char new_val[] = {full_value[i], 0};
+                int nid = attr->str2id(new_val);
+                tokencov[nid] += tokencov[oid];
+            }
         } else {  // MULTISEP is a single byte delimiter
+            if (strchr(full_value, *multisep) == NULL)
+                continue;
             static int value_len = 0;
             static char *value = NULL;
             ensuresize (value, value_len, strlen (full_value) +1, "store_multival");

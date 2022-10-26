@@ -5,9 +5,7 @@
 #include "excep.hh"
 #include <cstdio>
 #include <cstdarg>
-
-#define LT_SCOPE        extern
-#include <ltdl.h>
+#include <dlfcn.h>
 
 //-------------------- internal_funs --------------------
 
@@ -98,19 +96,17 @@ public:
 class DynFun_base: public DynFun {
 protected:
     void *fn;
-    lt_dlhandle module;
+    void *dllhandle;
 public:
     DynFun_base (const char *libpath, const char *funname);
     virtual ~DynFun_base();
     const char * operator () (const char *x) = 0;
 };
 
-static bool initialized_libltdl = false;
-
 DynFun_base::DynFun_base (const char *libpath, const char *funname)
 {
     if (strcmp (libpath, "internal") == 0) {
-        module = 0;
+        dllhandle = 0;
         for (fun_item *i=internal_funs; i->name != NULL; i++)
             if (strcmp (funname, i->name) == 0) {
                 fn = i->fn;
@@ -120,24 +116,19 @@ DynFun_base::DynFun_base (const char *libpath, const char *funname)
                                + funname);
     } else {
         int errors = 0;
-        /* Initialise libltdl. */
-        if (!initialized_libltdl) {
-            errors = lt_dlinit ();
-            initialized_libltdl = true;
-        }
         /* Load the module. */
         if (!errors)
-            module = lt_dlopenext (libpath);
-        if (module) {
-            fn = lt_dlsym (module, funname);
+            dllhandle = dlopen (libpath, RTLD_LAZY);
+        if (dllhandle) {
+            fn = dlsym (dllhandle, funname);
             if (fn == NULL) {
                 fprintf(stderr, "Cannot load dynamic function %s: %s\n",
-                                funname, lt_dlerror());
-                errors = lt_dlclose (module);
-                module = NULL;
+                                funname, dlerror());
+                errors = dlclose (dllhandle);
+                dllhandle = NULL;
             }
         }
-        if (errors) fprintf (stderr, "%s\n", lt_dlerror());
+        if (errors) fprintf (stderr, "%s\n", dlerror());
     }
 }
 
@@ -145,8 +136,8 @@ DynFun_base::DynFun_base (const char *libpath, const char *funname)
 
 DynFun_base::~DynFun_base() 
 {
-    if (module) 
-        lt_dlclose (module);
+    if (dllhandle)
+        dlclose (dllhandle);
 }
 
 

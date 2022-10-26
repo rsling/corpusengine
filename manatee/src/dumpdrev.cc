@@ -67,6 +67,7 @@ int main (int argc, char **argv)
                         out.put (fs->next());
                         out.put (lab[1]);
                     }
+                    delete fs;
                 }
             } else {
                 NumOfPos cnt = rev.count (id);
@@ -79,6 +80,7 @@ int main (int argc, char **argv)
                         fs->add_labels (lab);
                         cout << fs->next() << '\t' << lab[1] << '\n';
                     }
+                    delete fs;
                 }
             }
         } else {
@@ -96,6 +98,7 @@ int main (int argc, char **argv)
                         out.put (i);
                         out.put (fs->next());
                     }
+                    delete fs;
                 }
             } else {
                 NumOfPos cnt = rev.count (id);
@@ -105,6 +108,7 @@ int main (int argc, char **argv)
                     FastStream *fs = rev.id2poss (id);
                     while (cnt--)
                         cout << fs->next() << '\n';
+                    delete fs;
                 }
             }
         }

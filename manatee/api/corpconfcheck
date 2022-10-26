@@ -210,6 +210,13 @@ if website in structattrs and website not in subcorpattrs:
 if urldomain in structattrs and urldomain not in subcorpattrs:
     warning("%s not in SUBCORPATTRS!" % urldomain)
 
+doc_topic = doc+'.topic'
+if doc_topic in structattrs and doc_topic not in subcorpattrs:
+    warning("%s not in SUBCORPATTRS!" % doc_topic)
+doc_genre = doc+'.genre'
+if doc_genre in structattrs and doc_genre not in subcorpattrs:
+    warning("%s not in SUBCORPATTRS!" % doc_genre)
+
 shortref = filter(bool, C.find_opt('SHORTREF').split(','))
 for ref in shortref:
     if '#' in ref:

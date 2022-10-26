@@ -4,6 +4,10 @@
 set -o pipefail
 set -o errtrace
 
+eecho() {
+    echo "$@" >&2
+}
+
 checkprogram()
 {
     PROGRAM="$1"
@@ -13,10 +17,10 @@ checkprogram()
         return 0
     else
         if [ $3 ]; then
-            echo "$THIS: $PROGRAM not found, falling back to $3"
+            eecho "$THIS: $PROGRAM not found, falling back to $3"
             return 0
         else
-            echo "$THIS: $PROGRAM not found; please make sure it's in your PATH variable" $HINT >&2
+            eecho "$THIS: $PROGRAM not found; please make sure it's in your PATH variable" $HINT
             return 1
         fi
     fi
@@ -40,18 +44,18 @@ traperror ()
     local linecallfunc=$3
     local command="$4"
     local funcstack="$5"
-    echo "<---"
-    echo "ERROR: line $line - command '$command' exited with status: $err"
+    eecho "<---"
+    eecho "ERROR: line $line - command '$command' exited with status: $err"
     if [ "$funcstack" != "::" ]; then
-        echo -n "   ... Error at ${funcstack} "
+        eecho -n "   ... Error at ${funcstack} "
         if [ "$linecallfunc" != "" ]; then
-            echo -n "called at line $linecallfunc"
+            eecho -n "called at line $linecallfunc"
         fi
         else
-            echo -n "   ... internal debug info from function ${FUNCNAME} (line $linecallfunc)"
+            eecho -n "   ... internal debug info from function ${FUNCNAME} (line $linecallfunc)"
     fi
-    echo
-    echo "--->"
+    eecho
+    eecho "--->"
     cleanuplog $err
 }
 
@@ -59,7 +63,7 @@ cleanuplog()
 {
     if [ -f "$LOGFILEPATH" ]; then
         LOGFILE="`cat "$LOGFILEPATH"`"
-        echo "Writing log to $LOGFILE"
+        eecho "Writing log to $LOGFILE"
         if mkdir -p "`dirname "$LOGFILE"`"; then
             mv "$TMPLOGFILE" "$LOGFILE"
         fi
@@ -71,7 +75,6 @@ cleanuplog()
 
 main() 
 {
-
     CPUS=1
     USAGE="Usage: $THIS [OPTIONS] CORPNAME [FILENAME]
 Creates a new corpus from a vertical text in file FILENAME or stdin.
@@ -211,13 +214,13 @@ parallel:,lexicon-cache: \
     done
 
     if [ $# = 0 -o $# -gt 2 ]; then
-        echo "$USAGE"
+        eecho "$USAGE"
         [ $# = 0 ] && return 0 || return 1
     fi
 
     if ! [ "$CPUS" -gt 0 ] 2>/dev/null; then
-        echo "Invalid number of parallel jobs to be run: '$CPUS'"
-        echo "Assuming '--parallel=1' instead"
+        eecho "Invalid number of parallel jobs to be run: '$CPUS'"
+        eecho "Assuming '--parallel=1' instead"
         CPUS=1
     fi
 
@@ -304,9 +307,9 @@ parallel:,lexicon-cache: \
     corpinfo "$CORPUS" >/dev/null
 
     MANATEE_VERSION=`corpinfo -v`
-    echo "Manatee version: $MANATEE_VERSION"
+    eecho "Manatee version: $MANATEE_VERSION"
 
-    echo "Reading corpus configuration..."
+    eecho "Reading corpus configuration..."
     PATH_="`corpinfo -p "$CORPUS"`"
     VERTICAL="`corpinfo -g VERTICAL "$CORPUS"`"
     WSDEF="`corpinfo -g WSDEF "$CORPUS"`"
@@ -330,31 +333,31 @@ parallel:,lexicon-cache: \
     STARATTR="`corpinfo -g STARATTR "$CORPUS"`"
 
     # print settings
-    echo "PATH=$PATH_"
-    echo "VERTICAL=$VERTICAL"
-    echo "WSDEF=$WSDEF"
-    echo "WSHIST=$WSHIST"
-    echo "SUBCDEF=$SUBCDEF"
-    echo "WSBASE=$WSBASE"
-    echo "WSATTR=$WSATTR"
-    echo "WSTHES=$WSTHES"
-    echo "WSMINHITS=$WSMINHITS"
-    echo "WSOLDSCORES=$WSOLDSCORES"
-    echo "ALIGNDEF=$ALIGNDEF"
-    echo "ALIGNED=$ALIGNED"
-    echo "TERMDEF=$TERMDEF"
-    echo "TERMBASE=$TERMBASE"
-    echo "REFCORPUS=$REFCORPUS"
-    echo "ATTRLIST=$ATTRLIST"
-    echo "DIACHRONIC=$DIACHRONIC"
-    echo "DIAPOSATTRS=$DIAPOSATTRS"
-    echo "SUBCBASE=$SUBCBASE"
+    eecho "PATH=$PATH_"
+    eecho "VERTICAL=$VERTICAL"
+    eecho "WSDEF=$WSDEF"
+    eecho "WSHIST=$WSHIST"
+    eecho "SUBCDEF=$SUBCDEF"
+    eecho "WSBASE=$WSBASE"
+    eecho "WSATTR=$WSATTR"
+    eecho "WSTHES=$WSTHES"
+    eecho "WSMINHITS=$WSMINHITS"
+    eecho "WSOLDSCORES=$WSOLDSCORES"
+    eecho "ALIGNDEF=$ALIGNDEF"
+    eecho "ALIGNED=$ALIGNED"
+    eecho "TERMDEF=$TERMDEF"
+    eecho "TERMBASE=$TERMBASE"
+    eecho "REFCORPUS=$REFCORPUS"
+    eecho "ATTRLIST=$ATTRLIST"
+    eecho "DIACHRONIC=$DIACHRONIC"
+    eecho "DIAPOSATTRS=$DIAPOSATTRS"
+    eecho "SUBCBASE=$SUBCBASE"
 
     # create and store log filepath
     PATH_="`corpinfo -p "$CORPUS"`"
 
     if [ -z "${PATH_}" ]; then
-        echo "$THIS: corpus PATH needs to be set" >&2
+        eecho "$THIS: corpus PATH needs to be set" >&2
         return 1
     fi
 
@@ -370,36 +373,36 @@ parallel:,lexicon-cache: \
     CORPUS_COMPILED=0
     test -e "$COMPILED_FILE" && CORPUS_COMPILED=1
 
-    test $CORPUS_COMPILED = 1 && echo "Corpus is compiled"
+    test $CORPUS_COMPILED = 1 && eecho "Corpus is compiled"
 
     if [ -n "$INPUT_FILE" -a $CORPUS_COMPILED = 1 -a $RECOMPILE_CORPUS = 0 ]; then
-        echo "$THIS: corpus $CORPUS is already compiled; use --recompile-corpus to recompile" >&2
+        eecho "$THIS: corpus $CORPUS is already compiled; use --recompile-corpus to recompile" >&2
         return 1
     fi
 
     if [ $CORPUS_COMPILED = 1 -a $RECOMPILE_CORPUS = 0 -a \
             "$VERTICAL" -nt "$COMPILED_FILE" ]; then
-        echo "$THIS: warning: VERTICAL file is newer than compiled data; use --recompile-corpus to recompile" >&2
+        eecho "$THIS: warning: VERTICAL file is newer than compiled data; use --recompile-corpus to recompile" >&2
     fi
 
     CORPUS_LOGDIR="$PATH_""log"
     LOGDIR_BACKUP="$TMPDIR/$THIS-log-backup-$$"
     if [ $CORPUS_COMPILED = 0 -o $RECOMPILE_CORPUS = 1 ]; then
         if [ "$VIRTUAL" ]; then
-            echo "This is a virtual corpus with configuration from: $VIRTUAL"
+            eecho "This is a virtual corpus with configuration from: $VIRTUAL"
         else
-            echo -n "Vertical text will be read from "
+            eecho -n "Vertical text will be read from "
             if [ -n "$INPUT_FILE" ]; then
                 if [ "$INPUT_FILE" = "-" ]; then
-                    echo "standard input"
+                    eecho "standard input"
                 else
-                    echo $INPUT_FILE
+                    eecho $INPUT_FILE
                 fi
             else
                 if [ -n "$VERTICAL" ]; then
-                    echo $VERTICAL
+                    eecho $VERTICAL
                 else
-                    echo "standard input"
+                    eecho "standard input"
                 fi
             fi
         fi
@@ -408,21 +411,21 @@ parallel:,lexicon-cache: \
         if [ $RECOMPILE_CORPUS = 1 ]; then
             # back-up log
             if [ -d "$CORPUS_LOGDIR" ]; then
-                echo "Backing-up log directory to $LOGDIR_BACKUP"
+                eecho "Backing-up log directory to $LOGDIR_BACKUP"
                 mv "$CORPUS_LOGDIR" "$LOGDIR_BACKUP"
             fi
             # delete corpus
-            echo "Deleting corpus PATH directory..."
+            eecho "Deleting corpus PATH directory..."
             RMPATH_ERROR=0
             rm -rf "$PATH_/"* || RMPATH_ERROR=1
             # restore log
             if [ -d "$LOGDIR_BACKUP" ]; then
-                echo "Restoring log directory..."
+                eecho "Restoring log directory..."
                 mv "$LOGDIR_BACKUP" "$CORPUS_LOGDIR"
             fi
             test $RMPATH_ERROR = 1 && return 1
         fi
-        echo "Compiling corpus..."
+        eecho "Compiling corpus..."
         if [ "$VIRTUAL" ]; then
             if grep -1q ',[0-9]\+\s*$\|^0*[1-9][0-9]*,' "$VIRTUAL"; then
                 mkvirt "$CORPUS"  # some segments are partial
@@ -434,14 +437,14 @@ parallel:,lexicon-cache: \
         else
             parencodevert -m $LEXICON_CACHE -j $CPUS -t $TMPDIR "$CORPUS"
         fi
-        echo "Compiling frequencies..."
+        eecho "Compiling frequencies..."
         for ATTR in `echo $ATTRLIST | tr "," " "`; do
             for STAT in arf docf aldf; do
                 mkstats "$CORPUS" $ATTR $STAT
             done
             [ $STARATTR ] && mkstats "$CORPUS" $ATTR star:f
         done
-        echo "Compiling structure coverage..."
+        eecho "Compiling structure coverage..."
         mktokencov "$CORPUS"
         CORPUS_COMPILED=1
     fi
@@ -455,15 +458,15 @@ parallel:,lexicon-cache: \
     fi
 
     if [ $NO_SIZES = 1 ]; then
-        echo "Compiling sizes disabled; skipping..."
+        eecho "Compiling sizes disabled; skipping..."
     elif [ $CORPUS_COMPILED = 0 ]; then
-        echo "Corpus is not compiled; skipping sizes..."
+        eecho "Corpus is not compiled; skipping sizes..."
     else
         COMPILE_SIZES=0
         if [ $SIZES_COMPILED = 1 ]; then
-            echo "Sizes are compiled"
+            eecho "Sizes are compiled"
             if [ $RECOMPILE_SIZES = 1 ]; then
-                echo "Deleting existing sizes..."
+                eecho "Deleting existing sizes..."
                 rm -f $COMPILED_SIZES_FILE
                 COMPILE_SIZES=1
             fi
@@ -483,17 +486,17 @@ parallel:,lexicon-cache: \
     # SUBCORPORA ################################################################
 
     if [ $NO_SUBCORPORA = 1 ]; then
-        echo "Compiling subcorpora disabled; skipping..."
+        eecho "Compiling subcorpora disabled; skipping..."
     elif [ $CORPUS_COMPILED = 0 ]; then
-        echo "Corpus is not compiled; skipping subcorpora..."
+        eecho "Corpus is not compiled; skipping subcorpora..."
     elif [ -z "$SUBCDEF" ]; then
-        echo "SUBCDEF path not specified in the configuration file; skipping subcorpora..."
+        eecho "SUBCDEF path not specified in the configuration file; skipping subcorpora..."
     else
         if [ $RECOMPILE_SUBCORPORA = 1 ]; then
-            echo "Deleting existing subcorpora..."
+            eecho "Deleting existing subcorpora..."
             rm -rf "$SUBCBASE"
         fi
-        echo "Compiling subcorpora..."
+        eecho "Compiling subcorpora..."
         mksubc -s frq,arf,docf,aldf "$CORPUS" "$SUBCBASE" "$SUBCDEF"
     fi
 
@@ -506,20 +509,20 @@ parallel:,lexicon-cache: \
     fi
 
     if [ $NO_SKETCHES = 1 ]; then
-        echo "Compiling word sketches disabled; skipping..."
+        eecho "Compiling word sketches disabled; skipping..."
     elif [ -z "$WSDEF" ]; then
-        echo "WSDEF attribute is not set; skipping word sketches..."
+        eecho "WSDEF attribute is not set; skipping word sketches..."
     else
         COMPILE_SKETCHES=0
         if [ $SKETCHES_COMPILED = 1 ]; then
-            echo "Word sketches are compiled"
+            eecho "Word sketches are compiled"
             if [ $RECOMPILE_SKETCHES = 1 ]; then
-                echo "Deleting existing sketches..."
+                eecho "Deleting existing sketches..."
                 rm -f "$WSBASE"#*.* "$WSBASE".*
                 COMPILE_SKETCHES=1
             else
                 if [ "$WSDEF" -nt "$COMPILED_WS_FILE" ]; then
-                    echo "$THIS: warning: WSDEF file is newer than compiled sketches; use --recompile-sketches to recompile" >&2
+                    eecho "$THIS: warning: WSDEF file is newer than compiled sketches; use --recompile-sketches to recompile" >&2
                 fi
             fi
         else
@@ -527,19 +530,19 @@ parallel:,lexicon-cache: \
         fi
 
         if [ $COMPILE_SKETCHES = 1 ]; then
-            echo "Compiling sketches..."
+            eecho "Compiling sketches..."
 
             if [ ${WSDEF##*.} = conll ]; then
                 sconll2sketch "$CORPUS"
             else
                 # expand m4 macros
                 if [ ${WSDEF##*.} = m4 ]; then
-                    echo "Expanding m4 macros in $WSDEF"
+                    eecho "Expanding m4 macros in $WSDEF"
                     TMPWSDEF=$TMPDIR/$THIS-wsdef.$$
                     m4 "$WSDEF" > "$TMPWSDEF" || { rm -f "$TMPWSDEF"; return 1; }
                     WSDEF="$TMPWSDEF"
                 fi
-                echo "Using word sketch definitions from $WSDEF"
+                eecho "Using word sketch definitions from $WSDEF"
                 # virtualizing wmap only works only when all segments map to whole corpora
                 if [ "$VIRTUAL" ] && (! grep -1q ',[0-9]\+\s*$\|^0*[1-9][0-9]*,' "$VIRTUAL"); then
                     virtws "$CORPUS"
@@ -549,7 +552,7 @@ parallel:,lexicon-cache: \
                     else
                         parws "$CORPUS" "$WSDEF" "$WSBASE" "$CPUS"
                         for WSLOG in "$WSBASE"\#*.log; do
-                            echo Echoing output from "$WSLOG"
+                            eecho Echoing output from "$WSLOG"
                             cat "$WSLOG"
                             rm "$WSLOG"
                         done
@@ -564,7 +567,7 @@ parallel:,lexicon-cache: \
                 # remove TMPWSDEF
                 rm -f "$TMPWSDEF"
             fi
-            echo "Compiling word sketch FSA"
+            eecho "Compiling word sketch FSA"
             sortws "$CORPUS" | mkfsa > "$WSBASE".wl.fsa
 
             # cache will get cleared
@@ -577,25 +580,25 @@ parallel:,lexicon-cache: \
     # LCM ######################################################################
 
     if [ $NO_LCM = 1 ]; then
-        echo "Compiling longest commonest match disabled; skipping..."
+        eecho "Compiling longest commonest match disabled; skipping..."
     elif [ $SKETCHES_COMPILED = 0 ]; then
-        echo "Word sketches not compiled; skipping longest commonest match..."
+        eecho "Word sketches not compiled; skipping longest commonest match..."
     elif [ "$VIRTUAL" ]; then
-        echo "Corpus is virtual; skipping..."
+        eecho "Corpus is virtual; skipping..."
     elif [ ! -f "${WSBASE}.map0.com" ]; then
-        echo "Word sketch format does not support longest commonest match, use --recompile-sketches to be able to compile it; now skipping..."
+        eecho "Word sketch format does not support longest commonest match, use --recompile-sketches to be able to compile it; now skipping..."
     else
         LCM_COMPILED=0
         set +o pipefail
         if dumpws $CORPUS 2>/dev/null | head -1 | grep -q -v "LCM NOT COMPILED"; then
-            echo "Longest commonest match is compiled."
+            eecho "Longest commonest match is compiled."
             LCM_COMPILED=1
         fi
         set -o pipefail
         if [ $LCM_COMPILED = 0 -o $RECOMPILE_LCM = 1 ]; then
-            echo "Compiling longest commonest match..."
+            eecho "Compiling longest commonest match..."
             ske mklcm -c $CORPUS -j "$CPUS" > "$WSBASE".lcm
-            echo "Compiling frequent text types..."
+            eecho "Compiling frequent text types..."
             ske mkftt -c $CORPUS -j "$CPUS" > "$WSBASE".ftt
             if [ -n "$WSOLDSCORES" ]; then
                 mkwmrank -o "$WSBASE" -c "$WSBASE".lcm -t "$WSBASE".ftt
@@ -603,7 +606,9 @@ parallel:,lexicon-cache: \
                 mkwmrank "$WSBASE" -c "$WSBASE".lcm -t "$WSBASE".ftt
             fi
             rm "$WSBASE".lcm "$WSBASE".ftt
-            echo "...finished compiling longest commonest match."
+            eecho "...finished compiling longest commonest match."
+            eecho "Compiling word sketch FSA"
+            sortws "$CORPUS" | mkfsa > "$WSBASE".wl.fsa
         fi
     fi
 
@@ -616,28 +621,28 @@ parallel:,lexicon-cache: \
     fi
 
     if [ $NO_TERMS = 1 ]; then
-        echo "Compiling terms disabled; skipping..."
+        eecho "Compiling terms disabled; skipping..."
     elif [ -z "$TERMDEF" ]; then
-        echo "TERMDEF attribute is not set; skipping terms..."
+        eecho "TERMDEF attribute is not set; skipping terms..."
     else
         COMPILE_TERMS=0
         if [ $TERMS_COMPILED = 1 ]; then
-            echo "Terms are compiled"
+            eecho "Terms are compiled"
             if [ $RECOMPILE_TERMS = 1 ]; then
-                echo "Deleting existing terms..."
+                eecho "Deleting existing terms..."
                 rm -f "$TERMBASE"#*.* "$TERMBASE".*
                 COMPILE_TERMS=1
             elif [ $REPLACE_TERMS = 1 ]; then
-                echo "Existing terms will be atomically replaced at the end of the compilation..."
+                eecho "Existing terms will be atomically replaced at the end of the compilation..."
                 TERMDIR="`dirname $TERMBASE`"
-                echo TERMDIR=$TERMDIR
+                eecho TERMDIR=$TERMDIR
                 TERMTMPDIR="`mktemp -d -p $TERMDIR COMPILETERMS.XXXXXXX`"
                 ORIGTERMBASE="$TERMBASE"
                 TERMBASE="$TERMTMPDIR/`basename $TERMBASE`"
                 COMPILE_TERMS=1
             else
                 if [ "$TERMDEF" -nt "$COMPILED_TERMS_FILE" ]; then
-                    echo "$THIS: warning: TERMDEF file is newer than compiled terms; use --recompile-terms to recompile" >&2
+                    eecho "$THIS: warning: TERMDEF file is newer than compiled terms; use --recompile-terms to recompile"
                 fi
             fi
         else
@@ -645,22 +650,26 @@ parallel:,lexicon-cache: \
         fi
 
         if [ $COMPILE_TERMS = 1 ]; then
-            echo "Compiling terms..."
+            eecho "Compiling terms..."
 
             # expand m4 macros
             if [ ${TERMDEF##*.} = m4 ]; then
-                echo "Expanding m4 macros in $TERMDEF"
+                eecho "Expanding m4 macros in $TERMDEF"
                 TMPTERMDEF=$TMPDIR/$THIS-termdef.$$
                 m4 "$TERMDEF" > "$TMPTERMDEF" || { rm -f "$TMPTERMDEF"; return 1; }
                 TERMDEF="$TMPTERMDEF"
             fi
 
-            echo "Using term definitions from $TERMDEF"
+            eecho "Using term definitions from $TERMDEF"
             genterms -p "$CORPUS" "$TERMBASE" "$TERMDEF" | mkdrev -s -l -1 -c -b 50000000 "$TERMBASE.tmp"
             if [ -s "$TERMBASE.lex.isrt" ]; then
-                dumpdrev -c "$TERMBASE.tmp" | maplexrev -c "$TERMBASE.lex.isrt" | mkdrev -s -l -1 -c -b 50000000 "$TERMBASE"
+                dumpdrev -c "$TERMBASE.tmp" | maplexrev -c "$TERMBASE.lex.isrt" | mkdrev -l -1 -c -b 50000000 "$TERMBASE"
             fi
             rm -f $TERMBASE.tmp* "$TERMBASE.lex.isrt" "$TERMBASE.lex.srt"
+            filterterms "$CORPUS"
+            for STAT in arf docf aldf; do
+                mkstats "$CORPUS" TERM $STAT
+            done
 
             # remove TMPTERMDEF
             rm -f "$TMPTERMDEF"
@@ -688,15 +697,15 @@ parallel:,lexicon-cache: \
     fi
 
     if [ $NO_THESAURUS = 1 ]; then
-        echo "Compiling thesaurus disabled; skipping..."
+        eecho "Compiling thesaurus disabled; skipping..."
     elif [ $SKETCHES_COMPILED = 0 ]; then
-        echo "Word sketches are not compiled; skipping thesaurus..."
+        eecho "Word sketches are not compiled; skipping thesaurus..."
     else
         COMPILE_THESAURUS=0
         if [ $THESAURUS_COMPILED = 1 ]; then
-            echo "Thesaurus is compiled"
+            eecho "Thesaurus is compiled"
             if [ $RECOMPILE_THESAURUS = 1 ]; then
-                echo "Deleting existing thesaurus..."
+                eecho "Deleting existing thesaurus..."
                 rm -f "$WSTHES".*
                 COMPILE_THESAURUS=1
             fi
@@ -705,7 +714,7 @@ parallel:,lexicon-cache: \
         fi
 
         if [ $COMPILE_THESAURUS = 1 ]; then
-            echo "Compiling thesaurus..."
+            eecho "Compiling thesaurus..."
 
             wm2thes "$WSBASE" "$WSBASE-preth" "$CORPUS"
             mkthes -m 300 "$WSBASE-preth" "$WSTHES"
@@ -724,17 +733,17 @@ parallel:,lexicon-cache: \
     fi
 
     if [ $NO_HISTOGRAMS = 1 ]; then
-        echo "Compiling histograms disabled; skipping..."
+        eecho "Compiling histograms disabled; skipping..."
     elif [ $SKETCHES_COMPILED = 0 ]; then
-        echo "Word sketches are not compiled; skipping histograms..."
+        eecho "Word sketches are not compiled; skipping histograms..."
     elif [ -z "$WSHIST" ]; then
-        echo "WSHIST attribute is not set; skipping histograms..."
+        eecho "WSHIST attribute is not set; skipping histograms..."
     else
         COMPILE_HISTOGRAMS=0
         if [ $HISTOGRAMS_COMPILED = 1 ]; then
-            echo "Histograms are compiled"
+            eecho "Histograms are compiled"
             if [ $RECOMPILE_HISTOGRAMS = 1 ]; then
-                echo "Deleting existing histograms..."
+                eecho "Deleting existing histograms..."
                 # <block>
                 # this block is not space-in-path safe
                 for HIST_FILE in `ls "$WSBASE"* | grep \\.hist$`; do
@@ -744,7 +753,7 @@ parallel:,lexicon-cache: \
                 COMPILE_HISTOGRAMS=1
             else
                 if [ "$WSHIST" -nt "$COMPILED_HIST_FILE" ]; then
-                    echo "$THIS: warning: WSHIST file is newer than compiled histograms; use --recompile-histograms to recompile" >&2
+                    eecho "$THIS: warning: WSHIST file is newer than compiled histograms; use --recompile-histograms to recompile" >&2
                 fi
             fi
         else
@@ -759,30 +768,30 @@ parallel:,lexicon-cache: \
     # ALIGNMENT OF PARALLEL CORPORA #############################################
 
     if [ $NO_ALIGN = 1 ]; then
-        echo "Compiling alignment disabled; skipping..."
+        eecho "Compiling alignment disabled; skipping..."
     elif [ $CORPUS_COMPILED = 0 ]; then
-        echo "Corpus is not compiled; skipping alignment..."
+        eecho "Corpus is not compiled; skipping alignment..."
     elif [ -z "$ALIGNED" ]; then
-        echo "No parallel corpora specified in ALIGNED; skipping alignment..."
+        eecho "No parallel corpora specified in ALIGNED; skipping alignment..."
     elif [ -z "$ALIGNDEF" ]; then
-        echo "No alignment specified in ALIGNDEF; skipping alignment..."
+        eecho "No alignment specified in ALIGNDEF; skipping alignment..."
     else
         array_implode "$ALIGNDEF" "," "ALIGNDEFS"
         array_implode "$ALIGNED" "," "ALIGNS"
         if [ ${#ALIGNDEFS[*]} != ${#ALIGNS[*]} ]; then
-            echo "Number of alignment definitions in ALIGNDEF does not match number of aligned corpora in ALIGNED; skipping alignment..."
+            eecho "Number of alignment definitions in ALIGNDEF does not match number of aligned corpora in ALIGNED; skipping alignment..."
         else
             for I in `seq 0 ${#ALIGNDEFS[*]} | head -n -1`; do
-                echo -n "Compiling alignment for corpus ${ALIGNS[$I]}..."
+                eecho -n "Compiling alignment for corpus ${ALIGNS[$I]}..."
                 if [ -f $PATH_/align.${ALIGNS[$I]} ] && [ $RECOMPILE_ALIGN = 0 ] ; then
-                    echo " already compiled; skipping..."
+                    eecho " already compiled; skipping..."
                 else
                     if [ -n "`echo "${ALIGNDEFS[$I]}" | grep '|'`" ]; then
                         mkalign <(${ALIGNDEFS[$I]#|}) "$PATH_/align.${ALIGNS[$I]}"
                     else
                         mkalign ${ALIGNDEFS[$I]} "$PATH_/align.${ALIGNS[$I]}"
                     fi
-                    echo " done."
+                    eecho " done."
                 fi
             done
         fi
@@ -791,29 +800,29 @@ parallel:,lexicon-cache: \
     # BILINGUAL DICTIONARIES OF PARALLEL CORPORA #############################################
 
     if [ $DO_BIDICTS = 0 ]; then
-        echo "Compiling bilingual dictionaries disabled; skipping..."
+        eecho "Compiling bilingual dictionaries disabled; skipping..."
     elif [ $CORPUS_COMPILED = 0 ]; then
-        echo "Corpus is not compiled; skipping bilingual dictionaries..."
+        eecho "Corpus is not compiled; skipping bilingual dictionaries..."
     elif [ -z "$ALIGNED" ]; then
-        echo "No parallel corpora specified in ALIGNED; skipping bilingual dictionaries..."
+        eecho "No parallel corpora specified in ALIGNED; skipping bilingual dictionaries..."
     else
         BIDICTATTR=`corpinfo -g BIDICTATTR $CORPUS`
         ALIGNS=(`echo $ALIGNED | sed 's/,/ /g'`)
         if [ $RECOMPILE_BIDICTS = 1 ]; then
-            echo "Deleting existing bilingual dictionaries..."
+            eecho "Deleting existing bilingual dictionaries..."
             rm -rf "$PATH_"/bidict.*
         fi
         for I in `seq 0 ${#ALIGNS[*]} | head -n -1`; do
             AL_PATH=`corpinfo -g PATH ${ALIGNS[$I]}`
             AL_BIDICTATTR=`corpinfo -g BIDICTATTR ${ALIGNS[$I]}`
-            echo -n "Compiling bilingual dictionary for corpus ${ALIGNS[$I]}..."
+            eecho -n "Compiling bilingual dictionary for corpus ${ALIGNS[$I]}..."
             if [ -f $PATH_/bidict.${ALIGNS[$I]}.$BIDICTATTR.$AL_BIDICTATTR ]; then
-                echo " already compiled; skipping..."
+                eecho " already compiled; skipping..."
             elif [ -e "$AL_PATH/$AL_BIDICTATTR.lex" ]; then
                 mkbidict $CORPUS ${ALIGNS[$I]} $BIDICTATTR $AL_BIDICTATTR
-                echo " done."
+                eecho " done."
             else
-                echo "aligned corpus not compiled, skipping..."
+                eecho "aligned corpus not compiled, skipping..."
             fi
         done
     fi
@@ -821,7 +830,7 @@ parallel:,lexicon-cache: \
     # BILINGUAL TERMINOLOGY EXTRACTION #########################################
 
     REF_TERMS_COMPILED=0
-    if [ -n "$REFCORPUS" ]; then
+    if corpinfo "$REFCORPUS" &> /dev/null; then
         REF_TERMBASE=`corpinfo -g TERMBASE "$REFCORPUS"`
         if [ -e "$REF_TERMBASE.rev" ]; then
             REF_TERMS_COMPILED=1
@@ -829,41 +838,41 @@ parallel:,lexicon-cache: \
     fi
 
     if [ $NO_BITERMS = 1 ]; then
-        echo "Compiling bilingual terminology disabled; skipping..."
+        eecho "Compiling bilingual terminology disabled; skipping..."
     elif [ $CORPUS_COMPILED = 0 ]; then
-        echo "Corpus is not compiled; skipping bilingual terminology"
+        eecho "Corpus is not compiled; skipping bilingual terminology"
     elif [ -z "$ALIGNED" ]; then
-        echo "No parallel corpora specified in ALIGNED; skipping bilingual terminology..."
+        eecho "No parallel corpora specified in ALIGNED; skipping bilingual terminology..."
     elif [ ! -e "$TERMBASE.rev" ]; then
-        echo "Corpus has no terms; skipping bilingual terminology"
+        eecho "Corpus has no terms; skipping bilingual terminology"
     elif [ -z "$REFCORPUS" ]; then
-        echo "No reference corpus specified in REFCORPUS; skipping bilingual terminology"
+        eecho "No reference corpus specified in REFCORPUS; skipping bilingual terminology"
     elif [ $REF_TERMS_COMPILED = 0 ]; then
-        echo "Reference corpus has no terms; skipping bilingual terminology"
+        eecho "Reference corpus has no terms; skipping bilingual terminology"
     else
         ALIGNS=(`echo $ALIGNED | sed 's/,/ /g'`)
         if [ $RECOMPILE_BITERMS = 1 ]; then
-            echo "Deleting existing bilingual terminology files..."
+            eecho "Deleting existing bilingual terminology files..."
             rm -rf "$PATH_"/*.biterms
         fi
         for I in `seq 0 ${#ALIGNS[*]} | head -n -1`; do
             if [ -f $PATH_/${ALIGNS[$I]}.biterms ]; then
-                echo "Bilingual terminology for ${ALIGNS[$I]} already compiled; skipping..."
+                eecho "Bilingual terminology for ${ALIGNS[$I]} already compiled; skipping..."
                 continue
             fi
             AL_REFCORPUS=`corpinfo -g REFCORPUS ${ALIGNS[$I]}`
             if [ -z "$AL_REFCORPUS" ]; then
-                echo "No reference corpus specified for ${ALIGNS[$I]}; skipping..."
+                eecho "No reference corpus specified for ${ALIGNS[$I]}; skipping..."
                 continue
             fi
             AL_TERMBASE=`corpinfo -g TERMBASE ${ALIGNS[$I]}`
             if [ ! -e "$AL_TERMBASE.rev" ]; then
-                echo "Aligned corpus ${ALIGNS[$I]} has no terms; skipping..."
+                eecho "Aligned corpus ${ALIGNS[$I]} has no terms; skipping..."
                 continue
             fi
             AL_REF_TERMBASE=`corpinfo -g TERMBASE "$AL_REFCORPUS"`
             if [ ! -e "$AL_REF_TERMBASE.rev" ]; then
-                echo "Reference corpus $AL_REFCORPUS for corpus ${ALIGNS[$I]} has no terms; skipping..."
+                eecho "Reference corpus $AL_REFCORPUS for corpus ${ALIGNS[$I]} has no terms; skipping..."
                 continue
             fi
             biterms $CORPUS ${ALIGNS[$I]} > $PATH_/${ALIGNS[$I]}.biterms
@@ -873,21 +882,21 @@ parallel:,lexicon-cache: \
     # TRENDS ####################################################################
 
     if [ $NO_TRENDS = 1 ]; then
-        echo "Compiling trends disabled; skipping..."
+        eecho "Compiling trends disabled; skipping..."
     elif [ $CORPUS_COMPILED = 0 ]; then
-        echo "Corpus is not compiled; skipping trends"
+        eecho "Corpus is not compiled; skipping trends"
     elif [ -z "$DIACHRONIC" ]; then
-        echo "No diachronic structure attributes specified in DIACHRONIC; skipping trends..."
+        eecho "No diachronic structure attributes specified in DIACHRONIC; skipping trends..."
     else
         if [ $RECOMPILE_TRENDS = 1 ]; then
-            echo "Deleting existing trends files..."
+            eecho "Deleting existing trends files..."
             rm -rf "$PATH_"/*.trends "$PATH_"/*.minigraphs
         fi
         for DIASTRUCT in `echo $DIACHRONIC | tr "," " "`; do
             for ATTR in `echo $DIAPOSATTRS | tr "," " "`; do
                 if [ -f "$PATH_"/$DIASTRUCT.$ATTR.mkts_all.trends -a -f "$PATH_"/$DIASTRUCT.$ATTR.linreg_all.trends -a \
                      -f "$PATH_"/$DIASTRUCT.$ATTR.mkts_all.minigraphs -a -f "$PATH_"/$DIASTRUCT.$ATTR.linreg_all.minigraphs ]; then
-                    echo "Trends already compiled for $DIASTRUCT/$ATTR; skipping..."
+                    eecho "Trends already compiled for $DIASTRUCT/$ATTR; skipping..."
                 else
                     mktrends $CORPUS $DIASTRUCT $ATTR mkts_all,linreg_all 5 0.15
                 fi
@@ -897,16 +906,16 @@ parallel:,lexicon-cache: \
 
     # CHECK IF ALL OK ###########################################################
     if [ ! -d "$PATH_" ]; then
-        echo "$THIS: warning: PATH dir ($PATH_) not created" >&2
+        eecho "$THIS: warning: PATH dir ($PATH_) not created"
     else
         TMPFILES=`ls -1 "$PATH_" | grep '#' | grep -v '^wsdef#' | grep -v '\.log$' || :`
         if [ "$TMPFILES" ]; then
-            echo "$THIS: warning: temporary files left in the PATH dir ($PATH_):" >&2
-            echo $TMPFILES >&2
+            eecho "$THIS: warning: temporary files left in the PATH dir ($PATH_):"
+            echo $TMPFILES
         fi
     fi
     if [ $NO_CHECK = 1 ]; then
-        echo "Checking corpus sanity disabled; skipping..."
+        eecho "Checking corpus sanity disabled; skipping..."
     else
         corpcheck $CORPUS
     fi

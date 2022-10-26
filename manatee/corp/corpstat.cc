@@ -136,23 +136,23 @@ void Corpus::compile_aldf (const char *attr) {
                 if (aldf->prev == -1) // first hit
                     aldf->first = aldf->prev = pos;
                 else {
-                    double dn = (pos - aldf->prev) / size;
+                    if (pos > aldf->prev) {  // workaround for terms starting at the same position
+                        double dn = (pos - aldf->prev) / size;
+                        aldf->sum += dn * log2 (dn);
+                    }
                     aldf->prev = pos;
-                    aldf->sum += dn * log2 (dn);
                 }
             });
         it->next();
     }
     // the first/last interval is treated as a cyclic one
     for (NumOfPos id = 0; id < wl->id_range(); id++) {
-        wl->expand_multivalue_id(id, [&freqs, &size](int nid){
-            RedFreq *aldf = &freqs[nid];
-            if (aldf->prev == -1) // never occurred
-                return;
-            double first_last = (aldf->first + size - aldf->prev) / size;
-            aldf->sum += first_last * log2 (first_last);
-            aldf->sum = exp2 (-aldf->sum);
-        });
+        RedFreq *aldf = &freqs[id];
+        if (aldf->prev == -1) // never occurred
+            continue;
+        double first_last = (aldf->first + size - aldf->prev) / size;
+        aldf->sum += first_last * log2 (first_last);
+        aldf->sum = exp2 (-aldf->sum);
     }
     fprintf (stderr, "\r100 %%\n");
     delete it;
@@ -214,17 +214,15 @@ void Corpus::compile_arf (const char *attr) {
     }
     // the first/last interval is treated as a cyclic one
     for (NumOfPos id = 0; id < wl->id_range(); id++) {
-        wl->expand_multivalue_id(id, [&freqs, &size, &wl, &frq](int nid){
-            RedFreq *arff = &freqs[nid];
-            if (arff->prev == -1) // never occurred
-                return;
-            double v = size / frq->freq(nid); // window size
-            Position first_last = arff->first + size - arff->prev;
-            if (first_last < v)
-                arff->sum += first_last / v;
-            else
-                arff->sum += 1.0;
-        });
+        RedFreq *arff = &freqs[id];
+        if (arff->prev == -1) // never occurred
+            continue;
+        double v = size / frq->freq(id); // window size
+        Position first_last = arff->first + size - arff->prev;
+        if (first_last < v)
+            arff->sum += first_last / v;
+        else
+            arff->sum += 1.0;
     }
     fprintf (stderr, "\r100 %%\n");
     delete it; delete frq;

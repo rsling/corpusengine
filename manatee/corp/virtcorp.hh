@@ -26,7 +26,7 @@ public:
         PosTrans (Position o, Position n) : orgpos(o), newpos(n){}
     };
     struct Segment {
-        Corpus *corp;
+        Corpus *corp = NULL;
         // last item in postrans indicates the end of the last
         // transition region and the start position of the next segment
         std::vector<PosTrans> postrans;
