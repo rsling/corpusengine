@@ -4,7 +4,7 @@
 import CGIPublisher
 import os, json
 from jobrunner import JobClient
- 
+
 def load_opt_file (options, filepath, option_list=[], selector=''):
     if not os.path.isfile (filepath):
         return
@@ -132,6 +132,9 @@ class UserCGI (CGIPublisher.CGIPublisher):
         if os.getenv('HTTP_X_WORDLIST_MAX_SIZE'):
             self._wordlist_max_size = int(os.getenv(
                                           'HTTP_X_WORDLIST_MAX_SIZE'))
+        if os.getenv('HTTP_X_KEYWORD_MAX_SIZE'):
+            self._keyword_max_size = int(os.getenv(
+                                          'HTTP_X_KEYWORD_MAX_SIZE'))
         self.annotation_group = os.getenv('HTTP_X_ANNOTATIONGROUP', '')\
                 or ('user_' + self._user)
         options = {}
@@ -241,7 +244,6 @@ class UserCGI (CGIPublisher.CGIPublisher):
             m['Reply-To'] = replyto
             m['Date'] = formatdate(localtime=True)
             m['Subject'] = subject
-            m['Content-Type'] = 'text/html; charset=utf-8'
             m.attach(MIMEText(msg, _charset="utf-8"))
             if attachment[0]:
                 part = MIMEBase('application', "octet-stream")

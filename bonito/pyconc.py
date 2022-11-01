@@ -155,28 +155,28 @@ class PyConc (manatee.Concordance):
                               excludekwic)
         self.delete_pnfilter (collnum, ispositive)
 
-    def xfreq_dist (self, crit, limit=1, sortkey='f', normwidth=300, ml='',
-            ftt_include_empty='', wlmaxfreq=0, showrel=1, showreltt=0):
-        # ml = determines how the bar appears (multilevel x text type)
-        normheight=15
-        def compute_corrections (freqs, norms):
-            if sum(norms) <= 0:
-                return float (normwidth) / max (freqs), 0
-            else:
-                sizes = dict([x.split() 
-                              for x in self.pycorp.get_sizes().split('\n')
-                              if ' ' in x and len(x.split()) == 2])
-                sumn = self.pycorp.search_size()
-                sumf = sum(freqs)
-                corr = min (sumf / max (freqs), sumn / max (norms))
-                return normwidth / sumf * corr, normwidth / sumn * corr
-            
+    def xfreq_dist (self, crit, limit=1, sortkey='f', ml='', ftt_include_empty='', wlmaxfreq=0):
         words = manatee.StrVector()
         freqs = manatee.NumVector()
         norms = manatee.NumVector()
         self.pycorp.freq_dist (self.RS(), crit, limit, words, freqs, norms)
         if not len (freqs):
             return {}
+        
+        sumf = sum(freqs)
+        sumn = self.pycorp.search_size()
+        maxf = max(freqs) # because of bar height
+
+        # TODO remove when moved to crystal
+        maxn = max(norms)
+        if sum(norms) <= 0:
+            tofbar = float(300) / max(freqs)
+            tonbar = 0
+        else:
+            corr = min(sumf / maxf, sumn / maxn)
+            tofbar = 300 / sumf * corr
+            tonbar = 300 / sumn * corr
+        # / TODO remove when moved to crystal
 
         attrs = crit.split()
         def label (attr):
@@ -186,42 +186,49 @@ class PyConc (manatee.Concordance):
         head = [{'n': label (attrs[x]), 's': x/2, 'id': attrs[x]}
                 for x in range(0, len(attrs), 2)]
         head.append ({'n': 'Frequency', 's': 'frq'})
-        
-        tofbar, tonbar = compute_corrections (freqs, norms)
-        maxf = max(freqs) # because of bar height
+
         wlmaxfreq = wlmaxfreq or maxf
         if (tonbar and not(ml)):
-            minf = min(freqs)
             maxrel = 0; # because of bar width
             for index, (f, nf) in enumerate(zip(freqs, norms)):
                 if nf == 0:
                     nf = 100000
                     norms[index] = 100000
+
+                # TODO remove when moved to crystal
                 newrel = (f*tofbar / (nf*tonbar))
                 if maxrel < newrel:
                     maxrel = newrel
+                # / TODO remove when moved to crystal
+
             head.append ({'n': ('Rel [%]'), 's': 'rel'})
             lines = []
             for w,f,nf in zip (words, freqs, norms):
                 if f <= wlmaxfreq:
                     line = {'Word':[{'n': '  '.join(n.split('\v'))} for n in w.split('\t')],
-                          'frq': f,
-                          'fbar': int(f*tofbar)+1,
-                          'norm': nf,
-                          'nbar': int(nf*tonbar),
-                          'relbar': 1 + int(f*tofbar*normwidth / (nf*tonbar*maxrel)),
-                          'norel': ml,
-                          'freqbar': int(normheight*(f+1)/(maxf+1)+1)
-                    }
-                    if showrel:
-                        line['rel'] = round (f*tofbar / (nf*tonbar) * 100, 5)
-                    if showreltt:
-                        line['reltt'] = f / nf * 1000000
+                            'frq': f,
+                            'norm': nf}
+                    # f - word frequency according to query
+                    # sumf - word frequency from whole corpus
+                    # nf - norm frequency - number of tokens in textype
+                    # sumn - number of tokens in whole corpus
+                    line['rel'] = round((float(f)/float(sumf))/(float(nf)/float(sumn))*100, 5)
+                    line['reltt'] = float(f)/float(nf) * 1000000
+
+                    # TODO remove when moved to crystal
+                    line['fbar'] = int(f * tofbar) + 1
+                    line['relbar'] = 1 + int(f * tofbar * 300 / (nf * tonbar * maxrel))
+                    line['freqbar'] = int(15*(f+1)/(maxf+1)+1)
+                    # / TODO remove when moved to crystal
+
                     lines.append(line)
         else:
             lines = [{'Word':[{'n': '  '.join(n.split('\v'))} for n in w.split('\t')],
-                      'frq': f, 'fbar': int(f*tofbar)+1,
-                      'norel': 1}
+                      'frq': f, 'rel': 0, 'reltt': 0, 'norm': nf,
+                      # TODO remove when moved to crystal
+                      'fbar': int(f * tofbar) + 1, 'relbar': 0, 'freqbar': 0,
+                      # / TODO remove when moved to crystal
+                      }
                      for w,f,nf in zip (words, freqs, norms) if f <= wlmaxfreq]
 
         if ftt_include_empty and limit == 0 and '.' in attrs[0]:
@@ -230,13 +237,15 @@ class PyConc (manatee.Concordance):
             used_vals = [line['Word'][0]['n'] for line in lines]
             for v in all_vals:
                 if v in used_vals: continue
-                line = { 'Word': [{'n': v}],
-                    'frq': 0, 'rel': 0, 'norm': 0, 'nbar': 0, 'relbar':0,
-                    'norel': ml, 'frq': 0, 'freqbar': 0, 'fbar': 0}
-                if showrel:
-                    line['rel'] = 0
-                if showreltt:
-                    line['showreltt'] = 0
+                line = {'Word': [{'n': v}],
+                        'frq': 0, 'rel': 0, 
+                        'reltt': 0, 'norm': 0
+                        }
+                # TODO remove when moved to crystal
+                line['fbar'] = 0
+                line['relbar'] = 0
+                line['freqbar'] = 0
+                # / TODO remove when moved to crystal
                 lines.append(line)
 
         if (sortkey.isdigit()) and (int(sortkey)<len(lines[0]['Word'])):

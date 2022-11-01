@@ -118,7 +118,7 @@ def add_aligns(result, conc, fromline, toline, leftctx='40#', rightctx='40#',
     aligns = list(zip(*al_lines))
     for i, line in enumerate(result['Lines']):
         line['Align'] = aligns[i]
-    
+
 def kwiclines (conc, fromline, toline, leftctx='40#', rightctx='40#',
                attrs='word', ctxattrs='word', refs='#', structs='p',
                labelmap={}, righttoleft=False, viewmode='kwic', reflinks=[]):
@@ -169,7 +169,7 @@ def kwiclines (conc, fromline, toline, leftctx='40#', rightctx='40#',
                     nfollow += 1
                 moveright = rightwords[:nfollow]
                 del rightwords[:nfollow]
-                
+
                 leftwords = leftwords + moveright
                 rightwords = moveleft + rightwords
 
@@ -603,8 +603,9 @@ def fcs_search(corp, fcs_query, max_rec, start):
     page = kwicpage(conc) # convert concordance
     if len(page['Lines']) < start:
         raise Exception(61, 'startRecord', 'First record position out of range')
+
     return [(kwicline['Left'][0]['str'], kwicline['Kwic'][0]['str'],
-            kwicline['Right'][0]['str'], kwicline['ref']) 
+            kwicline['Right'][0]['str'], kwicline['Refs'])
             for kwicline in page['Lines']][start:][:max_rec]
 
 
@@ -643,8 +644,21 @@ def fcs_scan(corpname, scan_query, max_ter, start):
         wlpattern = '^' + value + '$'
     else:
         wlpattern = '.*' + value + '.*'
-    wl = corplib.wordlist(corp, wlattr=attr, wlpat=wlpattern, wlsort='f')[0]
-    return [(d['str'], d['freq']) for d in wl][start:][:max_ter]
+
+    wl = corp.get_attr(attr)
+    sortfreq = wl.get_stat('frq')
+    addfreqs = []
+    nwre = None
+    wlwords = []
+    blacklist = []
+    wlminfreq = 5
+    wlmaxfreq = 0
+    wlmaxitems = 100
+
+    result_list, _, _ = corplib.manatee.wordlist (wl, wlpattern, addfreqs,
+                              sortfreq, wlwords, blacklist, wlminfreq,
+                              wlmaxfreq, wlmaxitems, nwre)
+    return [d.split('\v') for d in result_list][start:][:max_ter]
 
 def translate_words(c1, c2, data):
     "translate words"

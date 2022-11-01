@@ -73,7 +73,7 @@ def reverse_readline(filename, buf_size=8192, maxlines=1000):
             remaining_size -= buf_size
             lines = buffer.split('\n')
             if segment is not None:
-                if buffer[-1] is not '\n':
+                if buffer[-1] != '\n':
                     lines[-1] += segment
                 else:
                     yield segment

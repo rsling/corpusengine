@@ -149,11 +149,18 @@ def txt(methodname, data, outf, nl, params):
                 outf.write('>>>')
             outf.write(' ')
             outf.write(' '.join([t(s(x)) for x in l['Right']]) + ' ')
+            if data.get('gdex_scores', False):
+                gdex_sore = "{:.5f}".format(data['gdex_scores'][l['toknum']])
+                outf.write(' | {}'.format(gdex_sore))
+
         if params.get('annotconc'):
             outf.write('Label,')
         if params.get('refs'):
             outf.write('Reference,')
-        outf.write('Sentence' + nl)
+        outf.write('Sentence')
+        if data.get('gdex_scores', False):
+            outf.write(',GDEX score')
+        outf.write(nl)
         for line in data['Lines']:
             printl(line)
             if line.get('Align', []):
@@ -326,13 +333,23 @@ def csv(methodname, data, outf, nl, params):
             outf.write(' '.join([c(s(x)) for x in l['Right']]) + '"')
             if data.get('righttoleft', False):
                 outf.write(LTR)
+            if data.get('gdex_scores', False):
+                gdex_score = "{:.5f}".format(data['gdex_scores'][l['toknum']])
+                outf.write(',"{}"'.format(gdex_score))
 
         if params.get('annotconc'):
             outf.write('"Label",')
         if params.get('viewmode') == 'kwic':
-            outf.write('"Reference","Left","KWIC","Right"' + nl)
+            outf.write('"Reference","Left","KWIC","Right"')
+            if data.get('gdex_scores', False):
+                outf.write(',"GDEX score"')
+            outf.write(nl)
         else:
-            outf.write('"Reference","Sentence"' + nl)
+            outf.write('"Reference","Sentence"')
+            if data.get('gdex_scores', False):
+                outf.write(',"GDEX score"')
+            outf.write(nl)
+
         for line in data['Lines']:
             printl(line)
             if line.get('Align', []):
@@ -573,15 +590,6 @@ def xlsx(methodname, data, outf, nl, params):
             content.append(value_list)
 
     elif methodname == 'concordance':
-        head_list = []
-        if params.get('annotconc'):
-            head_list.append('Label')
-        head_list.append('Reference')
-        if params.get('viewmode') == 'kwic':
-            head_list += ['Left', 'Kwic', 'Right']
-        else:
-            head_list.append('Sentence')
-        content.append(head_list)
         def printl(l):
             value_list = []
             if params.get('annotconc'):
@@ -591,11 +599,32 @@ def xlsx(methodname, data, outf, nl, params):
             left = ' '.join([s(x) for x in l['Left']])
             kwic = ' '.join([s(x) for x in l['Kwic']])
             right = ' '.join([s(x) for x in l['Right']])
+
+            # View mode
             if params.get('viewmode') == 'kwic':
                 value_list += [left, kwic, right]
             else:
                 value_list.append('{} {} {}'.format(left, kwic, right))
+
+            if data.get('gdex_scores', False):
+                gdex_sore = "{:.5f}".format(data['gdex_scores'][l['toknum']])
+                value_list.append(gdex_sore)
+
             return value_list
+
+        head_list = []
+        if params.get('annotconc'):
+            head_list.append('Label')
+        head_list.append('Reference')
+        if params.get('viewmode') == 'kwic':
+            head_list += ['Left', 'Kwic', 'Right']
+            if data.get('gdex_scores', False):
+                head_list.append('GDEX score')
+        else:
+            head_list.append('Sentence')
+            if data.get('gdex_scores', False):
+                head_list.append('GDEX score')
+        content.append(head_list)
 
         for i, line in enumerate(data['Lines']):
             if line.get('Align', []):
@@ -729,238 +758,405 @@ def xlsx(methodname, data, outf, nl, params):
 
 
 def xml(methodname, data, outf, nl, params):
-    export_note = params.get('export_note', '')
-    outf.write("<?xml version='1.0' encoding='UTF-8' ?>" + nl)
-    outf.write("<export>" + nl)
-    outf.write("<header>" + nl)
-    if export_note:
-        outf.write("   <note>%s</note>" % n(export_note) + nl)
-    outf.write("  <corpus>" + n(params.get('corpname', '-')) + '</corpus>' + nl)
-    outf.write("  <subcorpus>" + n(params.get('usesubcorp', '-')) +\
-            '</subcorpus>' + nl)
-    if data.get('Desc'):
-        outf.write("  <query>" + nl)
-        for d in data['Desc']:
-            outf.write('    <subquery operation="%s" size="%d">%s</subquery>' %\
-                    (n(d.get('op', 'operation')), d.get('size', 0),\
-                    n(d.get('arg', 'argument'))) + nl)
-        outf.write('  </query>' + nl)
-    outf.write('</header>' + nl)
-    if 'error' in data:
-        outf.write('  <error>An error occurred, check results in UI or in JSON format.</error>' + nl)
-        outf.write('  <error>Error: %s</error>' % data['error'] + nl)
-        outf.write("</export>" + nl)
-        return
-    if methodname in ['biterms']:
-        outf.write('<biterms>' + nl)
-        for item in data['Biterms']:
-            b = data['BitermsDict'][item][0]
-            outf.write('  <item score="%.3f" co-hits="%d">' %\
-                    (float(b[7]), int(b[2])) + nl)
-            outf.write('    <source hits="%d">%s</source>' %\
-                    (int(b[3]), n(b[0])) + nl)
-            outf.write('    <target hits="%d">%s</target>' %\
-                    (int(b[4]), n(b[1])) + nl)
-            outf.write('  </item>' + nl)
-        outf.write('</biterms>' + nl)
+    # =====================================================
+    # FCS has special XML format
+    if methodname == 'fcs':
+        outf.write("<?xml version='1.0' encoding='utf-8'?>" + nl)
+        if data.get('xml_stylesheet'):
+            outf.write('<?xml-stylesheet href="{xml_stylesheet}" type="text/xsl"?>'.format(xml_stylesheet=data.get("xml_stylesheet")) + nl)
 
-    elif methodname == 'wsketch':
-        if not int(params.get('structured', True)):
-            outf.write('<wordsketch>' + nl)
-            outf.write(' '*2 + '<keyword pos="{}" freq="{}">{}</keyword>{}'.format(n(data.get('lpos', '')),
-                                                                                   data.get('freq', 0),
-                                                                                   n(data.get('lemma', '')),
-                                                                                   nl))
-            for item in data['Items']:
-                nicename = n(item['gramrel'].replace('"%w"', 'X').replace('%w', 'X'))
-                outf.write(' '*4 + '<coll hits="{}" score="{:.3f}" query="{}" gramrel="{}">'.format(item.get('count', 0),
-                                                                                                    float(item['score'] or '0.0') or 0.0,
-                                                                                                    item.get('conclink', ''),
-                                                                                                    nicename))
-                outf.write(n(item.get('word', '')))
-                outf.write('</coll>' + nl)
-            outf.write('</wordsketch>' + nl)
-        else:
-            outf.write('<wordsketch>' + nl)
-            outf.write('  <keyword pos="%s" freq="%d">%s</keyword>' %\
-                    (n(data.get('lpos', '')), data.get('freq', 0),
-                    n(data.get('lemma', ''))) + nl)
-            for gr in data['Gramrels']:
-                nicename = n(gr['name'].replace('"%w"', 'X').replace('%w', 'X'))
-                outf.write('  <gramrel name="%s" hits="%d" score="%.3f">' %\
-                        (nicename, gr['count'] or 0,
-                        float(gr['score'] or '0.0') or 0.0) + nl)
-                for w in gr['Words']:
-                    outf.write('    <coll hits="%d" score="%.3f" query="%s">' %\
-                            (w['count'], w['score'], w['conclink']))
-                    outf.write(n(w.get('word', w.get('name', ''))))
+        def error_message():
+            outf.write(' '*4 +'<sru:diagnostics xmlns:diag="http://www.loc.gov/zing/srw/diagnostic/">' + nl)
+            outf.write(' '*8 + "<diag:diagnostic>" + nl)
+            outf.write(' '*12 + "<diag:uri>info:srw/diagnostic/1/{code}</diag:uri>".format(code=data.get('code', 'UNKNOWN')) + nl )
+            outf.write(' '*12 + "<diag:details>{details}</diag:details>".format(details=data.get('details', 'UNKNOWN')) + nl)
+            outf.write(' '*12 + "<diag:message>{msg}</diag:message>".format(msg=data.get('msg', 'UNKNOWN')) + nl)
+            outf.write(' '*8 + "</diag:diagnostic>" + nl)
+            outf.write(' '*4 +"</sru:diagnostics>" + nl)
+
+        # =============================================================
+        
+        if data['operation'] == 'explain':
+            all_attr = ''
+            for attr in data['result']:
+                all_attr += ' '*20 + '<zr:index search="true" scan="true" sort="true">' + nl
+                all_attr += ' '*24 + '<zr:title lang="en" primary="true">{attr}</zr:title>'.format(attr=attr) + nl
+                all_attr += ' '*24 + '<zr:map primary="true">' + nl
+                all_attr += ' '*28 + '<zr:name>{attr}</zr:name>'.format(attr=attr) + nl
+                all_attr += ' '*24 + '</zr:map>' + nl
+                all_attr += ' '*20 + '</zr:index>' + nl
+
+            outf.write('<sru:explainResponse xmlns:sru="http://www.loc.gov/zing/srw/">' + nl)
+            outf.write(' '*4 + "<sru:version>{api_version}</sru:version>".format(api_version=data.get('version', 'UNKNOWN')) + nl)
+            outf.write(' '*4 + "<sru:record>" + nl)
+            outf.write(' '*8 + "<sru:recordSchema>http://explain.z3950.org/dtd/2.0/</sru:recordSchema>" + nl)
+            outf.write(' '*8 + "<sru:recordPacking>{recordPacking}</sru:recordPacking>".format(recordPacking=data.get('recordPacking', 'UNKNOWN')) + nl)
+            outf.write(' '*8 + "<sru:recordData>" + nl)
+            outf.write(' '*12 + '<zr:explain xmlns:zr="http://explain.z3950.org/dtd/2.0/">' + nl)
+            outf.write(' '*16 + '<zr:serverInfo protocol="SRU" version="{api_version}" transport="http" method="GET POST SOAP">'.format(api_version=data.get('version', 'UNKNOWN')) + nl)
+            outf.write(' '*20 + '<zr:host>{server_name}</zr:host>'.format(server_name=data.get('server_name', 'UNKNOWN')) + nl)
+            outf.write(' '*20 + '<zr:port>{server_port}</zr:port>'.format(server_port=data.get('server_port', 'UNKNOWN')) + nl)
+            outf.write(' '*20 + '<zr:database>{database}</zr:database>'.format(database=data.get('database', 'UNKNOWN')) + nl)
+            outf.write(' '*16 + '</zr:serverInfo>' + nl)
+            outf.write(' '*16 + '<zr:databaseInfo>' + nl)
+            outf.write(' '*20 + '<zr:title lang="en" primary="true">{corpname}</zr:title>'.format(corpname=data.get('pretty_corpname', 'UNKNOWN')) + nl)
+            outf.write(' '*16 + '</zr:databaseInfo>' + nl)
+            outf.write(' '*16 + '<zr:indexInfo>' + nl)
+            outf.write(' '*20 + '<zr:set identifier="clarin.eu/fcs/1.0" name="fcs">' + nl)
+            outf.write(' '*24 + '<zr:title lang="de">CLARIN Content Search</zr:title>' + nl)
+            outf.write(' '*24 + '<zr:title lang="en" primary="true">CLARIN Content Search</zr:title>' + nl)
+            outf.write(' '*20 + '</zr:set>' + nl)
+            outf.write('{all_attr}'.format(all_attr=all_attr))
+            outf.write(' '*16 + '</zr:indexInfo>' + nl)
+            outf.write(' '*16 + '<zr:schemaInfo>' + nl)
+            outf.write(' '*20 + '<zr:schema identifier="http://clarin.eu/fcs/1.0" name="fcs">' + nl)
+            outf.write(' '*24 + '<zr:title lang="en" primary="true">CLARIN Content Search</zr:title>' + nl)
+            outf.write(' '*20 + '</zr:schema>' + nl)
+            outf.write(' '*16 + '</zr:schemaInfo>' + nl)
+            outf.write(' '*16 + '<zr:configInfo>' + nl)
+            outf.write(' '*20 + '<zr:setting type="maximumRecords">{maximumRecords}</zr:setting>'.format(maximumRecords=data.get("maximumRecords", 'UNKNOWN')) + nl )
+            outf.write(' '*16 + '</zr:configInfo>' + nl)
+            outf.write(' '*12 + '</zr:explain>' + nl)
+            outf.write(' '*8 + '</sru:recordData>' + nl)
+            outf.write(' '*4 + '</sru:record>' + nl)
+            if data.get('error', 0):
+                error_message()
+            outf.write('</sru:explainResponse>' + nl)
+        
+        # =============================================================
+        # search = make concordance
+        elif data['operation'] == 'searchRetrieve':
+            all_results = ''
+            for kwickline in data['result']:
+                all_results += ' '*24 + '<kwic:kwic xmlns:kwic="http://clarin.eu/fcs/1.0/kwic">' + nl
+                all_results += ' '*28 + '<kwic:c type="left">{lc}</kwic:c>'.format(lc=kwickline[0]) + nl
+                all_results += ' '*28 + '<kwic:kw>{kwic}</kwic:kw>'.format(kwic=kwickline[1]) + nl
+                all_results += ' '*28 + '<kwic:c type="right">{rc}</kwic:c>'.format(rc=kwickline[2]) + nl
+                all_results += ' '*24 + '</kwic:kwic>' + nl
+
+
+            outf.write('<sru:searchRetrieveResponse xmlns:sru="http://www.loc.gov/zing/srw/">' + nl)
+            outf.write(' '*4 + '<sru:version>{version}</sru:version>'.format(version=data.get('version')) + nl)
+            outf.write(' '*4 + '<sru:numberOfRecords>{numberOfRecords}</sru:numberOfRecords>'.format(numberOfRecords=data.get('numberOfRecords')) + nl)
+            if int(data.get('numberOfRecords', 0)) > 0:
+                outf.write(' '*4 + '<sru:records>' + nl)
+                outf.write(' '*8 + '<sru:record>' + nl)
+                outf.write(' '*12 + '<sru:recordSchema>http://clarin.eu/fcs/1.0</sru:recordSchema>' + nl)
+                outf.write(' '*12 + '<sru:recordPacking>{recordPacking}</sru:recordPacking>'.format(recordPacking=data.get('recordPacking', 'UNKNOWN')) + nl)
+                outf.write(' '*12 + '<sru:recordData>' + nl)
+                outf.write(' '*16 + '<fcs:Resource xmlns:fcs="http://clarin.eu/fcs/1.0" pid="{corpname}" ref="{corpname}">'.format(corpname=data.get('corpname', 'UNKNOWN')) + nl)
+                outf.write(' '*20 + '<fcs:DataView type="application/x-clarin-fcs-kwic+xml">' + nl)
+                outf.write('{results}'.format(results=all_results))
+                outf.write(' '*20 + '</fcs:DataView>' + nl)
+                outf.write(' '*16 + '</fcs:Resource>' + nl)
+                outf.write(' '*12 + '</sru:recordData>' + nl)
+                outf.write(' '*8 + '</sru:record>' + nl)
+                outf.write(' '*4 + '</sru:records>' + nl)
+
+            if data.get('error', 0):
+                error_message()
+            outf.write('</sru:searchRetrieveResponse>' + nl)
+
+
+
+        # =============================================================
+        # scan = wordlist
+        elif data['operation'] == 'scan':
+            all_items = ''
+            for item in data['result']:
+                all_items += ' '*8 + "<sru:term>" + nl
+                all_items += ' '*12 + "<sru:value>{item}</sru:value>".format(item=item[0]) + nl
+                all_items += ' '*12 + "<sru:numberOfRecords>{freq}</sru:numberOfRecords>".format(freq=item[1]) + nl
+                all_items += ' '*12 + "<sru:displayTerm>{item}</sru:displayTerm>".format(item=item[0]) + nl
+                all_items += ' '*8 + "</sru:term>" + nl
+
+            outf.write('<sru:scanResponse xmlns:sru="http://www.loc.gov/zing/srw/">' + nl)
+            outf.write(' '*4 + "<sru:version>{api_version}</sru:version>".format(api_version=data.get('version', 'UNKNOWN')) + nl)
+            if data.get('error', 0):
+                error_message()
+            else:
+                if all_items:
+                    outf.write(' '*4 + "<sru:terms>" + nl)
+                    outf.write("{all_items}".format(all_items=all_items))
+                    outf.write(' '*4 + "</sru:terms>" + nl)
+
+            outf.write("</sru:scanResponse>" + nl)
+
+        # =============================================================
+        # scan fcs.resource = list of corpora
+        
+        elif data['operation'] == 'fcs.resource':
+            all_result = ''
+            for c in data['FCSCorpora']:
+                all_result += ' '*8 + "<sru:term>" + nl
+                all_result += ' '*12 + "<sru:value>{c_id}</sru:value>".format(c_id=c.get('id', 'UNKNOWN')) + nl
+                all_result += ' '*12 + "<sru:displayTerm>{c_name}</sru:displayTerm>".format(c_name=c.get('name', 'UNKNOWN')) + nl
+                if data['resource_info']:
+                    all_result += ' '*12 + "<sru:extraTermData>" + nl
+                    all_result += ' '*16 + '<ResourceInfo xmlns="http://clarin.eu/fcs/1.0/resource-info" hasSubResources="false">' + nl
+                    all_result += ' '*20 + '<Description xml:lang="en">{c_description}</Description>'.format(c_description=c.get('description', 'UNKNOWN')) + nl
+                    all_result += ' '*20 + '<LandingPageURI>{c_infohref}</LandingPageURI>'.format(c_infohref=c.get('infohref', 'UNKNOWN')) + nl
+                    all_result += ' '*20 + '<Languages>' + nl
+                    all_result += ' '*24 + '<Language>{c_language}</Language>'.format(c_language=c.get('language', 'UNKNOWN')) + nl
+                    all_result += ' '*20 + '</Languages>' + nl
+                    all_result += ' '*16 + '</ResourceInfo>' + nl
+                    all_result += ' '*12 + '</sru:extraTermData>' + nl
+                all_result += ' '*8 + '</sru:term>' + nl
+
+            outf.write('<sru:scanResponse xmlns:sru="http://www.loc.gov/zing/srw/">' + nl)
+            outf.write(' '*4 + '<sru:version>{version}</sru:version>'.format(version=data['version']) + nl)
+            if data.get('error', 0):
+                error_message()
+            else:
+                outf.write(' '*4 + '<sru:terms>' + nl)
+                outf.write('{all_result}'.format(all_result=all_result))
+                outf.write(' '*4 + '</sru:terms>' + nl)
+            outf.write('</sru:scanResponse>' + nl)
+    
+    # ============================================================
+    # Rest of methods
+    else:
+        export_note = params.get('export_note', '')
+        outf.write("<?xml version='1.0' encoding='UTF-8' ?>" + nl)
+        outf.write("<export>" + nl)
+        outf.write("<header>" + nl)
+        if export_note:
+            outf.write("   <note>%s</note>" % n(export_note) + nl)
+        outf.write("  <corpus>" + n(params.get('corpname', '-')) + '</corpus>' + nl)
+        outf.write("  <subcorpus>" + n(params.get('usesubcorp', '-')) +\
+                '</subcorpus>' + nl)
+        if data.get('Desc'):
+            outf.write("  <query>" + nl)
+            for d in data['Desc']:
+                outf.write('    <subquery operation="%s" size="%d">%s</subquery>' %\
+                        (n(d.get('op', 'operation')), d.get('size', 0),\
+                        n(d.get('arg', 'argument'))) + nl)
+            outf.write('  </query>' + nl)
+        outf.write('</header>' + nl)
+        if 'error' in data:
+            outf.write('  <error>An error occurred, check results in UI or in JSON format.</error>' + nl)
+            outf.write('  <error>Error: %s</error>' % data['error'] + nl)
+            outf.write("</export>" + nl)
+            return
+        if methodname in ['biterms']:
+            outf.write('<biterms>' + nl)
+            for item in data['Biterms']:
+                b = data['BitermsDict'][item][0]
+                outf.write('  <item score="%.3f" co-hits="%d">' %\
+                        (float(b[7]), int(b[2])) + nl)
+                outf.write('    <source hits="%d">%s</source>' %\
+                        (int(b[3]), n(b[0])) + nl)
+                outf.write('    <target hits="%d">%s</target>' %\
+                        (int(b[4]), n(b[1])) + nl)
+                outf.write('  </item>' + nl)
+            outf.write('</biterms>' + nl)
+
+        elif methodname == 'wsketch':
+            if not int(params.get('structured', True)):
+                outf.write('<wordsketch>' + nl)
+                outf.write(' '*2 + '<keyword pos="{}" freq="{}">{}</keyword>{}'.format(n(data.get('lpos', '')),
+                                                                                    data.get('freq', 0),
+                                                                                    n(data.get('lemma', '')),
+                                                                                    nl))
+                for item in data['Items']:
+                    nicename = n(item['gramrel'].replace('"%w"', 'X').replace('%w', 'X'))
+                    outf.write(' '*4 + '<coll hits="{}" score="{:.3f}" query="{}" gramrel="{}">'.format(item.get('count', 0),
+                                                                                                        float(item['score'] or '0.0') or 0.0,
+                                                                                                        item.get('conclink', ''),
+                                                                                                        nicename))
+                    outf.write(n(item.get('word', '')))
                     outf.write('</coll>' + nl)
-                outf.write('  </gramrel>' + nl)
-            outf.write('</wordsketch>' + nl)
-
-    elif methodname == 'extract_keywords':
-        items = data.get('keywords')
-        all_attrs = ['item', 'frq1', 'frq2', 'rel_frq1', 'rel_frq2', 'docf1', 'docf2', 'rel_docf1', 'rel_docf2', 'arf1', 'arf2', 'aldf1', 'aldf2', 'star1', 'star2', 'score']
-        outf.write('<collocations>' + nl)
-        if items:
-            attr_list = list(filter(lambda attr: attr in items[0], all_attrs))
-            for item in items:
-                outf.write('  <collocation>')
-                for attr in attr_list:
-                    node_name = attr.replace(':', '_')
-                    outf.write('    <%s>%s</%s>' % (node_name, get_attr_formatted_value(attr, item[attr], nt), node_name) + nl)
-                outf.write('  </collocation>')
-        outf.write('</collocations>' + nl)
-
-    elif methodname.startswith('coll'):
-        mldict = {x['s']:x['n'] for x in data['Head'] if 's' in x}
-        outf.write('<collocations>' + nl)
-        for item in data['Items']:
-            outf.write('  <item>' + nl)
-            outf.write('    <str>%s</str>' % n(item['str']) + nl)
-            outf.write('    <freq>%d</freq>' % item['freq'] + nl)
-            outf.write('    <collfreq>%d</collfreq>' % item['coll_freq'] + nl)
-            for sc in item['Stats']:
-                outf.write('    <score type="%s">%.5f</score>' %\
-                        (mldict.get(sc['n'], ''), float(sc['s'])) + nl)
-            outf.write('  </item>' + nl)
-        outf.write('</collocations>' + nl)
-
-    elif methodname == 'concordance':
-        outf.write('<concordance>' + nl)
-        def printl(ln, l):
-            outf.write('  <line refs="%s" num="%d" label="%s">' %\
-                    (n(','.join(l.get('Refs', []))), ln, n(l.get('linegroup', '_'))) + nl)
-            left = ' '.join([n(s(x)) for x in l['Left']])
-            kwic = ' '.join([n(s(x)) for x in l['Kwic']])
-            right = ' '.join([n(s(x)) for x in l['Right']])
-            if params.get('viewmode') == 'kwic':
-                outf.write('    <left>%s</left>' % left + nl)
-                outf.write('    <kwic>%s</kwic>' % kwic + nl)
-                outf.write('    <right>%s</right>' % right + nl)
+                outf.write('</wordsketch>' + nl)
             else:
-                outf.write('    %s %s %s' % (left, kwic, right) + nl)
-            outf.write('  </line>' + nl)
-        for i, line in enumerate(data['Lines']):
-            if line.get('Align', []):
-                outf.write('  <parallel_lines>' + nl)
-                printl(i, line)
-                for j, al in enumerate(line['Align']):
-                    printl(j, al)
-                outf.write('  </parallel_lines>' + nl)
-            else:
-                printl(i, line)
-        outf.write('</concordance>' + nl)
+                outf.write('<wordsketch>' + nl)
+                outf.write('  <keyword pos="%s" freq="%d">%s</keyword>' %\
+                        (n(data.get('lpos', '')), data.get('freq', 0),
+                        n(data.get('lemma', ''))) + nl)
+                for gr in data['Gramrels']:
+                    nicename = n(gr['name'].replace('"%w"', 'X').replace('%w', 'X'))
+                    outf.write('  <gramrel name="%s" hits="%d" score="%.3f">' %\
+                            (nicename, gr['count'] or 0,
+                            float(gr['score'] or '0.0') or 0.0) + nl)
+                    for w in gr['Words']:
+                        outf.write('    <coll hits="%d" score="%.3f" query="%s">' %\
+                                (w['count'], w['score'], w['conclink']))
+                        outf.write(n(w.get('word', w.get('name', ''))))
+                        outf.write('</coll>' + nl)
+                    outf.write('  </gramrel>' + nl)
+                outf.write('</wordsketch>' + nl)
 
-    elif methodname.startswith('freq') or methodname == 'struct_wordlist':
-        all_attrs = ['frq', 'rel', 'fpm', 'poc', 'reltt', 'example']
-        outf.write('<frequency>' + nl)
-        for block in data['Blocks']:
-            attrd = {x['s']:n(x['n']) for x in block['Head'] if 'id' in x}
-            outf.write('  <items blockname="%s">' %\
-                    n(block.get('blockname', '')) + nl)
-            for item in block['Items']:
-                outf.write('    <item>' + nl)
-                for i, w in enumerate(item['Word']):
-                    outf.write('      <str attribute="%s">%s</str>' %\
-                            (attrd.get(i, 'str'), n(w['n']).replace('  ', ' '))
-                             + nl)
-                attr_list = list(filter(lambda attr: attr in item, all_attrs))
+        elif methodname == 'extract_keywords':
+            items = data.get('keywords')
+            all_attrs = ['item', 'frq1', 'frq2', 'rel_frq1', 'rel_frq2', 'docf1', 'docf2', 'rel_docf1', 'rel_docf2', 'arf1', 'arf2', 'aldf1', 'aldf2', 'star1', 'star2', 'score']
+            outf.write('<collocations>' + nl)
+            if items:
+                attr_list = list(filter(lambda attr: attr in items[0], all_attrs))
+                for item in items:
+                    outf.write('  <collocation>')
+                    for attr in attr_list:
+                        node_name = attr.replace(':', '_')
+                        outf.write('    <%s>%s</%s>' % (node_name, get_attr_formatted_value(attr, item[attr], nt), node_name) + nl)
+                    outf.write('  </collocation>')
+            outf.write('</collocations>' + nl)
+
+        elif methodname.startswith('coll'):
+            mldict = {x['s']:x['n'] for x in data['Head'] if 's' in x}
+            outf.write('<collocations>' + nl)
+            for item in data['Items']:
+                outf.write('  <item>' + nl)
+                outf.write('    <str>%s</str>' % n(item['str']) + nl)
+                outf.write('    <freq>%d</freq>' % item['freq'] + nl)
+                outf.write('    <collfreq>%d</collfreq>' % item['coll_freq'] + nl)
+                for sc in item['Stats']:
+                    outf.write('    <score type="%s">%.5f</score>' %\
+                            (mldict.get(sc['n'], ''), float(sc['s'])) + nl)
+                outf.write('  </item>' + nl)
+            outf.write('</collocations>' + nl)
+
+        elif methodname == 'concordance':
+            outf.write('<concordance>' + nl)
+
+            def printl(ln, l):
+                outf.write('  <line refs="{0}" num="{1}" label="{2}"'.format(n(','.join(l.get('Refs', []))), 
+                                                                                 ln, 
+                                                                                 n(l.get('linegroup', '_'))))
+                if data.get('gdex_scores', False):
+                    gdex_sore = "{:.5f}".format(data['gdex_scores'][l['toknum']])
+                    outf.write(' gdex_score="{}"'.format(gdex_sore))
+                outf.write('>' + nl)
+
+                left = ' '.join([n(s(x)) for x in l['Left']])
+                kwic = ' '.join([n(s(x)) for x in l['Kwic']])
+                right = ' '.join([n(s(x)) for x in l['Right']])
+                if params.get('viewmode') == 'kwic':
+                    outf.write('    <left>%s</left>' % left + nl)
+                    outf.write('    <kwic>%s</kwic>' % kwic + nl)
+                    outf.write('    <right>%s</right>' % right + nl)
+                else:
+                    outf.write('    %s %s %s' % (left, kwic, right) + nl)
+
+                outf.write('  </line>' + nl)
+
+            for i, line in enumerate(data['Lines']):
+                if line.get('Align', []):
+                    outf.write('  <parallel_lines>' + nl)
+                    printl(i, line)
+                    for j, al in enumerate(line['Align']):
+                        printl(j, al)
+                    outf.write('  </parallel_lines>' + nl)
+                else:
+                    printl(i, line)
+            outf.write('</concordance>' + nl)
+
+        elif methodname.startswith('freq') or methodname == 'struct_wordlist':
+            all_attrs = ['frq', 'rel', 'fpm', 'poc', 'reltt', 'example']
+            outf.write('<frequency>' + nl)
+            for block in data['Blocks']:
+                attrd = {x['s']:n(x['n']) for x in block['Head'] if 'id' in x}
+                outf.write('  <items blockname="%s">' %\
+                        n(block.get('blockname', '')) + nl)
+                for item in block['Items']:
+                    outf.write('    <item>' + nl)
+                    for i, w in enumerate(item['Word']):
+                        outf.write('      <str attribute="%s">%s</str>' %\
+                                (attrd.get(i, 'str'), n(w['n']).replace('  ', ' '))
+                                + nl)
+                    attr_list = list(filter(lambda attr: attr in item, all_attrs))
+                    for attr in attr_list:
+                        node_name = attr.replace(':', '_')
+                        outf.write('    <%s>%s</%s>' % (node_name, get_attr_formatted_value(attr, item[attr], double_spaces), node_name) + nl)
+                    outf.write('    </item>' + nl)
+                outf.write('  </items>' + nl)
+            outf.write('</frequency>' + nl)
+
+        elif methodname == 'thes':
+            outf.write('<thesaurus>' + nl)
+            outf.write('  <keyword pos="%s" freq="%d">%s</keyword>' %\
+                    (data.get('lpos', ''), data['freq'],
+                    n(data.get('lemma', ''))) + nl)
+            for w in data['Words']:
+                if 'Clust' in w:
+                    outf.write('  <cluster head="%s">' % n(w['word']) + nl)
+                outf.write('  <item score="%.3f" freq="%d">%s</item>' %\
+                        (w['score'], w['freq'], n(w['word'])) + nl)
+                if 'Clust' in w:
+                    for cl in w['Clust']:
+                        outf.write('  <item score="%.3f" freq="%d">%s</item>' %\
+                                (cl['score'], cl['freq'], n(cl['word'])) + nl)
+                    outf.write('  </cluster>' + nl)
+            outf.write('</thesaurus>' + nl)
+
+        elif methodname in ['wordlist', 'poswordlist']:
+            items = data.get('Items', [])
+            all_attrs = ['str', 'frq', 'relfreq', 'docf', 'reldocf', 'arf', 'aldf', 'star:f', 'rnk:f', 'norm:l', 'token:l']
+            usengrams = params.get('usengrams', "0")
+            nest_ngrams = params.get('nest_ngrams', "0")
+
+            def print_line(item, level=0):
+                outf.write('  <item>' + nl)
+                outf.write('    <str>%s</str>' % ('—' * level + get_attr_formatted_value('str', item['str'], double_spaces_tab)) + nl)
                 for attr in attr_list:
                     node_name = attr.replace(':', '_')
                     outf.write('    <%s>%s</%s>' % (node_name, get_attr_formatted_value(attr, item[attr], double_spaces), node_name) + nl)
-                outf.write('    </item>' + nl)
-            outf.write('  </items>' + nl)
-        outf.write('</frequency>' + nl)
+                outf.write('  </item>' + nl)
 
-    elif methodname == 'thes':
-        outf.write('<thesaurus>' + nl)
-        outf.write('  <keyword pos="%s" freq="%d">%s</keyword>' %\
-                (data.get('lpos', ''), data['freq'],
-                n(data.get('lemma', ''))) + nl)
-        for w in data['Words']:
-            if 'Clust' in w:
-                outf.write('  <cluster head="%s">' % n(w['word']) + nl)
-            outf.write('  <item score="%.3f" freq="%d">%s</item>' %\
-                    (w['score'], w['freq'], n(w['word'])) + nl)
-            if 'Clust' in w:
-                for cl in w['Clust']:
-                    outf.write('  <item score="%.3f" freq="%d">%s</item>' %\
-                            (cl['score'], cl['freq'], n(cl['word'])) + nl)
-                outf.write('  </cluster>' + nl)
-        outf.write('</thesaurus>' + nl)
+            def nested(ngram, level=0):
+                if level:
+                    print_line(ngram, level)
+                for ch in ngram.get('children', []):
+                    nested(ch, level+1)
 
-    elif methodname in ['wordlist', 'poswordlist']:
-        items = data.get('Items', [])
-        all_attrs = ['str', 'frq', 'relfreq', 'docf', 'reldocf', 'arf', 'aldf', 'star:f', 'rnk:f', 'norm:l', 'token:l']
-        usengrams = params.get('usengrams', "0")
-        nest_ngrams = params.get('nest_ngrams', "0")
+            if items:
+                attrs = [params.get('wlsort')]  \
+                    + params.get('wlnums', '').split(',')  \
+                    + (['relfreq'] if params.get('relfreq', False) else [])  \
+                    + (['reldocf'] if params.get('reldocf', False) else [])
+                attr_list = list(filter(lambda attr: attr in attrs and attr in items[0], all_attrs))
+                outf.write('<wordlist attr="%s">' % params.get('wlattr', '') + nl)
+                for i in items:
+                    print_line(i)
+                    if usengrams == 1 and nest_ngrams == 1 and i.get('children', []):
+                        nested(i)
+                outf.write('</wordlist>' + nl)
 
-        def print_line(item, level=0):
-            outf.write('  <item>' + nl)
-            outf.write('    <str>%s</str>' % ('—' * level + get_attr_formatted_value('str', item['str'], double_spaces_tab)) + nl)
-            for attr in attr_list:
-                node_name = attr.replace(':', '_')
-                outf.write('    <%s>%s</%s>' % (node_name, get_attr_formatted_value(attr, item[attr], double_spaces), node_name) + nl)
-            outf.write('  </item>' + nl)
+        elif methodname == 'wsdiff':
+            outf.write('<wsdiff word1="%s" word2="%s">' % (n(data['lbl1']),
+                    n(data['lbl2'])) + nl)
+            for gr in data['content']['common']:
+                h = gr['table']['Header']
+                outf.write('  <relation name="%s" hits1="%d" hits2="%d" '
+                        'score1="%.3f" score2="%.3f">' % (n(h[0]), int(h[1]),
+                        int(h[2]), float(h[3]), float(h[4])) + nl)
+                for r in gr['table']['Rows']:
+                    outf.write('    <item hits1="%d" hits2="%d" score1="%s" '
+                            'score2="%s" class="%s">%s</item>' % (int(r['cnt1']),
+                            int(r['cnt2']), r['rnk1'] or '--', r['rnk2'] or '--',
+                            r['class'], n(r['word'])) + nl)
+                outf.write('  </relation>' + nl)
+            outf.write('</wsdiff>' + nl)
 
-        def nested(ngram, level=0):
-            if level:
-                print_line(ngram, level)
-            for ch in ngram.get('children', []):
-                nested(ch, level+1)
+        elif methodname == 'trends':
+            # dict results = [_id, w, trend, p, f, simple_trend]
+            def print_line(item, level=0):
+                _id, w, trend, p, f, simple_trend = item
+                outf.write('  <item>' + nl)
+                outf.write(f'    <str>{c(w)}</str>' + nl)
+                outf.write(f'    <trend>{trend}</trend>' + nl)
+                outf.write(f'    <p_value>{"{:.20f}".format(p).rstrip("0").rstrip(".")}</p_value>' + nl)
+                outf.write(f'    <frq>{f}</frq>' + nl)
+                outf.write(f'    <simple_trend>{trend_dict[int(simple_trend)]}</simple_trend>' + nl)
+                outf.write(f'    <simple_trend_number>{simple_trend}</simple_trend_number>' + nl)
+                outf.write('  </item>' + nl)
 
-        if items:
-            attrs = [params.get('wlsort')]  \
-                + params.get('wlnums', '').split(',')  \
-                + (['relfreq'] if params.get('relfreq', False) else [])  \
-                + (['reldocf'] if params.get('reldocf', False) else [])
-            attr_list = list(filter(lambda attr: attr in attrs and attr in items[0], all_attrs))
-            outf.write('<wordlist attr="%s">' % params.get('wlattr', '') + nl)
-            for i in items:
-                print_line(i)
-                if usengrams == 1 and nest_ngrams == 1 and i.get('children', []):
-                    nested(i)
+            outf.write('<trends attr="%s">' % params.get('trends_attr', '') + nl)
+            for item in data['result']:
+                print_line(item)
             outf.write('</wordlist>' + nl)
 
-    elif methodname == 'wsdiff':
-        outf.write('<wsdiff word1="%s" word2="%s">' % (n(data['lbl1']),
-                n(data['lbl2'])) + nl)
-        for gr in data['content']['common']:
-            h = gr['table']['Header']
-            outf.write('  <relation name="%s" hits1="%d" hits2="%d" '
-                    'score1="%.3f" score2="%.3f">' % (n(h[0]), int(h[1]),
-                    int(h[2]), float(h[3]), float(h[4])) + nl)
-            for r in gr['table']['Rows']:
-                outf.write('    <item hits1="%d" hits2="%d" score1="%s" '
-                        'score2="%s" class="%s">%s</item>' % (int(r['cnt1']),
-                        int(r['cnt2']), r['rnk1'] or '--', r['rnk2'] or '--',
-                        r['class'], n(r['word'])) + nl)
-            outf.write('  </relation>' + nl)
-        outf.write('</wsdiff>' + nl)
-
-    elif methodname == 'trends':
-        # dict results = [_id, w, trend, p, f, simple_trend]
-        def print_line(item, level=0):
-            _id, w, trend, p, f, simple_trend = item
-            outf.write('  <item>' + nl)
-            outf.write(f'    <str>{c(w)}</str>' + nl)
-            outf.write(f'    <trend>{trend}</trend>' + nl)
-            outf.write(f'    <p_value>{"{:.20f}".format(p).rstrip("0").rstrip(".")}</p_value>' + nl)
-            outf.write(f'    <frq>{f}</frq>' + nl)
-            outf.write(f'    <simple_trend>{trend_dict[int(simple_trend)]}</simple_trend>' + nl)
-            outf.write(f'    <simple_trend_number>{simple_trend}</simple_trend_number>' + nl)
-            outf.write('  </item>' + nl)
-
-        outf.write('<trends attr="%s">' % params.get('trends_attr', '') + nl)
-        for item in data['result']:
-            print_line(item)
-        outf.write('</wordlist>' + nl)
-
-    else:
-        outf.write('<error>Method %s does not support XML export!</error>' %\
-                methodname + nl)
-    outf.write("</export>" + nl)
+        else:
+            outf.write('<error>Method %s does not support XML export!</error>' %\
+                    methodname + nl)
+        outf.write("</export>" + nl)
 
 def tbx(methodname, data, outf, nl, params):
     export_note = params.get('export_note', '')

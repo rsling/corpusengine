@@ -169,7 +169,7 @@ class CGIPublisher:
         else:
             if path is None:
                 path = os.getenv('PATH_INFO','').strip().split('/')[1:]
-            if len (path) is 0 or path[0] is '':
+            if len(path) == 0 or path[0] == '':
                 path = ['default']
             else:
                 if path[0].startswith ('_'):
@@ -249,6 +249,8 @@ class CGIPublisher:
                                                 for (k,v) in key_val_pairs])
 
     def output_headers(self, outf=sys.stdout, methodname="", params={}):
+        if methodname == 'fcs': # Default output format for FCS is XML
+            self.format = 'xml'
         self._headers['Content-Type'] = {
             'csv': 'application/csv; charset=utf-8',
             'tsv': 'application/csv; charset=utf-8',

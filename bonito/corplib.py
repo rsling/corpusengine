@@ -103,8 +103,7 @@ class CorpusManager:
             except:
                 cinf = {'id': c, 'name': c}
             cl.append (cinf)
-        cl.sort()
-        return cl
+        return sorted(cl, key=lambda d: d['id']) 
 
     def subcorpora (self, corpname):
         # we must encode for glob.glob otherwise it fails for non-ascii files
@@ -372,8 +371,6 @@ def compute_trends(corp, user, sattr, tattr, method, subcpath, url):
     cmd = "mktrends %s %s %s %s 5 0.15 '%s'" % (corp.get_confpath(), sattr, tattr,
             method, subcpath)
     cmd_desc = corp.get_conf('NAME')
-    if subcpath:
-        cmd_desc += ':' + os.path.basename(subcpath)[:-5]
     desc = 'Trends (%s)' % cmd_desc
     return run_bgjob(user, corp, cmd, desc, url)
 
@@ -382,7 +379,6 @@ def compute_norms(corp, user, struct, subcpath, url):
     subcmd = ""
     if subcpath:
         subcmd += "-s '%s'" % subcpath
-        cmd_desc += ':' + os.path.basename(subcpath)[:-5]
     cmd = "mktokencov %s %s %s" % (corp.get_confpath(), struct, subcmd)
     desc = "Norms (%s)" % cmd_desc
     return run_bgjob(user, corp, cmd, desc, url)
@@ -410,19 +406,20 @@ def compute_freqfile (user, corp, attrname, freqtype, url):
     return run_bgjob (user, corp, cmd, desc, url)
 
 def run_bgjob (user, corp, cmd, desc, url):
+    from urllib.parse import unquote_plus
     job = corp.cm.jobclient.request ("new_job",
             {"cmd" : cmd, "url" : url,
              "corpus" : corp.get_conf("NAME"), "desc" : desc})
     if job[1] == 200: # new process started:
         return {"progress": '0', "jobid": job[0], "notifyme": False,
-                "esttime": "N/A", "desc": desc}
+                "esttime": "N/A", "desc": unquote_plus(desc)}
     else: # already running
         job = corp.cm.jobclient.request ("job_progress", {"jobid" : job[0]})
         import json
         job = json.loads(job[0])
         return {"progress": job[0]["progress"], "jobid": job[0]["jobid"],
                 "notifyme": job[0].get("notifyme", False),
-                "esttime": job[0]["esttime"], "desc": desc}
+                "esttime": job[0]["esttime"], "desc": unquote_plus(desc)}
 
 def get_corp_info(corp, registry=0, gramrels=0, corpcheck=0, struct_attr_stats=0):
     result = {
@@ -460,6 +457,8 @@ def get_corp_info(corp, registry=0, gramrels=0, corpcheck=0, struct_attr_stats=0
             'defaultstructs': list(filter(bool, corp.get_conf('DEFAULTSTRUCTS').split(','))) or [],
             'wsttattrs': corp.get_conf('WSTTATTRS')
     }
+    terms_file = corp.get_conf('TERMBASE') + '.fsa'
+    result['terms_compiled'] = os.path.exists(terms_file)
     sizes_file = os.path.join(corp.get_conf('PATH'), "sizes")
     if os.path.exists(sizes_file):
         modtime = time.gmtime(os.stat(sizes_file).st_mtime)
@@ -647,7 +646,7 @@ def get_biterms(corp, l2_corp=None, limit=1000):
 
             # l1t and l2t - strings from *.biters file
             # l1t_norm and l2t_norm - strings generated according to term grammar which does not necessarily have to be same as results in *.biterms
-            yield [l1str, l2str, int(fab), int(fa), int(fb), float(l1s), float(l2s), float(ld), l1t, l2t, f'q[term("{l1t_norm}")]', f'q[term("{l2t_norm}")]']
+            yield [l1str, l2str, int(fab), int(fa), int(fb), float(l1s), float(l2s), float(ld), l1t, l2t, f'[term("{l1t_norm}")]', f'[term("{l2t_norm}")]']
             l1t_set.add(l1t)
 
 def get_trends(corp, sattr, attr, subcpath, trends_re, sort_by,

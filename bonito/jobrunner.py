@@ -392,7 +392,10 @@ class JobServer (BaseHTTPRequestHandler):
                       = d["actions"] = "N/A"
             return d
         # unfinished jobs:
-        cmd = "sed '$a\\' %s/%s.err | tr '\r' '\n' | tac | grep -o -m 1 '[0-9\.]\+ *%%' | sed 's/ *%%//'" % (job_dir, jobid)
+        # grep matches two variants:
+        #   1) 18 %
+        #   2) [20220816-16:55:54] mktrends: 18 %
+        cmd = "sed '$a\\' %s/%s.err | tr '\r' '\n' | sed -ne 's/^[[:space:]]*\(\[[0-9:\-]\+\][[:space:]]*[a-z]\+:[[:space:]]*\)\?\([0-9]\+\)\(\.[0-9]\+\)\?[[:space:]]*%%$/\\2/p' | tail -n 1" % (job_dir, jobid)
         try:
             progress = check_output (cmd, shell=True, encoding='utf-8')[:-1]
         except CalledProcessError:

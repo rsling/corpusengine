@@ -166,7 +166,7 @@ def get_n_gdex_examples_parallel(term1, term2, corp_name_l1, corp_name_l2, numbe
     """
 
     out = []
-    conc = gdex_examples(corp_name_l1, f'[term("{term1}")] within {corp_name_l2}:[term("{term2}")]', number)
+    conc = gdex_examples(corp_name_l1, f'{term1} within {corp_name_l2}:{term2}', number)
     examples_l1 = strkwiclines(conc, 0, number, '1:s', '1:s')
     conc.switch_aligned(conc.orig_corp.get_conffile())
     conc.add_aligned(corp_name_l2)
@@ -174,9 +174,12 @@ def get_n_gdex_examples_parallel(term1, term2, corp_name_l1, corp_name_l2, numbe
     examples_l2 = strkwiclines(conc, 0, number, '1:s', '1:s')
 
     for i in range(number):
-        if examples_l1[i]['kwic'] and examples_l2[i]['kwic']:
-            out.append((sentence(examples_l1[i]['left'] + examples_l1[i]['kwic'] + examples_l1[i]['right']),
-                        sentence(examples_l2[i]['left'] + examples_l2[i]['kwic'] + examples_l2[i]['right'])))
+        try:
+            if examples_l1[i].get('kwic') and examples_l2[i].get('kwic'):
+                out.append((sentence(examples_l1[i]['left'] + examples_l1[i]['kwic'] + examples_l1[i]['right']),
+                            sentence(examples_l2[i]['left'] + examples_l2[i]['kwic'] + examples_l2[i]['right'])))
+        except IndexError:
+            pass
     return out
 
 
@@ -1091,8 +1094,7 @@ class ConcCGI (UserCGI):
     examples = 0
     group = 0
     hitlen = 0
-    def freqs(self, fcrit=[], flimit=0, freq_sort='', ml=0, showfpm=1, showpoc=0,
-            showrel=1, showreltt=0):
+    def freqs(self, fcrit=[], flimit=0, freq_sort='', ml=0, showfpm=1, showpoc=0):
         "display a frequency list"
         import operator
         def parse_fcrit(fcrit):
@@ -1129,9 +1131,8 @@ class ConcCGI (UserCGI):
         result = {'fcrit': self.urlencode ([('fcrit', self.rec_recode(cr))
                                             for cr in fcrit]),
                   'FCrit': [{'fcrit': cr} for cr in fcrit],
-                  'Blocks': [conc.xfreq_dist (cr, flimit, freq_sort, 300, ml,
-                                   self.ftt_include_empty, self.wlmaxfreq,
-                                   showrel, showreltt) for cr in fcrit],
+                  'Blocks': [conc.xfreq_dist (cr, flimit, freq_sort, ml,
+                             self.ftt_include_empty, self.wlmaxfreq) for cr in fcrit],
                   'paging': 0,
                   'concsize':conc.size(),
                   'fullsize':conc.fullsize(),
@@ -1247,8 +1248,7 @@ class ConcCGI (UserCGI):
                 ml6attr='word', ml6pos=1, ml6icase='', ml6fcode='rc',
                 ml1ctx='0', ml2ctx='0', ml3ctx='0', ml4ctx='0', ml5ctx='0',
                 ml6ctx='0', ml1bwarde=1, ml2bwarde=1, ml3bwarde=1,
-                ml4bwarde=1, ml5bwarde=1, ml6bwarde=1, showfpm=1, showpoc=0,
-                showrel=1, showreltt=0):
+                ml4bwarde=1, ml5bwarde=1, ml6bwarde=1, showfpm=1, showpoc=0):
         "multilevel frequency list"
         l = locals()
         fcrit = ' '.join([onelevelcrit ('', l['ml%dattr'%i],
@@ -1256,7 +1256,7 @@ class ConcCGI (UserCGI):
                                         l['ml%dfcode'%i], l['ml%dicase'%i], 'e' if l['ml%dbwarde'%i] == 1 else '')
                          for i in range(1, freqlevel+1)])
         ml = '.' not in ml1attr
-        result = self.freqs([fcrit], flimit, self.freq_sort, ml, showfpm, showpoc, showrel, showreltt)
+        result = self.freqs([fcrit], flimit, self.freq_sort, ml, showfpm, showpoc)
         result['ml'] = ml
         return result
 
@@ -1387,6 +1387,7 @@ class ConcCGI (UserCGI):
     wlwords = []
     blacklist = []
     _wordlist_max_size = 0
+    _keyword_max_size = 100
 
     def get_wl_words(self, attrnames=('wlfile', 'wlcache')):
             # gets arbitrary list of words for wordlist
@@ -1630,7 +1631,10 @@ class ConcCGI (UserCGI):
             return ret
         def split_triples (i):
             ret = split_wlist_item(i)
-            ret["w1"], ret["gramrel"], ret["w2"] = ret["str"].split("\t")
+            parts = ret["str"].split("\t")
+            ret["w1"], ret["gramrel"], ret["w2"] = parts[:3]
+            if len(parts) > 3:
+                ret["cm"] = parts[3]
             return ret
 
         if self.wlattr == 'WSCOLLOC':
@@ -2118,6 +2122,7 @@ class ConcCGI (UserCGI):
         out['auto_annotated'] = len(log)
         return out
 
+
     def fcs(self, operation='explain', version='', recordPacking='xml',
             extraRequestData='', query='', startRecord='', responsePosition='',
             recordSchema='', maximumRecords='', scanClause='', maximumTerms='',
@@ -2131,16 +2136,24 @@ class ConcCGI (UserCGI):
         maximumRecords_ = 250
         maximumTerms_ = 100
         startRecord_ = 1
-        responsePosition_ = 1
+        responsePosition_ = 0
         # supported parameters for all operations
-        sup_pars = ['operation', 'stylesheet', 'version', 'extraRequestData']
+        sup_pars = ['operation', 'stylesheet', 'version', 'extraRequestData', 'format']
+        try:
+            mc = manatee.Corpus(self.abs_corpname(self.corpname))
+            pretty_corp_name = mc.get_conf('NAME') 
+        except:
+            pretty_corp_name = self.corpname
+
         out = {'operation': operation, 'version': current_version,
                'recordPacking': recordPacking, 'result': [],
                'error': False, 'numberOfRecords': numberOfRecords,
                'server_name': self.environ.get('SERVER_NAME', ''),
                'server_port': self.environ.get('SERVER_PORT', '80'),
                'database': self.environ.get('SCRIPT_NAME', '')[1:] + '/fcs',
-               'xml_stylesheet': stylesheet,
+               'xml_stylesheet': stylesheet, 
+               'pretty_corpname': pretty_corp_name,
+               'corpname': self.corpname,
                }
         fcs_err = None
         try:
@@ -2274,8 +2287,12 @@ class ConcCGI (UserCGI):
             attr='lc', alnum=0, onealpha=1, ref_usesubcorp='', icase=0,
             minfreq=5, maxfreq=0, max_keywords=100, lang_code='en', wlpat='.*',
             include_nonwords=0, usengrams=0, addfreqs='', filter_singleword=True, examples_no=0):
-        if self._wordlist_max_size:
-            max_keywords = min(max_keywords, self._wordlist_max_size)
+
+        note = ''
+        if max_keywords > self._keyword_max_size:
+            note = f'You requested {max_keywords} items but you are allowed to see only {self._keyword_max_size} items.'
+            max_keywords = self._keyword_max_size
+
         self.wlwords, self.wlcache = self.get_wl_words()
         self.blacklist, self.blcache = self.get_wl_words(('wlblacklist', 'blcache'))
         if minfreq == "auto": # XXX see wsketchcgi :-(
@@ -2405,18 +2422,21 @@ class ConcCGI (UserCGI):
             s = kw.str
             item = {}
             if attr == "TERM":
-                cql = 'q[term("%s")]' % escape(s)
+                cql = '[term("%s")]' % escape(s)
                 s = s.replace("_", " ") # XXX remove in data
                 if s.endswith("-x"): # XXX remove in data
                     s = s[:-2]
             elif attr == "WSCOLLOC":
-                item["w1"], item["gramrel"], item["w2"] = s.split("\t")
-                cql = 'q[ws("%s","%s","%s")]' % (escape(item["w1"]), escape(item["gramrel"]), escape(item["w2"]))
+                parts = s.split("\t")
+                item["w1"], item["gramrel"], item["w2"] = parts[:3]
+                if len(parts) > 3:
+                    item["cm"] = parts[3]
+                cql = '[ws("%s","%s","%s")]' % (escape(item["w1"]), escape(item["gramrel"]), escape(item["w2"]))
             elif usengrams:
                 ngr = s.split("\t")
-                cql = 'q' + "".join(['[%s="%s"]' % (attr[:-4], escape(x)) for x in ngr])
+                cql = "".join(['[%s="%s"]' % (attr[:-4], escape(x)) for x in ngr])
             else:
-                cql = 'q[%s="%s"]' % (attr, escape(s))
+                cql = '[%s="%s"]' % (attr, escape(s))
             freqs = kw.get_freqs(2*len(addfreqs) + 4)
             item.update({'item': s,
                     'score': round(kw.score, 3),
@@ -2432,7 +2452,7 @@ class ConcCGI (UserCGI):
             result_list.append(item)
 
             if int(examples_no) > 0:
-                gdex_exmaples = get_n_gdex_examples(cql[1:], self._corp(), ref_corpname.strip().split('/')[-1], int(examples_no))
+                gdex_exmaples = get_n_gdex_examples(cql, self._corp(), ref_corpname.strip().split('/')[-1], int(examples_no))
                 item.update({'gdex_examples': gdex_exmaples})
 
             kw = keyword.next()
@@ -2457,7 +2477,8 @@ class ConcCGI (UserCGI):
                 'total': total,
                 'totalfrq1': totalfrq1,
                 'totalfrq2': totalfrq2,
-                'wllimit': self._wordlist_max_size}
+                'wllimit': max_keywords,
+                'note': note}
 
     def translate_words(self, l2_corpname='', data=''):
         return conclib.translate_words(self._corp(),
@@ -2487,6 +2508,12 @@ class ConcCGI (UserCGI):
             return {'error': 'Empty bilingual dictionary'}
 
     def biterms(self, corpname='', l2_corpname='', limit=100, alnum=0, onealpha=1, wlpat='.*', examples_no=0):
+
+        note = ''
+        if limit > self._keyword_max_size:
+            note = f'You requested {limit} items but you are allowed to see only {self._keyword_max_size} items.'
+            limit = self._keyword_max_size
+
         corp_locale = self._corp().get_conf('DEFAULTLOCALE')
         corp_encoding = self._corp().get_conf('ENCODING')
         def can_return(word_1, word_2, filters):
@@ -2518,7 +2545,7 @@ class ConcCGI (UserCGI):
         for b in bitgen:
             if can_return(b[0], b[1], filters):
                 if examples_no > 0:
-                    examples = get_n_gdex_examples_parallel(b[8], b[9], self._corp(),
+                    examples = get_n_gdex_examples_parallel(b[10], b[11], self._corp(),
                                                             l2_corpname.strip().split('/')[-1], int(examples_no))
                     b.append(examples)
                 if b[0] not in lexicon_dict:
@@ -2530,6 +2557,7 @@ class ConcCGI (UserCGI):
             "Biterms": lexicon_list,
             "BitermsDict": lexicon_dict,
             "limit": limit,
+            "note": note,
         }
 
     def trends(self, structattr='', trends_attr='word', usesubcorp='',
