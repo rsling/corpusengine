@@ -170,7 +170,7 @@ Position RQFilterCond::find_end (Position pos)
     return src->peek_beg();
 }
 
-RQFilterCond::~RQFilterCond () {delete src;}
+RQFilterCond::~RQFilterCond () {delete src; delete fc;}
 Position RQFilterCond::peek_beg() const {return src->peek_beg();}
 Position RQFilterCond::peek_end() const {return src->peek_end();}
 void RQFilterCond::add_labels (Labels &lab) const {src->add_labels (lab);}

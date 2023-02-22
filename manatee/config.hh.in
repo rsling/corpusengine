@@ -1,5 +1,8 @@
 /* config.hh.in.  Generated from configure.ac by autoheader.  */
 
+/* Define to 1 if Bison version is less than 3.6 */
+#undef BISON_OLD
+
 /* install C++ libraries */
 #undef CXXLIB
 

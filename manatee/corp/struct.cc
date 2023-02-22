@@ -104,8 +104,9 @@ public:
         }
     };
 
-    StructPosAttr (Structure *st, PosAttr *pa, NumOfPos corpsize)
-        : PosAttr (pa->attr_path, (st->name + '.' + pa->name), pa->locale),
+    StructPosAttr (Structure *st, PosAttr *pa, NumOfPos corpsize,
+                   const std::string &fpath)
+        : PosAttr (pa->attr_path, (st->name + '.' + pa->name), pa->locale, pa->encoding, fpath),
           st (st), pa(pa), lastrng (0),
           nested (CorpInfo::str2bool(st->get_conf("NESTED"))),
           multisep (st->conf->find_attr(pa->name)["MULTISEP"][0]),
@@ -155,7 +156,11 @@ public:
         {return pa->regexp2strids (pat,ignorecase,filter_pat);}
     virtual NumOfPos size () {return corpsize;}
     virtual IdStrGenerator *dump_str() {return pa->dump_str();}
-    virtual Frequency* get_stat (const char *frqtype) {return pa->get_stat(frqtype);}
+    virtual Frequency* get_stat (const char *frqtype) {
+        if (freq_path == pa->attr_path)
+            return pa->get_stat(frqtype);
+        else return WordList::get_stat(frqtype);
+    }
 };
 
 
@@ -165,7 +170,15 @@ PosAttr* Corpus::get_struct_pos_attr (const std::string &strname,
 {
     Structure* s = get_struct (strname);
     PosAttr* a = s->get_attr (attname);
-    StructPosAttr *spa = new StructPosAttr (s, a, size());
+    std::string fpath = "";
+    if (!conf->opts ["SUBCPATH"].empty()) {
+        string path = conf->opts ["PATH"];
+        size_t slash = path.rfind('/');
+        if (slash != string::npos && slash != path.length() - 1)
+            fpath += path.substr (slash + 1);
+        fpath = conf->opts ["SUBCPATH"] + strname + "." + attname;
+    }
+    StructPosAttr *spa = new StructPosAttr (s, a, size(), fpath);
     attrs.push_back (pair<string,PosAttr*> (strname + "." + attname, spa));
     return spa;
 }

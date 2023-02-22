@@ -169,6 +169,7 @@ private:
 	    fsv->reserve (32);
 	    while ((id = fs->next()) < fs->final())
 	        fsv->push_back (a->dynid2srcids (id));
+	    delete fs;
 	    return QOrVNode::create (fsv);
 	}
 

@@ -89,8 +89,16 @@ public:
         return frq->freq(id);
     };
     virtual NumOfPos size() =0;
-};
+    class GenFreqIter : public FreqIter {
+        PosAttr *attr;
+        int32_t id;
+    public:
+        GenFreqIter (PosAttr *attr) : attr (attr), id (0) {};
+        virtual int64_t next() { if (id >= attr->id_range ()) return -1; return attr->freq (id++); };
+    };
 
+    virtual FreqIter* iter_freqs() { return new GenFreqIter (this); };
+};
 
 const char *locale2c_str (const string &locale);
 

@@ -25,8 +25,10 @@
 
 %include common.i
 %include typemaps.i
+#ifndef SWIGPERL
 %include std_unordered_set.i
 %template() std::unordered_set<std::string>;
+#endif
 
 void languages (std::vector<std::string> &out);
 
@@ -931,6 +933,7 @@ struct kwitem {
     float score;
     std::string str;
     double *freqs;
+#ifdef SWIGPYTHON
     %extend {
         PyObject * get_freqs(int size) {
             int i;
@@ -942,6 +945,7 @@ struct kwitem {
             return l;
         }
     }
+#endif
 };
 
 %apply std::vector<std::string>& INPUT {std::vector<std::string> &filters }
@@ -956,6 +960,7 @@ public:
              std::vector<std::string> pos_filters, std::vector<std::string> neg_filters, FILE* progress);
     int size();
     const kwitem* next();
+#ifdef SWIGPYTHON
     %extend {
         PyObject * get_totals() {
             PyObject *l = PyList_New(3);
@@ -965,6 +970,7 @@ public:
             return l;
         }
     }
+#endif
 };
 
 

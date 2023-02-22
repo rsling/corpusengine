@@ -41,7 +41,7 @@ echo "Processing positional attributes..."
 IFS=$','
 for ATTR in $ATTRLIST; do
     echo "Processing attribute '$ATTR'..."
-    [ `corpinfo -g $ATTR.DYNAMIC $CORPUS` ] && continue;
+    [ "`corpinfo -g $ATTR.DYNAMIC $CORPUS`" ] && continue;
     ATTRTYPE=`corpinfo -g $ATTR.TYPE $CORPUS`
     if [[ $ATTRTYPE =~ GD$ ]]; then
         MKDTEXT_OPT="-g"
@@ -74,7 +74,7 @@ echo "Processing structure attributes..."
 
 for STRUCTATTR in $STRUCTATTRLIST; do
     echo "Processing structure attribute '$STRUCTATTR'..."
-    [ `corpinfo -g $STRUCTATTR.DYNAMIC $CORPUS` ] && continue;
+    [ "`corpinfo -g $STRUCTATTR.DYNAMIC $CORPUS`" ] && continue;
     echo "Copying .lex* files..."
     dry_run "cp $CPATH/$STRUCTATTR.lex* $OUTDIR/"
     echo "done."
@@ -91,7 +91,7 @@ echo "Processing regexp optimization and dynamic attributes..."
 ATTRLIST=$ATTRLIST,$STRUCTATTRLIST
 for ATTR in $ATTRLIST; do
     dry_run "mkregexattr $CONFFILE.devirted $ATTR"
-    [ `corpinfo -g $ATTR.DYNAMIC $CORPUS` ] || continue;
+    [ "`corpinfo -g $ATTR.DYNAMIC $CORPUS`" ] || continue;
     echo "Processing dynamic attribute '$ATTR'..."
     dry_run "mkdynattr $CONFFILE.devirted $ATTR"
     echo "done."

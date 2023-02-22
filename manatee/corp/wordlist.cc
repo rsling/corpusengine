@@ -75,6 +75,8 @@ Frequency* WordList::get_stat (const char *frqtype) {
 }
 
 void WordList::prepare_multivalue_map(const char *multisep) {
+    if (multivalue_to_parts)
+        return;
     multivalue_to_parts = new unordered_map<int, unordered_set<int>>();
     for(int oid = 0; oid < id_range(); oid++) {
         const char *full_value = id2str(oid);

@@ -12,6 +12,7 @@
 #include "cqpeval.hh"
 
 #include <iostream>
+
 using namespace std;
 
 string errMsg;
@@ -156,6 +157,12 @@ FastStream* concatFs(FastStream* f1, FastStream* f2) {
 evalResult queryResult;
 stringstream seek;
 
+#define DEL(X) delete X; X=NULL;
+#define DELA(X) delete[] X; X=NULL;
+#define TRY try {
+#define CATCH } catch (exception &e) {yyerror(e.what()); YYABORT;}
+#define CATCH1(X) } catch (exception &e) {DELA(X); yyerror(e.what()); YYABORT;}
+#define CATCH2(X,Y) } catch (exception &e) {DELA(X); DELA(Y); yyerror(e.what()); YYABORT;}
 %}
 
 %union {
@@ -171,7 +178,7 @@ stringstream seek;
 }
 
 %type <fs> attval attvaland attvallist thesaurus_default oneposition position muPart meetOp unionOp
-%type <rs> within_containing within_containing_sufix within_number aligned_part_labels aligned_part_no_labels structure globCond globPart
+%type <rs> within_containing within_containing_sufix within_number aligned_part_labels aligned_part_no_labels structure globCond
 %type <num> integer
 %type <globop> globCondCmp
 %type <repData> repOpt
@@ -179,19 +186,24 @@ stringstream seek;
 %type <fc> condExpr condConj condAtom
 
 %type <num> NUMBER NNUMBER
-%type <str> word WORD REGEXP KW_MEET KW_UNION KW_WITHIN KW_CONTAINING KW_WS KW_SWAP KW_CCOLL KW_FREQ KW_TERM
+%type <str> word //WORD REGEXP KW_MEET KW_UNION KW_WITHIN KW_CONTAINING KW_WS KW_SWAP KW_CCOLL KW_FREQ KW_TERM
 
 %start list
 
 %token START_QUERY START_ONEPOS
-%token WORD REGEXP
+%token <str> WORD REGEXP
 %token LBRACKET RBRACKET LPAREN RPAREN LBRACE RBRACE
 %token NOT EQ NEQ LEQ GEQ
 %token LSTRUCT RSTRUCT
 %token BIN_AND BIN_OR
 %token STAR PLUS QUEST SLASH POSNUM COMMA COLON DOT TEQ
 %token NNUMBER NUMBER
-%token KW_MEET KW_UNION KW_WITHIN KW_CONTAINING KW_WS KW_SWAP KW_CCOLL KW_FREQ KW_TERM
+%token <str> KW_MEET KW_UNION KW_WITHIN KW_CONTAINING KW_WS KW_SWAP KW_CCOLL KW_FREQ KW_TERM
+%token BISON_OLD_ERR
+
+%destructor { DELA($$); } <str>
+%destructor { DEL($$); } <rs> <fs> <fc>
+%destructor { delete $$.toRangeStream(); } <evalRes>
 
 %%
 
@@ -205,8 +217,8 @@ query:
 |    within_containing { $$ = createEvalResult($1); };
 
 globCond:
-     globPart BIN_AND condExpr {
-          $$ = new RQFilterCond($1, $3);
+     sequence BIN_AND condExpr {
+          $$ = new RQFilterCond($1.toRangeStream(), $3);
      };
 
 condExpr:
@@ -220,21 +232,20 @@ condConj:
 condAtom:
      LPAREN condExpr RPAREN { $$ = $2; }
 |    NOT LPAREN condExpr RPAREN { $$ = new FilterCondNot($3); }
-|    NUMBER DOT word EQ NUMBER DOT word {
+|    NUMBER DOT word EQ NUMBER DOT word {TRY
          $$ = new FilterCondVal(currCorp, getAttr($3), getAttr($7),
               $1, $5, FilterCondVal::F_EQ);
-     }
-|    NUMBER DOT word NEQ NUMBER DOT word {
+         DELA($3); DELA($7);
+     CATCH2($3,$7)}
+|    NUMBER DOT word NEQ NUMBER DOT word {TRY
          $$ = new FilterCondVal(currCorp, getAttr($3), getAttr($7),
                $1, $5, FilterCondVal::F_NEQ);
-     }
-|    KW_FREQ LPAREN NUMBER DOT word RPAREN globCondCmp NUMBER {
+         DELA($3); DELA($7);
+     CATCH2($3,$7)}
+|    KW_FREQ LPAREN NUMBER DOT word RPAREN globCondCmp NUMBER {TRY
          $$ = new FilterCondFreq(getAttr($5), $3, $8, $7.op, $7.neg);
-     };
-
-globPart:
-     globCond { $$ = $1; }
-|    sequence { $$ = $1.toRangeStream(); };
+         DELA($1); DELA($5);
+     CATCH2($1,$5)};
 
 globCondCmp:
      EQ { $$.op = FilterCondFreq::F_EQ; $$.neg = 0; }
@@ -248,26 +259,26 @@ globCondCmp:
 
 within_containing:
      query KW_WITHIN within_containing_sufix
-     { $$ = new RQinNode($1.toRangeStream(), $3); }
+     {TRY $$ = new RQinNode($1.toRangeStream(), $3); DELA($2); CATCH1($2)}
 |    query NOT KW_WITHIN within_containing_sufix
-     { $$ = new RQnotInNode($1.toRangeStream(), $4); }
+     {TRY $$ = new RQnotInNode($1.toRangeStream(), $4); DELA($3); CATCH1($3)}
 |    query KW_CONTAINING within_containing_sufix
-     { $$ = new RQcontainNode($1.toRangeStream(), $3); }
+     {TRY $$ = new RQcontainNode($1.toRangeStream(), $3); DELA($2); CATCH1($2)}
 |    query NOT KW_CONTAINING within_containing_sufix
-     { $$ = new RQnotContainNode($1.toRangeStream(), $4); }
+     {TRY $$ = new RQnotContainNode($1.toRangeStream(), $4); DELA($3); CATCH1($3)}
 |    query KW_WITHIN aligned_part_labels
-     { $$ = new RQinNode($1.toRangeStream(), $3); }
+     {TRY $$ = new RQinNode($1.toRangeStream(), $3); DELA($2); CATCH1($2)}
 |    query KW_WITHIN NOT aligned_part_no_labels
-     { $$ = new RQnotInNode($1.toRangeStream(), $4); }
+     {TRY $$ = new RQnotInNode($1.toRangeStream(), $4); DELA($2); CATCH1($2)}
 |    query NOT KW_WITHIN aligned_part_no_labels
-     { $$ = new RQnotInNode($1.toRangeStream(), $4); }
+     {TRY $$ = new RQnotInNode($1.toRangeStream(), $4); DELA($3); CATCH1($3)}
 
 |    query KW_CONTAINING aligned_part_labels
-     { $$ = new RQcontainNode($1.toRangeStream(), $3); }
+     {TRY $$ = new RQcontainNode($1.toRangeStream(), $3); DELA($2); CATCH1($2)}
 |    query KW_CONTAINING NOT aligned_part_no_labels
-     { $$ = new RQnotContainNode($1.toRangeStream(), $4); }
+     {TRY $$ = new RQnotContainNode($1.toRangeStream(), $4); DELA($2); CATCH1($2)}
 |    query NOT KW_CONTAINING aligned_part_no_labels
-     { $$ = new RQnotContainNode($1.toRangeStream(), $4); };
+     {TRY $$ = new RQnotContainNode($1.toRangeStream(), $4); DELA($3); CATCH1($3)}
 
 within_containing_sufix:
      within_number { $$ = $1; }
@@ -281,11 +292,13 @@ within_number:
      };
 
 aligned_part_labels:
-     word COLON {
+     word COLON {TRY
           tmpCorp = currCorp;
           alCorp = currCorp->get_aligned($1);
           alCorp->set_default_attr(currCorp->get_default_attr()->name);
           currCorp = alCorp;
+          DELA($1);
+          CATCH1($1);
      } sequence {
           currCorp = tmpCorp;
           $$ = currCorp->map_aligned(alCorp, $4.toRangeStream(), true);
@@ -293,11 +306,13 @@ aligned_part_labels:
 ;
 
 aligned_part_no_labels:
-     word COLON {
+     word COLON {TRY
           tmpCorp = currCorp;
           alCorp = currCorp->get_aligned($1);
           alCorp->set_default_attr(currCorp->get_default_attr()->name);
           currCorp = alCorp;
+          DELA($1);
+          CATCH1($1);
      } sequence {
           currCorp = tmpCorp;
           $$ = currCorp->map_aligned(alCorp, $4.toRangeStream(), false);
@@ -360,8 +375,8 @@ repOpt:
 |    LBRACE NUMBER COMMA RBRACE { $$.min = $2; $$.max = -1; };
 
 structure:
-     word { $$ = currCorp->get_struct($1)->rng->whole(); }
-|    word { currStruc = currCorp->get_struct($1); currCorp = currStruc; }
+     word {TRY $$ = currCorp->get_struct($1)->rng->whole(); DELA($1); CATCH1($1)}
+|    word {TRY currStruc = currCorp->get_struct($1); currCorp = currStruc; DELA($1); CATCH1($1)}
      attvallist { $$ = currStruc->rng->part($3); currCorp = defaultCorp; };
 
 position:
@@ -369,7 +384,7 @@ position:
 |    NUMBER COLON oneposition { $$ = new AddLabel($3, $1); };
 
 oneposition:
-     REGEXP { $$ = currCorp->get_default_attr()->regexp2poss($1, ignoreCase); }
+     REGEXP { $$ = currCorp->get_default_attr()->regexp2poss($1, ignoreCase); DELA($1); }
 |    LBRACKET attvallist RBRACKET { $$ = $2; }
 |    thesaurus_default { $$ = $1; }
 |    muPart { $$ = $1; }
@@ -382,29 +397,37 @@ thesaurus_default:
      TEQ NUMBER REGEXP {
           #ifdef SKETCH_ENGINE
           $$ = id2thesposs(currCorp, $3, $2, true);
+          DELA($3);
           #else
-          throw EvalQueryException("thesaurus not available in NoSketchEngine");
+          yyerror("thesaurus not available in NoSketchEngine");
+          YYABORT;
           #endif
      }
 |    TEQ REGEXP {
           #ifdef SKETCH_ENGINE
           $$ = id2thesposs(currCorp, $2, 0, true);
+          DELA($2);
           #else
-          throw EvalQueryException("thesaurus not available in NoSketchEngine");
+          yyerror("thesaurus not available in NoSketchEngine");
+          YYABORT;
           #endif
      }
 |    TEQ TEQ NUMBER REGEXP {
           #ifdef SKETCH_ENGINE
           $$ = id2thesposs(currCorp, $4, $3, false);
+          DELA($4);
           #else
-          throw EvalQueryException("thesaurus not available in NoSketchEngine");
+          yyerror("thesaurus not available in NoSketchEngine");
+          YYABORT;
           #endif
      }
 |    TEQ TEQ REGEXP {
           #ifdef SKETCH_ENGINE
           $$ = id2thesposs(currCorp, $3, 0, false);
+          DELA($3);
           #else
-          throw EvalQueryException("thesaurus not available in NoSketchEngine");
+          yyerror("thesaurus not available in NoSketchEngine");
+          YYABORT;
           #endif
      }
 ;
@@ -414,7 +437,7 @@ muPart:
 |    LPAREN unionOp RPAREN { $$ = $2; };
 
 meetOp:
-     KW_MEET position position { $$ = concatFs($2, $3); }
+     KW_MEET position position { $$ = concatFs($2, $3); DELA($1);}
 |    KW_MEET position position integer integer {
           int num1 = $4;
           int num2 = $5;
@@ -428,6 +451,7 @@ meetOp:
                RangeStream* r2 = new Pos2Range($3, -num2, -num1+1);
                $$ = new BegsOfRStream(new RQinNode(r1, r2));
           }
+          DELA($1);
      }
 ;
 
@@ -436,7 +460,7 @@ integer:
 |    NNUMBER { $$ = $1; };
 
 unionOp:
-     KW_UNION position position { $$ = new QOrNode($2, $3); };
+     KW_UNION position position { $$ = new QOrNode($2, $3); DELA($1);};
 
 attvallist:
      attvaland { $$ = $1; }
@@ -459,36 +483,52 @@ wsseek:
 |    wsseek COLON { seek << ":"; } wsseekpart;
 
 attval:
-     word EQ REGEXP {
+     word EQ REGEXP {TRY
           $$ = getAttr($1)->regexp2poss($3, ignoreCase);
-     }
-|    word NEQ REGEXP {
+          DELA($1);
+          DELA($3);
+     CATCH2($1,$3)}
+|    word NEQ REGEXP {TRY
           FastStream* f = getAttr($1)->regexp2poss($3, ignoreCase);
           $$ = new QNotNode(f, defaultCorp->size());
-     }
-|    word EQ EQ REGEXP {
+          DELA($1);
+          DELA($3);
+     CATCH2($1,$3)}
+|    word EQ EQ REGEXP {TRY
           PosAttr *pa = getAttr($1);
           $$ = pa->id2poss((pa->str2id($4)));
-     }
-|    word NEQ EQ REGEXP {
+          DELA($1);
+          DELA($4);
+     CATCH2($1,$4)}
+|    word NEQ EQ REGEXP {TRY
           PosAttr *pa = getAttr($1);
           FastStream *f = pa->id2poss((pa->str2id($4)));
           $$ = new QNotNode(f, defaultCorp->size());
-     }
-|    word LEQ REGEXP {
+          DELA($1);
+          DELA($4);
+     CATCH2($1,$4)}
+|    word LEQ REGEXP {TRY
           $$ = getAttr($1)->compare2poss($3, WORD_LESS_OR_EQUALS, ignoreCase);
-     }
-|    word NOT LEQ REGEXP {
+          DELA($1);
+          DELA($3);
+     CATCH2($1,$3)}
+|    word NOT LEQ REGEXP {TRY
           FastStream* f = getAttr($1)->compare2poss($4, WORD_LESS_OR_EQUALS, ignoreCase);
           $$ = new QNotNode(f, defaultCorp->size());
-     }
-|    word GEQ REGEXP {
+          DELA($1);
+          DELA($4);
+     CATCH2($1,$4)}
+|    word GEQ REGEXP {TRY
           $$ = getAttr($1)->compare2poss($3, WORD_GREATER_OR_EQUALS, ignoreCase);
-     }
-|    word NOT GEQ REGEXP {
+          DELA($1);
+          DELA($3);
+     CATCH2($1,$3)}
+|    word NOT GEQ REGEXP {TRY
           FastStream* f = getAttr($1)->compare2poss($4, WORD_GREATER_OR_EQUALS, ignoreCase);
           $$ = new QNotNode(f, defaultCorp->size());
-     }
+          DELA($1);
+          DELA($4);
+     CATCH2($1,$4)}
 |    POSNUM NUMBER {
           $$ = new SequenceStream($2, $2, defaultCorp->size());
      }
@@ -508,8 +548,10 @@ attval:
           seek.str(string());
           seek.clear();
           #else
-          throw EvalQueryException("word sketches not available in NoSketchEngine");
+          yyerror("word sketches not available in NoSketchEngine");
+          YYABORT;
           #endif
+          DELA($1);
      }
 |    KW_WS LPAREN REGEXP COMMA REGEXP COMMA REGEXP RPAREN {
           #ifdef SKETCH_ENGINE
@@ -518,33 +560,47 @@ attval:
           const char *pat2 = (const char *) $7;
           $$ = getWMapPossMatchingRegexp(currCorp->get_conf("WSBASE"), gr, pat1, pat2);
           #else
-          throw EvalQueryException("word sketches not available in NoSketchEngine");
+          yyerror("word sketches not available in NoSketchEngine");
+          YYABORT;
           #endif
+          DELA($1);
+          DELA($3);
+          DELA($5);
+          DELA($7);
      }
 |    KW_TERM LPAREN REGEXP RPAREN {
           #ifdef SKETCH_ENGINE
           const char *term = (const char *) $3;
           $$ = getTermPossMatchingRegexp(currCorp->get_conf("TERMBASE"), term);
           #else
-          throw EvalQueryException("terms not available in NoSketchEngine");
+          yyerror("terms not available in NoSketchEngine");
+          YYABORT;
           #endif
+          DELA($1);
+          DELA($3);
      }
 |    KW_SWAP LPAREN NUMBER COMMA attvallist RPAREN {
           FastStream* src = $5;
           int coll = $3;
           $$ = new SwapKwicColl(src, coll);
+          DELA($1);
      }
 |    KW_CCOLL LPAREN NUMBER COMMA NUMBER COMMA attvallist RPAREN {
           FastStream* src = $7;
           int from = $3;
           int to = $5;
           $$ = new ChangeLabel(src, from, to);
+          DELA($1);
      }
 |    thesaurus_default {
           $$ = $1;
      };
 
 %%
+
+#ifdef BISON_OLD
+#define CQLerror BISON_OLD_ERR
+#endif
 
 char cqlCurrChar() {
      return query[pos];
@@ -740,7 +796,8 @@ int yylex() {
      ss << "unexpected character";
      if(c>=32 && c<=127) ss << " " << c;
      ss << " at position " << utf8pos(query.c_str(), pos);
-     throw EvalQueryException(ss.str());
+     yyerror(ss.str().c_str());
+     return CQLerror;
 }
 
 evalResult eval(const char* cqpQuery, Corpus *corp, bool eval_onepos) {
@@ -759,9 +816,7 @@ evalResult eval(const char* cqpQuery, Corpus *corp, bool eval_onepos) {
      startpos = -1;
      onepos = eval_onepos;
 
-     int ret = yyparse();
-
-     if (ret != 0) {
+     if (yyparse()) {
           throw EvalQueryException(errMsg);
      }
      return queryResult;

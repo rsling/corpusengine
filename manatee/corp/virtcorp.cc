@@ -360,7 +360,8 @@ protected:
         // XXX don't start from 0 for big postrans vectors
         segnum = trannum = 0;
         while (segnum < segs.size() &&
-               pos >= segs[segnum].postrans->back().newpos)
+               (segs[segnum].postrans->size() == 0 ||
+               pos >= segs[segnum].postrans->back().newpos))
             segnum++;
         if (segnum >= segs.size())
             return -1;
@@ -394,7 +395,10 @@ protected:
                 delete curr;
                 if (++tr == vpa->segs[sg].postrans->size() -1) {
                     // next segment
-                    if (++sg == vpa->segs.size()) {
+                    do {
+                        sg++;
+                    } while (sg < vpa->segs.size() && vpa->segs[sg].postrans->size() == 0);
+                    if (sg == vpa->segs.size()) {
                         // end
                         curr = 0;
                         return -1;

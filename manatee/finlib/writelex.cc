@@ -280,6 +280,7 @@ write_fsalex::write_fsalex (const string &filename, bool write_lexf, bool append
     if (append) {
         try {
             oldlex = new_lexicon (filename);
+            nextid = oldlex->size();
         } catch (FileAccessError&) {
             this->open_outfiles();
         }
@@ -300,6 +301,7 @@ void write_fsalex::open_outfiles (void)
     if (oldlex) {
         lexicon *lex = oldlex;
         oldlex = 0;
+        nextid = 1;
         for (int id = 0; id < lex->size(); ++id)
             str2id(lex->id2str(id));
         delete lex;

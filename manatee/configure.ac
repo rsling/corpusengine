@@ -1,8 +1,8 @@
 # Process this file with autoconf to produce a configure script.
-# Copyright (c) 2003-2020  Pavel Rychly, Milos Jakubicek, Ondrej Herman, Jan Michelfeit
+# Copyright (c) 2003-2023  Pavel Rychly, Milos Jakubicek, Ondrej Herman, Jan Michelfeit
 
 AC_COPYRIGHT([Copyright (c) 2003-2020, Pavel Rychly, Milos Jakubicek, Ondrej Herman, Jan Michelfeit])
-AC_INIT([manatee],[open-2.214.1],[pary@fi.muni.cz])
+AC_INIT([manatee],[open-2.223.6],[pary@fi.muni.cz])
 AC_CONFIG_AUX_DIR(config)
 AC_CONFIG_MACRO_DIR(config)
 AC_CONFIG_SRCDIR(corp/corpus.hh)
@@ -27,9 +27,11 @@ fi
 # Check for ln -s, fall back to cp -p
 AC_PROG_LN_S
 
-# Check for availability of bison/byacc/yacc
-YACC=bison
-AC_SUBST(YACC)
+# Check for availability of bison
+AX_PROG_BISON([],[AC_MSG_ERROR([Bison not found])])
+AC_PATH_PROG([BISON],[bison])
+AX_PROG_BISON_VERSION([3.0.2],[],[AC_MSG_ERROR([Bison version at least 3.0.2 is required])])
+AX_PROG_BISON_VERSION([3.6],[],[AC_DEFINE([BISON_OLD], [1], [Define to 1 if Bison version is less than 3.6])])
 
 AM_CXXFLAGS="-fexceptions -fstack-protector --param=ssp-buffer-size=4"
 AM_CPPFLAGS="-Wall -Wp,-D_FORTIFY_SOURCE=2 -Wno-deprecated"

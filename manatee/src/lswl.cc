@@ -1,4 +1,4 @@
-//  Copyright (c) 2016-2020  Milos Jakubicek
+//  Copyright (c) 2016-2023  Milos Jakubicek
 
 #include "config.hh"
 #include "keyword.hh"
@@ -43,9 +43,10 @@ int main (int argc, char **argv)
     string wlpat(".*");
     bool include_nonwords = true;
     int items = 100;
-    int c;
-    while ((c = getopt (argc, argv, "l:r:i:s:a:b:w:f:x::")) != -1) {
-        switch (c) {
+    int o;
+    int ret = 0;
+    while ((o = getopt (argc, argv, "l:r:i:s:a:b:w:f:x::")) != -1) {
+        switch (o) {
         case 'l':
             items = atoll (optarg);
             break;
@@ -87,35 +88,44 @@ int main (int argc, char **argv)
         return 2;
     }
 
+    Corpus *c = NULL, *oc = NULL;
+    vector<Frequency*> addfreqs;
+    Frequency *sortfreq = NULL;
+    WordList *l = NULL;
+    bool free_l = false;
+#ifdef SKETCH_ENGINE
+    NGram *ngr = NULL;
+#endif
     try {
         string corpus (argv[optind]);
         const char *wl = argv[optind + 1];
-        Corpus *c;
         size_t colon = corpus.find(':');
         if (colon != string::npos) {
             c = new Corpus (corpus.substr(0, colon));
+            oc = c;
             c = new SubCorpus (c, corpus.substr (colon + 1));
         } else
             c = new Corpus (corpus);
-        WordList *l;
     #ifdef SKETCH_ENGINE
         if (!strcmp(wl, "WSCOLLOC")) {
             WMap *wm = new_WMap (c->get_conf("WSBASE"), c);
             l = wm->get_wordlist();
+            free_l = true;
         } else if (!strcmp(wl, "TERM")) {
             l = c->get_wordlist (c->get_conf("TERMBASE"));
+            free_l = true;
         } else if (strlen(wl) > 4 && !strcmp(wl + strlen(wl) - 4, ".ngr")) {
             string fpath = "";
             if (c->get_conf("SUBCPATH") != "") {
                 fpath = c->get_conf("SUBCPATH") + wl;
             }
-            NGram *ngr = new NGram (c->get_conf("PATH") + "/" + wl, fpath);
+            ngr = new NGram (c->get_conf("PATH") + "/" + wl, fpath);
             l = ngr->get_wordlist ();
+            free_l = true;
         } else
     #endif
             l = c->get_attr (wl);
 
-        vector<Frequency*> addfreqs;
         char *frq = strtok((char*) frqtype, ",");
         while (frq) {
             addfreqs.push_back(l->get_stat(frq));
@@ -140,7 +150,8 @@ int main (int argc, char **argv)
 
         vector<string> out_list;
         NumOfPos out_count, out_count_total;
-        wordlist (l, wlpat.c_str(), addfreqs, l->get_stat(sorttype), wlist, blist, minfreq, maxfreq, items, nonwordre, out_list, out_count, out_count_total);
+        sortfreq = l->get_stat(sorttype);
+        wordlist (l, wlpat.c_str(), addfreqs, sortfreq, wlist, blist, minfreq, maxfreq, items, nonwordre, out_list, out_count, out_count_total);
 
         for (auto i = out_list.begin(); i != out_list.end(); i++) {
             char *item = strtok((char*) (*i).c_str(), "\v");
@@ -154,8 +165,19 @@ int main (int argc, char **argv)
         }
     } catch (exception &e) {
         cerr << e.what() << endl;
-        return 1;
+        ret = 1;
     }
+    for (auto &p: addfreqs)
+        delete p;
+    delete sortfreq;
+    if (free_l)
+        delete l;
+#ifdef SKETCH_ENGINE
+    delete ngr;
+#endif
+    delete c;
+    delete oc;
+    return ret;
 }
 
 // vim: ts=4 sw=4 sta et sts=4 si cindent tw=80:

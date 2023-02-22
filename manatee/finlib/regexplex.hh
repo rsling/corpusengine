@@ -1,4 +1,4 @@
-// Copyright (c) 1999-2020  Pavel Rychly, Milos Jakubicek
+// Copyright (c) 1999-2023  Pavel Rychly, Milos Jakubicek
 
 #ifndef REGEXPLEX_HH
 #define REGEXPLEX_HH
@@ -8,6 +8,7 @@
 #include "generator.hh"
 #include "lexicon.hh"
 #include <config.hh>
+#include <memory>
 
 #if defined DARWIN
 #include <libiberty.h>
@@ -18,6 +19,7 @@ FastStream *regexp2poss (Revidx &rev, lexicon *lex, const char *pattern,
                          const char *locale = NULL, const char *encoding = NULL, 
                          bool ignorecase = false, FastStream* filter_fs = NULL)
 {
+    unique_ptr<FastStream> filter_fs_ptr(filter_fs);
     regexp_pattern pat (pattern, locale, encoding, ignorecase);
 
     if (pat.any())
@@ -47,6 +49,7 @@ FastStream *regexp2poss (Revidx &rev, lexicon *lex, const char *pattern,
     if (pat.compile())
         return new EmptyStream();
 
+    filter_fs_ptr.release();
     if (!filter_fs) {
         Generator<int> *ids = lex->pref2ids (pat.prefix());
         if (ids->end()) {

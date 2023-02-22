@@ -575,9 +575,12 @@ bool KWICLines::nextline () {
         Position p = i->second;
         if (p == -1) continue;
         Position pe = lab[-(i->first)];
+        string collnum = to_string(i->first).insert(0, "coll");
         events.push_back (pos_event (ev_TEXT, p, 0, " "));
         events.push_back (pos_event (ev_BTAG, p, 1000, "coll"));
         events.push_back (pos_event (ev_ETAG, pe, p==pe ? 2000 : -1000, "coll"));
+        events.push_back (pos_event (ev_BTAG, p, 1000, collnum.c_str()));
+        events.push_back (pos_event (ev_ETAG, pe, p==pe ? 2000 : -1000, collnum.c_str()));
         events.push_back (pos_event (ev_TEXT, pe, 0, " "));
     }
     ::sort (events.begin(), events.end(), less_pos_event);

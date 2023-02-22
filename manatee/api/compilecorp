@@ -1,11 +1,18 @@
 #!/bin/bash -e
-# Copyright 2007-2021  Jan Pomikalek, Milos Jakubicek
+# Copyright 2007-2022  Jan Pomikalek, Milos Jakubicek
 
 set -o pipefail
 set -o errtrace
 
 eecho() {
     echo "$@" >&2
+}
+
+CURRTIME="eval date '+[%Y%m%d-%H:%M:%S]'"
+parcmd() {
+    echo "echo \`$CURRTIME\` === parallel output and job begin for cmd: $@ >&2; \
+          $@; \
+          echo \`$CURRTIME\` === output and job end >&2"
 }
 
 checkprogram()
@@ -162,7 +169,7 @@ recompile-align,recompile-terms,replace-terms,recompile-bidicts,\
 recompile-biterms,recompile-trends,recompile-lcm,no-sketches,\
 no-thesaurus,no-histograms,no-subcorpora,no-sizes,no-parallel,no-align,\
 no-alignsizes,do-bidicts,no-biterms,no-terms,no-trends,no-lcm,no-check,\
-parallel:,lexicon-cache: \
+parallel::,lexicon-cache: \
 -- "$@"`|| return 1
 
     eval set -- "$OPTS"
@@ -198,7 +205,7 @@ parallel:,lexicon-cache: \
              --no-subcorpora) NO_SUBCORPORA=1; shift;;
              --no-sizes)      NO_SIZES=1; shift;;
              --no-parallel)   NO_PARALLEL=1; shift;;
-             --parallel)      CPUS=$2; NO_PARALLEL=0; shift 2;;
+             --parallel)      CPUS=${2:-`nproc`}; NO_PARALLEL=0; shift 2;;
              --lexicon-cache) LEXICON_CACHE=$2; shift 2;;
              --no-align)      NO_ALIGN=1; NO_ALIGNSIZES=1; shift;;
              --no-alignsizes) NO_ALIGNSIZES=1; shift;;
@@ -288,6 +295,10 @@ parallel:,lexicon-cache: \
     if [ $NO_TRENDS = 0 ]; then
         HINT="or use --no-trends"
         checkprogram mktrends "$HINT"
+    fi
+    if [ $NO_PARALLEL = 0 ]; then
+        HINT="or use --no-parallel"
+        checkprogram parallel "$HINT"
     fi
     if [ $NO_LCM = 0 ]; then
         HINT="or use --no-lcm"
@@ -438,12 +449,21 @@ parallel:,lexicon-cache: \
             parencodevert -m $LEXICON_CACHE -j $CPUS -t $TMPDIR "$CORPUS"
         fi
         eecho "Compiling frequencies..."
-        for ATTR in `echo $ATTRLIST | tr "," " "`; do
-            for STAT in arf docf aldf; do
-                mkstats "$CORPUS" $ATTR $STAT
+        if [ $NO_PARALLEL = 1 ]; then
+            for ATTR in `echo $ATTRLIST | tr "," " "`; do
+                for STAT in arf docf aldf; do
+                    mkstats "$CORPUS" $ATTR $STAT
+                done
+                [ $STARATTR ] && mkstats "$CORPUS" $ATTR star:f
             done
-            [ $STARATTR ] && mkstats "$CORPUS" $ATTR star:f
-        done
+        else
+            for ATTR in `echo $ATTRLIST | tr "," " "`; do
+                for STAT in arf docf aldf; do
+                    parcmd mkstats "$CORPUS" $ATTR $STAT
+                done
+                [ $STARATTR ] && echo mkstats "$CORPUS" $ATTR star:f || :
+            done | parallel --halt 2 --gnu --tmpdir "$TMPDIR" -j $CPUS
+        fi
         eecho "Compiling structure coverage..."
         mktokencov "$CORPUS"
         CORPUS_COMPILED=1
@@ -497,7 +517,13 @@ parallel:,lexicon-cache: \
             rm -rf "$SUBCBASE"
         fi
         eecho "Compiling subcorpora..."
-        mksubc -s frq,arf,docf,aldf "$CORPUS" "$SUBCBASE" "$SUBCDEF"
+        if [ $NO_PARALLEL = 1 ]; then
+            mksubc -s frq,arf,docf,aldf "$CORPUS" "$SUBCBASE" "$SUBCDEF"
+        else
+            mkdir -p "$SUBCBASE"
+            mksubc -S frq,arf,docf,aldf "$CORPUS" "$SUBCBASE" "$SUBCDEF" > "$SUBCBASE/Makefile.subcorpora"
+            make -C "$SUBCBASE" -f Makefile.subcorpora -Otarget -j $CPUS
+        fi
     fi
 
     # WORD SKETCHES ############################################################
@@ -551,11 +577,6 @@ parallel:,lexicon-cache: \
                        genws -p "$CORPUS" "$WSATTR" "$WSBASE" "$WSDEF" | mkwmap -f $WSMINHITS "$WSBASE"
                     else
                         parws "$CORPUS" "$WSDEF" "$WSBASE" "$CPUS"
-                        for WSLOG in "$WSBASE"\#*.log; do
-                            eecho Echoing output from "$WSLOG"
-                            cat "$WSLOG"
-                            rm "$WSLOG"
-                        done
                     fi
                     if [ -n "$WSOLDSCORES" ]; then
                         mkwmrank -o "$WSBASE"
@@ -667,9 +688,16 @@ parallel:,lexicon-cache: \
             fi
             rm -f $TERMBASE.tmp* "$TERMBASE.lex.isrt" "$TERMBASE.lex.srt"
             filterterms "$CORPUS"
-            for STAT in arf docf aldf; do
-                mkstats "$CORPUS" TERM $STAT
-            done
+
+            if [ $NO_PARALLEL = 1 ]; then
+                for STAT in arf docf aldf; do
+                    mkstats "$CORPUS" TERM $STAT
+                done
+            else
+                for STAT in arf docf aldf; do
+                    parcmd mkstats "$CORPUS" TERM $STAT
+                done | parallel --gnu --tmpdir "$TMPDIR" -j $CPUS
+            fi
 
             # remove TMPTERMDEF
             rm -f "$TMPTERMDEF"

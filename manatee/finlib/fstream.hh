@@ -11,7 +11,7 @@ typedef long long int Position; // must be signed
 typedef Position NumOfPos;
 typedef std::map<int,Position> Labels;
 #define STR2NUMPOS(s) atoll(s)
-const Position maxPosition = LLONG_MAX;
+const Position maxPosition = 1000000000000000ll;
 
 class FastStream {
 protected:

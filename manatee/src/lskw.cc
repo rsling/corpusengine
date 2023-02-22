@@ -42,7 +42,7 @@ int main (int argc, char **argv)
     bool include_nonwords = false;
     vector<string> regexes, addfrq;
     int items = 100;
-    int c;
+    int c, ret = 0;
     char *re = NULL;
     while ((c = getopt (argc, argv, "l:n:i:a:b:w:s:f:r:x")) != -1) {
         switch (c) {
@@ -97,21 +97,23 @@ int main (int argc, char **argv)
         return 2;
     }
 
+    Corpus *c1 = NULL, *c2 = NULL, *oc1 = NULL, *oc2 = NULL;
     try {
         string corpus1 (argv[optind]);
         string corpus2 (argv[optind + 1]);
         const char *wl1 = argv[optind + 2];
         const char *wl2 = argv[optind + 3];
-        Corpus *c1, *c2;
         size_t colon = corpus1.find(':');
         if (colon != string::npos) {
             c1 = new Corpus (corpus1.substr(0, colon));
+            oc1 = c1;
             c1 = new SubCorpus (c1, corpus1.substr (colon + 1));
         } else
             c1 = new Corpus (corpus1);
         colon = corpus2.find(':');
         if (colon != string::npos) {
             c2 = new Corpus (corpus2.substr(0, colon));
+            oc2 = c2;
             c2 = new SubCorpus (c2, corpus2.substr (colon + 1));
         } else
             c2 = new Corpus (corpus2);
@@ -162,8 +164,13 @@ int main (int argc, char **argv)
         }
     } catch (exception &e) {
         cerr << e.what() << endl;
-        return 1;
+        ret = 1;
     }
+    delete c1;
+    delete c2;
+    delete oc1;
+    delete oc2;
+    return ret;
 }
 
 // vim: ts=4 sw=4 sta et sts=4 si cindent tw=80:

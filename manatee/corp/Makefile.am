@@ -1,4 +1,4 @@
-# Copyright (c) 2003-2019  Pavel Rychly, Milos Jakubicek
+# Copyright (c) 2003-2023  Pavel Rychly, Milos Jakubicek
 
 noinst_LTLIBRARIES = libcorp.la
 libcorp_la_SOURCES = corpconf.cc corpus.cc dynattr.cc dynfun.cc \
@@ -25,6 +25,6 @@ AM_CPPFLAGS += -DMANATEE_REGISTRY_STR='"@MANATEE_REGISTRY@"'
 endif
 
 loadconf.cc: corpconf.y
-	$(YACC) --output=$@ $<
+	$(BISON) -Werror --output=$@ $<
 regexopt.cc: regexopt.y
-	$(YACC) --output=$@ $<
+	$(BISON) -Werror --output=$@ $<

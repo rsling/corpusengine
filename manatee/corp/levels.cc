@@ -1,4 +1,4 @@
-//  Copyright (c) 2010-2016  Pavel Rychly, Milos Jakubicek
+//  Copyright (c) 2010-2023  Pavel Rychly, Milos Jakubicek
 //  Multi Level Tokenization
 
 #include "levels.hh"
@@ -43,6 +43,7 @@ public:
         Bits *rb;
         void from_prevsegment () {
             int64_t seek = level->idx[nextsegment-1].bits;
+            delete rb;
             rb = new Bits(level->changes.at(seek / 8), seek % 8);
             opos = level->idx[nextsegment-1].orgp;
             npos = level->idx[nextsegment-1].newp;

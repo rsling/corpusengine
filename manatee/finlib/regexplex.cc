@@ -1,4 +1,4 @@
-// Copyright (c) 1999-2022  Pavel Rychly, Milos Jakubicek
+// Copyright (c) 1999-2023  Pavel Rychly, Milos Jakubicek
 
 #include <finlib/regexplex.hh>
 #include <algorithm>
@@ -78,23 +78,23 @@ Generator<int> *regexp2ids (lexicon *lex, const char *pattern,
         const char *locale, const char *encoding,
         bool ignorecase, const char *filter_pattern, FastStream *filter_fs)
 {
-    regexp_pattern *pat = new regexp_pattern (pattern, locale, encoding, ignorecase);
-    Generator<int> *ids;
+    unique_ptr<FastStream> filter_fs_ptr(filter_fs);
+    unique_ptr<regexp_pattern> pat(new regexp_pattern (pattern, locale, encoding, ignorecase));
+    unique_ptr<Generator<int> > ids;
     vector<string> *parts = pat->disjoint_parts();
 
     if (pat->any()) {
-        ids = new SequenceGenerator<int> (0, lex->size() -1);
+        ids.reset(new SequenceGenerator<int> (0, lex->size() -1));
     } else if (pat->no_meta_chars() && !ignorecase) {
         // pattern is no regexp, pat.prefix() has been de-escaped
         int id = lex->str2id (pat->prefix());
-        delete pat;
         if (id < 0)
             return new EmptyGenerator<int>();
         else
-            ids = new SequenceGenerator<int> (id, id);
+            ids.reset(new SequenceGenerator<int> (id, id));
     } else if (parts->size() && !ignorecase) {
         // pattern has form (word1|word2|word3|...)
-        int *str_ids = new int[parts->size()];
+        unique_ptr<int[]> str_ids(new int[parts->size()]);
         size_t i, j;
         for (i = 0, j = 0; i < parts->size(); i++) {
             int id = lex->str2id ((*parts)[i].c_str());
@@ -103,43 +103,34 @@ Generator<int> *regexp2ids (lexicon *lex, const char *pattern,
         }
         switch (j) {
         case 0:
-            delete[] str_ids;
-            ids = new EmptyGenerator<int>();
+            ids.reset(new EmptyGenerator<int>());
             break;
         case 1:
-            ids = new SequenceGenerator<int> (str_ids[0], str_ids[0]);
-            delete[] str_ids;
+            ids.reset(new SequenceGenerator<int> (str_ids[0], str_ids[0]));
             break;
         default:
-            std::sort(str_ids, str_ids + j);
-            ids = new ArrayGenerator<int> (str_ids, j);
+            std::sort(str_ids.get(), str_ids.get() + j);
+            ids.reset(new ArrayGenerator<int> (str_ids.release(), j));
         }
     } else {
-        if (pat->compile()) {
-            delete pat;
+        if (pat->compile())
             return new EmptyGenerator<int>();
-        }
         if (ignorecase || strlen(pat->prefix()) == 0)
-            ids = new SequenceGenerator<int> (0, lex->size() -1);
+            ids.reset(new SequenceGenerator<int> (0, lex->size() -1));
         else {
             if (filter_fs) {
                 if (filter_fs->peek() < filter_fs->final())
-                    ids = new Fast2Gen<int> (filter_fs);
-                else {
-                    delete pat;
+                    ids.reset(new Fast2Gen<int> (filter_fs_ptr.release()));
+                else
                     return new EmptyGenerator<int>();
-                }
             }
             else {
-                ids = lex->pref2ids (pat->prefix());
-                if (ids->end()) {
-                    delete pat;
-                    delete ids;
+                ids.reset(lex->pref2ids (pat->prefix()));
+                if (ids->end())
                     return new EmptyGenerator<int>();
-                }
             }
         }
-        ids = new regexp2idsStream (lex, ids, pat);
+        ids.reset(new regexp2idsStream (lex, ids.release(), pat.release()));
     }
 
     if (filter_pattern && filter_pattern[0] != '\0') {
@@ -148,9 +139,9 @@ Generator<int> *regexp2ids (lexicon *lex, const char *pattern,
             delete filter;
             return new EmptyGenerator<int>();
         }
-        return new regexp2idsStream (lex, ids, filter, true);
+        return new regexp2idsStream (lex, ids.release(), filter, true);
     } else {
-        return ids;
+        return ids.release();
     }
 }
 
@@ -158,69 +149,59 @@ IdStrGenerator *regexp2strids (lexicon *lex, const char *pattern,
         const char *locale, const char *encoding,
         bool ignorecase, const char *filter_pattern, FastStream *filter_fs)
 {
-    regexp_pattern *pat = new regexp_pattern (pattern, locale, encoding, ignorecase);
-    IdStrGenerator *ids;
+    unique_ptr<FastStream> filter_fs_ptr(filter_fs);
+    unique_ptr<regexp_pattern> pat(new regexp_pattern (pattern, locale, encoding, ignorecase));
+    unique_ptr<IdStrGenerator> ids;
     vector<string> *parts = pat->disjoint_parts();
 
     if (pat->any()) {
-        ids = lex->pref2strids("");
+        ids.reset(lex->pref2strids(""));
     } else if (pat->no_meta_chars() && !ignorecase) {
         // pattern is no regexp, pat.prefix() has been de-escaped
         const char *pref = pat->prefix();
         int id = lex->str2id (pref);
-        if (id < 0) {
-            delete pat;
+        if (id < 0)
             return new EmptyIdStrGenerator();
-        }
-        ids = new SingleIdStrGenerator (id, pref);
-        delete pat; // must not delete pat earlier -- "pref" no longer available after deleting pat
+        ids.reset(new SingleIdStrGenerator (id, pref));
     } else if (parts->size() && !ignorecase) {
         // pattern has form (word1|word2|word3|...)
-        int *str_ids = new int[parts->size()];
-        size_t i;
-        for (i = 0; i < parts->size(); i++) {
+        unique_ptr<int[]> str_ids(new int[parts->size()]);
+        size_t i, j;
+        for (i = 0, j = 0; i < parts->size(); i++) {
             int id = lex->str2id ((*parts)[i].c_str());
             if (id >= 0)
-                str_ids[i] = id;
+                str_ids[j++] = id;
         }
-        switch (i) {
+        switch (j) {
         case 0:
-            delete[] str_ids;
-            ids = new EmptyIdStrGenerator();
+            ids.reset(new EmptyIdStrGenerator());
         case 1: {
-            ids = new SingleIdStrGenerator (str_ids[0], (*parts)[0].c_str());
-            delete[] str_ids;
+            ids.reset(new SingleIdStrGenerator (str_ids[0], (*parts)[0].c_str()));
         }
         default:
-            ids = new ArrayIdStrGenerator (parts, str_ids);
+            std::sort(str_ids.get(), str_ids.get() + j);
+            ids.reset(new AddStr<lexicon>(new ArrayGenerator<int> (str_ids.release(), j), lex));
         }
     } else {
-        if (pat->compile()) {
-            delete pat;
+        if (pat->compile())
             return new EmptyIdStrGenerator();
-        }
         if (ignorecase || strlen(pat->prefix()) == 0)
-            ids = lex->pref2strids("");
+            ids.reset(lex->pref2strids(""));
         else {
             if (filter_fs) {
                 if (filter_fs->peek() < filter_fs->final())
-                    ids = new AddStr<lexicon>(new Fast2Gen<int> (filter_fs), lex);
-                else {
-                    delete pat;
+                    ids.reset(new AddStr<lexicon>(new Fast2Gen<int> (filter_fs_ptr.release()), lex));
+                else
                     return new EmptyIdStrGenerator();
-                }
             }
             else {
                 //cerr << "prefix=" << pat->prefix() << "\n";
-                ids = lex->pref2strids (pat->prefix());
-                if (ids->end()) {
-                    delete pat;
-                    delete ids;
+                ids.reset(lex->pref2strids (pat->prefix()));
+                if (ids->end())
                     return new EmptyIdStrGenerator();
-                }
             }
         }
-        ids = new regexp2idstrStream (lex, ids, pat);
+        ids.reset(new regexp2idstrStream (lex, ids.release(), pat.release()));
     }
 
     if (filter_pattern) {
@@ -229,9 +210,9 @@ IdStrGenerator *regexp2strids (lexicon *lex, const char *pattern,
             delete filter;
             return new EmptyIdStrGenerator();
         }
-        return new regexp2idstrStream (lex, ids, filter, true);
+        return new regexp2idstrStream (lex, ids.release(), filter, true);
     } else {
-      return ids;
+      return ids.release();
     }
 }
 // vim: ts=4 sw=4 sta et sts=4 si cindent tw=80:

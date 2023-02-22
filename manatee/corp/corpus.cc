@@ -314,6 +314,8 @@ void wordlist (WordList *wl, const char *wlpat, vector<Frequency*> &addfreqs, Fr
             out_list.push_back (oss.str());
         }
     }
+    delete wlist;
+    delete blist;
 }
 
 const char *manatee_version() {return VERSION_STR;}

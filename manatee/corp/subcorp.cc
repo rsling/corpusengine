@@ -82,6 +82,7 @@ NumOfPos SubCorpus::search_size()
         do {
             sum += s->peek_end() - s->peek_beg();
         } while (s->next());
+        delete s;
         if (complement)
             search_size_cached = size() - sum;
         else

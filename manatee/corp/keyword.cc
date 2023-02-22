@@ -1,4 +1,4 @@
-//  Copyright (c) 2016-2021  Milos Jakubicek
+//  Copyright (c) 2016-2023  Milos Jakubicek
 
 #include <finlib/regpref.hh>
 #include "subcorp.hh"
@@ -23,15 +23,14 @@ bool check_string (string &str, vector<regexp_pattern*> pos_filters, vector<rege
 }
 
 class AllowMissingFrequency : public Frequency {
-    Frequency *src = NULL;
+    unique_ptr<Frequency> src;
 public:
     AllowMissingFrequency (WordList *wl, const char *frqtype) {
         try {
-            src = wl->get_stat(frqtype);
+            src.reset(wl->get_stat(frqtype));
         } catch (FileAccessError&) {}
     }
     double freq(int id) {return src ? src->freq(id) : -1;}
-    ~AllowMissingFrequency() {delete src;}
 };
 
 Keyword::Keyword (Corpus *c1, Corpus *c2, WordList *wl1, WordList *wl2, float N,
@@ -71,10 +70,10 @@ Keyword::Keyword (Corpus *c1, Corpus *c2, WordList *wl1, WordList *wl2, float N,
     const float wl1_maxid = wl1->id_range();
     Frequency *stat1 = wl1->get_stat(frqtype);
     Frequency *stat2 = wl2->get_stat(frqtype);
-    vector<Frequency*> addfreqs1, addfreqs2;
+    vector<AllowMissingFrequency> addfreqs1, addfreqs2;
     for (auto it = addfreqs.begin(); it != addfreqs.end(); it++) {
-        addfreqs1.push_back(new AllowMissingFrequency(wl1, (*it).c_str()));
-        addfreqs2.push_back(new AllowMissingFrequency(wl2, (*it).c_str()));
+        addfreqs1.emplace_back(wl1, (*it).c_str());
+        addfreqs2.emplace_back(wl2, (*it).c_str());
     }
 
     while (!it->end()) {
@@ -102,27 +101,33 @@ Keyword::Keyword (Corpus *c1, Corpus *c2, WordList *wl1, WordList *wl2, float N,
         freqs[0] = f1; freqs[1] = f2;
         freqs[2] = fpm1; freqs[3] = fpm2;
         for (unsigned i = 0; i < addfreqs.size(); i++) {
-            freqs[2*i+4] = addfreqs1[i]->freq(id1);
-            freqs[2*i+5] = id2 == -1 ? 0 : addfreqs2[i]->freq(id2);
+            freqs[2*i+4] = addfreqs1[i].freq(id1);
+            freqs[2*i+5] = id2 == -1 ? 0 : addfreqs2[i].freq(id2);
         }
         float score = (fpm1 + N) / (fpm2 + N);
         if (heap.size() < maxlen) {
-            if (!check_string (str, pos_regpats, neg_regpats, blacklist, whitelist))
+            if (!check_string (str, pos_regpats, neg_regpats, blacklist, whitelist)) {
+                delete[] freqs;
                 continue;
+            }
             kwitem *k = new kwitem (id1, id2, score, str, freqs);
             heap.push_back (k);
             push_heap (heap.begin(), heap.end(), kwitem_cmp());
         } else if (heap.front()->score < score) {
-            if (!check_string (str, pos_regpats, neg_regpats, blacklist, whitelist))
+            if (!check_string (str, pos_regpats, neg_regpats, blacklist, whitelist)) {
+                delete[] freqs;
                 continue;
+            }
             pop_heap (heap.begin(), heap.end(), kwitem_cmp());
             delete heap.back();
             heap.pop_back();
             kwitem *k = new kwitem (id1, id2, score, str, freqs);
             heap.push_back (k);
             push_heap (heap.begin(), heap.end(), kwitem_cmp());
-        }
+        } else
+            delete[] freqs;
     }
+    delete it;
     delete stat1; delete stat2;
     for (auto it = pos_regpats.begin(); it != pos_regpats.end(); it++)
         delete *it;

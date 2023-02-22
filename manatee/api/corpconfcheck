@@ -159,8 +159,8 @@ if C.find_opt('WSATTR').startswith('lempos') and wsdef and exists(wsdef):
 
 if doc not in structs:
     warning("Missing or invalid DOCSTRUCTURE")
-elif doc + '.wordcount' not in structattrs:
-    warning("DOCSTRUCTURE should have attribute wordcount")
+elif doc + '.wordcount' in structattrs:
+    warning("wordcount attribute of DOCSTRUCTURE is not necessary anymore")
 
 ##############
 # Bad style #
@@ -168,6 +168,10 @@ elif doc + '.wordcount' not in structattrs:
 
 if not re.match('^[_a-zA-Z][_a-zA-Z0-9]*$', os.path.basename(corpname)):
     warning("Corpus registry file name should only contain alphanumeric characters + underscore and not begin with a digit")
+
+info = C.find_opt('INFO')
+if not info:
+    warning("INFO not specified")
 
 infohref = C.find_opt('INFOHREF')
 if not infohref:

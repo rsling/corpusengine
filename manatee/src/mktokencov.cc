@@ -63,6 +63,11 @@ uint64_t intersect_size(const Position &abeg, const Position &aend,
 }
 
 void write_tokenfile(Corpus *corp, SubCorpus *subc, string &structname, vector<string> &attrnames, string &base) {
+    if (attrnames.empty()) {
+        log() << "skipping token coverage calculation for structure "
+              << structname << " without attributes" << endl;
+	return;
+    }
     Structure *struc = corp->get_struct(structname);
     RangeStream *structure = struc->rng->whole();
 

@@ -1,4 +1,4 @@
-// Copyright (c) 1999-2016 Pavel Rychly, Milos Jakubicek, Radoslav Rabara
+// Copyright (c) 1999-2023 Pavel Rychly, Milos Jakubicek, Radoslav Rabara
 
 #include "seek.hh"
 #include <cstdio>
@@ -9,14 +9,26 @@
 using namespace std;
 
 int main (int argc, const char **argv) {
-     if (argc != 3) {
-          cerr << "usage: <prog_name> [CORPUS_NAME] [QUERY]" << endl;
+     if (argc != 2 && argc != 3) {
+          cerr << "usage: tstcqpgr CORPUS_NAME [QUERY]" << endl;
+          cerr << "if QUERY is not given, it is read from standard input" << endl;
           return 1;
      }
+     Corpus *corp = NULL;
+     RangeStream *result = NULL;
      try {
-     Corpus* corp = new Corpus(argv[1]);;
-     RangeStream* result;
-     result = eval_cqpquery(argv[2],corp);
+     corp = new Corpus(argv[1]);
+     string query;
+     if (argc == 3)
+          query = argv[2];
+     else {
+          ostringstream oss;
+          oss << cin.rdbuf();
+          query = oss.str();
+          if (query.back() == '\n')
+              query.pop_back();
+     }
+     result = eval_cqpquery(query.c_str(), corp);
      cout << "Corpus " << argv[1] << " found." << endl;
      cout << "Stream gained." << endl;
      PosAttr* word = corp->get_attr("word");
@@ -62,11 +74,11 @@ int main (int argc, const char **argv) {
           cout << "Nothing found!" << endl;
      }
 
-     delete corp;
-
      } catch (exception &e) {
           cout << "exception: " << e.what() << endl;
      }
+     delete result;
+     delete corp;
      return 0;
 }
 

@@ -14,7 +14,7 @@
 
 @SET_MAKE@
 
-# Copyright (c) 2003-2016  Pavel Rychly, Milos Jakubicek
+# Copyright (c) 2003-2023  Pavel Rychly, Milos Jakubicek
 
 
 VPATH = @srcdir@
@@ -244,6 +244,8 @@ AUTOMAKE = @AUTOMAKE@
 AWK = @AWK@
 AX_SWIG_PYTHON_CPPFLAGS = @AX_SWIG_PYTHON_CPPFLAGS@
 AX_SWIG_PYTHON_OPT = @AX_SWIG_PYTHON_OPT@
+BISON = @BISON@
+BISON_VERSION = @BISON_VERSION@
 CC = @CC@
 CCDEPMODE = @CCDEPMODE@
 CFLAGS = @CFLAGS@
@@ -334,6 +336,7 @@ SWIG = @SWIG@
 SWIG_LIB = @SWIG_LIB@
 VERSION = @VERSION@
 YACC = @YACC@
+YFLAGS = @YFLAGS@
 _ACJNI_JAVAC = @_ACJNI_JAVAC@
 abs_builddir = @abs_builddir@
 abs_srcdir = @abs_srcdir@
@@ -731,14 +734,8 @@ uninstall-am: uninstall-pkgincludeHEADERS
 .PRECIOUS: Makefile
 
 
-test-grammar:
-	./tstquery.sh
-
-:
 cqpeval.cc: cqpeval.y
-	$(YACC) --output=$@ $<
-
-.PHONY: test-grammar
+	$(BISON) -Werror --output=$@ $<
 
 # Tell versions [3.59,3.63) of GNU make to not export all variables.
 # Otherwise a system limit (for SysV at least) may be exceeded.

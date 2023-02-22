@@ -15,6 +15,11 @@
 #include <unordered_map>
 #include <functional>
 
+struct FreqIter {
+    virtual int64_t next() = 0;
+    virtual ~FreqIter() { };
+};
+
 template <class RevFileClass, class IdxFileClass=MapBinFile<uint32_t>,
           template <class X> class RevStreamClass=DeltaPosStream>
 class delta_revidx
@@ -134,8 +139,44 @@ public:
     int maxid () {return maxid_val;}
     off_t data_size () const {return crevf.size();}
     Position maxpos() const {return maxpos_val;}
-};
 
+    class RevFreqIterNew : public FreqIter {
+        delta_revidx *rev;
+        int id;
+        idx1_bits bits;
+        int rem_items;
+    public:
+        RevFreqIterNew (delta_revidx *rev) : rev (rev), id (0), bits (rev->crdxf1->at(0), 0), rem_items (0) { };
+        virtual int64_t next() {
+            if (rem_items == 0) {
+                lldiv_t idx0_seg_off = lldiv (id, 64);
+                off_t idx1_seek = (*(rev->crdxf0)) [idx0_seg_off.quot];
+                lldiv_t idx1_seg_off = lldiv (idx1_seek, isize);
+                bits.~idx1_bits();
+                new(&bits) idx1_bits (rev->crdxf1->at (idx1_seg_off.quot), idx1_seg_off.rem * 8);
+                rem_items = idx0_seg_off.rem;
+                if (rem_items == 0) return -1;
+            }
+            rem_items -= 1;
+            id += 1;
+            bits.delta();
+            return bits.gamma() - 1;
+        };
+    };
+
+    class RevFreqIterOld : public FreqIter {
+        delta_revidx *rev;
+        int id;
+    public:
+        RevFreqIterOld (delta_revidx *rev) : rev (rev), id (0) { };
+        virtual int64_t next() { if (id >= rev->maxid ()) return -1; return rev->count (id++); };
+    };
+
+    FreqIter* iter_freqs() {
+        if (crdxf) return new RevFreqIterOld(this);
+        else return new RevFreqIterNew(this);
+    }
+};
 
 typedef delta_revidx<MapBinFile<uint64_t> > map_delta_revidx;
 typedef delta_revidx<MapBinFile<uint64_t>,

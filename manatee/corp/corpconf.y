@@ -17,6 +17,7 @@ string s;
 static size_t pos;
 static size_t lineno;
 string fname;
+string corpConfErrMsg;
 
 const int errorCtxLen = 30; // length of printed context
 
@@ -48,20 +49,19 @@ string errorRightCtx() {
     return s.substr(pos, ctxLen);
 }
 
-void printErrorMsg(const char *s) {
+void setErrorMsg(const char *s) {
     stringstream ss;
     ss << "error '" << s << "' while parsing corp conf " << fname
         << " on line " << lineno << ": " << endl;
     ss << errorLeftCtx() << "<*>" << errorRightCtx();
-    string corpConfErrMsg = ss.str();
-    throw runtime_error(corpConfErrMsg);
+    corpConfErrMsg = ss.str();
 }
 
 extern "C" {
      int yyparse(void);
      int yylex(void);
      void yyerror(const char* s) {
-         printErrorMsg(s);
+         setErrorMsg(s);
      }
      int corpconfwrap() {
         return 1;
@@ -70,96 +70,100 @@ extern "C" {
 %}
 
 %union{
-	CorpInfo* ci;
-	const char* val;
+    CorpInfo* ci;
+    const char* val;
 }
 
 %token KW_ATTRIBUTE KW_STRUCTURE KW_PROCESS KW_AT
 %token LBRACE RBRACE PATH ATTR STR NL
+%token BISON_OLD_ERR
 
 %type <val> value PATH ATTR STR
 %type <ci> statement outerBlock
+
+%destructor { delete $$; } <ci>
+%destructor { delete[] $$; } <val>
 
 %start config
 
 %%
 
 config:
-	{
-		result = new CorpInfo();
-	}
-	block
+    {
+        result = new CorpInfo();
+    }
+    block
 ;
 
 block:
-	/* empty */
-|	line
-|	line NL block
-|	NL block
+    /* empty */
+|   line
+|   line NL block
+|   NL block
 ;
 
 statement:
-	KW_ATTRIBUTE value
-	{
-		$$ = new CorpInfo();
-		result->attrs.push_back (std::pair<std::string,CorpInfo*>($2, $$));
-		delete [] $2;
-	}
-| 	KW_STRUCTURE value
-	{
-		$$ = new CorpInfo();
-		result->structs.push_back (std::pair<std::string,CorpInfo*>($2, $$));
-		delete [] $2;
-	}
-|	KW_PROCESS value
-	{
-		$$ = new CorpInfo();
-		result->procs.push_back (std::pair<std::string,CorpInfo*>($2, $$));
-		delete [] $2;
-	}
+    KW_ATTRIBUTE value
+    {
+        $$ = new CorpInfo();
+        result->attrs.push_back (std::pair<std::string,CorpInfo*>($2, $$));
+        delete [] $2;
+    }
+|   KW_STRUCTURE value
+    {
+        $$ = new CorpInfo();
+        result->structs.push_back (std::pair<std::string,CorpInfo*>($2, $$));
+        delete [] $2;
+    }
+|   KW_PROCESS value
+    {
+        $$ = new CorpInfo();
+        result->procs.push_back (std::pair<std::string,CorpInfo*>($2, $$));
+        delete [] $2;
+    }
 ;
 
 outerBlock: // block before nested block: outerBlock { block }
-	statement
-	{
-		$$ = result;
-		result = $1;
-	}
+    statement
+    {
+        $$ = result;
+        result = $1;
+    }
 ;
 
 line:
-	statement
-|	outerBlock LBRACE NL block RBRACE
-	{
-		result = $1;
-	}
-|	ATTR value
-	{
-		result->opts[$1] = $2;
-		delete [] $1;
-		delete [] $2;
-	}
-|	error // consume error
+    statement
+|   outerBlock LBRACE NL block RBRACE
+    {
+        result = $1;
+    }
+|   ATTR value
+    {
+        result->opts[$1] = $2;
+        delete [] $1;
+        delete [] $2;
+    }
+|   error // consume error
 ;
 
 value:
-	PATH
-	{
-		$$ = $1;
-	}
-|	STR
-	{
-		$$ = $1;
-	}
-|	KW_AT PATH
-	{
-		char* c = new char[strlen($2)+2];
-		c[0] = '@';
-		c[1] = '\0';
-		strcat(c, $2);
-		delete [] $2;
-		$$ = c;//"@" + $2;
-	}
+    PATH
+    {
+        $$ = $1;
+    }
+|   STR
+    {
+        $$ = $1;
+    }
+|   KW_AT PATH
+    {
+        char* c = new char[strlen($2)+2];
+        c[0] = '@';
+        c[1] = '\0';
+        strcat(c, $2);
+        delete [] $2;
+        $$ = c;//"@" + $2;
+    }
 ;
 
 %%
@@ -186,111 +190,114 @@ bool tryToReadKeyword(string keyword) {
 }
 
 char* copyStr(string str) {
-	char* cstr = new char[str.size()+1];
-	str.copy(cstr, str.size());
-	cstr[str.size()] = '\0';
+    char* cstr = new char[str.size()+1];
+    str.copy(cstr, str.size());
+    cstr[str.size()] = '\0';
     return cstr;
 }
 
+#ifdef BISON_OLD
+#define YYerror BISON_OLD_ERR
+#endif
 int yylex() {
-	if (pos == s.size()) {
-		return 0;
-	}
-	// skip white spaces
-	while (corpconfCurrChar() == ' ' || corpconfCurrChar() == '\t') {
-		pos++;
-		if (pos == s.size()) {
-			return yylex();
-		}
-	}
-	// keywords
-	if (tryToReadKeyword("ATTRIBUTE"))
-		return KW_ATTRIBUTE;
-	if (tryToReadKeyword("STRUCTURE"))
-		return KW_STRUCTURE;
-	if (tryToReadKeyword("PROCESS"))
-		return KW_PROCESS;
-	if (tryToReadKeyword("AT"))
-		return KW_AT;
+    if (pos == s.size()) {
+        return 0;
+    }
+    // skip white spaces
+    while (corpconfCurrChar() == ' ' || corpconfCurrChar() == '\t') {
+        pos++;
+        if (pos == s.size()) {
+            return yylex();
+        }
+    }
+    // keywords
+    if (tryToReadKeyword("ATTRIBUTE"))
+        return KW_ATTRIBUTE;
+    if (tryToReadKeyword("STRUCTURE"))
+        return KW_STRUCTURE;
+    if (tryToReadKeyword("PROCESS"))
+        return KW_PROCESS;
+    if (tryToReadKeyword("AT"))
+        return KW_AT;
 
-	char c = corpconfCurrChar();
-	int start = pos++;
+    char c = corpconfCurrChar();
+    int start = pos++;
 
-	// skip comment
-	if (c == '#') {
-		while (pos < s.size() && corpconfCurrChar() != '\n'){
-			pos++;
-		}
-		return yylex();
-	}
+    // skip comment
+    if (c == '#') {
+        while (pos < s.size() && corpconfCurrChar() != '\n'){
+            pos++;
+        }
+        return yylex();
+    }
 
-	if (c == '\n' || c == '\r') {
-		lineno += 1;
-		return NL;
-	}
-	if (c == '{')
-		return LBRACE;
-	if (c == '}')
-		return RBRACE;
+    if (c == '\n' || c == '\r') {
+        lineno += 1;
+        return NL;
+    }
+    if (c == '{')
+        return LBRACE;
+    if (c == '}')
+        return RBRACE;
 
-	// attr ('A'..'Z') ('A'..'Z'|'0'..'9')*
-	if (c >= 'A' && c <= 'Z') {
-		for (; pos < s.size() && (corpconfIsAlpha(corpconfCurrChar()) || corpconfIsNumber(corpconfCurrChar())); pos++){
-			// empty
-		}
-		yylval.val = copyStr(s.substr(start, pos-start));
-		return ATTR;
-	}
-
-	// path
-	// ('a'..'z'|'0'..'9'|'/'|'.') ('a'..'z'|'A'..'Z'|'0'..'9'|'/'|'.'|'-'|'_')*
-	if ((c >= 'a' && c <= 'z') || corpconfIsNumber(c) || c == '/' || c == '.') {
-		for (; pos < s.size(); pos++) {
-			c = s[pos];
-			if (!corpconfIsAlpha(c) && !corpconfIsNumber(c) && c != '/' && c != '.' && c != '-' && c != '_')
-				break;
-		}
+    // attr ('A'..'Z') ('A'..'Z'|'0'..'9')*
+    if (c >= 'A' && c <= 'Z') {
+        for (; pos < s.size() && (corpconfIsAlpha(corpconfCurrChar()) || corpconfIsNumber(corpconfCurrChar())); pos++){
+            // empty
+        }
         yylval.val = copyStr(s.substr(start, pos-start));
-		return PATH;
-	}
+        return ATTR;
+    }
 
-	// str ('"' (~('"'|'\n'))* '"' | '\'' (~('\''|'\n'))* '\'')
-	// str = string between quotes
-	bool simple = (c == '\'');
-	bool doubled = (c == '"');
-	if (simple || doubled) {
-		char apostrophe = c;
-		int strBeg = pos;
-		while(true) {
-			if (pos == s.size() || s[pos] == '\n') {
-				printErrorMsg("wrong format of PATH!");
-				return yylex();
-			}
-			if (s[pos] == apostrophe)
-				break;
-			pos++;
-		}
-		yylval.val = copyStr(s.substr(strBeg, pos-strBeg));
-		pos++;
-		return STR;
-	}
+    // path
+    // ('a'..'z'|'0'..'9'|'/'|'.') ('a'..'z'|'A'..'Z'|'0'..'9'|'/'|'.'|'-'|'_')*
+    if ((c >= 'a' && c <= 'z') || corpconfIsNumber(c) || c == '/' || c == '.') {
+        for (; pos < s.size(); pos++) {
+            c = s[pos];
+            if (!corpconfIsAlpha(c) && !corpconfIsNumber(c) && c != '/' && c != '.' && c != '-' && c != '_')
+                break;
+        }
+        yylval.val = copyStr(s.substr(start, pos-start));
+        return PATH;
+    }
 
-	printErrorMsg("Unexpected end of input!");
-	return 0;
+    // str ('"' (~('"'|'\n'))* '"' | '\'' (~('\''|'\n'))* '\'')
+    // str = string between quotes
+    bool simple = (c == '\'');
+    bool doubled = (c == '"');
+    if (simple || doubled) {
+        char apostrophe = c;
+        int strBeg = pos;
+        while(true) {
+            if (pos == s.size() || s[pos] == '\n') {
+                setErrorMsg("wrong format of PATH!");
+                return YYerror;
+            }
+            if (s[pos] == apostrophe)
+                break;
+            pos++;
+        }
+        yylval.val = copyStr(s.substr(strBeg, pos-strBeg));
+        pos++;
+        return STR;
+    }
+
+    setErrorMsg("Unexpected end of input!");
+    return YYerror;
 }
 
 string getFileContent(const char *filename) {
-	ifstream in(filename, ios::in | ios::binary);
-	if (in) {
-		std::string contents;
-		in.seekg(0, std::ios::end);
-		contents.resize(in.tellg());
-		in.seekg(0, std::ios::beg);
-		in.read(&contents[0], contents.size());
-		in.close();
-		return(contents);
-	}
-	throw(errno);
+    ifstream in(filename, ios::in | ios::binary);
+    if (in) {
+        std::string contents;
+        in.seekg(0, std::ios::end);
+        contents.resize(in.tellg());
+        in.seekg(0, std::ios::beg);
+        in.read(&contents[0], contents.size());
+        in.close();
+        return(contents);
+    }
+    throw(errno);
 }
 
 #ifndef MANATEE_REGISTRY_STR
@@ -306,7 +313,7 @@ CorpInfo *loadCorpInfoNoDefaults (const std::string &corp_name_or_path) {
 }
 
 CorpInfo *loadCorpInfo (const std::string &corp_name_or_path, bool no_defaults) {
-	string configPath;
+    string configPath;
     ifstream input;
     struct stat dirstat;
     const char *registry = MANATEE_REGISTRY_STR;
@@ -342,19 +349,22 @@ CorpInfo *loadCorpInfo (const std::string &corp_name_or_path, bool no_defaults) 
     }
     input.close();
 
-	pos = 0;
-	lineno = 1;
-	s = getFileContent(configPath.c_str());
-	fname = configPath;
+    pos = 0;
+    lineno = 1;
+    s = getFileContent(configPath.c_str());
+    fname = configPath;
 
-	int ret = yyparse();
-        if (ret != 0) {
-            printErrorMsg("parse error");
-        }
+    int ret = yyparse();
+    if (ret != 0) {
+        delete result;
+        throw runtime_error(corpConfErrMsg);
+    }
 
     result->conffile = configPath;
-	if (!no_defaults) {
-		result->set_defaults(result, CorpInfo::Corpus_type);
-	}
+    if (!no_defaults) {
+        result->set_defaults(result, CorpInfo::Corpus_type);
+    }
     return result;
 }
+
+// vim: ts=4 sw=4 sta et sts=4 si cindent tw=80:

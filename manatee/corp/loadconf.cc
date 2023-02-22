@@ -85,6 +85,7 @@ string s;
 static size_t pos;
 static size_t lineno;
 string fname;
+string corpConfErrMsg;
 
 const int errorCtxLen = 30; // length of printed context
 
@@ -116,20 +117,19 @@ string errorRightCtx() {
     return s.substr(pos, ctxLen);
 }
 
-void printErrorMsg(const char *s) {
+void setErrorMsg(const char *s) {
     stringstream ss;
     ss << "error '" << s << "' while parsing corp conf " << fname
         << " on line " << lineno << ": " << endl;
     ss << errorLeftCtx() << "<*>" << errorRightCtx();
-    string corpConfErrMsg = ss.str();
-    throw runtime_error(corpConfErrMsg);
+    corpConfErrMsg = ss.str();
 }
 
 extern "C" {
      int yyparse(void);
      int yylex(void);
      void yyerror(const char* s) {
-         printErrorMsg(s);
+         setErrorMsg(s);
      }
      int corpconfwrap() {
         return 1;
@@ -186,7 +186,8 @@ extern int yydebug;
     PATH = 264,                    /* PATH  */
     ATTR = 265,                    /* ATTR  */
     STR = 266,                     /* STR  */
-    NL = 267                       /* NL  */
+    NL = 267,                      /* NL  */
+    BISON_OLD_ERR = 268            /* BISON_OLD_ERR  */
   };
   typedef enum yytokentype yytoken_kind_t;
 #endif
@@ -197,10 +198,10 @@ union YYSTYPE
 {
 #line 72 "corpconf.y"
 
-	CorpInfo* ci;
-	const char* val;
+    CorpInfo* ci;
+    const char* val;
 
-#line 204 "loadconf.cc"
+#line 205 "loadconf.cc"
 
 };
 typedef union YYSTYPE YYSTYPE;
@@ -233,14 +234,15 @@ enum yysymbol_kind_t
   YYSYMBOL_ATTR = 10,                      /* ATTR  */
   YYSYMBOL_STR = 11,                       /* STR  */
   YYSYMBOL_NL = 12,                        /* NL  */
-  YYSYMBOL_YYACCEPT = 13,                  /* $accept  */
-  YYSYMBOL_config = 14,                    /* config  */
-  YYSYMBOL_15_1 = 15,                      /* $@1  */
-  YYSYMBOL_block = 16,                     /* block  */
-  YYSYMBOL_statement = 17,                 /* statement  */
-  YYSYMBOL_outerBlock = 18,                /* outerBlock  */
-  YYSYMBOL_line = 19,                      /* line  */
-  YYSYMBOL_value = 20                      /* value  */
+  YYSYMBOL_BISON_OLD_ERR = 13,             /* BISON_OLD_ERR  */
+  YYSYMBOL_YYACCEPT = 14,                  /* $accept  */
+  YYSYMBOL_config = 15,                    /* config  */
+  YYSYMBOL_16_1 = 16,                      /* $@1  */
+  YYSYMBOL_block = 17,                     /* block  */
+  YYSYMBOL_statement = 18,                 /* statement  */
+  YYSYMBOL_outerBlock = 19,                /* outerBlock  */
+  YYSYMBOL_line = 20,                      /* line  */
+  YYSYMBOL_value = 21                      /* value  */
 };
 typedef enum yysymbol_kind_t yysymbol_kind_t;
 
@@ -571,7 +573,7 @@ union yyalloc
 #define YYLAST   43
 
 /* YYNTOKENS -- Number of terminals.  */
-#define YYNTOKENS  13
+#define YYNTOKENS  14
 /* YYNNTS -- Number of nonterminals.  */
 #define YYNNTS  8
 /* YYNRULES -- Number of rules.  */
@@ -580,7 +582,7 @@ union yyalloc
 #define YYNSTATES  29
 
 /* YYMAXUTOK -- Last valid token kind.  */
-#define YYMAXUTOK   267
+#define YYMAXUTOK   268
 
 
 /* YYTRANSLATE(TOKEN-NUM) -- Symbol number corresponding to TOKEN-NUM
@@ -620,15 +622,15 @@ static const yytype_int8 yytranslate[] =
        2,     2,     2,     2,     2,     2,     2,     2,     2,     2,
        2,     2,     2,     2,     2,     2,     2,     2,     2,     2,
        2,     2,     2,     2,     2,     2,     1,     2,     3,     4,
-       5,     6,     7,     8,     9,    10,    11,    12
+       5,     6,     7,     8,     9,    10,    11,    12,    13
 };
 
 #if YYDEBUG
 /* YYRLINE[YYN] -- Source line where rule number YYN was defined.  */
 static const yytype_uint8 yyrline[] =
 {
-       0,    88,    88,    88,    94,    96,    97,    98,   102,   108,
-     114,   123,   131,   132,   136,   142,   146,   150,   154
+       0,    92,    92,    92,    98,   100,   101,   102,   106,   112,
+     118,   127,   135,   136,   140,   146,   150,   154,   158
 };
 #endif
 
@@ -646,8 +648,8 @@ static const char *const yytname[] =
 {
   "\"end of file\"", "error", "\"invalid token\"", "KW_ATTRIBUTE",
   "KW_STRUCTURE", "KW_PROCESS", "KW_AT", "LBRACE", "RBRACE", "PATH",
-  "ATTR", "STR", "NL", "$accept", "config", "$@1", "block", "statement",
-  "outerBlock", "line", "value", YY_NULLPTR
+  "ATTR", "STR", "NL", "BISON_OLD_ERR", "$accept", "config", "$@1",
+  "block", "statement", "outerBlock", "line", "value", YY_NULLPTR
 };
 
 static const char *
@@ -723,16 +725,16 @@ static const yytype_int8 yycheck[] =
    state STATE-NUM.  */
 static const yytype_int8 yystos[] =
 {
-       0,    14,    15,     0,     1,     3,     4,     5,    10,    12,
-      16,    17,    18,    19,     6,     9,    11,    20,    20,    20,
-      20,    16,     7,    12,     9,    12,    16,    16,     8
+       0,    15,    16,     0,     1,     3,     4,     5,    10,    12,
+      17,    18,    19,    20,     6,     9,    11,    21,    21,    21,
+      21,    17,     7,    12,     9,    12,    17,    17,     8
 };
 
 /* YYR1[RULE-NUM] -- Symbol kind of the left-hand side of rule RULE-NUM.  */
 static const yytype_int8 yyr1[] =
 {
-       0,    13,    15,    14,    16,    16,    16,    16,    17,    17,
-      17,    18,    19,    19,    19,    19,    20,    20,    20
+       0,    14,    16,    15,    17,    17,    17,    17,    18,    18,
+      18,    19,    20,    20,    20,    20,    21,    21,    21
 };
 
 /* YYR2[RULE-NUM] -- Number of symbols on the right-hand side of rule RULE-NUM.  */
@@ -1207,7 +1209,47 @@ yydestruct (const char *yymsg,
   YY_SYMBOL_PRINT (yymsg, yykind, yyvaluep, yylocationp);
 
   YY_IGNORE_MAYBE_UNINITIALIZED_BEGIN
-  YY_USE (yykind);
+  switch (yykind)
+    {
+    case YYSYMBOL_PATH: /* PATH  */
+#line 85 "corpconf.y"
+            { delete[] ((*yyvaluep).val); }
+#line 1218 "loadconf.cc"
+        break;
+
+    case YYSYMBOL_ATTR: /* ATTR  */
+#line 85 "corpconf.y"
+            { delete[] ((*yyvaluep).val); }
+#line 1224 "loadconf.cc"
+        break;
+
+    case YYSYMBOL_STR: /* STR  */
+#line 85 "corpconf.y"
+            { delete[] ((*yyvaluep).val); }
+#line 1230 "loadconf.cc"
+        break;
+
+    case YYSYMBOL_statement: /* statement  */
+#line 84 "corpconf.y"
+            { delete ((*yyvaluep).ci); }
+#line 1236 "loadconf.cc"
+        break;
+
+    case YYSYMBOL_outerBlock: /* outerBlock  */
+#line 84 "corpconf.y"
+            { delete ((*yyvaluep).ci); }
+#line 1242 "loadconf.cc"
+        break;
+
+    case YYSYMBOL_value: /* value  */
+#line 85 "corpconf.y"
+            { delete[] ((*yyvaluep).val); }
+#line 1248 "loadconf.cc"
+        break;
+
+      default:
+        break;
+    }
   YY_IGNORE_MAYBE_UNINITIALIZED_END
 }
 
@@ -1473,101 +1515,101 @@ yyreduce:
   switch (yyn)
     {
   case 2: /* $@1: %empty  */
-#line 88 "corpconf.y"
-        {
-		result = new CorpInfo();
-	}
-#line 1481 "loadconf.cc"
+#line 92 "corpconf.y"
+    {
+        result = new CorpInfo();
+    }
+#line 1523 "loadconf.cc"
     break;
 
   case 8: /* statement: KW_ATTRIBUTE value  */
-#line 103 "corpconf.y"
-        {
-		(yyval.ci) = new CorpInfo();
-		result->attrs.push_back (std::pair<std::string,CorpInfo*>((yyvsp[0].val), (yyval.ci)));
-		delete [] (yyvsp[0].val);
-	}
-#line 1491 "loadconf.cc"
+#line 107 "corpconf.y"
+    {
+        (yyval.ci) = new CorpInfo();
+        result->attrs.push_back (std::pair<std::string,CorpInfo*>((yyvsp[0].val), (yyval.ci)));
+        delete [] (yyvsp[0].val);
+    }
+#line 1533 "loadconf.cc"
     break;
 
   case 9: /* statement: KW_STRUCTURE value  */
-#line 109 "corpconf.y"
-        {
-		(yyval.ci) = new CorpInfo();
-		result->structs.push_back (std::pair<std::string,CorpInfo*>((yyvsp[0].val), (yyval.ci)));
-		delete [] (yyvsp[0].val);
-	}
-#line 1501 "loadconf.cc"
+#line 113 "corpconf.y"
+    {
+        (yyval.ci) = new CorpInfo();
+        result->structs.push_back (std::pair<std::string,CorpInfo*>((yyvsp[0].val), (yyval.ci)));
+        delete [] (yyvsp[0].val);
+    }
+#line 1543 "loadconf.cc"
     break;
 
   case 10: /* statement: KW_PROCESS value  */
-#line 115 "corpconf.y"
-        {
-		(yyval.ci) = new CorpInfo();
-		result->procs.push_back (std::pair<std::string,CorpInfo*>((yyvsp[0].val), (yyval.ci)));
-		delete [] (yyvsp[0].val);
-	}
-#line 1511 "loadconf.cc"
+#line 119 "corpconf.y"
+    {
+        (yyval.ci) = new CorpInfo();
+        result->procs.push_back (std::pair<std::string,CorpInfo*>((yyvsp[0].val), (yyval.ci)));
+        delete [] (yyvsp[0].val);
+    }
+#line 1553 "loadconf.cc"
     break;
 
   case 11: /* outerBlock: statement  */
-#line 124 "corpconf.y"
-        {
-		(yyval.ci) = result;
-		result = (yyvsp[0].ci);
-	}
-#line 1520 "loadconf.cc"
+#line 128 "corpconf.y"
+    {
+        (yyval.ci) = result;
+        result = (yyvsp[0].ci);
+    }
+#line 1562 "loadconf.cc"
     break;
 
   case 13: /* line: outerBlock LBRACE NL block RBRACE  */
-#line 133 "corpconf.y"
-        {
-		result = (yyvsp[-4].ci);
-	}
-#line 1528 "loadconf.cc"
+#line 137 "corpconf.y"
+    {
+        result = (yyvsp[-4].ci);
+    }
+#line 1570 "loadconf.cc"
     break;
 
   case 14: /* line: ATTR value  */
-#line 137 "corpconf.y"
-        {
-		result->opts[(yyvsp[-1].val)] = (yyvsp[0].val);
-		delete [] (yyvsp[-1].val);
-		delete [] (yyvsp[0].val);
-	}
-#line 1538 "loadconf.cc"
+#line 141 "corpconf.y"
+    {
+        result->opts[(yyvsp[-1].val)] = (yyvsp[0].val);
+        delete [] (yyvsp[-1].val);
+        delete [] (yyvsp[0].val);
+    }
+#line 1580 "loadconf.cc"
     break;
 
   case 16: /* value: PATH  */
-#line 147 "corpconf.y"
-        {
-		(yyval.val) = (yyvsp[0].val);
-	}
-#line 1546 "loadconf.cc"
+#line 151 "corpconf.y"
+    {
+        (yyval.val) = (yyvsp[0].val);
+    }
+#line 1588 "loadconf.cc"
     break;
 
   case 17: /* value: STR  */
-#line 151 "corpconf.y"
-        {
-		(yyval.val) = (yyvsp[0].val);
-	}
-#line 1554 "loadconf.cc"
+#line 155 "corpconf.y"
+    {
+        (yyval.val) = (yyvsp[0].val);
+    }
+#line 1596 "loadconf.cc"
     break;
 
   case 18: /* value: KW_AT PATH  */
-#line 155 "corpconf.y"
-        {
-		char* c = new char[strlen((yyvsp[0].val))+2];
-		c[0] = '@';
-		c[1] = '\0';
-		strcat(c, (yyvsp[0].val));
-		delete [] (yyvsp[0].val);
-		(yyval.val) = c;//"@" + $2;
-	}
-#line 1567 "loadconf.cc"
+#line 159 "corpconf.y"
+    {
+        char* c = new char[strlen((yyvsp[0].val))+2];
+        c[0] = '@';
+        c[1] = '\0';
+        strcat(c, (yyvsp[0].val));
+        delete [] (yyvsp[0].val);
+        (yyval.val) = c;//"@" + $2;
+    }
+#line 1609 "loadconf.cc"
     break;
 
 
-#line 1571 "loadconf.cc"
+#line 1613 "loadconf.cc"
 
       default: break;
     }
@@ -1791,7 +1833,7 @@ yyreturnlab:
   return yyresult;
 }
 
-#line 165 "corpconf.y"
+#line 169 "corpconf.y"
 
 
 char corpconfCurrChar() {
@@ -1816,111 +1858,114 @@ bool tryToReadKeyword(string keyword) {
 }
 
 char* copyStr(string str) {
-	char* cstr = new char[str.size()+1];
-	str.copy(cstr, str.size());
-	cstr[str.size()] = '\0';
+    char* cstr = new char[str.size()+1];
+    str.copy(cstr, str.size());
+    cstr[str.size()] = '\0';
     return cstr;
 }
 
+#ifdef BISON_OLD
+#define YYerror BISON_OLD_ERR
+#endif
 int yylex() {
-	if (pos == s.size()) {
-		return 0;
-	}
-	// skip white spaces
-	while (corpconfCurrChar() == ' ' || corpconfCurrChar() == '\t') {
-		pos++;
-		if (pos == s.size()) {
-			return yylex();
-		}
-	}
-	// keywords
-	if (tryToReadKeyword("ATTRIBUTE"))
-		return KW_ATTRIBUTE;
-	if (tryToReadKeyword("STRUCTURE"))
-		return KW_STRUCTURE;
-	if (tryToReadKeyword("PROCESS"))
-		return KW_PROCESS;
-	if (tryToReadKeyword("AT"))
-		return KW_AT;
+    if (pos == s.size()) {
+        return 0;
+    }
+    // skip white spaces
+    while (corpconfCurrChar() == ' ' || corpconfCurrChar() == '\t') {
+        pos++;
+        if (pos == s.size()) {
+            return yylex();
+        }
+    }
+    // keywords
+    if (tryToReadKeyword("ATTRIBUTE"))
+        return KW_ATTRIBUTE;
+    if (tryToReadKeyword("STRUCTURE"))
+        return KW_STRUCTURE;
+    if (tryToReadKeyword("PROCESS"))
+        return KW_PROCESS;
+    if (tryToReadKeyword("AT"))
+        return KW_AT;
 
-	char c = corpconfCurrChar();
-	int start = pos++;
+    char c = corpconfCurrChar();
+    int start = pos++;
 
-	// skip comment
-	if (c == '#') {
-		while (pos < s.size() && corpconfCurrChar() != '\n'){
-			pos++;
-		}
-		return yylex();
-	}
+    // skip comment
+    if (c == '#') {
+        while (pos < s.size() && corpconfCurrChar() != '\n'){
+            pos++;
+        }
+        return yylex();
+    }
 
-	if (c == '\n' || c == '\r') {
-		lineno += 1;
-		return NL;
-	}
-	if (c == '{')
-		return LBRACE;
-	if (c == '}')
-		return RBRACE;
+    if (c == '\n' || c == '\r') {
+        lineno += 1;
+        return NL;
+    }
+    if (c == '{')
+        return LBRACE;
+    if (c == '}')
+        return RBRACE;
 
-	// attr ('A'..'Z') ('A'..'Z'|'0'..'9')*
-	if (c >= 'A' && c <= 'Z') {
-		for (; pos < s.size() && (corpconfIsAlpha(corpconfCurrChar()) || corpconfIsNumber(corpconfCurrChar())); pos++){
-			// empty
-		}
-		yylval.val = copyStr(s.substr(start, pos-start));
-		return ATTR;
-	}
-
-	// path
-	// ('a'..'z'|'0'..'9'|'/'|'.') ('a'..'z'|'A'..'Z'|'0'..'9'|'/'|'.'|'-'|'_')*
-	if ((c >= 'a' && c <= 'z') || corpconfIsNumber(c) || c == '/' || c == '.') {
-		for (; pos < s.size(); pos++) {
-			c = s[pos];
-			if (!corpconfIsAlpha(c) && !corpconfIsNumber(c) && c != '/' && c != '.' && c != '-' && c != '_')
-				break;
-		}
+    // attr ('A'..'Z') ('A'..'Z'|'0'..'9')*
+    if (c >= 'A' && c <= 'Z') {
+        for (; pos < s.size() && (corpconfIsAlpha(corpconfCurrChar()) || corpconfIsNumber(corpconfCurrChar())); pos++){
+            // empty
+        }
         yylval.val = copyStr(s.substr(start, pos-start));
-		return PATH;
-	}
+        return ATTR;
+    }
 
-	// str ('"' (~('"'|'\n'))* '"' | '\'' (~('\''|'\n'))* '\'')
-	// str = string between quotes
-	bool simple = (c == '\'');
-	bool doubled = (c == '"');
-	if (simple || doubled) {
-		char apostrophe = c;
-		int strBeg = pos;
-		while(true) {
-			if (pos == s.size() || s[pos] == '\n') {
-				printErrorMsg("wrong format of PATH!");
-				return yylex();
-			}
-			if (s[pos] == apostrophe)
-				break;
-			pos++;
-		}
-		yylval.val = copyStr(s.substr(strBeg, pos-strBeg));
-		pos++;
-		return STR;
-	}
+    // path
+    // ('a'..'z'|'0'..'9'|'/'|'.') ('a'..'z'|'A'..'Z'|'0'..'9'|'/'|'.'|'-'|'_')*
+    if ((c >= 'a' && c <= 'z') || corpconfIsNumber(c) || c == '/' || c == '.') {
+        for (; pos < s.size(); pos++) {
+            c = s[pos];
+            if (!corpconfIsAlpha(c) && !corpconfIsNumber(c) && c != '/' && c != '.' && c != '-' && c != '_')
+                break;
+        }
+        yylval.val = copyStr(s.substr(start, pos-start));
+        return PATH;
+    }
 
-	printErrorMsg("Unexpected end of input!");
-	return 0;
+    // str ('"' (~('"'|'\n'))* '"' | '\'' (~('\''|'\n'))* '\'')
+    // str = string between quotes
+    bool simple = (c == '\'');
+    bool doubled = (c == '"');
+    if (simple || doubled) {
+        char apostrophe = c;
+        int strBeg = pos;
+        while(true) {
+            if (pos == s.size() || s[pos] == '\n') {
+                setErrorMsg("wrong format of PATH!");
+                return YYerror;
+            }
+            if (s[pos] == apostrophe)
+                break;
+            pos++;
+        }
+        yylval.val = copyStr(s.substr(strBeg, pos-strBeg));
+        pos++;
+        return STR;
+    }
+
+    setErrorMsg("Unexpected end of input!");
+    return YYerror;
 }
 
 string getFileContent(const char *filename) {
-	ifstream in(filename, ios::in | ios::binary);
-	if (in) {
-		std::string contents;
-		in.seekg(0, std::ios::end);
-		contents.resize(in.tellg());
-		in.seekg(0, std::ios::beg);
-		in.read(&contents[0], contents.size());
-		in.close();
-		return(contents);
-	}
-	throw(errno);
+    ifstream in(filename, ios::in | ios::binary);
+    if (in) {
+        std::string contents;
+        in.seekg(0, std::ios::end);
+        contents.resize(in.tellg());
+        in.seekg(0, std::ios::beg);
+        in.read(&contents[0], contents.size());
+        in.close();
+        return(contents);
+    }
+    throw(errno);
 }
 
 #ifndef MANATEE_REGISTRY_STR
@@ -1936,7 +1981,7 @@ CorpInfo *loadCorpInfoNoDefaults (const std::string &corp_name_or_path) {
 }
 
 CorpInfo *loadCorpInfo (const std::string &corp_name_or_path, bool no_defaults) {
-	string configPath;
+    string configPath;
     ifstream input;
     struct stat dirstat;
     const char *registry = MANATEE_REGISTRY_STR;
@@ -1972,19 +2017,22 @@ CorpInfo *loadCorpInfo (const std::string &corp_name_or_path, bool no_defaults) 
     }
     input.close();
 
-	pos = 0;
-	lineno = 1;
-	s = getFileContent(configPath.c_str());
-	fname = configPath;
+    pos = 0;
+    lineno = 1;
+    s = getFileContent(configPath.c_str());
+    fname = configPath;
 
-	int ret = yyparse();
-        if (ret != 0) {
-            printErrorMsg("parse error");
-        }
+    int ret = yyparse();
+    if (ret != 0) {
+        delete result;
+        throw runtime_error(corpConfErrMsg);
+    }
 
     result->conffile = configPath;
-	if (!no_defaults) {
-		result->set_defaults(result, CorpInfo::Corpus_type);
-	}
+    if (!no_defaults) {
+        result->set_defaults(result, CorpInfo::Corpus_type);
+    }
     return result;
 }
+
+// vim: ts=4 sw=4 sta et sts=4 si cindent tw=80:

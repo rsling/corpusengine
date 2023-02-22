@@ -13,10 +13,7 @@ using namespace std;
 
 //-------------------- GenPosAttr<RevClass,TextClass> --------------------
 
-template <class RevClass, class TextClass,
-          class NormClass=MapBinFile<int64_t>,
-          class FreqClass=MapBinFile<uint32_t>,
-          class FloatFreqClass=MapBinFile<float> >
+template <class RevClass, class TextClass>
 class GenPosAttr : public PosAttr
 {
 public:
@@ -96,6 +93,7 @@ public:
             return new RevCntFreq<RevClass> (this, &rev);
         return WordList::get_stat(frqtype);
     }
+    virtual FreqIter* iter_freqs () { return rev.iter_freqs (); }
 };
 
 
@@ -117,8 +115,7 @@ typedef GenPosAttr<map_delta_revidx, map_big_delta_text>
         FD_FBD_PosAttr;
 typedef GenPosAttr<map_delta_revidx, giga_delta_text<MapBinFile<uint8_t> > >
         FD_FGD_PosAttr;
-typedef GenPosAttr<map_map_delta_revidx, map_map_giga_delta_text,
-                   BinFile<int> > NoMem_PosAttr;
+typedef GenPosAttr<map_map_delta_revidx, map_map_giga_delta_text> NoMem_PosAttr;
 typedef GenPosAttr<map_delta_revidx, int_text> MD_MI_PosAttr;
 typedef GenPosAttr<map_delta_revidx, int_text> FD_MI_PosAttr;
 

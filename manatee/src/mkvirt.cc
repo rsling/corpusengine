@@ -9,6 +9,7 @@
 #include <fstream>
 #include <iostream>
 #include <ios>
+#include <memory>
 
 
 using namespace std;
@@ -47,8 +48,9 @@ size_t make_full_lex (VirtualCorpus *vcorp, const string& attrname,
 {
     if (verbose)
         CERR << "lexicon:" << attrname << ", " << target << endl;
-    size_t first;
     PosAttr *a;
+    /*
+    size_t first = 0;
     for (first = 0; first < vcorp->segs.size(); first++) {
         try {
             a = vcorp->segs[first].corp->get_attr(attrname);
@@ -75,14 +77,14 @@ size_t make_full_lex (VirtualCorpus *vcorp, const string& attrname,
             // closing newid -- .seg0.nid
         }
         break;
-    }
+    }*/
 
-    write_lexicon wl (target, 500000);
-    for (size_t i = 0; i < first; i++) {
+    write_fsalex wl (target, true, false);
+    /* for (size_t i = 0; i < first; i++) {
         ToFile<int32_t> newid (target + n2str(i, ".nid"));
         newid (wl.str2id (defvalue));
-    }
-    for (size_t i = first + 1; i < vcorp->segs.size(); i++) {
+    } */
+    for (size_t i = 0; i < vcorp->segs.size(); i++) {
         if (verbose)
             CERR << "lexicon: seg:" << i << endl;
         ToFile<int32_t> newid (target + n2str(i, ".nid"));
@@ -122,8 +124,9 @@ void write_full_frq(VirtualCorpus *vcorp, const string &attrname,
         try {
             PosAttr *a = vcorp->segs[i].corp->get_attr(attrname);
             size_t r = a->id_range();
+            unique_ptr<FreqIter> fi(a->iter_freqs());
             for(size_t j = 0; j < r; j++) {
-                int64_t f = a->freq(j);
+                int64_t f = fi->next();
                 int ni = tonewid[j];
                 freqs[ni] += f;
             }
@@ -143,7 +146,7 @@ void prune_lex (PosAttr *pa, const string& target, bool verbose)
     const string tmptarget = target + ".tmp";
     {
     int id_range = pa->id_range();
-    write_lexicon new_lex (tmptarget, min (500000, id_range));
+    write_fsalex new_lex (tmptarget, true, false);
     ToFile<int64_t> freqs (tmptarget + ".frq");
     for (int i = 0; i < id_range; i++) {
         FastStream *s = pa->id2poss(i);
@@ -159,8 +162,10 @@ void prune_lex (PosAttr *pa, const string& target, bool verbose)
     }
     } // new_lex, freqs
     checked_rename(tmptarget + ".lex", target + ".lex");
+    checked_rename(tmptarget + ".fsa", target + ".fsa");
     checked_rename(tmptarget + ".lex.idx", target + ".lex.idx");
     checked_rename(tmptarget + ".lex.srt", target + ".lex.srt");
+    checked_rename(tmptarget + ".lex.isrt", target + ".lex.isrt");
     checked_rename(tmptarget + ".frq", target + ".frq");
 }
 

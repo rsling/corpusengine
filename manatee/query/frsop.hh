@@ -242,23 +242,37 @@ public:
 
 inline RangeStream *RQConcatNode (RangeStream *s1, RangeStream *s2)
 {
-    if (s1->end() && s1->epsilon())
+    if (s1->end() && s1->epsilon()) {
+        delete s1;
         return s2;
-    if (s2->end() && s2->epsilon())
+    }
+    if (s2->end() && s2->epsilon()) {
+        delete s2;
         return s1;
-    if (s1->end() || s2->end())
+    }
+    if (s1->end() || s2->end()) {
+        delete s1;
+        delete s2;
         return new Pos2Range(new EmptyStream());
+    }
     return new RQSortBeg (new RQConcatLeftEndSorted (new RQSortEnd (s1), s2));
 }
 
 inline RangeStream *RQConcatNodeUnsort (RangeStream *s1, RangeStream *s2)
 {
-    if (s1->end() && s1->epsilon())
+    if (s1->end() && s1->epsilon()) {
+        delete s1;
         return s2;
-    if (s2->end() && s2->epsilon())
+    }
+    if (s2->end() && s2->epsilon()) {
+        delete s2;
         return s1;
-    if (s1->end() || s2->end())
+    }
+    if (s1->end() || s2->end()) {
+        delete s1;
+        delete s2;
         return new Pos2Range(new EmptyStream());
+    }
     return new RQConcatLeftEndSorted (new RQSortEnd (s1), s2);
 }
 

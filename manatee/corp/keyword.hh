@@ -1,4 +1,4 @@
-//  Copyright (c) 2016-2021  Milos Jakubicek
+//  Copyright (c) 2016-2023  Milos Jakubicek
 
 #include <finlib/regpref.hh>
 #include "subcorp.hh"
@@ -50,6 +50,7 @@ public:
              unordered_set<string> &whitelist, const char *frqtype, vector<string> &addfreqs,
              vector<string> pos_filters, vector<string> neg_filters,
              FILE* progress);
+    ~Keyword() {for (auto &p: heap) delete p;}
     int size() {return heap.size();}
     const kwitem* next() {return (curr < size()) ? heap[curr++] : NULL;}
 };

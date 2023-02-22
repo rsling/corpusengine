@@ -56,6 +56,10 @@ public:
 #include "buildin_tables.cc"
 #endif
     }
+    ~pcre_locale_tables() {
+        for (const auto& l : loc2tab)
+            pcre_free((void*) l.second);
+    }
     tab_t operator [] (const char *locale) {
         if (locale == NULL)
             return NULL;
@@ -275,7 +279,7 @@ regexp_pattern::~regexp_pattern()
 #if defined USE_REGEX
         regfree (comp);
 #elif defined USE_PCRE
-        free (comp);
+        pcre_free (comp);
 #elif defined USE_ICU
         //delete comp;
 #endif
