@@ -570,62 +570,6 @@ def get_corp_info(corp, registry=0, gramrels=0, corpcheck=0, struct_attr_stats=0
         })
     return result
 
-
-def get_colloc_format(corp):
-    """
-    Find out what format is uder to create terms. 
-    Available: <str>_<str>-., <str> <str>, <str> <str>-., <str>_<str>
-    """
-    term_def_file = corp.get_conf('TERMDEF')
-    colloc_re = re.compile(r'^\*COLLOC\s+"(.*)"$')
-    colloc_format = []
-    with open(term_def_file, 'r') as f:
-        for line in f:
-            if colloc_re.match(line):
-                colloc_format.append(colloc_re.match(line).group(1))
-    return max(colloc_format, key=len)
-
-
-def get_normalized_term(colloc_format, term, query=False):
-    """
-    Normalize term according specificattion form term grammar.
-    replace " " with "_", "$" with "-."
-    :param colloc_format: str, longest term specification from grammar file
-    :param term: str, input term
-    :param query: bool, if the final form will be used in query (can use regula expression)
-    """
-    is_pos = False
-    whitespace = False
-    norm_term = ''
-
-    if re.match('^.*?-[a-z]$', colloc_format):
-        is_pos = True
-        pos = re.match('^.*?(-[a-z])$', colloc_format).group(1)
-    if " " in colloc_format:
-        whitespace = True
-
-    if not is_pos and whitespace:
-        norm_term = re.sub('-.$', '', term.replace("_", " "))
-    elif not is_pos and not whitespace:
-        norm_term = re.sub('-.$', '', term.replace(" ", "_"))
-    elif is_pos and not whitespace:
-        norm_term = term.replace(" ", "_")
-        if not re.match('^.*?-.$', term):
-            norm_term = norm_term + ('-.' if query else pos)
-    elif is_pos and whitespace:
-        norm_term = term.replace("_", " ")
-        if not re.match('^.*?-.$', term):
-            norm_term += norm_term + ('-.' if query else pos)
-
-    return norm_term
-
-
-def get_term_str(corp, l2_corp, l1t, l2t):
-    colloc_format_l1 = get_colloc_format(corp)
-    colloc_format_l2 = get_colloc_format(l2_corp)
-    return get_normalized_term(colloc_format_l1, l1t, query=True), get_normalized_term(colloc_format_l2, l2t, query=True)
-
-
 def get_biterms(corp, l2_corp=None, limit=1000):
     path = corp.get_conf('PATH')
     if not l2_corp.corpname:
@@ -640,13 +584,11 @@ def get_biterms(corp, l2_corp=None, limit=1000):
             if not line:
                 break
             l1t, l2t, fab, fa, fb, l1s, l2s, ld = line.split('\t')
-            l1t_norm, l2t_norm = get_term_str(corp, l2_corp, l1t, l2t)
             l1str = re.sub('-.$', '', l1t.replace("_", " "))
             l2str = re.sub('-.$', '', l2t.replace("_", " "))
-
+            
             # l1t and l2t - strings from *.biters file
-            # l1t_norm and l2t_norm - strings generated according to term grammar which does not necessarily have to be same as results in *.biterms
-            yield [l1str, l2str, int(fab), int(fa), int(fb), float(l1s), float(l2s), float(ld), l1t, l2t, f'[term("{l1t_norm}")]', f'[term("{l2t_norm}")]']
+            yield [l1str, l2str, int(fab), int(fa), int(fb), float(l1s), float(l2s), float(ld), l1t, l2t]
             l1t_set.add(l1t)
 
 def get_trends(corp, sattr, attr, subcpath, trends_re, sort_by,

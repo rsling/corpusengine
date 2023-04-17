@@ -18,6 +18,12 @@ trend_dict = {2: 'sharp increase',
               -1: 'decrease',
               -2: 'sharp decrease'}
 
+def scoll(o):
+    if o.get('coll'):
+        return f'<coll>' + o.get('str', o.get('strc', '')) + o.get('attr', '') + f'</coll>'
+    else:
+        return o.get('str', o.get('strc', '')) + o.get('attr', '')
+
 def s(o):
     return o.get('str', o.get('strc', '')) + o.get('attr', '')
 
@@ -81,7 +87,10 @@ def get_attr_name(attr, methodname=None):
         'freqs___rel': 'Relative density',
         'freqml___rel': 'Relative density',
         'norm:l': 'Words',
-        'example': 'Example'
+        'example': 'Example',
+        'hwd': 'Headword',
+        'rel': 'Relation',
+        'col': 'Collocation',
     }
     if methodname and methodname + '___' + attr in attr_map:
         return attr_map[methodname + '___' + attr]
@@ -119,6 +128,21 @@ def get_attr_formatted_value(attr, value, escape_function=None, format=None):
         return '%.2f' % float(value or '0.0')
 
 
+def get_frq_attrs(data):
+    all_attrs = []
+    for attr in data["FCrit"]:
+        all_attrs += re.findall('([^ ]+)/.*?', attr['fcrit'])
+
+    # raise Exception(f'{all_attrs}\n{data["ref_list"]}')
+    if not False in [x in data['ref_list'] for x in all_attrs]:
+        return ['frq', 'rel', 'reltt', 'example']
+    else:
+        if int(data['concsize']) < int(data['fullsize']):
+            return ['frq', 'poc', 'example']
+        else:
+            return ['frq', 'fpm', 'poc', 'example']
+        
+
 def txt(methodname, data, outf, nl, params):
     export_note = params.get('export_note', '')
     if export_note:
@@ -141,14 +165,14 @@ def txt(methodname, data, outf, nl, params):
                 outf.write("#%s " % linegroup)
             if params.get('refs'):
                 outf.write('%s | ' % t(','.join(l.get('Refs', []))))
-            outf.write(' '.join([t(s(x)) for x in l['Left']]) + ' ')
+            outf.write(' '.join([t(scoll(x)) for x in l['Left']]) + ' ')
             if params.get('sepkwic', False):
                 outf.write('<<<')
-            outf.write(' '.join([t(s(x)) for x in l['Kwic']]))
+            outf.write(' '.join([t(scoll(x)) for x in l['Kwic']]))
             if params.get('sepkwic', False):
                 outf.write('>>>')
             outf.write(' ')
-            outf.write(' '.join([t(s(x)) for x in l['Right']]) + ' ')
+            outf.write(' '.join([t(scoll(x)) for x in l['Right']]) + ' ')
             if data.get('gdex_scores', False):
                 gdex_sore = "{:.5f}".format(data['gdex_scores'][l['toknum']])
                 outf.write(' | {}'.format(gdex_sore))
@@ -170,7 +194,7 @@ def txt(methodname, data, outf, nl, params):
             outf.write(nl)
 
     elif methodname.startswith('freq') or methodname == 'struct_wordlist':
-        all_attrs = ['frq', 'rel', 'fpm', 'poc', 'reltt', 'example']
+        all_attrs = get_frq_attrs(data)
         for block in data['Blocks']:
             items = block['Items']
             if block.get('blockname', ''):
@@ -326,11 +350,11 @@ def csv(methodname, data, outf, nl, params):
             outf.write('"%s",' % c(','.join(line.get('Refs', []))))
             if data.get('righttoleft', False):
                 outf.write(RTL)
-            outf.write('"' + ' '.join([c(s(x)) for x in l['Left']]))
+            outf.write('"' + ' '.join([c(scoll(x)) for x in l['Left']]))
             outf.write(delimiter)
             outf.write(' '.join([c(s(x)) for x in l['Kwic']]))
             outf.write(delimiter)
-            outf.write(' '.join([c(s(x)) for x in l['Right']]) + '"')
+            outf.write(' '.join([c(scoll(x)) for x in l['Right']]) + '"')
             if data.get('righttoleft', False):
                 outf.write(LTR)
             if data.get('gdex_scores', False):
@@ -359,7 +383,7 @@ def csv(methodname, data, outf, nl, params):
             outf.write(nl)
 
     elif methodname.startswith('freq') or methodname == 'struct_wordlist':
-        all_attrs = ['frq', 'rel', 'fpm', 'poc', 'reltt' ,'example']
+        all_attrs = get_frq_attrs(data)
         for block in data['Blocks']:
             items = block['Items']
             if block.get('blockname', ''):
@@ -391,7 +415,14 @@ def csv(methodname, data, outf, nl, params):
         nest_ngrams = params.get('nest_ngrams', 0)
 
         def print_line(item, level=0):
-            value_list = [get_attr_formatted_value(attr, item[attr], ct) for attr in attr_list]
+            if params.get('wlattr') == 'WSCOLLOC': # wordlist from collocations
+                hwd, rel, col = item['str'].split('\t')[:3]
+                value_list = [get_attr_formatted_value('str', hwd, ct),
+                              get_attr_formatted_value('str', rel, ct),
+                              get_attr_formatted_value('str', col, ct)]
+            else:
+                value_list = [get_attr_formatted_value('str', item['str'], ct)]
+            value_list += [get_attr_formatted_value(attr, item[attr], ct) for attr in attr_list]
             value_list[0] = '—' * level + value_list[0]
             outf.write(','.join(value_list) + nl)
 
@@ -406,9 +437,14 @@ def csv(methodname, data, outf, nl, params):
                 + params.get('wlnums', '').split(',')  \
                 + (['relfreq'] if params.get('relfreq', False) else [])  \
                 + (['reldocf'] if params.get('reldocf', False) else [])
-            attr_list = ['str'] + list(filter(lambda attr: attr in attrs and attr in items[0], all_attrs))
-            head_list = [get_attr_name(attr) for attr in attr_list]
-            outf.write(','.join(head_list) + nl)
+
+            attr_list = list(filter(lambda attr: attr in attrs and attr in items[0], all_attrs))
+
+            if params.get('wlattr') == 'WSCOLLOC': # wordlist from collocations
+                outf.write(','.join([get_attr_name(attr) for attr in ['hwd', 'rel', 'col'] + attr_list]) + nl)
+            else:
+                outf.write(','.join([get_attr_name(attr) for attr in ['str'] + attr_list]) + nl)
+
             for i in data['Items']:
                 print_line(i)
                 if usengrams == 1 and nest_ngrams == 1 and i.get('children', []):
@@ -596,9 +632,9 @@ def xlsx(methodname, data, outf, nl, params):
                 linegroup = l['linegroup'] if l.get('linegroup', '_') != '_' else ''
                 value_list.append(linegroup)
             value_list.append(','.join(l.get('Refs', [])))
-            left = ' '.join([s(x) for x in l['Left']])
+            left = ' '.join([scoll(x) for x in l['Left']])
             kwic = ' '.join([s(x) for x in l['Kwic']])
-            right = ' '.join([s(x) for x in l['Right']])
+            right = ' '.join([scoll(x) for x in l['Right']])
 
             # View mode
             if params.get('viewmode') == 'kwic':
@@ -636,7 +672,7 @@ def xlsx(methodname, data, outf, nl, params):
             content.append(value_list)
 
     elif methodname.startswith('freq') or methodname == 'struct_wordlist':
-        all_attrs = ['frq', 'rel', 'fpm', 'poc', 'reltt', 'example']
+        all_attrs = get_frq_attrs(data)
         for block in data['Blocks']:
             items = block['Items']
             if block.get('blockname', ''):
@@ -666,10 +702,19 @@ def xlsx(methodname, data, outf, nl, params):
         all_attrs = ['str', 'frq', 'relfreq', 'docf', 'reldocf', 'arf', 'aldf', 'star:f', 'rnk:f', 'norm:l', 'token:l']
         usengrams = params.get('usengrams', "0")
         nest_ngrams = params.get('nest_ngrams', "0")
+
         def print_line(item, workbook=None, level=0):
-            value_list = [get_attr_formatted_value(attr, item[attr], nt, format='xlsx') for attr in attr_list]
+            if params.get('wlattr') == 'WSCOLLOC': # wordlist from collocations
+                hwd, rel, col = item['str'].split('\t')[:3]
+                value_list = [get_attr_formatted_value('str', hwd, double_spaces_tab, format='xlsx'),
+                              get_attr_formatted_value('str', rel, double_spaces_tab, format='xlsx'),
+                              get_attr_formatted_value('str', col, double_spaces_tab, format='xlsx')]
+            else:
+                value_list = [get_attr_formatted_value('str', item['str'], double_spaces_tab, format='xlsx')]
+            value_list += [get_attr_formatted_value(attr, item[attr], double_spaces_tab, format='xlsx') for attr in attr_list]
             value_list[0] = '—' * level + value_list[0]
             workbook.append(value_list)
+
         def nested(ngram, level=0):
             if level:
                 print_line(ngram, workbook=content, level=level)
@@ -681,9 +726,13 @@ def xlsx(methodname, data, outf, nl, params):
                 + params.get('wlnums', '').split(',')  \
                 + (['relfreq'] if params.get('relfreq', False) else [])  \
                 + (['reldocf'] if params.get('reldocf', False) else [])
-            attr_list = ['str'] + list(filter(lambda attr: attr in attrs and attr in items[0], all_attrs))
-            head_list = [get_attr_name(attr) for attr in attr_list]
-            content.append(head_list)
+
+            attr_list = list(filter(lambda attr: attr in attrs and attr in items[0], all_attrs))
+
+            if params.get('wlattr') == 'WSCOLLOC': # wordlist from collocations
+                content.append([get_attr_name(attr) for attr in ['hwd', 'rel', 'col'] + attr_list])
+            else:
+                content.append([get_attr_name(attr) for attr in ['str'] + attr_list])
             for i in data['Items']:
                 print_line(i, content)
                 if usengrams == 1 and nest_ngrams == 1 and i.get('children', []):
@@ -1025,9 +1074,9 @@ def xml(methodname, data, outf, nl, params):
                     outf.write(' gdex_score="{}"'.format(gdex_sore))
                 outf.write('>' + nl)
 
-                left = ' '.join([n(s(x)) for x in l['Left']])
+                left = ' '.join([n(scoll(x)) for x in l['Left']])
                 kwic = ' '.join([n(s(x)) for x in l['Kwic']])
-                right = ' '.join([n(s(x)) for x in l['Right']])
+                right = ' '.join([n(scoll(x)) for x in l['Right']])
                 if params.get('viewmode') == 'kwic':
                     outf.write('    <left>%s</left>' % left + nl)
                     outf.write('    <kwic>%s</kwic>' % kwic + nl)
@@ -1049,7 +1098,7 @@ def xml(methodname, data, outf, nl, params):
             outf.write('</concordance>' + nl)
 
         elif methodname.startswith('freq') or methodname == 'struct_wordlist':
-            all_attrs = ['frq', 'rel', 'fpm', 'poc', 'reltt', 'example']
+            all_attrs = get_frq_attrs(data)
             outf.write('<frequency>' + nl)
             for block in data['Blocks']:
                 attrd = {x['s']:n(x['n']) for x in block['Head'] if 'id' in x}
@@ -1093,8 +1142,15 @@ def xml(methodname, data, outf, nl, params):
             nest_ngrams = params.get('nest_ngrams', "0")
 
             def print_line(item, level=0):
-                outf.write('  <item>' + nl)
-                outf.write('    <str>%s</str>' % ('—' * level + get_attr_formatted_value('str', item['str'], double_spaces_tab)) + nl)
+                if params.get('wlattr') == 'WSCOLLOC': # wordlist from collocations
+                    hwd, rel, col = item['str'].split('\t')[:3]
+                    outf.write('  <item>' + nl)
+                    outf.write('    <hwd>%s</hwd>' % get_attr_formatted_value('str', hwd, double_spaces_tab) + nl)
+                    outf.write('    <rel>%s</rel>' % get_attr_formatted_value('str', rel, double_spaces_tab) + nl)
+                    outf.write('    <col>%s</col>' % get_attr_formatted_value('str', col, double_spaces_tab) + nl)
+                else:
+                    outf.write('  <item>' + nl)
+                    outf.write('    <str>%s</str>' % ('—' * level + get_attr_formatted_value('str', item['str'], double_spaces_tab)) + nl)
                 for attr in attr_list:
                     node_name = attr.replace(':', '_')
                     outf.write('    <%s>%s</%s>' % (node_name, get_attr_formatted_value(attr, item[attr], double_spaces), node_name) + nl)
@@ -1111,7 +1167,9 @@ def xml(methodname, data, outf, nl, params):
                     + params.get('wlnums', '').split(',')  \
                     + (['relfreq'] if params.get('relfreq', False) else [])  \
                     + (['reldocf'] if params.get('reldocf', False) else [])
+
                 attr_list = list(filter(lambda attr: attr in attrs and attr in items[0], all_attrs))
+
                 outf.write('<wordlist attr="%s">' % params.get('wlattr', '') + nl)
                 for i in items:
                     print_line(i)

@@ -61,7 +61,7 @@ def add_to_map (_cache_dir, pid_dir, subchash, key, size):
         f.seek(0)
         pickle.dump (kmap, f)
         server = ConcServer (pid_dir + ret + ".log")
-        pidfile = open(pid_dir + ret + ".pid", "w")
+        pidfile = open((pid_dir + ret + ".pid").encode("utf-8"), "w")
         pidfile.write (str(server.server_port) + "\n")
         pidfile.write (str(os.getpid()) + "\n")
         pidfile.close()
@@ -107,21 +107,21 @@ def get_cached_conc (corp, subchash, q, _cache_dir, pid_dir, minsize):
         if cache_val:
             cache_id, size = cache_val[0], cache_val[1]
             cachefile = os.path.join (_cache_dir, cache_id + '.conc')
-            pidfile = os.path.realpath (pid_dir + cache_id + ".pid")
+            pidfile = os.path.realpath ((pid_dir + cache_id + ".pid").encode("utf-8"))
             if size == -1: # not yet finished
                 try:
-                     server_port = open(pid_dir + cache_id + ".pid").readline()[:-1]
+                     server_port = open((pid_dir + cache_id + ".pid").encode("utf-8")).readline()[:-1]
                      return i, get_server_conc (corp, server_port, minsize)
                 except (socketerror, BadStatusLine): # did we finish meanwhile?
                     saved = load_map (_cache_dir)
                     cache_val = saved.get ((subchash, q[:i]))
                     cache_id = cache_val[0]
                     cachefile = os.path.join (_cache_dir, cache_id + '.conc')
-                    pidfile = os.path.realpath (pid_dir + cache_id + ".pid")
+                    pidfile = os.path.realpath ((pid_dir + cache_id + ".pid").encode("utf-8"))
                     if cache_val and cache_val[1] == -1 \
-                                 and os.path.exists (cachefile): # dead item
-                        os.remove (cachefile)
-            if not os.path.exists (cachefile): # broken cache
+                                 and os.path.exists (cachefile.encode("utf-8")): # dead item
+                        os.remove (cachefile.encode("utf-8"))
+            if not os.path.exists (cachefile.encode("utf-8")): # broken cache
                 del_from_map (_cache_dir, subchash, q[:i])
                 try:
                     os.remove (pidfile)

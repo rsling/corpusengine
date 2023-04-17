@@ -55,6 +55,7 @@ import sys, os, re, signal, json, hashlib, shlex, time, smtplib, inspect
 from version import version
 import re
 
+smtp_servers = ['localhost']
 server_name = 'localhost'
 server_port = 8333
 job_dir = '/var/lib/ske/jobs'
@@ -555,11 +556,13 @@ class JobServer (BaseHTTPRequestHandler):
     @staticmethod
     def get_smtp (jobid):
         """Return smtplib.SMTP (or None + write into log, if not possible)"""
-        try:
-            return smtplib.SMTP('localhost')
-        except:
-            JobServer.log_event (jobid, "Failed to initialize SMTP")
-            return None
+        for server in smtp_servers:
+            try:
+                return smtplib.SMTP(server)
+            except Exception as e:
+                JobServer.log_event (jobid, "Failed to initialize SMTP server '%s' with error: %s" % (server, str(e)))
+        JobServer.log_event (jobid, "Failed to initialize any SMTP server.")
+        return None
 
     @staticmethod
     def job_finished (signum, frame):
@@ -754,7 +757,8 @@ Options may be:
 -p, --port PORT  Server port, defaults to %d
 -e, --email EMAIL  Server admin e-mail, defaults to %s
 -f, --jobprefix PREFIX	Prefix for jobids, defaults to ""
--l, --log FILE   Logfile, defaults to stderr""" % \
+-l, --log FILE   Logfile, defaults to stderr
+-m, --mailservers SMTP    Whitespace separated list of SMTP servers""" % \
 (sys.argv[0], jobdir, name, port, email))
 
 if __name__ == '__main__':
@@ -776,6 +780,8 @@ if __name__ == '__main__':
             job_log = a
         elif o in ("-f", "--jobprefix"):
             jobprefix = a
+        elif o in ("-m", "--mailservers"):
+            smtp_servers = a.split()
     httpd = HTTPServer((server_name, server_port), JobServer)
     signal.signal (signal.SIGCHLD, JobServer.job_finished)
     origstderr = sys.stderr

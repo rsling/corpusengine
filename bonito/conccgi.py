@@ -20,6 +20,10 @@ from conclib import strkwiclines
 
 def onelevelcrit (prefix, attr, ctx, pos, fcode, icase, bward='', empty=''):
     fromcode = {'lc': '<0', 'rc': '>0', 'kl': '<0', 'kr': '>0'}
+    if type(icase) == type(True):
+        icase = {True: 'i', False: ''}[icase]
+    if type(bward) == type(True):
+        bward = {True: 'r', False: ''}[bward]
     suffix = '%s%s%s' % (icase, bward, empty)
     attrpart = '%s%s%s%s ' % (prefix, attr, '/' if suffix != '' else '', suffix)
     if not ctx:
@@ -150,36 +154,6 @@ def get_n_gdex_examples(query, corp, ref_corpname, number):
             right = line['right']
             out.append((sentence(left + kwic + right), 'reference_corpus'))
 
-    return out
-
-
-def get_n_gdex_examples_parallel(term1, term2, corp_name_l1, corp_name_l2, number):
-    """
-    Extract N examples sentences sorted by GDEX score and their aligned parts.
-    look to reference corpus
-    :param corp_name_l1: str, source corpus name
-    :param corp_name_l2: str, target corpus name
-    :param term1: str, source term
-    :param term2: str, target term
-    :param number: int
-    :return: list
-    """
-
-    out = []
-    conc = gdex_examples(corp_name_l1, f'{term1} within {corp_name_l2}:{term2}', number)
-    examples_l1 = strkwiclines(conc, 0, number, '1:s', '1:s')
-    conc.switch_aligned(conc.orig_corp.get_conffile())
-    conc.add_aligned(corp_name_l2)
-    conc.switch_aligned(corp_name_l2)
-    examples_l2 = strkwiclines(conc, 0, number, '1:s', '1:s')
-
-    for i in range(number):
-        try:
-            if examples_l1[i].get('kwic') and examples_l2[i].get('kwic'):
-                out.append((sentence(examples_l1[i]['left'] + examples_l1[i]['kwic'] + examples_l1[i]['right']),
-                            sentence(examples_l2[i]['left'] + examples_l2[i]['kwic'] + examples_l2[i]['right'])))
-        except IndexError:
-            pass
     return out
 
 
@@ -373,7 +347,7 @@ class ConcCGI (UserCGI):
                     'language_id': mc.get_conf('LANGUAGE'),
                     'language_name': mc.get_conf('LANGUAGE'),
                     'sizes': dict([x.split() for x in mc.get_sizes().split('\n')\
-                            if len(x.split(' ')) == 2]),
+                            if len(x.split()) == 2]),
                     'compilation_status': mc.get_sizes() and 'COMPILED' or 'READY',
                     'new_version': mc.get_conf('NEWVERSION'),
                     'name': mc.get_conf('NAME'),
@@ -547,9 +521,11 @@ class ConcCGI (UserCGI):
                 newsegment = {}
                 if segment['class'] == 'strc':
                     newsegment['strc'] = segment['str']
-                elif segment['class'] == 'coll':
+                elif 'coll' in segment['class']:
                     newsegment['coll'] = 1
                     newsegment['str'] = segment['str']
+                    if re.search(r'coll\d+', segment['class']):
+                        newsegment['coll_label'] = int(re.search(r'coll(\d+)', segment['class']).group(1))
                 elif segment['class'] == 'attr' and i>0:
                     newsegments[-1]['attr'] = segment['str']
                 elif '#' in segment['class']:
@@ -581,6 +557,17 @@ class ConcCGI (UserCGI):
                 elif newsegment:
                         newsegments.append(newsegment)
             line[k] = newsegments
+
+    def get_ref_list(self):
+        """
+        Computes list of all possible struc.attr values to be able to export only the required columns
+        return: list of struct.attr
+        """
+        result = []
+        for struct in self.corp_info()['structures']:
+            for attr in struct['attributes']:
+                result.append(struct['name'] + '.' + attr['name'])
+        return result
 
     def concordance (self):
         "concordance API for Platypus"
@@ -1094,7 +1081,7 @@ class ConcCGI (UserCGI):
     examples = 0
     group = 0
     hitlen = 0
-    def freqs(self, fcrit=[], flimit=0, freq_sort='', ml=0, showfpm=1, showpoc=0):
+    def freqs(self, fcrit=[], flimit=0, freq_sort='', ml=0):
         "display a frequency list"
         import operator
         def parse_fcrit(fcrit):
@@ -1118,6 +1105,8 @@ class ConcCGI (UserCGI):
             kwcls = self.call_function(conclib.kwicpage, (conc,))['Lines']
             if len(kwcls):
                 self.hitlen = max([line['hitlen'] for line in kwcls])
+                
+        # For freqml computed on multiple attributes this is not appicable
         for cr in fcrit:
             attr = cr.split()[0].split('/')[0]
             if not '.' in attr:
@@ -1165,11 +1154,11 @@ class ConcCGI (UserCGI):
             for item in b['Items']:
                 item['pfilter'], item['nfilter'] = '', ''
                 item['pfilter_list'] = []
-                if showfpm:
-                    item['fpm'] = (item.get('frq', 0) / float(csize)) * 1000000
-                if showpoc:
-                    # 10M restriction -> use conc.size() (size of concordace computed on <=10M) insted of conc.fullsize() (whole corpus)
-                    item['poc'] = (item.get('frq', 0) / float(conc.size())) * 100 
+                item['poc'] = (item.get('frq', 0) / float(conc.size())) * 100  # 10M restriction: conc.size() instead of conc.fullsize()
+                item['fpm'] = (item.get('frq', 0) / float(csize)) * 1000000
+                if conc.size() < conc.fullsize():  # 10M restriction: fpm value does not correspond to reality use "poc" instead
+                    item['fpm'] = 0
+                    
         ## generating positive and negative filter references
         for b_index, block in enumerate(result['Blocks']):
             curr_fcrit = fcrit[b_index]
@@ -1237,6 +1226,8 @@ class ConcCGI (UserCGI):
                          {'Word': [{'n': 'no correction' }], 'frq': freq,
                           'pfilter': pfilter, 'nfilter': corr_nfilter,
                           'norel': 1, 'fbar' :0} )
+        if self.format != 'json': 
+            result['ref_list'] = self.get_ref_list()
         return result
 
     def freqml (self, flimit=0, freqlevel=1,
@@ -1248,15 +1239,14 @@ class ConcCGI (UserCGI):
                 ml6attr='word', ml6pos=1, ml6icase='', ml6fcode='rc',
                 ml1ctx='0', ml2ctx='0', ml3ctx='0', ml4ctx='0', ml5ctx='0',
                 ml6ctx='0', ml1bwarde=1, ml2bwarde=1, ml3bwarde=1,
-                ml4bwarde=1, ml5bwarde=1, ml6bwarde=1, showfpm=1, showpoc=0):
+                ml4bwarde=1, ml5bwarde=1, ml6bwarde=1):
         "multilevel frequency list"
         l = locals()
-        fcrit = ' '.join([onelevelcrit ('', l['ml%dattr'%i],
-                                        l['ml%dctx'%i], l['ml%dpos'%i],
-                                        l['ml%dfcode'%i], l['ml%dicase'%i], 'e' if l['ml%dbwarde'%i] == 1 else '')
-                         for i in range(1, freqlevel+1)])
+        fcrit = ' '.join([onelevelcrit ('', l['ml%dattr'%i], l['ml%dctx'%i], l['ml%dpos'%i], 
+                                        l['ml%dfcode'%i], l['ml%dicase'%i], 
+                                        'e' if l['ml%dbwarde'%i] == 1 else '') for i in range(1, freqlevel+1)])
         ml = '.' not in ml1attr
-        result = self.freqs([fcrit], flimit, self.freq_sort, ml, showfpm, showpoc)
+        result = self.freqs([fcrit], flimit, self.freq_sort, ml)
         result['ml'] = ml
         return result
 
@@ -1346,6 +1336,8 @@ class ConcCGI (UserCGI):
         self.process_concordance_query()
         self.fcrit = fcrit
         conc = self.call_function(conclib.get_conc, (self._corp(),), asyn=0)
+        if not conc.size():
+            raise RuntimeError('Concordance is empty.')
         values = conclib.manatee.IntVector([0]*res)
         begs = conclib.manatee.IntVector([0]*res)
         conc.distribution(values, begs, ampl, normalize)
@@ -1508,7 +1500,7 @@ class ConcCGI (UserCGI):
             m = re.match(r'(\(\?[a-zA-Z]\))?(.*)', wlpat)
             if m.group(1):
                 regex_inline_flags += m.group(1)[1:-1]
-            wlpat = '^%s$' % m.group(2)
+            wlpat = '^%s$' % re.sub(' ', r'\\s+', m.group(2))
         self.check_wl_compatibility(wltype, ref_usesubcorp)
         result= { 'new_maxitems': self.wlmaxitems,
                   'wllimit': self._wordlist_max_size }
@@ -2359,9 +2351,6 @@ class ConcCGI (UserCGI):
             if rc_tb.endswith("-ws"): # XXX
                 rc_tb = rc_tb[:-3]
             rc_wl = rc.get_wordlist(rc_tb)
-            colloc_format = corplib.get_colloc_format(c)
-            self.blacklist = [corplib.get_normalized_term(colloc_format, s) for s in self.blacklist]
-            self.wlwords = [corplib.get_normalized_term(colloc_format, s) for s in self.wlwords]
         elif attr == "WSCOLLOC":
             import wmap
             c_ws = wmap.WMap(c.get_conf("WSBASE"), c)
@@ -2544,10 +2533,6 @@ class ConcCGI (UserCGI):
         lexicon_dict = defaultdict(list)
         for b in bitgen:
             if can_return(b[0], b[1], filters):
-                if examples_no > 0:
-                    examples = get_n_gdex_examples_parallel(b[10], b[11], self._corp(),
-                                                            l2_corpname.strip().split('/')[-1], int(examples_no))
-                    b.append(examples)
                 if b[0] not in lexicon_dict:
                     lexicon_list.append(b[0])
                 lexicon_dict[b[0]].append(b)
@@ -2559,6 +2544,45 @@ class ConcCGI (UserCGI):
             "limit": limit,
             "note": note,
         }
+
+    
+    def par_gdex_examples(self, terms=[], corpname='', l2_corpname='', number=1, kwic=1):
+        """
+        Extract N examples sentences sorted by GDEX score and their aligned parts.
+        look to reference corpus
+        :param corp_name_l1: str, source corpus name
+        :param corp_name_l2: str, target corpus name
+        :param term1: str, source term
+        :param term2: str, target term
+        :param number: int
+        :return: list
+        """
+
+        # raise Exception(self.corpname)
+        out = {'Biterm_examples': {}}
+        l2_corp = l2_corpname.strip().split('/')[-1]
+        for term1, term2 in terms:
+            conc = gdex_examples(self._corp(), f'[term("{term1}")] within {l2_corp}:[term("{term2}")]', number)
+            examples_l1 = strkwiclines(conc, 0, number, '1:s', '1:s')
+            conc.switch_aligned(conc.orig_corp.get_conffile())
+            conc.add_aligned(l2_corp)
+            conc.switch_aligned(l2_corp)
+            examples_l2 = strkwiclines(conc, 0, number, '1:s', '1:s')
+
+            out['Biterm_examples'][f'({term1},{term2})'] = []
+            for i in range(number):
+                try:
+                    if examples_l1[i].get('kwic') and examples_l2[i].get('kwic'):
+                        if kwic:
+                            out['Biterm_examples'][f'({term1},{term2})'].append([examples_l1[i],examples_l2[i]])
+                        else:
+                            out['Biterm_examples'][f'({term1},{term2})'].append([sentence(examples_l1[i]['left'] + examples_l1[i]['kwic'] + examples_l1[i]['right']),
+                                                                       sentence(examples_l2[i]['left'] + examples_l2[i]['kwic'] + examples_l2[i]['right'])])
+                        
+                except IndexError:
+                    pass
+
+        return out
 
     def trends(self, structattr='', trends_attr='word', usesubcorp='',
             trends_method='mkts_all', trends_re='.*', trends_sort_by='t',
@@ -2611,11 +2635,12 @@ class ConcCGI (UserCGI):
                 break;
         if not wlattr:
             return {'error': 'PoS wordlist not available for this corpus'}
+        self.wlpat = (wlpat or '.*') + lpos
         if wlattr + '_lc' in attrlist and self.wlicase:
+            self.wlpat = self.wlpat.lower()
             self.wlattr = wlattr + '_lc'
         else:
             self.wlattr = wlattr
-        self.wlpat = (wlpat or '.*') + lpos
         poswl = self.wordlist(self.wlpat, wltype, self.corpname, self.usesubcorp,
                 ref_corpname, ref_usesubcorp, wlpage=wlpage)
         for i in poswl.get('Items', []):
@@ -2638,3 +2663,45 @@ class ConcCGI (UserCGI):
         d = f.read().decode()
         f.close()
         return json.loads(d)
+
+    def compare_attr(self, corpname='', corpname2='', attr='', attr2=''):
+        import pickle
+        if len(attr2) == 0:
+            attr2 = attr
+        if corpname > corpname2:
+            corpname, corpname2 = corpname2, corpname
+            attr, attr2 = attr2, attr
+
+        try:
+            with open("%s/cmp_only-%s-%s-%s.pickle" % (manatee.Corpus(corpname).get_conf("PATH"), corpname2, attr, attr2), "rb") as file_dif:
+                dif = pickle.load(file_dif)
+        except FileNotFoundError:
+            # Check if corpnames are valid and attribute exist in both corpora
+            manatee.Corpus(corpname).get_attr(attr)
+            manatee.Corpus(corpname2).get_attr(attr)
+
+            return corplib.run_bgjob(self._user, self._corp(), "compare_only.py -c1 %s -c2 %s -a1 %s -a2 %s" % (corpname, corpname2, attr, attr2), "[IGNORE THIS] Attr %s and %s compare on %s and %s" % (attr, attr2, corpname, corpname2), self.get_url())
+
+        dif["order"] = [corpname, corpname2]
+        return dif
+
+    def compare_token(self, corpname='', corpname2=''):
+        import pickle
+        if corpname > corpname2:
+            corpname, corpname2 = corpname2, corpname
+
+        try:
+            with open("%s/cmp_token-%s.pickle" % (manatee.Corpus(corpname).get_conf("PATH"), corpname2), "rb") as file_dif_token:
+                dif_token = pickle.load(file_dif_token)
+        except FileNotFoundError:
+            c1 = manatee.Corpus(corpname)
+            c2 = manatee.Corpus(corpname2)
+            s1 = c1.get_struct("s")
+            s2 = c2.get_struct("s")
+            if s1.size() != s2.size():
+                raise Exception("Corpora are not aligned.")
+
+            return corplib.run_bgjob(self._user, self._corp(), "compare_token.py -c1 %s -c2 %s" % (corpname, corpname2), "[IGNORE THIS] Token compare on %s and %s" % (corpname, corpname2), self.get_url())
+        except Exception as e:
+            return str(e)
+        return {"order": [corpname, corpname2], "result": dif_token}

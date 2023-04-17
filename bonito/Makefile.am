@@ -3,7 +3,7 @@
 pkgpython_PYTHON = CGIPublisher.py version.py butils.py \
 	corplib.py conclib.py conccgi.py usercgi.py daemonize.py \
 	concsrv.py conccache.py pyconc.py jobrunner.py exportlib.py annotlib.py \
-	registration.py
+	registration.py cql_checker.py
 
 pkgdata_SCRIPTS = run.cgi
 bin_SCRIPTS = setupbonito

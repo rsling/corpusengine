@@ -62,7 +62,7 @@ class ConcServer (HTTPServer):
     def __init__(self, logfile):
         HTTPServer.__init__ (self, (server_host, 0), ConcRequestHandler)
         self.conc = None
-        self.logfile = open(logfile, "w", 1) # unbuffered => always flush (after every line)
+        self.logfile = open(logfile.encode("utf-8"), "w", 1) # unbuffered => always flush (after every line)
         sys.stderr = self.logfile
         self.logfile.write("Started\n")
     

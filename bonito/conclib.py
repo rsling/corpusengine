@@ -265,7 +265,7 @@ def get_sync_conc (corp, q, save, _cache_dir, pid_dir, subchash, samplesize,
                         conc.save (cachefile)
                         add_to_map (_cache_dir, pid_dir, subchash, q[:1],
                                     conc.size()) # update size in map file
-                        os.remove (pidfile)
+                        os.remove (pidfile.encode("utf-8"))
                         break
             else:
                 conc.sync()
@@ -386,7 +386,7 @@ def get_conc (corp, minsize=None, q=[], fromp=0, pagesize=0, asyn=0, save=0, \
     # process subsequent concordance actions
     for act in range(toprocess, len(q)):
         command = q[act][0]
-        getattr (conc, 'command_' + command) (q[act][1:])
+        getattr (conc, 'command_' + command) (q[act][1:]) # call command_*(query) from pyconc
         if command in 'gaLE':# user specific/volatile actions, cannot save
             save = 0
         if save:

@@ -1,8 +1,9 @@
 # Copyright (c) 2003-2019  Pavel Rychly, Vojtech Kovar, Milos Jakubicek
 #                          Milos Husak, Vit Baisa
 
-import manatee, os
+import manatee, os, re
 from butils import escape
+from cql_checker import is_full_cql
 
 class PyConc (manatee.Concordance):
     selected_grps = []
@@ -146,10 +147,16 @@ class PyConc (manatee.Concordance):
         self.pn_filter (options, 1, True)
 
     def pn_filter (self, options, ispositive, excludekwic = False):
+
         lctx, rctx, rank, query = options.split (None, 3)
         if lctx.isdigit() and int(lctx) > 0: lctx = lctx + '>0'
         if rctx.isdigit() and int(rctx) < 0: rctx = rctx + '<0'
         collnum = self.numofcolls() +1
+
+        if not is_full_cql(query):
+            # filter does not support default_attr query (reason: cache not storing default_attr)
+            raise Exception(f'Filter: {query} error. Only full CQL queries are supported in filtering.')
+
         self.pycorp.set_default_attr(self.pycorp.get_conf('DEFAULTATTR'))
         self.set_collocation (collnum, query +';', lctx, rctx, int(rank),
                               excludekwic)
