@@ -55,7 +55,7 @@ import sys, os, re, signal, json, hashlib, shlex, time, smtplib, inspect
 from version import version
 import re
 
-smtp_servers = ['localhost']
+smtp_servers = 'localhost'
 server_name = 'localhost'
 server_port = 8333
 job_dir = '/var/lib/ske/jobs'
@@ -556,7 +556,7 @@ class JobServer (BaseHTTPRequestHandler):
     @staticmethod
     def get_smtp (jobid):
         """Return smtplib.SMTP (or None + write into log, if not possible)"""
-        for server in smtp_servers:
+        for server in smtp_servers.split():
             try:
                 return smtplib.SMTP(server)
             except Exception as e:
@@ -669,7 +669,7 @@ stderr: %s\n"""
 class JobClient():
 
     def __init__ (self, name, port, jobdir, email, jobprefix, user_email='',
-            user='', superuser=False, autostart=True):
+            user='', superuser=False, autostart=True, smtp_servers=''):
         """Creates a new client
         Args:
             name: server host name (string)
@@ -696,13 +696,14 @@ class JobClient():
         self.superuser = superuser
         self.jobprefix = jobprefix
         self.autostart = autostart
+        self.smtp_servers = smtp_servers
 
     def start_server (self):
         """Starts the job server"""
         jobserver = Popen ([sys.executable, __file__, "-n", self.name, "-p",
                             str(self.port), "-d", self.jobdir, "-l",
                             self.jobdir + "/jobs.log", "-e", self.admin_email,
-                            "-f", self.jobprefix],
+                            "-f", self.jobprefix, "-m", self.smtp_servers],
                            stdin=PIPE, stdout=PIPE, stderr=PIPE, encoding='utf-8')
         # wait to read "STARTED\n" confirming server is up and bound to its port
         ll = jobserver.stdout.readline()
@@ -763,7 +764,7 @@ Options may be:
 
 if __name__ == '__main__':
     from getopt import getopt
-    opts, _ = getopt (sys.argv[1:], "hn:p:d:l:e:f:", ["help", "name=", "port=", "dir=", "log=", "email=", "jobprefix="])
+    opts, _ = getopt (sys.argv[1:], "hn:p:d:l:e:f:m:", ["help", "name=", "port=", "dir=", "log=", "email=", "jobprefix=", "mailservers="])
     for o, a in opts:
         if o in ("-h", "--help"):
             usage(job_dir, server_name, server_port, admin_email, jobprefix)
@@ -781,7 +782,7 @@ if __name__ == '__main__':
         elif o in ("-f", "--jobprefix"):
             jobprefix = a
         elif o in ("-m", "--mailservers"):
-            smtp_servers = a.split()
+            smtp_servers = a
     httpd = HTTPServer((server_name, server_port), JobServer)
     signal.signal (signal.SIGCHLD, JobServer.job_finished)
     origstderr = sys.stderr

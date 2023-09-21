@@ -86,6 +86,7 @@ class UserCGI (CGIPublisher.CGIPublisher):
     _job_port = 8333
     _job_dir = ''
     _job_autostart = True
+    _job_smtp_servers = 'localhost'
     _data_dir = ''
     _job_prefix = 'localhost'
     _lexonomy_url = 'https://www.lexonomy.eu'
@@ -106,7 +107,7 @@ class UserCGI (CGIPublisher.CGIPublisher):
             os.makedirs(self._job_dir)
         self._job = JobClient (self._job_server, self._job_port, self._job_dir,\
                                self._admin_email, self._job_prefix,
-                               self._email, self._user, self._superuser, self._job_autostart)
+                               self._email, self._user, self._superuser, self._job_autostart, self._job_smtp_servers)
 
     def _user_defaults (self, user):
         pass

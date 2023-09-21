@@ -309,6 +309,8 @@ class ConcCGI (UserCGI):
     filter_nonwords = 1
     filter_capitalized = 1
 
+    wssensesurl = None
+
     def __init__ (self):
         self.cm = corplib.CorpusManager (self.corplist, self.subcpath,
                                          self.gdexpath, self._job,
@@ -1130,6 +1132,7 @@ class ConcCGI (UserCGI):
                   'hitlen': self.hitlen,
                   'wllimit': self._wordlist_max_size }
         if not result['Blocks'][0]:
+            result['Blocks'] = []
             return result
         if len(result['Blocks']) == 1 and self.group:
             result['Blocks'][0]['Items'] = group_freqs_result(
@@ -1367,10 +1370,12 @@ class ConcCGI (UserCGI):
         }
 
     def clear_cache (self, corpname=''):
+        import shutil
         if not corpname: corpname = self.corpname
-        if '..' in corpname or corpname.startswith('/'):
+        cache_path = '%s/%s' % (self._cache_dir, corpname)
+        if '..' in corpname or len(cache_path.strip('/')) == 0:
             return {'error': 'This action is not allowed.'}
-        os.system ('rm -rf %s/%s' % (self._cache_dir, corpname))
+        shutil.rmtree(cache_path, ignore_errors=True)
         return {'message': 'Cache cleared: %s' % corpname}
 
     wlminfreq = 5

@@ -141,7 +141,7 @@ def get_frq_attrs(data):
             return ['frq', 'poc', 'example']
         else:
             return ['frq', 'fpm', 'poc', 'example']
-        
+
 
 def txt(methodname, data, outf, nl, params):
     export_note = params.get('export_note', '')
@@ -221,7 +221,7 @@ def txt(methodname, data, outf, nl, params):
 
 def tmx(methodname, data, outf, nl, params):
     corpname = params.get('corpname')
-    prefix = corpname.split('/')[0] + '/'
+    prefix = '/'.join(corpname.split('/')[:-1]) + '/' if '/' in corpname else ''
     corpname_list = [prefix + c for c in params.get('concordance_query')[0]['sel_aligned']] + [corpname]
     cm = corplib.CorpusManager([corpname_list], abs_corpname=cgi_publisher.abs_corpname)
     languages = [cm.get_Corpus(c).get_conf('LANGUAGE') for c in corpname_list]
@@ -824,7 +824,7 @@ def xml(methodname, data, outf, nl, params):
             outf.write(' '*4 +"</sru:diagnostics>" + nl)
 
         # =============================================================
-        
+
         if data['operation'] == 'explain':
             all_attr = ''
             for attr in data['result']:
@@ -871,7 +871,7 @@ def xml(methodname, data, outf, nl, params):
             if data.get('error', 0):
                 error_message()
             outf.write('</sru:explainResponse>' + nl)
-        
+
         # =============================================================
         # search = make concordance
         elif data['operation'] == 'searchRetrieve':
@@ -933,7 +933,7 @@ def xml(methodname, data, outf, nl, params):
 
         # =============================================================
         # scan fcs.resource = list of corpora
-        
+
         elif data['operation'] == 'fcs.resource':
             all_result = ''
             for c in data['FCSCorpora']:
@@ -961,7 +961,7 @@ def xml(methodname, data, outf, nl, params):
                 outf.write('{all_result}'.format(all_result=all_result))
                 outf.write(' '*4 + '</sru:terms>' + nl)
             outf.write('</sru:scanResponse>' + nl)
-    
+
     # ============================================================
     # Rest of methods
     else:
@@ -1066,8 +1066,8 @@ def xml(methodname, data, outf, nl, params):
             outf.write('<concordance>' + nl)
 
             def printl(ln, l):
-                outf.write('  <line refs="{0}" num="{1}" label="{2}"'.format(n(','.join(l.get('Refs', []))), 
-                                                                                 ln, 
+                outf.write('  <line refs="{0}" num="{1}" label="{2}"'.format(n(','.join(l.get('Refs', []))),
+                                                                                 ln,
                                                                                  n(l.get('linegroup', '_'))))
                 if data.get('gdex_scores', False):
                     gdex_sore = "{:.5f}".format(data['gdex_scores'][l['toknum']])

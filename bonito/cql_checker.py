@@ -5,7 +5,7 @@ import re
 
 
 token_re = re.compile(r'\[([\s(]*([a-z_]+\s*[=<>!]+\s*".*?"|ws\(.*?\)|term\(.*?\)|swap\(.*?\)|ccoll\(.*?\))+\s*(&|\||and|or)?[\s)]*)*\s*\]')
-struct_re = re.compile(r'<\s*[^>\s]+\s*([#!-0-9]+)*\s*(\s*[^>\s]+="[^>\s]+")*\s*/?>')
+struct_re = re.compile(r'<\s*[^>\s]+\s*([#!-0-9]+)*\s*(\s*[^>\s]+="[^>"]+")*\s*/?>')
                      
 
 def is_full_cql(cql):
