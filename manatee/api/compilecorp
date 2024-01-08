@@ -920,16 +920,29 @@ parallel::,lexicon-cache: \
             eecho "Deleting existing trends files..."
             rm -rf "$PATH_"/*.trends "$PATH_"/*.minigraphs
         fi
-        for DIASTRUCT in `echo $DIACHRONIC | tr "," " "`; do
-            for ATTR in `echo $DIAPOSATTRS | tr "," " "`; do
-                if [ -f "$PATH_"/$DIASTRUCT.$ATTR.mkts_all.trends -a -f "$PATH_"/$DIASTRUCT.$ATTR.linreg_all.trends -a \
-                     -f "$PATH_"/$DIASTRUCT.$ATTR.mkts_all.minigraphs -a -f "$PATH_"/$DIASTRUCT.$ATTR.linreg_all.minigraphs ]; then
-                    eecho "Trends already compiled for $DIASTRUCT/$ATTR; skipping..."
-                else
-                    mktrends $CORPUS $DIASTRUCT $ATTR mkts_all,linreg_all 5 0.15
-                fi
+        if [ $NO_PARALLEL = 1 ]; then
+            for DIASTRUCT in `echo $DIACHRONIC | tr "," " "`; do
+                for ATTR in `echo $DIAPOSATTRS | tr "," " "`; do
+                    if [ -f "$PATH_"/$DIASTRUCT.$ATTR.mkts_all.trends -a -f "$PATH_"/$DIASTRUCT.$ATTR.linreg_all.trends -a \
+                         -f "$PATH_"/$DIASTRUCT.$ATTR.mkts_all.minigraphs -a -f "$PATH_"/$DIASTRUCT.$ATTR.linreg_all.minigraphs ]; then
+                        eecho "Trends already compiled for $DIASTRUCT/$ATTR; skipping..."
+                    else
+                        mktrends "$CORPUS" $DIASTRUCT $ATTR mkts_all,linreg_all 5 0.15
+                    fi
+                done
             done
-        done
+        else
+            for DIASTRUCT in `echo $DIACHRONIC | tr "," " "`; do
+                for ATTR in `echo $DIAPOSATTRS | tr "," " "`; do
+                    if [ -f "$PATH_"/$DIASTRUCT.$ATTR.mkts_all.trends -a -f "$PATH_"/$DIASTRUCT.$ATTR.linreg_all.trends -a \
+                         -f "$PATH_"/$DIASTRUCT.$ATTR.mkts_all.minigraphs -a -f "$PATH_"/$DIASTRUCT.$ATTR.linreg_all.minigraphs ]; then
+                        eecho "Trends already compiled for $DIASTRUCT/$ATTR; skipping..."
+                    else
+                        parcmd mktrends "$CORPUS" $DIASTRUCT $ATTR mkts_all,linreg_all 5 0.15
+                    fi
+                done
+            done | parallel --gnu --tmpdir "$TMPDIR" -j $CPUS
+        fi
     fi
 
     # CHECK IF ALL OK ###########################################################

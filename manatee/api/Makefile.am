@@ -59,6 +59,7 @@ EXTRA_DIST = corpquery.pl example.java manatee.i common.i
 NEEDED_LIBS = ../src/libbuiltinmanatee.la $(REGEX_LDFLAG)
 
 _manatee_la_CPPFLAGS = $(AM_CPPFLAGS) $(PYTHON_CPPFLAGS) \
+	-DSWIG_PYTHON_SILENT_MEMLEAK \
 	-I$(top_srcdir)/corp -I$(top_srcdir)/query \
 	-I$(top_srcdir)/concord -I$(top_srcdir)/stat -I$(top_srcdir)/finlib
 _manatee_la_LIBADD = $(NEEDED_LIBS)

@@ -373,10 +373,19 @@ write_fsalex::~write_fsalex ()
 int write_fsalex::str2id (const char *str)
 {
     size_t len = strlen (str) + 1;
-    len = min (len, 32767UL); // hat-trie cannot store keys longer than 32767, details at https://github.com/dcjones/hat-trie/issues/30
+    bool free_str = false;
+    // hat-trie cannot store keys longer than 32767, details at https://github.com/dcjones/hat-trie/issues/30
+    if (len > 32767ul) {
+        len = 32767ul;
+        str = strndup (str, len-1);
+        free_str = true;
+    }
     if (oldlex) {
         int id = oldlex->str2id(str);
-        if (id != -1) return id;
+        if (id != -1) {
+            if (free_str) free ((void *) str);
+            return id;
+        }
         else open_outfiles();
     }
     value_t *tmp = hattrie_get (hash, str, len);
@@ -394,6 +403,7 @@ int write_fsalex::str2id (const char *str)
             lexftell += len;
         }
     }
+    if (free_str) free ((void *) str);
     return *tmp - 1;
 }
 

@@ -187,7 +187,7 @@ WordList *get_wordlist (const string &path, const string &freqpath,
 // --------------------- WordListLeftJoin ----------------------
 
 WordListLeftJoin::WordListLeftJoin (const string& path1, const string& path2)
-    : finished (false), map1 (NULL), map2 (NULL)
+    : data ({}), finished (false), map1 (NULL), map2 (NULL)
 {
     int error;
     if ((error = fsa_init(&wl1, (path1 + ".fsa").c_str())))

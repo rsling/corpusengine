@@ -1,6 +1,6 @@
 #!/bin/bash -e
 # Copyright 2013-2022  Milos Jakubicek
-set -uo pipefail
+set -euo pipefail
 
 JOBS=`nproc`
 TMP_DIR=${TMP_DIR:-/tmp}
@@ -143,6 +143,9 @@ eecho "Compiling regular expression optimization attributes..."
 ( IFS=$','; for ATTR in $ATTRS; do
     echo mkregexattr $CORPUS $ATTR;
 done ) | parcmd | parallel $VERBOSE --gnu --tmpdir "$TMP_DIR" -j $JOBS
+
+eecho "Cleaning up..."
+rm -rf "$TMP_PREF"*
 
 eecho "Parallel compilation finished."
 

@@ -154,6 +154,9 @@
 /* Define to 1 if using pcre regexps */
 #undef USE_PCRE
 
+/* Define to 1 if using PCRE2 regexps */
+#undef USE_PCRE2
+
 /* Define to 1 if using standard regexps */
 #undef USE_REGEX
 

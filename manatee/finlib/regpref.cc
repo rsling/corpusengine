@@ -10,6 +10,10 @@
 #include <clocale>
 #include <map>
 #include <string>
+#elif defined USE_PCRE2
+#include <clocale>
+#include <map>
+#include <string>
 #elif defined USE_ICU
 #include <iostream>
 using namespace std;
@@ -27,6 +31,10 @@ using namespace std;
     #define REGPAT_OPTS 0
     #define REGPAT_ICASE PCRE_CASELESS
     #define REGPAT_UTF8 ( PCRE_UTF8 | PCRE_UCP )
+#elif defined USE_PCRE2
+    #define REGPAT_OPTS REG_NOSUB
+    #define REGPAT_ICASE ( PCRE2_CASELESS | REG_NOSUB )
+    #define REGPAT_UTF8 ( PCRE2_UTF | PCRE2_UCP )
 #elif defined USE_ICU
     #define REGPAT_OPTS 0
     #define REGPAT_ICASE UREGEX_CASE_INSENSITIVE
@@ -117,7 +125,7 @@ regexp_pattern::regexp_pattern (const char *pattern, const char *loc,
     if (enc && !strcasecmp(enc, "utf-8"))
         options |= REGPAT_UTF8;
 
-#if defined USE_PCRE
+#if defined USE_PCRE || defined USE_PCRE2
     int len = strlen(pattern);
     pat = new char[len + 7];
     strcpy (pat, "^(?:");
@@ -219,7 +227,7 @@ regexp_pattern::regexp_pattern (const char *pattern, const char *loc,
 
 void regexp_pattern::unescape (char *str)
 {
-#if defined USE_PCRE || defined USE_ICU
+#if defined USE_PCRE || defined USE_ICU || defined USE_PCRE2
     size_t len = strlen (str);
     size_t i, j;
     for (i = 0, j = 0; j < len; i++, j++) {
@@ -236,7 +244,7 @@ const char * regexp_pattern::find_meta (const char *p, const char *meta)
 {
     while (1) {
         p = strpbrk (p, meta);
-#if defined USE_PCRE || defined USE_ICU
+#if defined USE_PCRE || defined USE_ICU || defined USE_PCRE2
         if (p && *p == '\\' && strchr (METACHARS, *(p+1)))
             p += 2; // skip escaped metacharacters
         else
@@ -263,6 +271,20 @@ bool regexp_pattern::compile()
     comp = pcre_compile (pat, options, &errptr, &erroffset, 
                          locale_tabs [locale]);
     return comp == NULL;
+#elif defined USE_PCRE2
+    int errcode = 0;
+    size_t erroffset = 0;
+    comp = pcre2_compile ((PCRE2_SPTR8) pat, strlen(pat), options, &errcode,
+            &erroffset, 0);
+    if (!comp) return true;
+    // const char *errptr = pcre2_get_error_message (errcode);
+    md = pcre2_match_data_create_from_pattern (comp, NULL);
+    if (!md) {
+        pcre2_code_free (comp);
+        comp = 0;
+        return true;
+    }
+    return false;
 #elif defined USE_ICU
     UErrorCode err = U_ZERO_ERROR;
     UnicodeString uspat (pat, -1, conv, err);
@@ -280,6 +302,9 @@ regexp_pattern::~regexp_pattern()
         regfree (comp);
 #elif defined USE_PCRE
         pcre_free (comp);
+#elif defined USE_PCRE2
+        pcre2_match_data_free (md);
+        pcre2_code_free (comp);
 #elif defined USE_ICU
         //delete comp;
 #endif
@@ -288,7 +313,7 @@ regexp_pattern::~regexp_pattern()
     if (conv)
         ucnv_close (conv);
 #endif
-#if defined USE_PCRE || defined USE_REGEX
+#if defined USE_PCRE || USE_PCRE2 || defined USE_REGEX
     delete[] pat;
 #else
     free (pat);
@@ -305,6 +330,8 @@ bool regexp_pattern::match (const char *str)
         return regexec (comp, str, 0, NULL, 0) == 0;
 #elif defined USE_PCRE
         return pcre_exec (comp, NULL, str, strlen (str), 0, 0, NULL, 0) >= 0;
+#elif defined USE_PCRE2
+        return pcre2_match (comp, (PCRE2_SPTR8) str, strlen (str), 0, 0, md, 0) >= 0;
 #elif defined USE_ICU
         UErrorCode err = U_ZERO_ERROR;
         UnicodeString us (str, -1, conv, err);

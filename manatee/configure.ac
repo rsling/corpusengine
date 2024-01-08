@@ -2,7 +2,7 @@
 # Copyright (c) 2003-2023  Pavel Rychly, Milos Jakubicek, Ondrej Herman, Jan Michelfeit
 
 AC_COPYRIGHT([Copyright (c) 2003-2020, Pavel Rychly, Milos Jakubicek, Ondrej Herman, Jan Michelfeit])
-AC_INIT([manatee],[open-2.223.6],[pary@fi.muni.cz])
+AC_INIT([manatee],[open-2.225.8],[pary@fi.muni.cz])
 AC_CONFIG_AUX_DIR(config)
 AC_CONFIG_MACRO_DIR(config)
 AC_CONFIG_SRCDIR(corp/corpus.hh)
@@ -219,6 +219,30 @@ AC_ARG_WITH(pcre,AS_HELP_STRING([--with-pcre],[Use PCRE regexps]),
    esac
 ])
 
+AC_ARG_WITH(pcre2,AS_HELP_STRING([--with-pcre2],[Use PCRE2 regexps]),
+[
+   case "${withval}" in
+       yes)
+       AC_DEFINE(USE_PCRE2, 1, [Define to 1 if using PCRE2 regexps])
+       if test $regexpimpl = icu; then
+          AC_MSG_ERROR([cannot use both ICU and pcre2 regexps, select one])
+       fi
+       if test $regexpimpl = pcre; then
+          AC_MSG_ERROR([cannot use both pcre and pcre2 regexps, select one])
+       fi
+       AC_MSG_NOTICE([selecting PCRE2 regexps])
+       AC_PATH_PROG(pcre2_config, pcre2-config, no)
+       if test "$pcre2_config" = no; then
+           AC_MSG_ERROR([Unable to find pcre2-config but PCRE2 regexps were requested.])
+       fi
+	   CPPFLAGS="$CPPFLAGS `$pcre2_config --cflags`"
+       regexlibs=`$pcre2_config --libs8`
+       regexpimpl=pcre2
+    ;;
+       no)  ;;
+       *) AC_MSG_ERROR(bad value ${withval} for --with-pcre2) ;;
+   esac
+])
 if test $regexpimpl = regex; then
      AC_DEFINE(USE_REGEX, 1, [Define to 1 if using standard regexps])
      AC_MSG_NOTICE([selecting standard regexps])

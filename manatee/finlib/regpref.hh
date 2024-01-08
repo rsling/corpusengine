@@ -13,6 +13,10 @@
 #elif defined USE_PCRE
 #include <pcre.h>
 #include <pcreposix.h>
+#elif defined USE_PCRE2
+#define PCRE2_CODE_UNIT_WIDTH 8
+#include <pcre2.h>
+#include <pcre2posix.h>
 #elif defined USE_ICU
 #include <unicode/ucnv.h>
 #include <unicode/regex.h>
@@ -26,6 +30,9 @@ protected:
     regex_t *comp;
 #elif defined USE_PCRE
     pcre *comp;
+#elif defined USE_PCRE2
+    pcre2_code *comp;
+    pcre2_match_data *md;
 #elif defined USE_ICU
     UConverter *conv;
     RegexPattern *comp;

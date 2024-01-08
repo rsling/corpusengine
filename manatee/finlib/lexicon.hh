@@ -6,6 +6,7 @@
 #include "generator.hh"
 #include <limits>
 #include <string>
+#include <inttypes.h>
 
 typedef uint32_t lexpos;
 

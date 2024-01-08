@@ -113,6 +113,11 @@ for attr in attrs + structattrs:
         continue
     if not check_locale(attrlocale):
         error(f"Locale {attrlocale} of attribute {attr} is not supported")
+    multivalue = manatee.CorpInfo.str2bool(C.find_opt(attr + '.MULTIVALUE'))
+    if multivalue:
+        multisep = C.find_opt(attr + '.MULTISEP')
+        if len(multisep) > 1:
+            error(f"MULTISEP for {attr} is {len(multisep)} bytes long, but only 0 or 1 bytes are supported")
 
 for subcorpattr in subcorpattrs:
     if subcorpattr not in structattrs:
@@ -243,8 +248,9 @@ tld = doc+'.tld'
 if tld in structattrs and C.find_opt('%s.DYNAMIC' % tld) == 'url3domain':
     warning("%s created using url3domain" % tld)
 
-if '*' in C.find_opt('VERTICAL'):
-    warning("asterisk in VERTICAL not ordered, use {01..99} instead")
+vertical = C.find_opt('VERTICAL')
+if '*' in vertical and 'sort' not in vertical:
+    warning("asterisk in VERTICAL not ordered, use {01..99} or `echo * | sort` instead")
 
 if not C.find_opt('NOLETTERCASE') and 'UTF-8' == C.find_opt('ENCODING'):
     if 'lc' in attrs and C.find_opt('lc.DYNAMIC') == 'lowercase':

@@ -138,7 +138,7 @@ if wsdef:
     if not works('parws "%s" "%s" "%s" -1 | tail -n 1 | grep "with 0 errors"' % (corpname, wsdef, wsbase)):
         error("Gramrel lexicon verification ended with errors")
     elif not C.get_conf('VIRTUAL') and not os.path.isfile('%s.map0.com' % wsbase):
-        warning("old word sketch format")
+        warning("old word sketch format (file %s not found)" % ('%s.map0.com' % wsbase))
     else:
         comvec = wmap.IntVector()
         try:

@@ -132,7 +132,10 @@ void write_tokenfile(Corpus *corp, SubCorpus *subc, string &structname, vector<s
         auto ao = struc->conf->find_attr(attrs[i]->name);
         if (struc->conf->str2bool(ao["MULTIVALUE"])) {
             log() << "updating multivalue coverage for " << attrs[i]->name << endl;
-            update_multivalue(attrs[i], tokencov[i], ao["MULTISEP"].c_str());
+            std::string multisep = ao["MULTISEP"];
+            if (multisep.length())
+                multisep = multisep.substr(0, 1);
+            update_multivalue(attrs[i], tokencov[i], multisep.c_str());
         }
     }
 
@@ -199,14 +202,14 @@ int main (int argc, char **argv) {
             attrnames.push_back(attrname);
             write_tokenfile(corp, subcorp, structname, attrnames, base);
         } else if (!structname.empty() && attrname.empty()) {
-            stringstream ss (corp->get_conf(string(structname) + ".ATTRLIST"));
+            stringstream ss (corp->get_struct(string(structname))->get_conf("ATTRLIST"));
             while (getline(ss, attrname, ','))
                 attrnames.push_back(attrname);
             write_tokenfile(corp, subcorp, structname, attrnames, base);
         } else {
             stringstream sss (corp->get_conf("STRUCTLIST"));
             while (getline(sss, structname, ',')) {
-                stringstream ss (corp->get_conf(string(structname) + ".ATTRLIST"));
+                stringstream ss (corp->get_struct(string(structname))->get_conf("ATTRLIST"));
                 attrnames.clear();
                 while (getline(ss, attrname, ','))
                     attrnames.push_back(attrname);

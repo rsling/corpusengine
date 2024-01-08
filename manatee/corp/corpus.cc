@@ -312,6 +312,9 @@ void wordlist (WordList *wl, const char *wlpat, vector<Frequency*> &addfreqs, Fr
                 oss << '\v' << frq;
             }
             out_list.push_back (oss.str());
+        } else {
+            out_count--;
+            out_total_frq -= sortfreq->freq((*it).id);
         }
     }
     delete wlist;

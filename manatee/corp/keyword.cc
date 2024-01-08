@@ -108,6 +108,9 @@ Keyword::Keyword (Corpus *c1, Corpus *c2, WordList *wl1, WordList *wl2, float N,
         if (heap.size() < maxlen) {
             if (!check_string (str, pos_regpats, neg_regpats, blacklist, whitelist)) {
                 delete[] freqs;
+                totalcount--;
+                totalfreq1 -= f1;
+                totalfreq2 -= f2;
                 continue;
             }
             kwitem *k = new kwitem (id1, id2, score, str, freqs);
@@ -116,6 +119,9 @@ Keyword::Keyword (Corpus *c1, Corpus *c2, WordList *wl1, WordList *wl2, float N,
         } else if (heap.front()->score < score) {
             if (!check_string (str, pos_regpats, neg_regpats, blacklist, whitelist)) {
                 delete[] freqs;
+                totalcount--;
+                totalfreq1 -= f1;
+                totalfreq2 -= f2;
                 continue;
             }
             pop_heap (heap.begin(), heap.end(), kwitem_cmp());

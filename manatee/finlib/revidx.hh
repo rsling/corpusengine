@@ -63,8 +63,11 @@ public:
             maxid_val = cntf->size();
             try {
                 FromFile<int64_t> cnt64(filename + ".rev.cnt64");
-                while (!cnt64)
-                    cnt_ovf[cnt64.get()] = cnt64.get();
+                while (!cnt64) {
+                    int64_t id = cnt64.get();
+                    int64_t cnt = cnt64.get();
+                    cnt_ovf[id] = cnt;
+                }
             } catch (FileAccessError &e) {
                 if (e.err != ENOENT) {
                     delete crdxf;
@@ -148,14 +151,14 @@ public:
     public:
         RevFreqIterNew (delta_revidx *rev) : rev (rev), id (0), bits (rev->crdxf1->at(0), 0), rem_items (0) { };
         virtual int64_t next() {
+            if (id >= rev->maxid ()) return -1;
             if (rem_items == 0) {
                 lldiv_t idx0_seg_off = lldiv (id, 64);
                 off_t idx1_seek = (*(rev->crdxf0)) [idx0_seg_off.quot];
                 lldiv_t idx1_seg_off = lldiv (idx1_seek, isize);
                 bits.~idx1_bits();
                 new(&bits) idx1_bits (rev->crdxf1->at (idx1_seg_off.quot), idx1_seg_off.rem * 8);
-                rem_items = idx0_seg_off.rem;
-                if (rem_items == 0) return -1;
+                rem_items = 64;
             }
             rem_items -= 1;
             id += 1;
