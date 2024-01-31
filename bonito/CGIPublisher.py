@@ -5,7 +5,6 @@ from types import MethodType
 from inspect import isclass
 import codecs
 import version
-import imp
 from urllib.parse import urlencode, quote_plus
 from urllib.parse import parse_qs
 import json
@@ -67,7 +66,7 @@ class CGIPublisher:
     _tmp_dir = '/tmp'
     _url_parameters = []
     _request_method = 'GET'
-    _allowed_sse_methods = ["jobproxy"]
+    _allowed_sse_methods = ["jobproxy", "freqdist"]
     debug = ''
     _debugcode = '1'
     format = 'json'
@@ -192,16 +191,29 @@ class CGIPublisher:
                 if path[0] not in self._allowed_sse_methods:
                     raise Exception("Method '%s' not allowed as SSE" % path[0])
                 outf.write("Cache-Control: no-cache\n")
-                outf.write("Content-Type: text/event-stream\n")
-                retry = 1
-                while True:
-                    methodname, result = self.process_method(path[0], path, named_args)
-                    outf.write("data: ")
-                    self.output_result(methodname, result, outf, named_args)
-                    outf.write("\n\n")
-                    time.sleep(retry)
-                    if retry < 15:
-                        retry += 1
+                outf.write("Content-Type: text/event-stream\n\n")
+
+                if path[0] in ['freqdist']: # SSE call printing directly to stdout from generator
+                    method = getattr (self, path[0])
+                    na = named_args.copy()
+                    correct_types (na, function_defaults (method), 1, safe=0)
+
+                    for result in method(*path[1:], **na):
+                        outf.write("data: ")
+                        outf.write(json.dumps(result))
+                        outf.write("\n\n")
+                        outf.flush()
+                    outf.write('data: {"finish": 1}\n\n')
+                else:
+                    retry = 1
+                    while True:
+                        methodname, result = self.process_method(path[0], path, named_args)
+                        outf.write("data: ")
+                        self.output_result(methodname, result, outf, named_args)
+                        outf.write("\n\n")
+                        time.sleep(retry)
+                        if retry < 15:
+                            retry += 1
             else:
                 methodname, result = self.process_method(path[0], path, named_args)
                 self.output_headers(methodname=path[0], params=named_args)

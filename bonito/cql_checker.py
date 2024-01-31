@@ -5,7 +5,7 @@ import re
 
 
 token_re = re.compile(r'\[([\s(]*([a-z_]+\s*[=<>!]+\s*".*?"|ws\(.*?\)|term\(.*?\)|swap\(.*?\)|ccoll\(.*?\))+\s*(&|\||and|or)?[\s)]*)*\s*\]')
-struct_re = re.compile(r'<\s*[^>\s]+\s*([#!-0-9]+)*\s*(\s*[^>\s]+="[^>"]+")*\s*/?>')
+struct_re = re.compile(r'<\s*[^>\s]+\s*([#!-0-9]+)*\s*(\(?\s*[^>\s]+="[^>"]+"\)?)*\s*/?>')
                      
 
 def is_full_cql(cql):
@@ -52,6 +52,7 @@ if __name__ == '__main__':
             self.assertTrue(is_full_cql('[ word="round" & ( tag="N.*" | tag="V.*" ) ]'))
             self.assertTrue(is_full_cql('[tag="V.*"]  within <doc style="informal" />'))
             self.assertTrue(is_full_cql('[word="\\/|\[|\|"] [word!="\/|\[|\|"]{,20}'))
+            self.assertTrue(is_full_cql('[word="test"] within <doc (topic="t1") />'))
             self.assertTrue(is_full_cql('[lemma="^a([a-zõüöä]){4}ne$" & tag="A"]'))
             self.assertTrue(is_full_cql('<doc style="informal">[lemma="Rebecca"]'))
             self.assertTrue(is_full_cql('[ws("book-n", ".*", ".*") & tag="NNS"]'))

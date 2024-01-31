@@ -202,6 +202,9 @@ class ConcCGI (UserCGI):
     wlpage = 1
     wlcache = ''
     wlicase = 0
+    re_alnum_terms = r"^[\w_\- ']+$"
+    re_alnum = r"^[\w\-\t ']+$"
+    re_onealpha = r"^.*(?![\d])\w.*$"
     blcache = ''
     simple_n = 1.0
     usearf = 0
@@ -344,13 +347,13 @@ class ConcCGI (UserCGI):
             o = dict(defs)
             try:
                 mc = conclib.manatee.Corpus(self.abs_corpname(c))
+                sizes, _ = corplib.parse_sizes(mc.get_sizes())
                 o.update({
                     'corpname': c,
                     'language_id': mc.get_conf('LANGUAGE'),
                     'language_name': mc.get_conf('LANGUAGE'),
-                    'sizes': dict([x.split() for x in mc.get_sizes().split('\n')\
-                            if len(x.split()) == 2]),
-                    'compilation_status': mc.get_sizes() and 'COMPILED' or 'READY',
+                    'sizes': sizes,
+                    'compilation_status': sizes and 'COMPILED' or 'READY',
                     'new_version': mc.get_conf('NEWVERSION'),
                     'name': mc.get_conf('NAME'),
                     'info': mc.get_conf('INFO'),
@@ -1047,7 +1050,7 @@ class ConcCGI (UserCGI):
         "Positive/Negative filter"
         if not self.inclkwic:
             self.pnfilter = self.pnfilter.upper()
-        rank = self.partial_match 
+        rank = self.partial_match
         texttypes = self._texttype_query()
         try:
             query = self._compile_basic_query(cname=self.maincorp)
@@ -1107,7 +1110,7 @@ class ConcCGI (UserCGI):
             kwcls = self.call_function(conclib.kwicpage, (conc,))['Lines']
             if len(kwcls):
                 self.hitlen = max([line['hitlen'] for line in kwcls])
-                
+
         # For freqml computed on multiple attributes this is not appicable
         for cr in fcrit:
             attr = cr.split()[0].split('/')[0]
@@ -1161,7 +1164,7 @@ class ConcCGI (UserCGI):
                 item['fpm'] = (item.get('frq', 0) / float(csize)) * 1000000
                 if conc.size() < conc.fullsize():  # 10M restriction: fpm value does not correspond to reality use "poc" instead
                     item['fpm'] = 0
-                    
+
         ## generating positive and negative filter references
         for b_index, block in enumerate(result['Blocks']):
             curr_fcrit = fcrit[b_index]
@@ -1229,9 +1232,73 @@ class ConcCGI (UserCGI):
                          {'Word': [{'n': 'no correction' }], 'frq': freq,
                           'pfilter': pfilter, 'nfilter': corr_nfilter,
                           'norel': 1, 'fbar' :0} )
-        if self.format != 'json': 
+        if self.format != 'json':
             result['ref_list'] = self.get_ref_list()
         return result
+
+    def freqdist(self, wordlist = [], diaattr='word', ctx='0', threshold=0):
+        from butils import escape_nonwild
+        if not wordlist:
+            raise Exception('No wordlist specified')
+
+        period_sizes = {}
+        exclude_period_names = ['===NONE===', '']
+
+        # ========================================
+        # get all possible diachronic values
+        # ========================================
+        sc = self._corp()
+        wl = sc.get_attr(diaattr)
+        try:
+            sortfreq = wl.get_stat('token:l')
+        except corplib.manatee.FileAccessError:
+            bgjob = corplib.compute_freqfile (self._user, sc, diaattr, 'token:l', self.get_url())
+            if bgjob: return bgjob_info(bgjob)
+
+        result_list, _, _ = corplib.manatee.wordlist (wl, '.*', [], sortfreq,
+                                                      [], [], 0, 0, 1000000, None)
+        for p in result_list:
+            p_name, p_size = p.split()
+            if p_name not in exclude_period_names:
+                period_sizes[p_name] = float(p_size)
+
+        average_size = sum(period_sizes.values()) / len(period_sizes.keys())
+        size_limit = average_size * float(threshold)
+
+        # ========================================
+        # split results according threshold
+        # ========================================
+        for item in wordlist:
+            self.concordance_query = [{'queryselector': 'cqlrow',
+                                       'cql': '[%s="%s"]' % (self.wlattr, escape_nonwild(item)),
+                                       'default_attr': 'lemma'}]
+            fcrit = ' '.join([onelevelcrit ('', diaattr, ctx, 1,'rc', '', 'e')])
+            ml = '.' not in diaattr
+
+            try:
+                # compute frequencies for each item in wordlist/all periods
+                freqs = self.freqs([fcrit], 0, self.freq_sort, ml)
+                wl_freqs = {}
+                for i in freqs['Blocks'][0]['Items']:
+                    wl_freqs[i['Word'][0]['n']] = {'frq': i['frq'], 'rel_frq': i['reltt'],
+                                                   'period_size': period_sizes.get(i['Word'][0]['n'], 0)}
+
+                # filter according to the threshold
+                result_items = {}
+                removed_items = {}
+                for period_name, period_size in period_sizes.items():
+                    if wl_freqs.get(period_name):
+                        if period_size < size_limit or period_name in exclude_period_names:
+                            removed_items[period_name] = wl_freqs.pop(period_name)
+                        else:
+                            result_items[period_name] = wl_freqs.pop(period_name)
+                    else:
+                        removed_items[period_name] = {'frq': 0, 'rel_frq': 0, 'period_size': period_size}
+
+                yield {self.wlattr: item, 'freqdist': result_items, 'removed_freqdist': removed_items,
+                       'average_norm': average_size, 'norm_limit': size_limit}
+            except:
+                yield {self.wlattr: item, 'error': 1, 'error_msg': f'Error in the query: {self.concordance_query}'}
 
     def freqml (self, flimit=0, freqlevel=1,
                 ml1attr='word', ml1pos=1, ml1icase='', ml1fcode='rc',
@@ -1245,8 +1312,8 @@ class ConcCGI (UserCGI):
                 ml4bwarde=1, ml5bwarde=1, ml6bwarde=1):
         "multilevel frequency list"
         l = locals()
-        fcrit = ' '.join([onelevelcrit ('', l['ml%dattr'%i], l['ml%dctx'%i], l['ml%dpos'%i], 
-                                        l['ml%dfcode'%i], l['ml%dicase'%i], 
+        fcrit = ' '.join([onelevelcrit ('', l['ml%dattr'%i], l['ml%dctx'%i], l['ml%dpos'%i],
+                                        l['ml%dfcode'%i], l['ml%dicase'%i],
                                         'e' if l['ml%dbwarde'%i] == 1 else '') for i in range(1, freqlevel+1)])
         ml = '.' not in ml1attr
         result = self.freqs([fcrit], flimit, self.freq_sort, ml)
@@ -1370,12 +1437,15 @@ class ConcCGI (UserCGI):
         }
 
     def clear_cache (self, corpname=''):
-        import shutil
+        import shutil, urllib
         if not corpname: corpname = self.corpname
         cache_path = '%s/%s' % (self._cache_dir, corpname)
         if '..' in corpname or len(cache_path.strip('/')) == 0:
             return {'error': 'This action is not allowed.'}
         shutil.rmtree(cache_path, ignore_errors=True)
+        if self.wssensesurl:
+            r = urllib.request.Request(self.wssensesurl + '/cmaps/', method='DELETE')
+            urllib.request.urlopen(r)
         return {'message': 'Cache cleared: %s' % corpname}
 
     wlminfreq = 5
@@ -1489,7 +1559,8 @@ class ConcCGI (UserCGI):
 
 
     def wordlist (self, wlpat='.*', wltype='simple', corpname='', usesubcorp='',
-                  ref_corpname='', ref_usesubcorp='', wlpage=1, relfreq=1, reldocf=1):
+                  ref_corpname='', ref_usesubcorp='', wlpage=1, relfreq=1,
+                  hierarchical_top_only=0, reldocf=1):
         sc = self._corp()
         regex_inline_flags = ""
         if self.wlicase and not self.wlattr.endswith("_lc") and self.wlattr != "lc":
@@ -1588,6 +1659,14 @@ class ConcCGI (UserCGI):
             if "." in self.wlattr:
                 struc, strucattr = self.wlattr.split(".")
                 struc = sc.get_struct (struc)
+                multisep = sc.get_conf('%s.MULTISEP' % self.wlattr)
+                hierarch = sc.get_conf('%s.HIERARCHICAL' % self.wlattr)
+                if multisep: # only values without MULTISEP
+                    wlpat = ('(?!.*%s)' % re.escape(multisep)) + wlpat
+                if hierarch:
+                    result['show_hierarchical_switch'] = 1
+                    if hierarchical_top_only: # only top-hierarchy values
+                        wlpat = ('(?!.*%s)' % re.escape(hierarch)) + wlpat
                 wl = struc.get_attr (strucattr)
             else:
                 wl = sc.get_attr (self.wlattr)
@@ -1616,7 +1695,6 @@ class ConcCGI (UserCGI):
         result_list, cnt, f = corplib.manatee.wordlist (wl, wlpat, addfreqs,
                               sortfreq, self.wlwords, self.blacklist, self.wlminfreq,
                               self.wlmaxfreq, self.wlmaxitems, nwre)
-
         def split_wlist_item (i):
             vals = i.split("\v")
             ret = {'str': vals[0]}
@@ -1924,11 +2002,11 @@ class ConcCGI (UserCGI):
             struct_attr_stats=0):
         out = corplib.get_corp_info(self._corp(), registry, gramrels,
                 corpcheck, struct_attr_stats)
-        compiled = int(out['sizes'].get('tokencount', 0)) > 1
+        compiled = out['sizes'].get('tokencount', 0) > 1
         if compiled and subcorpora:
             tokens = out['sizes']['tokencount']
             words = out['sizes'].get('wordcount', tokens)
-            wtr = int(words) / float(tokens)
+            wtr = words / tokens
             subcorp_id2name = self.get_user_options(options=['subcorp_id2name'], corpus=self.corpname)['user'].get('subcorp_id2name', {})
             scs = self.cm.subcorp_names(self.corpname, subcorp_id2name)
             for sc in scs:
@@ -2138,7 +2216,7 @@ class ConcCGI (UserCGI):
         sup_pars = ['operation', 'stylesheet', 'version', 'extraRequestData', 'format']
         try:
             mc = manatee.Corpus(self.abs_corpname(self.corpname))
-            pretty_corp_name = mc.get_conf('NAME') 
+            pretty_corp_name = mc.get_conf('NAME')
         except:
             pretty_corp_name = self.corpname
 
@@ -2148,7 +2226,7 @@ class ConcCGI (UserCGI):
                'server_name': self.environ.get('SERVER_NAME', ''),
                'server_port': self.environ.get('SERVER_PORT', '80'),
                'database': self.environ.get('SCRIPT_NAME', '')[1:] + '/fcs',
-               'xml_stylesheet': stylesheet, 
+               'xml_stylesheet': stylesheet,
                'pretty_corpname': pretty_corp_name,
                'corpname': self.corpname,
                }
@@ -2316,18 +2394,18 @@ class ConcCGI (UserCGI):
                 filters = [new_wlpat]
                 if self._corp().get_conf('WSSTRIP') == 2:
                     filters = [f'{new_wlpat}-x']
-                    
+
             if nwre:
                 neg_filters = [nwre]
 
         addfreqs = addfreqs and addfreqs.split(",") or []
         if alnum:
             if attr == "TERM":
-                filters.append(r"^[\w_\- ]+$")
+                filters.append(self.re_alnum_terms)
             else:
-                filters.append(r"^[\w\-\t ]+$")
+                filters.append(self.re_alnum)
         if onealpha:
-            filters.append(r"^.*(?![\d])\w.*$")
+            filters.append(self.re_onealpha)
         if attr == "TERM" and filter_singleword:
             filters.append(r"^.*[ _].*$")
         if icase and not attr.endswith("_lc") and attr != "lc":
@@ -2519,9 +2597,9 @@ class ConcCGI (UserCGI):
 
         filters = [wlpat]
         if alnum:
-            filters.append(r"^[\w\- ]+$")
+            filters.append(self.re_alnum_terms)
         if onealpha:
-            filters.append(r"^.*(?![\d])\w.*$")
+            filters.append(self.re_onealpha)
 
         try:
             bitgen = corplib.get_biterms(
@@ -2550,7 +2628,7 @@ class ConcCGI (UserCGI):
             "note": note,
         }
 
-    
+
     def par_gdex_examples(self, terms=[], corpname='', l2_corpname='', number=1, kwic=1):
         """
         Extract N examples sentences sorted by GDEX score and their aligned parts.
@@ -2583,7 +2661,7 @@ class ConcCGI (UserCGI):
                         else:
                             out['Biterm_examples'][f'({term1},{term2})'].append([sentence(examples_l1[i]['left'] + examples_l1[i]['kwic'] + examples_l1[i]['right']),
                                                                        sentence(examples_l2[i]['left'] + examples_l2[i]['kwic'] + examples_l2[i]['right'])])
-                        
+
                 except IndexError:
                     pass
 

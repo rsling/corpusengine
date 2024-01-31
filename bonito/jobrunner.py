@@ -545,7 +545,7 @@ class JobServer (BaseHTTPRequestHandler):
         if os.path.getsize(job_log) > 1000000000: # "rotate" when log is >1G
             if JobServer.log_file:
                 JobServer.log_file.close()
-            os.rename(job_log, job_log + '.old')
+            os.rename(job_log, job_log + '.' + datetime.now().strftime('%y%m%d%H%M'))
             sys.stdout = sys.stderr = JobServer.log_file = open(job_log, "a", 1)
         if not JobServer.log_file:
             JobServer.log_file = open(job_log, "a", 1)

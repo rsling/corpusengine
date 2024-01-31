@@ -149,10 +149,6 @@ class CorpusManager:
                 return f
         return None
 
-re_alnum = re.compile('^\w+$', re.UNICODE)
-re_alnum_terms = re.compile('^[\w_\- ]+$', re.UNICODE)
-re_onealpha = re.compile('^.*(?![\d])\w.*$', re.UNICODE)
-
 def corpconf_pairs (corp, label):
     val = corp.get_conf(label)
     if len(val) > 2:
@@ -421,6 +417,17 @@ def run_bgjob (user, corp, cmd, desc, url):
                 "notifyme": job[0].get("notifyme", False),
                 "esttime": job[0]["esttime"], "desc": unquote_plus(desc)}
 
+def parse_sizes(sizes_string):
+    sizes = {}
+    alsizes = []
+    for sizesline in sizes_string.split('\n'):
+        sls = sizesline.strip().split()
+        if len(sls) == 2:
+            sizes[sls[0]] = int(sls[1])
+        elif len(sls) == 4:
+            alsizes.append((sls[2], int(sls[1]), int(sls[3])))
+    return sizes, alsizes
+
 def get_corp_info(corp, registry=0, gramrels=0, corpcheck=0, struct_attr_stats=0):
     result = {
             'wposlist': corpconf_pairs(corp, 'WPOSLIST'),
@@ -455,7 +462,8 @@ def get_corp_info(corp, registry=0, gramrels=0, corpcheck=0, struct_attr_stats=0
             'structctx': corp.get_conf('STRUCTCTX'),
             'deffilterlink': True if corp.get_conf('DEFFILTERLINK') == '1' else False,
             'defaultstructs': list(filter(bool, corp.get_conf('DEFAULTSTRUCTS').split(','))) or [],
-            'wsttattrs': corp.get_conf('WSTTATTRS')
+            'wsttattrs': corp.get_conf('WSTTATTRS'),
+            'maxcontext': corp.get_conf('MAXCONTEXT')
     }
     terms_file = corp.get_conf('TERMBASE') + '.fsa'
     result['terms_compiled'] = os.path.exists(terms_file)
@@ -533,18 +541,7 @@ def get_corp_info(corp, registry=0, gramrels=0, corpcheck=0, struct_attr_stats=0
             'dynamic': corp.get_conf(item + '.DYNAMIC'),
             'fromattr': corp.get_conf(item + '.FROMATTR')
         })
-    sizes = {}
-    alsizes = []
-    for sizesline in corp.get_sizes().split('\n'):
-        sls = sizesline.split(' ')
-        if len(sls) == 2:
-            sizes[sls[0].strip()] = sls[1].strip()
-        if len(sls) == 4:
-            alsizes.append((sls[2], sls[1], sls[3]))
-    result.update({
-            'sizes': sizes,
-            'alsizes': alsizes,
-            })
+    result['sizes'], result['alsizes'] = parse_sizes(corp.get_sizes())
     if corpcheck:
         from butils import get_last_corpcheck
         logs = sorted(glob.glob(os.path.join(corp.get_conf('PATH'), 'log/*.log')))
