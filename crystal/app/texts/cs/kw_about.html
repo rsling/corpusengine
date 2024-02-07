@@ -7,7 +7,7 @@
 <div>Výsledek je rozdělen na <a href="https://www.sketchengine.eu/my_keywords/keyword/" rel="noopener" target="_blank">klíčová slova</a> (jednoslovné položky) a <a href="https://www.sketchengine.eu/my_keywords/term/" rel="noopener" target="_blank">termíny</a> (víceslovné položky) a je zobrazen spolu s odkazy na věty ve zvoleném i referenčním korpusu.
 </div>
 <br>
-<div>Keywords and terms extracted from a corpus of texts about digital photography.</div>
+<div>Klíčová slova a termíny získané z korpusu textů o digitální fotografii.</div>
 <div>
     <br>
     <img src="https://www.sketchengine.eu/wp-content/uploads/keywords-1.png" loading="lazy">
@@ -19,54 +19,54 @@
         <div class="collapsible-header">Keywords and terms</div>
         <div class="collapsible-body">
             <div>
-                <b>Klíčová slova</b> <br>Klíčová slova jsou jednotlivá slova (%[token|tokeny]%), která se ve <a href="https://www.sketchengine.eu/my_keywords/focus-corpus/" rel="noopener" target="_blank">vybraném korpusu</a> vyskytují častěji než v <a href="https://www.sketchengine.eu/my_keywords/reference-corpus-2/" rel="noopener" target="_blank">referenčním korpusu</a>. Jakýkoli %[token]% může být kvalifikován jako klíčové slovo, pokud je ve vybraném korpusu používán častěji než v referenčním korpusu. Ve skutečnosti bude výsledek obsahovat především podstatná a přídavná jména, protože frekvence ostatních slovních druhů bývají ve všech textech podobné.
+                <b>Klíčová slova</b> <br>Klíčová slova jsou jednotlivá slova (%[token|tokeny]%), která se ve <a href="https://www.sketchengine.eu/my_keywords/focus-corpus/" rel="noopener" target="_blank">cílovém korpusu</a> vyskytují častěji než v <a href="https://www.sketchengine.eu/my_keywords/reference-corpus-2/" rel="noopener" target="_blank">referenčním korpusu</a>. Jakýkoli %[token]% může být kvalifikován jako klíčové slovo, pokud je ve cílovém korpusu používán častěji než v referenčním korpusu. Ve skutečnosti bude výsledek obsahovat především podstatná a přídavná jména, protože frekvence ostatních slovních druhů bývají ve všech textech podobné.
             </div>
             <br>
             <div>
-                <b>Terms</b> <br />Terms are multi-word expressions which appear more frequently in the focus corpus than in the reference corpus and, additionally, match the typical format of terminology in the language. The format is defined in the <a href="https://www.sketchengine.eu/my_keywords/term-grammar/" target="_blank" rel="noopener">term grammar</a>.
+                <b>Terms</b> <br />Termíny jsou víceslovné výrazy, které se v cílovém korpusu vyskytují častěji než v referenčním korpusu a navíc odpovídají typickému formátu terminologie v daném jazyce. Tento formát je definován v <a href="https://www.sketchengine.eu/my_keywords/term-grammar/" target="_blank" rel="noopener">termové gramatice</a>.
             </div>
             <br>
-            <div>Aby nástroj fungoval, musí existovat alespoň 2 korpusy (nebo 2 subkorpusy) v daném jazyce. Korpus, ve kterém jsou identifikována klíčová slova a termíny, se nazývá vybraný korpus. Korpus, který se používá pro srovnání, se nazývá referenční korpus.
+            <div>Aby nástroj fungoval, musí existovat alespoň 2 korpusy (nebo 2 subkorpusy) v daném jazyce. Korpus, ve kterém jsou identifikována klíčová slova a termíny, se nazývá cílový korpus. Korpus, který se používá pro srovnání, se nazývá referenční korpus.
             </div>
         </div>
     </li>
     <li>
-        <div class="collapsible-header">Focus corpus and reference corpus</div>
+        <div class="collapsible-header">Vybraný korpus a referenční korpus</div>
         <div class="collapsible-body">
-            <div>For the tool to work, at least 2 corpora (or 2 subcorpora) in the language must exist. The corpus in which keywords and terms are identified is called a focus corpus. The corpus used for comparison is called a reference corpus.</div>
+            <div>Aby nástroj fungoval, musí existovat alespoň 2 korpusy (nebo 2 subkorpusy) v daném jazyce. Korpus, ve kterém jsou identifikována klíčová slova a termíny, se nazývá cílový korpus. Korpus, který se používá pro srovnání, se nazývá referenční korpus.</div>
         </div>
     </li>
     <li>
-        <div class="collapsible-header">Simple maths</div>
+        <div class="collapsible-header">Jednoduchá matematika</div>
         <div class="collapsible-body">
-            <div>The simple maths method is used to determine the <a href="https://www.sketchengine.eu/documentation/simple-maths/" target="_blank" rel="noopener">keyness score</a> of both keywords and terms. It works with normalized (relative, <a href="https://www.sketchengine.eu/my_keywords/freqmill/" target="_blank" rel="noopener">per million</a>) frequencies in the focus and reference corpora.
+            <div>Metoda jednoduché matematiky se používá k určení <a href="https://www.sketchengine.eu/documentation/simple-maths/" target="_blank" rel="noopener">skóre klíčovosti</a> klíčových slov a termínů. Pracuje s normalizovanou (relativní, <a href="https://www.sketchengine.eu/my_keywords/freqmill/" target="_blank" rel="noopener">na milion</a>) frekvencí v cílovém a referenčním korpusu.
             </div>
         </div>
     </li>
     <li>
-        <div class="collapsible-header">Terminology extraction</div>
+        <div class="collapsible-header">Extrakce terminologie</div>
         <div class="collapsible-body">
-            <div>Terminology extraction extracts words which are typical of the topic of the document or corpus, i.e. they appear in the corpus more frequently than they would in general language. A large non-specialized corpus in the language is used to represent general language. <br />The default settings are normally sufficient for the extraction to provide high-quality results.
+            <div>Extrakce terminologie extrahuje slova, která jsou typická pro téma dokumentu nebo korpusu, tj. vyskytují se v korpusu častěji než v obecném jazyce. K reprezentaci obecného jazyka se používá rozsáhlý nespecializovaný korpus v daném jazyce. <br />Výchozí nastavení obvykle postačují k tomu, aby extrakce poskytovala vysoce kvalitní výsledky.
             </div>
         </div>
     </li>
     <li>
-        <div class="collapsible-header">Extracting unique features of a corpus</div>
+        <div class="collapsible-header">Extrakce jedinečných vlastností korpusu</div>
         <div class="collapsible-body">
-            <div>This use is almost identical to terminology extraction. The difference is that the user may not only be interested in specialized lexis which is rare in general language but sometimes it might be interesting to look which medium-frequency words or even high-frequency words are used more often than in general language. Use the slider on the advanced tab to focus the extraction on different parts of the frequency range.</div>
+            <div>Toto použití je téměř totožné s extrakcí terminologie. Rozdíl spočívá v tom, že uživatele nemusí zajímat pouze specializované lexikum, které je v obecném jazyce vzácné, ale někdy může být zajímavé podívat se, která slova se střední nebo dokonce vysokou frekvencí se používají častěji než v obecném jazyce. Pomocí posuvníku na kartě pro pokročilé můžete extrakci zaměřit na různé části frekvenčního rozsahu.</div>
         </div>
     </li>
     <li>
-        <div class="collapsible-header">Comparing corpora</div>
+        <div class="collapsible-header">Srovnávání korpusů</div>
         <div class="collapsible-body">
-            <div>Comparing two texts manually is not realistic if the two texts are very long. Even with short texts, statistical comparison can bring up phenomena which would go unnoticed when comparing manually. <br />Keywords and terms can be used to compare two corpora or subcorpora. When comparing subcorpora, they can both be in the same or different corpus. <br />The result will show what is typical of the focus (sub)corpus in comparison with the reference (sub)corpus.
+            <div>Ruční porovnávání dvou textů není reálné, pokud jsou oba texty velmi dlouhé. I u krátkých textů může statistické porovnání odhalit jevy, které by při ručním porovnávání zůstaly nepovšimnuty. <br />K porovnání dvou korpusů nebo subkorpusů lze použít klíčová slova a termíny. Při porovnávání subkorpusů mohou být oba ve stejném nebo jiném korpusu. <br />Výsledek ukáže, co je typické pro cílový (sub)korpus ve srovnání s referenčním (sub)korpusem.
             </div>
         </div>
     </li>
     <li>
-        <div class="collapsible-header">Requirements for keywords and terms to work</div>
+        <div class="collapsible-header">Požadavky na funkčnost klíčových slov a termínů</div>
         <div class="collapsible-body">
-            <div>Keywords will be extracted from any tokenized corpus. Terms can only be extracted from corpora which are tagged and lemmatized in languages for which a term grammar exists.</div>
+            <div>Klíčová slova budou extrahována z jakéhokoli tokenizovaného korpusu. Termíny lze extrahovat pouze z korpusů, které jsou označeny a lemmatizovány v jazycích, a pro které existuje gramatika termínů.</div>
         </div>
     </li>
 </ul>

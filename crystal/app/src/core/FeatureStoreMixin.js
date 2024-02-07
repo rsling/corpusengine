@@ -723,6 +723,7 @@ class FeatureStoreMixin extends StoreMixin{
     _stopBgJobInterval(){
         if(this.bgJobEventSource){
             SSEConnection.abortRequest(this.bgJobEventSource)
+            this.bgJobEventSource = null
         }
     }
 }

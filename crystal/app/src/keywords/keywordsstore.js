@@ -140,9 +140,9 @@ class KeywordsStoreClass extends FeatureStoreMixin {
             } else if(this.data.usengrams){
                 this.data.ktab = "ngrams"
             }
-            this.pageTag.refs.results && this.pageTag.refs.results.refs.tabs.setTab(this.data.ktab)
+            this.pageTag && this.pageTag.refs.results && this.pageTag.refs.results.refs.tabs.setTab(this.data.ktab)
         }
-        this.pageTag.refs.options && this.pageTag.refs.options.update()
+        this.pageTag && this.pageTag.refs.options && this.pageTag.refs.options.update()
         this.updatePageTag()
     }
 
@@ -152,7 +152,7 @@ class KeywordsStoreClass extends FeatureStoreMixin {
 
     updateResultTag(prefix){
         prefix = prefix || this.data.ktab.substring(0, 1)
-        let resultTag = this.pageTag.refs.results
+        let resultTag = this.pageTag ? this.pageTag.refs.results : null
         if(resultTag){
             let tabsTag = resultTag.refs.tabs
             let feature = {
@@ -364,8 +364,10 @@ class KeywordsStoreClass extends FeatureStoreMixin {
         this.data[prefix + "_isLoading"] = false
         this.saveState()
         this.updateResultTag(prefix)
-        this.pageTag.refs.results && this.pageTag.refs.results.refreshIcons()
-        this.pageTag.refs.options && this.pageTag.refs.options.update()
+        if(this.pageTag){
+            this.pageTag.refs.results && this.pageTag.refs.results.refreshIcons()
+            this.pageTag.refs.options && this.pageTag.refs.options.update()
+        }
     }
 
     setCorpusDefaults(){

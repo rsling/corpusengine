@@ -6,7 +6,6 @@
     }
 
     .oneColumn{
-        max-width: 600px;
         margin: auto;
     }
 
@@ -25,4 +24,42 @@
     .barsColumn{
         min-width: 70px;
     }
+    th.timeline{
+        text-align: center;
+    }
+    td.timeline{
+        min-width: 400px;
+        min-height: 178px;
+    }
+    td.timeline{
+        &.chartPlaceholder{
+            &:after{
+                content: "show_chart";
+                font-family: 'Material Icons';
+                font-size: 70px;
+                opacity: 0.1;
+                text-align: center;
+                width: 400px;
+                display: block;
+                min-height: 170px;
+                line-height: 150px;
+                animation: OpacityPulsate 2s linear infinite;
+            }
+        }
+        &.noData{
+            &:after{
+                content: "no data";
+                font-family: inherit;
+                animation: none;
+                font-size: 40px;
+                opacity: 0.2;
+                animation: none;
+            }
+        }
+    }
+}
+@keyframes OpacityPulsate {
+  from { opacity: 0.1; }
+  50% { opacity: 0.3; }
+  to { opacity: 0.1; }
 }

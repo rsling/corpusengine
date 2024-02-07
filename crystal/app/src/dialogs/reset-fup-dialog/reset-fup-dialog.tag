@@ -1,101 +1,60 @@
 <reset-fup-dialog class="reset-fup-dialog">
 	{_("fupResetInfo")}
 	<br><br>
-	<ui-checkbox label-id="fupOnlyWeb" on-change={onCheckboxChange}></ui-checkbox>
-	<span class="onlyWebHelp">
-		<a href={window.config.links.fupInfo} target="_blank">
-			{_("whatDoesThisMean")}
-		</a>
-	</span>
-	<br><br>
-	<div if={showCaptcha} class="center-align">
-		<preloader-spinner if={isLoading} center=1></preloader-spinner>
-		<img if={image} src="data:image/png;base64,{image}" loading="lazy">
-		<button if={image}
-				class="btn btn-flat btn-floating material-clickable"
-				onclick={reloadCaptcha}
-				style="vertical-align: top">
-			<i class="material-icons">replay</i>
-		</button>
+	<div ref="onlyWebWarning">
+		<ui-checkbox label-id="fupOnlyWeb" on-change={onCheckboxChange}></ui-checkbox>
+		<span class="onlyWebHelp">
+			<a href={window.config.links.fupInfo} target="_blank">
+				{_("whatDoesThisMean")}
+			</a>
+		</span>
 		<br><br>
-		<ui-input ref="input"
-				label-id="texFromImage"
-				inline={true}
-				disabled={isLoading}
-				on-input={refreshBtnDisabled}
-				on-submit={resetFup}></ui-input>
-		<button ref="btn"
-				class="btn btn-primary disabled"
-				onclick={onResetFupClick}>verify</button>
-		<div class="red-text relative">
-			<span>
-				{!isReseting &&isIncorrect ? _("fupIncorrect") : "&nbsp"}
-			</span>
-			<span if={isReseting} class="inline-block" style="position: absolute; left: 50%; top: 15px; margin-left: -13px;">
-				<preloader-spinner tiny=1></preloader-spinner>
-			</span>
+	</div>
+	<div if={!isReseting} ref="turnstile" class="center-align"></div>
+	<div if={isReseting} style="">
+		<div class="p-10 relative">
+			<preloader-spinner center=1 message=></preloader-spinner>
+		</div>
+		<div class="grey-text center-align">
+			{_("resetingFup")}
 		</div>
 	</div>
 
-
 	<script>
 		require("./reset-fup-dialog.scss")
+
 		const {Connection} = require("core/Connection.js")
 
-		this.isLoading = true
-		this.isIncorrect = false
+		this.showTurnstile = false
+		this.isTurnstileInitialized = false
 		this.isReseting = false
 
-		reloadCaptcha(){
-			this.isLoading = true
-			this.isIncorrect = false
-			Connection.get({
-				url: window.config.URL_CA + "other/get_captcha",
-				xhrParams: {
-					method: "POST",
-					contentType: "application/json",
-					data: JSON.stringify({})
-				},
-				done: (payload) => {
-					this.image = payload.result.image
-					this.hashed = payload.result.hashed
-				},
-				fail: (payload) => {
-					SkE.showError(getPayloadError(payload) || _("somethingWentWrong"))
-				},
-				always: () =>{
-					this.isLoading = false
-					this.update()
-					this.focus()
-				}
-			})
-			this.update()
-		}
-		this.reloadCaptcha()
-
 		onCheckboxChange(){
-			this.showCaptcha = !this.showCaptcha
-			this.update()
-			this.showCaptcha && this.focus()
+			$(this.refs.onlyWebWarning).fadeOut()
+			this.showTurnstile = true
+			this.startupTurnstile()
 		}
 
-		onResetFupClick(evt){
-			evt.preventUpdate = true
-			this.resetFup()
-		}
-
-		resetFup(){
-			if(this.isReseting){
-				return
+		startupTurnstile(){
+			if(this.showTurnstile && !this.isTurnstileInitialized && turnstile){
+				turnstile.render(this.refs.turnstile, {
+			        sitekey: window.config.TURNSTILE_KEY,
+			        callback: this.resetFup.bind(this),
+			    })
+			    this.isTurnstileInitialized = true
 			}
+		}
+
+		resetFup(token){
+			this.isReseting = false
+			this.update()
 			Connection.get({
 				url: window.config.URL_CA + "users/me/reset_fup",
 				xhrParams: {
 					method: "POST",
 					contentType: "application/json",
 					data: JSON.stringify({
-						plaintext: this.refs.input.getValue(),
-						hashed: this.hashed
+						turnstile_token: token
 					})
 				},
 				done: (payload) => {
@@ -115,29 +74,23 @@
 					})
 				},
 				fail: (payload) => {
-					if(payload.error == "INVALID_CAPTCHA"){
-						this.isIncorrect = true
-					} else {
-						SkE.showError(getPayloadError(payload) || _("somethingWentWrong"))
-					}
+					SkE.showError(getPayloadError(payload) || _("somethingWentWrong"))
 				},
 				always: () => {
 					this.isReseting = false
 					this.update()
 				}
 			})
-			this.isReseting = true
-			this.update()
 		}
 
-		focus(){
-			this.refs.input && delay(() => {
-				$("input", this.refs.input.root).focus()
-			}, 1)
-		}
-
-		refreshBtnDisabled(value){
-			this.refs.btn.classList.toggle("disabled", value === "")
-		}
+		this.on("mount", () => {
+			if(!document.getElementById("turnstileScript")){
+				var script = document.createElement("script")
+				script.id = "turnstileScript"
+				script.onload = this.startupTurnstile.bind(this)
+				script.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"
+				document.body.appendChild(script)
+			}
+		})
 	</script>
 </reset-fup-dialog>

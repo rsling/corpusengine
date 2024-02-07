@@ -9,6 +9,7 @@ class AppStyleClass{
     constructor(){
         riot.observable(this)
         AppStore.on("corpusChanged", this._onCorpusChanged.bind(this))
+        SettingsStore.on("loaded", this._refreshStyle.bind(this))
         SettingsStore.on("change", this._refreshStyle.bind(this))
         Dispatcher.on("LOCALIZATION_CHANGE", this._onLocalizationChange.bind(this))
         AppStore.on("languageListLoaded", this._onLanguageListLoaded.bind(this))
@@ -72,17 +73,17 @@ class AppStyleClass{
                 options = {
                     google: {
                         families: [script2GoogleFont[script]],
-                        urls: [`styles/fonts/noto/noto-${script.toLowerCase()}.css`]
+                        urls: [`${window.config.CDN_URL_PREFIX}styles/fonts/noto/noto-${script.toLowerCase()}.css`]
                     },
                     custom: {
-                        urls: ["styles/fonts/noto/cjk-helper.css"]
+                        urls: [`${window.config.CDN_URL_PREFIX}styles/fonts/noto/cjk-helper.css`]
                     }
                 }
             } else {
                 options = {
                     custom: {
                         families: [`Noto ${script}`],
-                        urls: [`styles/fonts/noto/noto-${script.toLowerCase()}.css`]
+                        urls: [`${window.config.CDN_URL_PREFIX}styles/fonts/noto/noto-${script.toLowerCase()}.css`]
                     },
                     classes: false,
                     events: false

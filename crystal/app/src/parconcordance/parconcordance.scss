@@ -334,6 +334,9 @@
         }
         .strc{
             color: blue;
+            & + .strc{
+                margin-left: 4px
+            }
         }
         .middle{
             white-space: nowrap;
@@ -354,6 +357,10 @@
         .latentkwic{
             margin-left: 0.15em;
             margin-right: 0.15em;
+            .coll{
+                font-weight: normal;
+                color: unset;
+            }
         }
         .hl {
             background-color: #FF9!important;

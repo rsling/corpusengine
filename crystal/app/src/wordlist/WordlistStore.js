@@ -1,6 +1,6 @@
 const {FeatureStoreMixin} = require("core/FeatureStoreMixin.js")
 const {AppStore} = require("core/AppStore.js")
-const {Connection} = require('core/Connection.js')
+const {Connection, SSEConnection} = require('core/Connection.js')
 const {Url} = require("core/url.js")
 const Meta = require("./Wordlist.meta.js")
 
@@ -42,8 +42,13 @@ class WordlistStoreClass extends FeatureStoreMixin {
             findxList: [],
             showrank: false,
             showratio: true,
+            showtimelines: false,
             findxListLoaded: false,
-            chartitems: 10
+            chartitems: 10,
+            timelines: {},
+            diaattr: "",
+            showtimelineabs: false,
+            timelinesthreshold: 5
         })
         this.defaults = window.copy(this.data)
 
@@ -60,7 +65,8 @@ class WordlistStoreClass extends FeatureStoreMixin {
             "include_nonwords", "criteriaOperator", "page", "itemsPerPage",
             "showLineNumbers", "tab", "showresults", "random", "tts", "histid",
             "showrank", "showratio", "chartitems", "cols", "search_query",
-            "search_mode", "search_matchCase"]
+            "search_mode", "search_matchCase", "showtimelines", "diaattr",
+            "showtimelineabs", "timelinesthreshold"]
 
         this.searchOptions = [
             ["wlmaxitems", "maxItems"],
@@ -84,7 +90,7 @@ class WordlistStoreClass extends FeatureStoreMixin {
             ["histid", "histid"]
         ]
 
-        this.userOptionsToSave = ["tab", "itemsPerPage", "cols"]
+        this.userOptionsToSave = ["tab", "itemsPerPage", "cols", "diaattr", "showtimelineabs", "timelinesthreshold"]
     }
 
     search(){ //overrides default
@@ -108,6 +114,139 @@ class WordlistStoreClass extends FeatureStoreMixin {
                 && this.data.raw.new_maxitems
                 && this.data.raw.new_maxitems > this.data.items.length ){
             SkE.showToast(_("docfFreqWarning", [this.data.wlminfreq]), 8000)
+        }
+        this.loadTimelines()
+    }
+
+    changePage(page){
+        super.changePage(page)
+        this.loadTimelines()
+    }
+
+    changeItemsPerPage(itemsPerPage){
+        super.changeItemsPerPage(itemsPerPage)
+        this.loadTimelines()
+    }
+
+    changeShowtimelines(showtimelines){
+        this.data.showtimelines = showtimelines
+        this.updatePageTag()
+        this.saveUserOptions(["showtimelines"])
+        this.updateUrl(true)
+        if(showtimelines){
+            this.loadTimelines()
+        } else{
+            this.timelineRequest && this.timelineRequest.eventSource.close()
+            this.data.timelines = []
+        }
+    }
+
+    changeTimelinesthreshold(timelinesthreshold){
+        this.data.timelinesthreshold = timelinesthreshold
+        this.data.timelines = []
+        this.saveUserOptions(["timelinesthreshold"])
+        this.updateUrl(true)
+        this.loadTimelines()
+    }
+
+    changeDiaattr(diaattr){
+        this.data.diaattr = diaattr
+        this.data.timelines = []
+        this.saveUserOptions(["diaattr"])
+        this.updateUrl(true)
+        this.loadTimelines()
+        this.updatePageTag()
+    }
+
+    changeShowtimelineabs(showtimelineabs){
+        this.data.showtimelineabs = showtimelineabs
+        this.saveUserOptions(["showtimelineabs"])
+        this.updateUrl(true)
+        this.updatePageTag()
+    }
+
+    loadTimelines(){
+        if(this.data.showtimelines && !this.data.wlstruct_attr1 && !this._isTextTypeAnalysis()){
+            Object.values(this.data.timelines).forEach(word => {
+                delete word.isLoading
+            })
+            this.timelineRequest && this.timelineRequest.eventSource.close()
+            this.timelineRequest = null
+            this.timelineWordsToLoad = []
+            this.data.showItems.map(item => item.str).forEach(word => {
+                if(!this.data.timelines[word]){
+                    this.data.timelines[word] = {}
+                }
+                if(!this.data.timelines[word].data){
+                    this.timelineWordsToLoad.push(window.escapeRE(word))
+                    this.data.timelines[word].isLoading = true
+                }
+            })
+            this.trigger("TIMELINE_LOADING_STARTED")
+            this.loadNextTimelineBatch()
+        }
+    }
+
+    loadNextTimelineBatch(){
+        // split request to batches of up to 100 words so request URL is not too long and it wont be rejected
+        if(this.timelineWordsToLoad.length){
+            let wlattr = this.data.lpos ? (this.data.wlicase ? "lc" : "word") : this.data.wlattr
+            this.timelineRequest = SSEConnection.get({
+                url: window.config.URL_BONITO + "freqdist",
+                data: {
+                    corpname: this.corpus.corpname,
+                    ctx: "0~0>0",
+                    diaattr: this.data.diaattr,
+                    wlattr: wlattr,
+                    sse: 1,
+                    threshold: this.data.timelinesthreshold / 100,
+                    json: JSON.stringify({
+                        wordlist: this.timelineWordsToLoad.splice(0, 100)
+                    })
+                },
+                message: function(wlattr, payload){
+                    if(payload.finish){
+                        this.timelineRequest.eventSource.close()
+                        this.loadNextTimelineBatch()
+                    } else {
+                        let word = payload[wlattr].replaceAll("\\", "")
+                        if(payload.error){
+                            console.log(`Could not load timelines:`, payload.error)
+                            this.data.timelines[word].data = []
+                        } else {
+                            if(this.data.timelines[word]){
+
+                                let data = Object.entries(Object.assign({}, payload.freqdist, payload.removed_freqdist)).filter(item => {
+                                    return item[0] != "===NONE===" && item[0] != ""
+                                }).map(item => {
+                                    if(payload.removed_freqdist[item[0]]){
+                                        return {  // items under threshold, do not show lines in this period in chart
+                                            w: item[0],
+                                            frq: null,
+                                            rel_frq: null
+                                        }
+                                    } else {
+                                        return {
+                                            w: item[0],
+                                            frq: item[1].frq,
+                                            rel_frq: item[1].rel_frq
+                                        }
+                                    }
+                                })
+                                data.sort((a, b) => {
+                                   return a.w < b.w ? -1 : 1
+                                })
+                                this.data.timelines[word].data = data
+                            }
+                        }
+                        this.data.timelines[word].isLoading = false
+                        this.trigger("TIMELINE_LOADED", word)
+                    }
+                }.bind(this, wlattr),
+                fail: payload => {
+                    console.log(`Could not load timelines:`, getPayloadError(payload))
+                }
+            })
         }
     }
 
@@ -137,14 +276,18 @@ class WordlistStoreClass extends FeatureStoreMixin {
         }
     }
 
-    saveUserOptions(){ //overrides default
-        !this._isTextTypeAnalysis() && super.saveUserOptions(this.userOptionsToSave)
+    saveUserOptions(userOptionsToSave){ //overrides default
+        !this._isTextTypeAnalysis() && super.saveUserOptions(userOptionsToSave || this.userOptionsToSave)
     }
 
     setCorpusDefaults(){ //overrides default
         let attr = AppStore.getAttributeByName("word")
-        if(this.corpus && this.corpus.unicameral){
-            this.data.wlicase = false
+        if(this.corpus){
+            if(this.corpus.unicameral){
+                this.data.wlicase = false
+            }
+            this.data.showtimelines = this.corpus.diachronic.length
+            this.data.diaattr = this.corpus.diachronic.length ? this.corpus.diachronic[0].value : ""
         }
         if(attr){
             if(!attr.lc){
@@ -407,6 +550,16 @@ class WordlistStoreClass extends FeatureStoreMixin {
         return super.getValueLabel(value, option)
     }
 
+    changeFilter(search_query, search_mode, search_matchCase){
+        super.changeFilter(search_query, search_mode, search_matchCase)
+        this.loadTimelines()
+    }
+
+    cancelFilter(){
+        super.cancelFilter()
+        this.loadTimelines()
+    }
+
     _setDataFromUrl(query){
         // TODO just for temporary backwards compatibility, remove at the end of 2022
         super._setDataFromUrl(query)
@@ -415,11 +568,17 @@ class WordlistStoreClass extends FeatureStoreMixin {
         }
     }
 
+    _onPageChange(pageId, query){
+        super._onPageChange(pageId, query)
+        this.timelineRequest && this.timelineRequest.eventSource.close()
+    }
+
     _onCorpusChange(){ // overrides default
         super._onCorpusChange()
         if(this._isActualFeature()){
             this.findxListLoaded = false
             this.loadFindxList()
+            this.timelineRequest && this.timelineRequest.eventSource.close()
         }
     }
 

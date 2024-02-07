@@ -884,30 +884,31 @@
         }
 
         label_annot_url() {
+            let query = encodeURIComponent(this.query.conc)
             return location.origin + "#concordance?"
                 + `corpname=${this.corpname}&`
-                + `showresults=1&annotconc=${this.query.conc}`
+                + `showresults=1&annotconc=${query}`
                 + "&gdex_enabled=" + ConcordanceStore.data.gdex_enabled
                 + "&gdexconf=" + ConcordanceStore.data.gdexconf
                 + "&operations_annotconc=" + JSON.stringify([
                     {
                         name: "",
-                        arg: this.query.conc,
+                        arg: query,
                         active: true,
-                        query: {q: 's' + this.query.conc}
+                        query: {q: 's' + query}
                     },
                     {
                         name: _("an.posFilter"),
                         arg: encodeURIComponent(this.label.label),
                         active: true,
-                        query: {q: 'L' + this.query.conc + ' -' + this.label.id}
+                        query: {q: 'L' + query + ' -' + this.label.id}
                     }
                 ])
         }
 
         query_annot_url(conc) {
             return location.origin + "#concordance?corpname="
-                    + this.corpname + "&annotconc=" + (conc ? encodeURIComponent(conc) : this.query.conc)
+                    + this.corpname + "&annotconc=" + encodeURIComponent(conc ? conc : this.query.conc)
                     + "&showresults=1"
                     + "&gdex_enabled=" + ConcordanceStore.data.gdex_enabled
                     + "&gdexconf=" + ConcordanceStore.data.gdexconf

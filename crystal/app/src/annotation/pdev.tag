@@ -74,7 +74,7 @@
                 </td>
             </tr>
             <tr>
-                <th>{_("an.qdm")}</th>
+                <th>QDM</th>
                 <td each={slot, idx in label.slots} class="{palette[slot.type]}">
                     <div each={det_quant, idx2 in slot.det_quant}>
                         <input value={det_quant} name="det_quant"
@@ -209,11 +209,11 @@
                                     checked={slot[ct]}>
                             </ui-checkbox>
                         </virtual>
-                        <ui-checkbox name="opt" label={_("an.opt")}
+                        <ui-checkbox name="opt" label="opt"
                                 if={slot.type != "head"}
                                 on-change={onoptcheck} checked={slot.optional}>
                         </ui-checkbox>
-                        <ui-checkbox name="or" label={_("an.or")}
+                        <ui-checkbox name="or" label="or"
                                 if={idx < label.slots.length-1 || slot.or}
                                 on-change={onorcheck} checked={slot.or}>
                         </ui-checkbox>

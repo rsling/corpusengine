@@ -137,6 +137,7 @@
         this.showInfo = UserDataStore.getOtherData("showInfoInCorpusSearch") || false
         this.tagsInfo = Auth.isSuperUser() && UserDataStore.getOtherData("showInfoInCorpusSearch") || false
         this.accessLevelIcons = {
+            open: "🆓",
             trial: "⌛",
             main: "💰",
             retired: "🗑️",
@@ -580,7 +581,11 @@
 
         onCorpusListChanged(){
             this.initCorpora()
-            this.showList && this.update()
+            if(this.query){
+                this.filterCorpora()
+            } else {
+                this.update()
+            }
         }
 
         onLogin(){

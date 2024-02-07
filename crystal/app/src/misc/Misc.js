@@ -345,7 +345,7 @@ window.measure = (fun, label) => {
     let diff = new Date().getTime() - start
     measureData[label].push(diff)
     let values = measureData[label]
-    values.sort()
+    values.sort((a, b) => {return a - b})
     let count = values.length
     let min = values[0]
     let max = values[count - 1]

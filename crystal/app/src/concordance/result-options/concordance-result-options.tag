@@ -30,6 +30,7 @@
         require("./concordance-parconc-dialog.tag")
         require("concordance/collocations/collocations-tabs.tag")
         require("concordance/frequency/frequency-tabs.tag")
+        require("concordance/concordance-timeline.tag")
         require('concordance/concordance-distribution.tag')
         require("concordance/concordance-tabs.tag")
         require("concordance/concordance-subcorpus-dialog.tag")
@@ -46,7 +47,7 @@
 
         onOptionsOpen(optionsId){
             this.store.data.act_opts = optionsId
-            if(optionsId == "distribution"){
+            if(["distribution", "timeline"].includes(optionsId)){
                 this.store.updateUrl()
             }
             if (optionsId == "annotate") {
@@ -80,27 +81,24 @@
             this.isDownloadDisabled = this.store.isConc && this.data.isEmpty
                     || this.store.isColl && this.data.c_isEmpty
                     || this.store.isFreq && this.data.f_isEmpty
-            this.optionsList = []
-            if(this.store.corpus.aligned.length){
-                this.optionsList.push({
+            this.optionsList = [{
                     id: "translate",
+                    available: this.store.corpus.aligned.length,
                     labelId: "cc.tipTranslate",
                     onclick: this.onParconcClick,
                     iconClass: "ske-icons skeico_parallel_concordance"
-                })
-            }
-            window.config.ENABLE_ANNOTATION && this.optionsList.push({
-                id: "annotate",
-                icon: "toc",
-                labelId: "cc.tipAnnotate",
-                contentTag: "result-options-annot",
-                iconClass: "material-icons",
-                btnClass: this.data.annotconc ? "annot" : "",
-                contentOpts: {
-                    source: "conc"
-                }
-            })
-            this.optionsList = this.optionsList.concat([{
+                }, {
+                    id: "annotate",
+                    available: window.config.ENABLE_ANNOTATION,
+                    icon: "toc",
+                    labelId: "cc.tipAnnotate",
+                    contentTag: "result-options-annot",
+                    iconClass: "material-icons",
+                    btnClass: this.data.annotconc ? "annot" : "",
+                    contentOpts: {
+                        source: "conc"
+                    }
+                },{
                     id: "view",
                     icon: "visibility",
                     iconClass: "material-icons",
@@ -130,6 +128,13 @@
                     labelId: "filter",
                     contentTag: "concordance-result-options-filter"
                 }, {
+                    id: "definitions",
+                    available: this.corpus.deffilterlink,
+                    icon: "wb_incandescent",
+                    iconClass: "material-icons rotate180",
+                    tooltip: "t_id:conc_r_definitions",
+                    onclick: this.store.definitions.bind(this.store)
+                }, {
                     id: "gdex",
                     iconClass: "ske-icons skeico_gdex_i",
                     labelId: "cc.tipGdex",
@@ -146,6 +151,13 @@
                     iconClass: "material-icons",
                     labelId: "collocations",
                     contentTag: "collocations-tabs"
+                },{
+                    id: "timeline",
+                    available: this.corpus.diachronic.length,
+                    icon: "show_chart",
+                    iconClass: "material-icons",
+                    labelId: "timeline",
+                    contentTag: "concordance-timeline"
                 }, {
                     id: "distribution",
                     icon: "insert_chart",
@@ -161,35 +173,23 @@
                         sel: this.data.viewmode,
                         onClick: this.onViewChange
                     }
-                }
-            ])
-            if(this.corpus.deffilterlink){
-                this.optionsList.splice(6, 0, {
-                    id: "definitions",
-                    icon: "wb_incandescent",
-                    iconClass: "material-icons rotate180",
-                    tooltip: "t_id:conc_r_definitions",
-                    onclick: this.store.definitions.bind(this.store)
-                })
-            }
-            if(Auth.isFullAccount()){
-                this.optionsList.push({
+                }, {
                     id: "addsubc",
+                    available: Auth.isFullAccount(),
                     icon: "add",
                     disabled: !!this.store.data.usesubcorp,
                     tooltip: this.store.data.usesubcorp ? _("createSubcorpDisabled") : "",
                     iconClass: "material-icons",
                     labelId: "createSubcorpus",
                     contentTag: "concordance-subcorpus-dialog"
-                })
-            }
-            this.optionsList.push({
-                id: "info",
-                contentTag: 'concordance-result-options-info',
-                iconClass: "material-icons",
-                icon: "info_outline",
-                labelId: 'concordanceDescription'
-            })
+                }, {
+                    id: "info",
+                    contentTag: 'concordance-result-options-info',
+                    iconClass: "material-icons",
+                    icon: "info_outline",
+                    labelId: 'concordanceDescription'
+                }
+            ].filter(option => typeof option.available == "undefined" || option.available)
             this.optionsList.forEach(option => {
                 if(this.isEmpty){
                     option.disabled = true

@@ -3,6 +3,10 @@ window.stores = {}
 if(window.config.NO_CA){
     window.config.URL_CA = window.config.URL_BONITO
 }
+if(typeof window.config.CDN_URL_PREFIX == "undefined"){
+    window.config.CDN_URL_PREFIX = ""
+}
+
 // add missing trailing slashes
 ;["URL_CA", "URL_BONITO", "URL_SKE_LI"].forEach(key => {
     let url = window.config[key] ? (window.config[key] + "").trim() : ""

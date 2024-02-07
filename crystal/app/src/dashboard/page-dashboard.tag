@@ -135,16 +135,15 @@
             <div if={!hideBanner}
                     class="banner center-align">
                 <div if={bannerId == 1}>
-                    <div class="bannerContainer">
-                        <img src="images/elex-logo.png" loading="lazy">
+                     <div class="bannerContainer">
+                        <img src="images/lexicom-logo.png" loading="lazy" width="240" height="64">
                         <div style="min-width: 250px; max-width: 400px;">
-                            <div class="bannerHeadline">
-                                Electronic Lexicography in the 21st Century <br>
+                            <div class="bannerHeadline">An intensive workshop in digital lexicography and lexical&nbsp;computing<br>
                             </div>
                             <div class="bannerNote">
-                                Brno, Czech Republic, 27–29 June 2023
+                                Málaga, Spain, 16–20 September 2024
                             </div>
-                            <a href="https://elex.link/elex2023/"
+                            <a href="https://lexicom.courses/lexicom-2024-malaga-spain-lexicography-workshop/"
                                     class="btn mt-4"
                                     target="_blank">Registration</a>
                         </div>
@@ -153,26 +152,10 @@
 
                 <div if={bannerId == 2}>
                      <div class="bannerContainer">
-                        <img src="images/lexicom-logo.png" loading="lazy" width="240" height="64">
-                        <div style="min-width: 250px; max-width: 400px;">
-                            <div class="bannerHeadline">An intensive workshop in digital lexicography and lexical&nbsp;computing<br>
-                            </div>
-                            <div class="bannerNote">
-                                Cambridge, UK, 11–15 September 2023
-                            </div>
-                            <a href="https://lexicom.courses/lexicom-2023-cambridge-uk-lexicography-workshop/"
-                                    class="btn mt-4"
-                                    target="_blank">Registration</a>
-                        </div>
-                    </div>
-                </div>
-
-                <div if={bannerId == 3}>
-                     <div class="bannerContainer">
                         <img src="images/boot_camp.png" width="262" height="69" loading="lazy">
                         <div style="min-width: 250px; max-width: 400px;">
                             <div class="bannerHeadline">A <b class="red-text">face-to-face</b> course in using Sketch Engine.<br>
-                                Brno, CZ, 26–27 April 2023 <br>
+                                Brno, CZ, 25–26 October 2023<br>
                             </div>
                             <a href="https://www.sketchengine.eu/bootcamp/boot-camp-brno/"
                                     class="btn mt-4"
@@ -223,7 +206,7 @@
         this.isFullAccount = Auth.isFullAccount()
         this.bannerExpanded = true
         this.hideBanner = window.config.HIDE_DASHBOARD_BANNER
-        this.bannerId = Math.ceil(Math.random() * 3)
+        this.bannerId = 1//Math.ceil(Math.random() * 2)
 
         _isBitermsActive(){
             if(!this.corpus

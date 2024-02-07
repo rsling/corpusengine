@@ -163,6 +163,7 @@
             this.store.f_searchAndAddToHistory({
                 f_texttypes: [],
                 f_freqml: this.freqml,
+                f_sort: this.store.f_getSort(this.freqml),
                 f_mode: "multilevel",
                 f_page:1
             })

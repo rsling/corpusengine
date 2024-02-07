@@ -2,6 +2,7 @@ const {AppStore} = require('core/AppStore.js')
 const {SettingsStore} = require('core/SettingsStore.js')
 const {Auth} = require('core/Auth.js')
 const {Url} = require('core/url.js')
+const {Localization} = require('core/Localization.js')
 
 
 class AppClass{
@@ -25,8 +26,13 @@ class AppClass{
     }
 
     _onAnonymousLogin(){
-        AppStore.loadCorpusList()
-        AppStore.loadLanguageList()
+        if(window.config.URL_RASPI || Url.getPage() != "unauthorized"){
+            // on #unauthorized we do not want to show http auth form, so do not send any request
+            AppStore.loadCorpusList()
+            AppStore.loadLanguageList()
+        }
+        let urlLang = Url.getQuery().lang
+        urlLang && Localization.setLocale(urlLang.toLowerCase())
         let corpname = this._getCorpnameFromUrl()
         this._setCorpus(corpname)
         this._updateStatus("logged", true)

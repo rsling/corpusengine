@@ -110,7 +110,7 @@ const showCorpusConfigDialog = (corpus_id) => {
 
 
 Dispatcher.on("FUPLimitReached", () => {
-    if(Auth.isFullAccount()){
+    if(Auth.isFullAccount() && window.config.TURNSTILE_KEY){
         Dispatcher.trigger("openDialog", {
             id: "fupReset",
             onTop: true,

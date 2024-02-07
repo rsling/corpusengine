@@ -68,7 +68,7 @@
                 </td>
             </tr>
             <tr>
-                <th>{_("an.qdm")}</th>
+                <th>QDM</th>
                 <td each={slot, idx in label.slots} class="{palette[slot.slot]}">
                     <div each={qdm, idx2 in slot.qdm}>
                         <input value={slot.qdm[idx2]} name="qdm"
@@ -242,7 +242,7 @@
                 </td>
             </tr>
             <tr>
-                <th>{_("an.inf")}</th>
+                <th>INF</th>
                 <td each={slot, idx in label.slots} class={palette[slot.slot]}>
                     <div if={slot.slot == "clausals"}>
                         <input name="inf" value={slot.inf} oninput={oninput}
@@ -253,7 +253,7 @@
                 </td>
             </tr>
             <tr>
-                <th>{_("an.fin")}</th>
+                <th>FIN</th>
                 <td each={slot, idx in label.slots} class={palette[slot.slot]}>
                     <div if={slot.slot == "clausals"}>
                         <input name="fin" value={slot.fin} oninput={oninput}
@@ -267,18 +267,18 @@
                 <th></th>
                 <td each={slot, idx in label.slots} class={palette[slot.slot]}>
                     <div>
-                        <ui-checkbox name="opt" label={_("an.opt")}
+                        <ui-checkbox name="opt" label="opt"
                                 on-change={onoptcheck} checked={slot.optional}>
                         </ui-checkbox>
-                        <ui-checkbox name="or" label={_("an.or")}
+                        <ui-checkbox name="or" label="or"
                                 on-change={onorcheck} checked={slot.or}>
                         </ui-checkbox>
-                        <ui-checkbox name="come" label={_("an.come")}
+                        <ui-checkbox name="come" label="come"
                                 if={slot.slot == "predic_compl"}
                                 on-change={oncomecheck}
                                 checked={Array.isArray(slot.come) ? slot.come.indexOf(true) >= 0 : slot.come}>
                         </ui-checkbox>
-                        <ui-checkbox name="quote" label={_("an.quote")}
+                        <ui-checkbox name="quote" label="quote"
                                 if={slot.slot == "clausals"}
                                 on-change={onquotecheck}
                                 checked={slot.quote === true}>

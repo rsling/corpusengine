@@ -1,5 +1,5 @@
 /*
-   version 1.0
+   version 1.3
    usage:
    var cookieConsent = new SkE_CookieConsent()
    cookieConsent.run()
@@ -65,6 +65,14 @@ function SkE_CookieConsent(){
 
    this.setCookies = function(cookies){
       this.cookies = cookies
+   }
+
+   this.addCookie = function(cookie, type){
+      this.cookies[cookie] = type
+   }
+
+   this.onCookieSettingsSaved = function(saved){
+      // to be overriden
    }
 
    this._overrideDefaultCookies = function() {
@@ -293,6 +301,7 @@ function SkE_CookieConsent(){
       this._hideCookieBar()
       this._hideCookieSettings()
       this._deleteDisabledCookies()
+      this.onCookieSettingsSaved()
    }
 
    this._saveCookieSettings = function(value){
@@ -303,6 +312,7 @@ function SkE_CookieConsent(){
       this._hideCookieBar()
       this._hideCookieSettings()
       this._deleteDisabledCookies()
+      this.onCookieSettingsSaved()
    }
 
    this._onRejectAllCookiesClick = function(evt){

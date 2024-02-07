@@ -1,8 +1,8 @@
 <h4>Tipo de consulta</h4>
 <h5>Simple</h5>
-<p>This option is identical to the simple search on the BASIC tab.</p>
-<p>Finds words which match the search word(s) or whose %[lemma]% (base form) matches the search word. It is not case sensitive.</p>
-<p>Introduce una palabra o frase. Usa el asterisco (*) en lugar de una cadena de caracteres sin especificación. Usa el signo de interrogación (?) en lugar de exacto un caracter. Usa la pleca (|) para inlcuir más de una palabra o frase. Usa dos guiones (--) para encontrar una palabra con ortografía variada: una palbra, con guion y como dos palabras.</p>
+<p>Esta opción es idéntica a la búsqueda simple de la pestaña BÁSICO.</p>
+<p>Esta búsqueda encuentra palabras que conciden con la(s) palabra(s) clave(s) o cuyo %[lemma|lema]% (la forma básica) coincide con la palabra clave. No distingue entre mayúsculas y minísculas .</p>
+<p>Escriba una palabra o frase. Utiliza un asterisco (*) para cualquier número de caracteres no especificados. Utiliza un signo de interrogación (?) para incluir exactamente un carácter no especificado. Utiliza la barra vertical (|) para incluir más de una palabra o frase. Utiliza dos guiones (--) para buscar una palabra que se pueda escribir con guión, sin guión o como dos palabras separadas.</p>
 <h6>Ejemplos</h6>
 <table width="100%">
     <thead>
@@ -14,37 +14,37 @@
     <tbody>
         <tr>
             <td><b>m*</b></td>
-            <td>formas o lemas que empiezan con <em>m-</em></td>
+            <td>palabras o lemas que empiezan por <em>m-</em></td>
         </tr>
         <tr>
-            <td><b>*ing</b></td>
-            <td>formas o lemas que terminan con <em>-ing</em></td>
+            <td><b>*ndo</b></td>
+            <td>palabras o lemas que terminan en <em>-ndo</em></td>
         </tr>
         <tr>
             <td><b>tener una * idea</b></td>
-            <td>forma o lema sin especificación</td>
+            <td>palabra o lema no especificados</td>
         </tr>
         <tr>
             <td><b>tener * * * idea</b></td>
-            <td>tres formas o lemas sin especificación</td>
+            <td>tres palabras o lemas no especificados</td>
         </tr>
         <tr>
             <td><b>???t</b></td>
-            <td>formas o lemas de 4 letras que terminan con <em>-t</em></td>
+            <td>palabras o lemas de 4 letras que terminan en <em>-t</em></td>
         </tr>
         <tr>
-            <td><b>hispano--romano</b></td>
-            <td>encontrará <em>hispano-romano</em> o <em>hispanoromano</em> o <em>hispano romano</em></td>
+            <td><b>multi--millonario</b></td>
+            <td>encuentra <em>multi-millonario</em> or <em>multimillonario</em> or <em>multi millonario</em></td>
         </tr>
         <tr>
-            <td><b>notar|dar cuenta</b></td>
-            <td>encontrará tanto <em>notar</em> como <em>dar cuenta</em></td>
+            <td><b>volver|ir atrás</b></td>
+            <td>econtrarás tanto <em>volver</em> como <em>ir atrás</em></td>
         </tr>
     </tbody>
 </table>
 <br>
 <h5>Lema</h5>
-<p>Type a lemma to find all %[wordForm|word forms]% of the lemma. %[regex|Regular expressions]% are supported. </p>
+<p>Escribe un lema para encontrar todas las %[wordForm|formas léxicas]% del lema. Se admiten %[regex|expresiones regulares]%. </p>
 <h6>Ejemplo</h6>
 <table width="100%">
     <thead>
@@ -56,20 +56,20 @@
     <tbody>
         <tr>
             <td><b>fuimos</b></td>
-            <td>c.*</td>
+            <td>ir va fui yendo ido</td>
         </tr>
         <tr>
             <td><b>c.*</b></td>
-            <td>color, contará, cuero, quepa (palabras con un lema que empieza con c-)</td>
+            <td>color, contará, cuero, cadena, caer (palabras con un lema que empieza con c-)</td>
         </tr>
     </tbody>
 </table>
 <br>
-<h5>Forma</h5>
-<p>Finds a multi-word phrase exactly as typed. %[regex|Regular expressions]% are supported. </p>
+<h5>Sintagma</h5>
+<p>Busca un sintagma multi-palabras exactamente como se ha escrito. Se admiten las %[regex|expresiones regulares]%. </p>
 <br>
-<h5>Forma</h5>
-<p>Finds a specific %[wordForm|word forms]% exactly as typed. %[regex|Regular expressions]% are supported. </p>
+<h5>Palabra</h5>
+<p>Encuentra una %[wordForm|forma léxical]% específica exactamente como se ha tecleado. Se admiten %[regex|expresiones regulares]%. </p>
 <h6>Ejemplo</h6>
 <table width="100%">
     <thead>
@@ -84,14 +84,14 @@
             <td>fuimos</td>
         </tr>
         <tr>
-            <td><b>fuimos</b></td>
-            <td>fuimos</td>
+            <td><b>va</b></td>
+            <td>va</td>
         </tr>
     </tbody>
 </table>
 <br>
-<h5>Caracter</h5>
-<p>Finds %[token|tokens]% containing a specific character or a string of characters.</p>
+<h5>Carácter</h5>
+<p>Busca %[token|tokens]% que contengan un carácter específico o una secuencia de caracteres.</p>
 <h6>Ejemplo</h6>
 <table width="100%">
     <thead>
@@ -102,11 +102,11 @@
     </thead>
     <tbody>
         <tr>
-            <td><b>que</b></td>
-            <td>flicks trafficking quick …</td>
+            <td><b>nt</b></td>
+            <td>contar interesar mentira …</td>
         </tr>
     </tbody>
 </table>
 <br>
 <h5>CQL</h5>
-<p>The Corpus Query Language is used for complex searches of lexical and grammatical structures and for searches with unspecific criteria. %[cqlManual|more»]%</p>
+<p>El Corpus Query Language se utiliza para búsquedas complejas de estructuras léxicas y gramaticales y para búsquedas con criterios no específicos. %[cqlManual|leer más»]%</p>

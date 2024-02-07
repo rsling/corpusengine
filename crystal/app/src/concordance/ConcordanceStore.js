@@ -111,7 +111,10 @@ class ConcordanceStoreClass extends FeatureStoreMixin {
             c_isError: false,
             c_selection: [],
             annotconc: "",
-            downloadcontext: ""
+            downloadcontext: "",
+            ///// collocations
+            t_attr: "",
+            t_absfrq: false
         })
 
         this.isConc = true
@@ -144,7 +147,9 @@ class ConcordanceStoreClass extends FeatureStoreMixin {
                 "c_funlist", "c_cattr", "c_cminfreq", "c_cminbgr", "c_cfromw", "c_ctow",
                 "c_cbgrfns", "c_csortfn", "c_page", "c_itemsPerPage", "c_customrange",
                 // annotations
-                "annotconc"]
+                "annotconc",
+                // timelines
+                "t_attr", "t_absfrq"]
 
         this.xhrOptions = ["reload", "lpos", "wpos", "default_attr", "attrs", "refs",
                 "attr_allpos", "usesubcorp", "viewmode", "cup_hl",
@@ -192,7 +197,7 @@ class ConcordanceStoreClass extends FeatureStoreMixin {
                 "shorten_refs", "show_as_tooltips", "showTBL", "tbl_template",
                 "c_customrange", "f_tab", "c_tab", "show_gdex_scores", "gdexcnt",
                 "gdexconf", "downloadcontext", "f_showrelfrq", "f_showperc",
-                "f_showreldens", "f_showreltt"]
+                "f_showreldens", "f_showreltt", "t_attr", "t_absfrq"]
 
         this.linkIcons = {
             audio: "play_circle_outline",
@@ -833,6 +838,7 @@ class ConcordanceStoreClass extends FeatureStoreMixin {
         this.lineDetailsTextTypes = this.data.refs.replace(/=/g, '').split(",").map(ref => {
             return ref += " 0"
         })
+        this.data.t_attr = this.corpus.diachronic.length ? this.corpus.diachronic[0].value : ""
     }
 
     goBackToTheConcordance(){
@@ -1438,6 +1444,15 @@ class ConcordanceStoreClass extends FeatureStoreMixin {
                 selection: []
             })
         })
+    }
+
+
+    f_getSort(freqml){
+        let f_sort = "freq"
+        if(this.corpus.diachronic.map(option => option.value).includes(freqml[0].attr)){
+            f_sort = "0"
+        }
+        return f_sort
     }
 
     f_getLink(data, mode, f_tab){

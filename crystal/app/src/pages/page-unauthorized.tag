@@ -142,7 +142,11 @@
                         </div>
 
                         <div class="center mt-6">
-                            <button class="btn" onclick={onHideRegistrationClick}>
+                            <div if={showCaptcha}
+                                    ref="turnstile"
+                                    class="center-align mb-6"></div>
+                            <button class="btn"
+                                    onclick={onHideRegistrationClick}>
                                 {_("back")}
                             </button>
 
@@ -156,9 +160,9 @@
 
                     <virtual if={requestSent}>
                         <h4>
-                            {_("done")}
+                            {_("registrationSent")}
                         </h4>
-                        {sentMessage || _("requestSent")}
+                        <raw-html content={sentMessage || _("requestSent")}></raw-html>
                         <div if={showLoginAfterRegistration}
                                 class="center-align mt-8">
                             <button class="btnLogIn btn btn-primary"
@@ -185,6 +189,9 @@
         this.showLoginAfterRegistration = false
         this.language = GetLangMeta(Localization.getLocale())
         this.languageList = LocalizationMeta.langs
+        this.isTurnstileInitialized = false
+        this.showCaptcha = !!window.config.TURNSTILE_KEY
+        this.captchaPassed = false
 
 
         onLanguageChange(evt){
@@ -194,12 +201,13 @@
             })
         }
 
-        onShowRegistrationClick(){
+        onShowRegistrationClick(evt){
+            evt.preventUpdate = true
             this.showRegistration = true
+            this.update()
             Url.setQuery({registration: 1})
-            delay(() => {
-                $(".columnForm input").first().focus()
-            }, 0)
+            $(".columnForm input").first().focus()
+            this.startupTurnstile()
         }
 
         onHideRegistrationClick(){
@@ -289,6 +297,7 @@
                     "mail"].reduce((disabled, item) => {
                             return disabled || !this.refs[item].isValid
                         }, false)
+                    || (this.showCaptcha && !this.captchaPassed)
                     || !this.isMailValid
                     || this.passwordsNotSame
             $(this.refs.btnRegister).toggleClass("disabled", disabled)
@@ -297,6 +306,19 @@
         onLocaleChange(locale){
             this.language = GetLangMeta(locale)
             this.update()
+        }
+
+        startupTurnstile(){
+            if(!this.isTurnstileInitialized && turnstile && this.refs.turnstile){
+                turnstile.render(this.refs.turnstile, {
+                    sitekey: window.config.TURNSTILE_KEY,
+                    callback: function(){
+                        this.captchaPassed = true
+                        this.refreshRegisterBtnDisabled()
+                    }.bind(this)
+                })
+                this.isTurnstileInitialized = true
+            }
         }
 
         initDropdown() {
@@ -308,6 +330,18 @@
         this.on("mount", () => {
             jQuery("#htmlLoading").fadeOut(600)
             Dispatcher.on("LOCALIZATION_CHANGE", this.onLocaleChange)
+            this.initDropdown()
+            if(this.showCaptcha){
+                if(!document.getElementById("turnstileScript")){
+                    var script = document.createElement("script")
+                    script.id = "turnstileScript"
+                    script.onload = this.startupTurnstile.bind(this)
+                    script.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"
+                    document.body.appendChild(script)
+                } else {
+                    this.startupTurnstile()
+                }
+            }
         })
 
         this.on("before-unmount", () => {

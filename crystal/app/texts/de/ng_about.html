@@ -1,0 +1,44 @@
+<div>Das N-Gramm-Tool erzeugt %[frequency|Häufigkeitslisten]% von Folgen von %[token|Token]%. N-Gramme werden auch Mehrwortlexeme genannt. Das Tool bietet eine Auswahl von Filteroptionen inklusive %[regex|regulärer Ausdrücke (Regex)]%, mit denen genau spezifiziert werden kann, für welche N-Gramme Häufigkeitslisten erstellt werden sollen. N-Gramme können für alle %[attribute|Attribute]% erstellt werden. Am häufigsten werden sie für die %[attribute|Attribute]% %[wordForm|Wortform]% und %[lemma|Lemma]% erstellt.
+</div>
+<div class="center">
+    <br>
+    <img src="https://www.sketchengine.eu/wp-content/uploads/Ngrams1.png" loading="lazy">
+    <br><br>
+</div>
+<ul class="collapsible">
+    <li>
+        <div class="collapsible-header">Wie funktionieren N-Gramme?</div>
+        <div class="collapsible-body">
+            <div>N-Gramme bestehen aus %[token|Token]%, deshalb ist <em>don't like</em> ein Trigram und wird als <em>do n't like</em> dargestellt. (In einer Konkordanz wird <em>don't</em> ohne Leerzeichen dargestellt, aber immer noch als zwei Token behandelt.)
+            </div>
+            <br>
+            <div>Das Ergebnis kann im Bezug auf minimale und maximale Häufigkeit begrenzt werden. Standardmäßig werden N-Gramme mit geringer Häufigkeit nicht berücksichtigt. Sie können dies in der erweiterten Suche ändern.</div>
+            <br>
+            <div>
+                %[regex|Reguläre Ausdrücke (Regex)]% können dafür genutzt werden, komplexe Kriterien für N-Gramme festzulegen, die in der Häufigkeitsliste berücksichtigt werden sollen. Dabei wird das ganze N-Gramm als eine zusammenhängende Folge von Zeichen inklusive Leerzeichen behandelt.
+            </div>
+            <br>
+            <div>Die Filter "beginnt mit", "endet mit" und "beinhaltet" können auf zwei Arten genutzt werden: Entweder, um nach Zeichen (Buchstaben) zu filtern, die an beliebiger Stelle im N-Gramm vorkommen, oder nach vollständigen Wörtern, also allem, was zwischen zwei Leerzeichen steht.</div>
+        </div>
+    </li>
+    <li>
+        <div class="collapsible-header">Einschränkung</div>
+        <div class="collapsible-body">
+            <div>Es wird nur die erste Milliarde Token eines Korpus zur Erstellung der N-Gramm-Liste genutzt. Falls das Korpus größer ist, wird der Rest des Korpus nicht in den Ergebnissen berücksichtigt. Es handelt sich dabei um eine technische Einschränkung. Eine N-Gramm-Liste des gesamten Korpus kann gegen eine Gebühr erstellt werden. Kontaktieren Sie dafür <a href="https://www.sketchengine.eu/contact-us/" target="_blank" rel="noopener">Sketch Engine</a>.
+            </div>
+        </div>
+    </li>
+    <li>
+        <div class="collapsible-header">Voraussetzungen für die optimale Anwendung</div>
+        <div class="collapsible-body">
+            <div>N-Gramme funktionieren mit allen %[token|tokenisierten]% Korpora. Lemma- oder Tag-N-Gramme sind nur für lemmatisierte und getaggte Kopora verfügbar. Dateien werden beim Hochladen automatisch tokenisiert, lemmatisiert und getaggt, wenn die Sprache von Sketch Engine <a href="https://www.sketchengine.eu/user-guide/user-manual/corpora/by-language/" target="_blank" rel="noopener">unterstützt</a> wird.
+            </div>
+        </div>
+    </li>
+    <li>
+        <div class="collapsible-header">Verarbeitungsgeschwindigkeit und Korpusgröße</div>
+        <div class="collapsible-body">
+            <div>Sketch Engine wurde speziell für die schnelle Verarbeitung sehr großer Korpora entwickelt. Das Erzeugen einer N-Gramm-Liste dauert eine oder zwei Sekunden. Die Erstellung von N-Grammen aus großen Korpora mit mehreren Milliarden Wörtern können mehrere Sekunden in Anspruch nehmen. Die Verwendung von sehr komplexen regulären Ausdrücken kann den Prozess erheblich verlangsamen.</div>
+        </div>
+    </li>
+</ul>

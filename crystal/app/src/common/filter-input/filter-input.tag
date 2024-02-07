@@ -88,7 +88,7 @@
 
       updateAttributes(){
          this.query = this.opts.query
-         this.mode = this.opts.mode || "containing"
+         this.mode = this.modeList[this.opts.mode] ? this.opts.mode : "containing"
          this.matchCase = this.opts.matchCase
       }
       this.updateAttributes()

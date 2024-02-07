@@ -25,13 +25,12 @@
             <ui-filtering-list
                     label-id="cc.showStructures"
                     inline=1
-                    name="structs"
                     riot-value={options.structs}
-                    on-change={onDataChange}
+                    name="structs"
+                    on-change={onStructsChange}
                     multiple={true}
-                    tooltip="t_id:conc_r_view_structs_list"
-                    options={structList}>
-            </ui-filtering-list>
+                    tooltip="t_id:conc_r_view_structs"
+                    options={structOptions}></ui-filtering-list>
         </div>
         <div class="inline-block">
             <ui-switch
@@ -69,9 +68,6 @@
 
         this.mixin('feature-child')
 
-        this.structList = this.store.structList.filter(a => {
-            return a.value != "g"
-        })
         this.attrsDisplayOptions = [{
             value: "all",
             label: "For each token"
@@ -92,6 +88,28 @@
         }
         this.updateAttributes()
 
+        updateStructOptions(){
+            this.structOptions = []
+            this.store.structList.filter(a => {
+                return a.value != "g"
+            }).forEach(struct => {
+                this.structOptions.push(struct)
+                if(this.options.structs.includes(struct.value)){
+                    let structure = this.store.corpus.structures.find(s => s.name == struct.value)
+                    if(structure){
+                        structure.attributes.forEach(attr => {
+                            this.structOptions.push({
+                                class: "listSubItem",
+                                value: `${struct.value}.${attr.name}`,
+                                label: attr.label || attr.name
+                            })
+                        }, this)
+                    }
+                }
+
+            }, this)
+        }
+        this.updateStructOptions()
         onSaveClick(){
             let attrs = this.options.attrs.join(",")
             this.data.closeFeatureToolbar = true
@@ -105,6 +123,20 @@
 
         onAttrsChange(value){
             this.options.attrs = value.length ? value : ["word"]
+            this.update()
+        }
+
+        onStructsChange(value){
+            // Filter out all attributes without selected parent structure
+            value = value.filter(v => {
+                let tmp = v.split(".")
+                if(tmp.length == 2){
+                    return value.includes(tmp[0])
+                }
+                return true
+            })
+            this.options.structs = value
+            this.updateStructOptions()
             this.update()
         }
 

@@ -140,8 +140,9 @@
         })
 
         getCorpusName(languageId, userLangName){
+            let language = AppStore.getLanguage(languageId)
             return this.corpusname + ", "
-                    + (languageId ? AppStore.getLanguage(languageId).name : userLangName)
+                    + (language ? language.name : userLangName)
         }
 
         onCorpusnameInput(){

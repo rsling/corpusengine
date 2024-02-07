@@ -209,6 +209,7 @@ class CAStoreClass extends StoreMixin {
             url: window.config.URL_CA + "corpora/" + corpus_id,
             xhrParams:{
                 method: "PUT",
+                contentType: "application/json",
                 data: JSON.stringify(settings)
             },
             done: done,

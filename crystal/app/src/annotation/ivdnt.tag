@@ -173,10 +173,10 @@
                 <td each={slot, idx in label.slots} class={palette[slot.type]}
                         onclick={selectSlot}>
                     <div if={slot.type != "head"}>
-                        <ui-checkbox name="opt_{idx}" label={_("an.opt")}
+                        <ui-checkbox name="opt_{idx}" label="opt"
                                 on-change={onoptcheck} checked={slot.opt}>
                         </ui-checkbox>
-                        <ui-checkbox name="or_{idx}" label={_("an.or")}
+                        <ui-checkbox name="or_{idx}" label="or"
                                 if={idx < label.slots.length-1 || slot.or}
                                 on-change={onorcheck} checked={slot.or}>
                         </ui-checkbox>

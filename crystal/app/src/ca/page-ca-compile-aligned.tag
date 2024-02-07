@@ -14,7 +14,7 @@
             <div each={corpus in corpora} class="row t_{corpus.language_id}">
                 <span class="col m7 s12">
                     <b>{corpus.name}</b> ({corpus.language_name})
-                    <i class="material-icons link grey-text"
+                    <i class="material-icons link grey-text tooltipped"
                         if={corpus.status == "COMPILED"}
                         data-tooltip={_("showCorpusDetails")}
                         style="vertical-align: text-bottom;"
@@ -109,7 +109,7 @@
                     status = "COMPILED"
                 } else if (progress == -1){
                     status = "COMPILATION_FAILED"
-                    SkE.showError(_("compilation_failed", [corpus.name, payload.result.error]))
+                    SkE.showError(_("alignedCorpusCompilationFailed", [corpus.name, payload.result.error]))
                 }
                 corpus.status = status
                 this.update()

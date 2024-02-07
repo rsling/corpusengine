@@ -253,7 +253,7 @@
 
 <concordance-breadcrumbs class="concordance-breadcrumbs">
     <a href="javascript:void(0);"
-            if={showShuffle}
+            if={showSizeWarning}
             id="breadcrumbsWarning"
             class="cbttp warningBtn btn btn-floating {red: !data.random}"
             data-tooltip={_(data.random ? "concRandom10M" : "concFirst10M", [Formatter.num(data.total)])}
@@ -331,7 +331,7 @@
             }
 
             this.desc = this.data.breadcrumbsDesc || (this.data.raw ? this.data.raw.Desc : null)
-            this.showShuffle = this.data.total < this.data.fullsize
+            this.showSizeWarning = (this.data.total < this.data.fullsize) && !stores.concordance.data.operations.find(o => o.name == "sample")
             this.showSlowWarning = this.data.itemsPerPage > 200 || (this.data.itemsPerPage > 50 && this.data.attrs.split(",").length > 1 && this.data.attr_allpos == "all")
         }
         this.updateAttributes()

@@ -539,6 +539,9 @@ class ParconcordanceStoreClass extends FeatureStoreMixin {
         if(queryselector == "lemma"){
             query.lpos = this.data.formValue.lpos
         }
+        if(queryselector == "word"){
+            query.wpos = this.data.formValue.wpos
+        }
         if(queryselector == "lemma" || queryselector == "phrase" || queryselector == "word"){
             query.qmcase = this.data.formValue.qmcase
         }
@@ -556,7 +559,10 @@ class ParconcordanceStoreClass extends FeatureStoreMixin {
             query[qs + "_" + c] = f[qs == "cql" ? "cql" : "keyword"]
             if (f.queryselector == "lemma") {
                 query["lpos_" + c] = f.lpos
-            } else if (f.queryselector == "lemma" || f.queryselector == "phrase" || f.queryselector == "word") {
+            } else if (f.queryselector == "word") {
+                query["wpos_" + c] = f.wpos
+                query["qmcase_" + c] = f.qmcase
+            } else if (f.queryselector == "lemma" || f.queryselector == "phrase") {
                 query["qmcase_" + c] = f.qmcase
             } else if (f.queryselector == "cql") {
                 query["default_attr_" + c] = f.default_attr

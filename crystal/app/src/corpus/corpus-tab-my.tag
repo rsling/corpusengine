@@ -17,7 +17,8 @@
                 {_("storageUsed", [window.Formatter.num(space.total / 1000000), space.percent])}
                 <i class="material-icons material-clickable tooltipped sizeTooltipIcon"
                         data-tooltip="t_id:corp_sizes">help_outline</i>).
-                <a href="{window.config.URL_RASPI}#account/overview">{_("getMoreStorage", [Math.ceil((space.used - space.total) / 1000000)])}</a>
+                <a if={space.used > space.total}
+                        href="{window.config.URL_RASPI}#account/overview">{_("getMoreStorage", [Math.ceil((space.used - space.total) / 1000000)])}</a>
             </span>
             <a href="#ca-create" if={window.permissions["ca-create"]}
                     class="btn btn-primary tooltipped btnNewCorpus"

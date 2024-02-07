@@ -34,12 +34,12 @@
             <ui-filtering-list
                 label-id="cc.showStructures"
                 inline=1
-                riot-value={options.structs_list}
-                name="structs_list"
-                on-change={onDataChange}
+                riot-value={options.structs}
+                name="structs"
+                on-change={onStructsChange}
                 multiple={true}
-                tooltip="t_id:conc_r_view_structs_list"
-                options={structList}></ui-filtering-list>
+                tooltip="t_id:conc_r_view_structs"
+                options={structOptions}></ui-filtering-list>
         </span>
         <span class="inline-block" style="vertical-align: top;">
             <ui-switch
@@ -130,10 +130,6 @@
             }
         }
 
-        this.structList = this.store.structList.filter(a => {
-            return a.value != "g"
-        })
-
         this.attrsDisplayOptions = [{
             value: "all",
             label: "For each token"
@@ -152,7 +148,7 @@
             this.options = {
                 glue: this.data.glue,
                 attrs: this.data.attrs.split(","),
-                structs_list: this.data.structs.split(",").filter(
+                structs: this.data.structs.split(",").filter(
                         (e) => { return e != 'g' && e.length > 0}
                 ),
                 attr_allpos: this.data.attr_allpos,
@@ -162,13 +158,36 @@
         }
         this.updateAttributes()
 
+        updateStructOptions(){
+            this.structOptions = []
+            this.store.structList.filter(a => {
+                return a.value != "g"
+            }).forEach(struct => {
+                this.structOptions.push(struct)
+                if(this.options.structs.includes(struct.value)){
+                    let structure = this.store.corpus.structures.find(s => s.name == struct.value)
+                    if(structure){
+                        structure.attributes.forEach(attr => {
+                            this.structOptions.push({
+                                class: "listSubItem",
+                                value: `${struct.value}.${attr.name}`,
+                                label: attr.label || attr.name
+                            })
+                        }, this)
+                    }
+                }
+
+            }, this)
+        }
+        this.updateStructOptions()
+
         onSaveClick(){
             let attrs = this.options.attrs.join(",")
             let options = {
                 attrs: attrs,
                 glue: this.options.glue,
                 attr_allpos: this.options.attr_allpos,
-                structs: this.options.structs_list.join(","),
+                structs: this.options.structs.join(","),
                 showTBL: this.options.showTBL,
                 tbl_template: this.options.tbl_template
             }
@@ -183,6 +202,20 @@
 
         onAttrAllposChange(value){
             this.options.attr_allpos = value
+            this.update()
+        }
+
+        onStructsChange(value){
+            // Filter out all attributes without selected parent structure
+            value = value.filter(v => {
+                let tmp = v.split(".")
+                if(tmp.length == 2){
+                    return value.includes(tmp[0])
+                }
+                return true
+            })
+            this.options.structs = value
+            this.updateStructOptions()
             this.update()
         }
 

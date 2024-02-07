@@ -8,7 +8,12 @@ class AuthClass{
         this._user = {}
         this._session = {}
         this._space = {}
-        this.loadSession()
+        // on #unauthorized we do not want to show http auth form, so do not send any request
+        if(window.config.URL_RASPI || Url.getPage() != "unauthorized"){
+            this.loadSession()
+        } else {
+            setTimeout(this._onAnonymousLogin.bind(this, {}), 0)  // run asynchronously, let other synchronous code finish
+        }
         Dispatcher.on("CHECK_SESSION_AND_REDIRECT", this.checkSessionAndRedirect.bind(this))
         Dispatcher.on("RELOAD_USER_SPACE", this.reloadUserSpace.bind(this))
         Dispatcher.on("LOGOUT_AS", this.logoutAs.bind(this))
@@ -99,10 +104,7 @@ class AuthClass{
                 if(payload.data && payload.data.user_type == "FULL_ACCOUNT"){
                     this._onLoginDone(payload)
                 } else { // ANONYMOUS os SITELICENCE_MEMBER
-                    this._isLogged = true
-                    this._user = {}
-                    this._session = payload.data
-                    Dispatcher.trigger("AUTH_ANONYMOUS_LOGIN", payload)
+                    this._onAnonymousLogin(payload.data)
                 }
             }.bind(this),
             fail: payload => {
@@ -241,6 +243,13 @@ class AuthClass{
 
     _onLoginFail(payload){
         Dispatcher.trigger("AUTH_LOGIN_FAIL", payload)
+    }
+
+    _onAnonymousLogin(session){
+        this._isLogged = true
+        this._user = {}
+        this._session = session
+        Dispatcher.trigger("AUTH_ANONYMOUS_LOGIN")
     }
 }
 

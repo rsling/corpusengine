@@ -28,8 +28,9 @@ class AppUpdaterClass {
     }
 
     loadVersion(){
+        let base  = window.config.CDN_URL_PREFIX || window.location.href.split("#")[0]
         Connection.get({
-            url: window.location.href.split("#")[0] + "version.txt?" + (Math.random(1000000) + "").substr(2),
+            url: `${base}version.txt?${(Math.random(1000000) + "").substr(2)}`,
             done: this.onData.bind(this)
         })
     }

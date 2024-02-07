@@ -219,6 +219,9 @@
     }
     .strc{
         color: blue;
+        & + .strc{
+            margin-left: 4px
+        }
     }
     .middle{
         white-space: nowrap;

@@ -3,11 +3,11 @@
         <div class="{overlay: disabled}"></div>
         <div class="card-content">
             <div class="buttons right">
+                <a if={opts.textType.attr_doc} href="javascript:void(0)" class="iconButton btn btn-floating btn-flat tooltipped" data-tooltip="{opts.textType.attr_doc}">
+                    <i class="material-icons grey-text text-darken-1">info_outline</i>
+                </a>
                 <a id="btnShowDetail" onclick={onShowDetailView} class="iconButton btn btn-floating btn-flat">
                     <i class="material-icons grey-text text-darken-1">zoom_out_map</i>
-                </a>
-                <a if={opts.textType.attr_doc && expanded} href={opts.textType.attr_doc} target="_blank" class="iconButton btn btn-floating btn-flat">
-                    <i class="material-icons grey-text text-darken-1">info_outline</i>
                 </a>
             </div>
             <span if={!expanded && selection.length} class="chip left btn-chip white-text" onclick={toggleExpand}>

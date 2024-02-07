@@ -55,6 +55,8 @@
     <script>
         const {TextTypesStore} = require("./TextTypesStore.js")
 
+        this.mixin('tooltip-mixin')
+
         require("./text-type.tag")
         require("./text-type-selection.tag")
         require("./text-type-list.tag")

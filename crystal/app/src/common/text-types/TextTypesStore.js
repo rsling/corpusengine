@@ -97,8 +97,7 @@ class TextTypesStoreClass {
                 avmaxitems: textTypeObj.avmaxitems || 10000,
                 avfrom: textTypeObj.avfrom || 0,
                 avpat: textTypeObj.filter || ".*",
-                icase: isDef(textTypeObj.matchCase) ? !textTypeObj.matchCase : true,
-                ajax: 1
+                icase: isDef(textTypeObj.matchCase) ? !textTypeObj.matchCase : true
             },
             fail: payload => {
                 SkE.showError("Could not load text type", payload.error)

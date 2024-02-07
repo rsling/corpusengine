@@ -28,6 +28,8 @@ class AppStoreClass extends StoreMixin {
                 "Italian", "Dutch", "Polish", "Portuguese",
                 "Slovenian", "Spanish", "Swedish"]
 
+        this.isGoogleChartsLoaded = false
+        this.isGoogleChartsLoading = false
         this._reset()
 
         Dispatcher.on("CA_CORPUS_PROGRESS", this._onCorpusProgressChange.bind(this))
@@ -137,6 +139,23 @@ class AppStoreClass extends StoreMixin {
 
     hasCorpusFeature(feature){
         return !!this.data.features[feature]
+    }
+
+    loadGoogleCharts(){
+        !this.isGoogleChartsLoading && !this.isGoogleChartsLoaded && $.ajax({
+            url: "https://www.gstatic.com/charts/loader.js",
+            dataType: "script",
+            cache: true,
+            success: function() {
+                google.charts.load("current", {packages:["corechart"]})
+                google.charts.setOnLoadCallback(() => {
+                    this.isGoogleChartsLoaded = true
+                    this.trigger("GOOGLE_CHARTS_LOADED")
+                })
+                this.isGoogleChartsLoading = false
+            }.bind(this)
+        })
+        this.isGoogleChartsLoading = true
     }
 
     loadBgJobs() {
@@ -528,7 +547,8 @@ class AppStoreClass extends StoreMixin {
     }
 
     _checkCovid19Corpus(corpname){
-        if(corpname == "preloaded/covid19" && LocalStorage.get("covid19_agreed") == null){
+        if((corpname == "preloaded/covid19" && LocalStorage.get("covid19_agreed") == null)
+                || (corpname == "preloaded/covid19_1" && LocalStorage.get("covid19_1_agreed") == null)){
             Dispatcher.trigger("openDialog", {
                 id: "covid19Agreement",
                 title: "Terms of use",
@@ -549,7 +569,7 @@ class AppStoreClass extends StoreMixin {
                     label: _("agree"),
                     class: "btn-primary",
                     onClick: function(corpname){
-                        LocalStorage.set("covid19_agreed", 1)
+                        LocalStorage.set(`${corpname.split("/")[1]}_agreed`, 1)
                         this.loadCorpus(corpname)
                         Dispatcher.trigger("closeDialog")
                     }.bind(this, corpname)
@@ -790,7 +810,7 @@ class AppStoreClass extends StoreMixin {
                     "onion_structure", "sketch_grammar_id", "term_grammar_id",
                     "docstructure", "terms_of_use", "progress", "new_version",
                     "needs_recompiling", "document_count", "use_all_structures",
-                    "user_can_refer", "user_can_upload"].forEach(key => {
+                    "user_can_refer", "user_can_upload", "lang_filter"].forEach(key => {
                 this.data.corpus[key] = payload.data[key]
             })
             this.data.corpus.refKeywordsCorpname = payload.data.reference_corpus != payload.data.corpname ? payload.data.reference_corpus : ""

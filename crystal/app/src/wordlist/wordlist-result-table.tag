@@ -1,6 +1,6 @@
 <wordlist-result-table class="wordlist-result-table">
     <div if={!data.isEmpty && !data.isEmptySearch}
-            class={oneColumn: data.onecolumn}>
+            class={oneColumn: data.onecolumn || data.showtimelines}>
         <column-table ref="table"
             show-line-nums={data.showLineNumbers}
             items={data.showItems}
@@ -8,7 +8,7 @@
             sort="desc"
             order-by={data.wlsort}
             on-sort={onSort}
-            max-column-count={data.onecolumn ? 1 : 0}
+            max-column-count={data.onecolumn || data.showtimelines ? 1 : 0}
             start-index={data.showResultsFrom}></column-table>
 
             <div class="row">
@@ -55,12 +55,48 @@
                 id: "menu",
                 "class": "menuColumn col-tab-menu",
                 label: "",
-                generator: () => {
-                    return "<a class=\"iconButton btn btn-flat btn-floating\"><i class=\"material-icons menuIcon\" >more_horiz</i></a>"
+                generator: (item, cm) => {
+                    let ret = ""
+                    if(this.corpus.diachronic.length && this.data.showtimelines){
+                        ret += `<a href="${this.getFreqDistLink(item)}"
+                                        class="btn btn-floating btn-flat tooltipped"
+                                        data-tooltip="${_("timelineData")}">
+                                    <i class="material-icons rotate90CW timelineLink">insert_chart</i>
+                                </a>`
+                    }
+                    return ret + `<a class=\"iconButton btn btn-flat btn-floating\">
+                                        <i class=\"material-icons menuIcon\">more_horiz</i>
+                                  </a>`
                 },
                 onclick: function(item, colMeta, evt){
-                    this.refs.interfeatureMenu.onOpenMenuButtonClick(evt, item)
+                    if(!evt.target.classList.contains("timelineLink")){
+                        this.refs.interfeatureMenu.onOpenMenuButtonClick(evt, item)
+                    }
                 }.bind(this)
+            })
+        }
+
+        getFreqDistLink(item){
+            let linkParams = this.getFeatureLinkParams("concordance", item)
+            return window.stores.concordance.getUrlToResultPage(Object.assign(linkParams, {
+                results_screen: "frequency",
+                f_freqml: [{
+                    "attr": this.data.diaattr,
+                    "ctx": "0",
+                    "base": "kwic"
+                }],
+                f_sort: 0,
+                f_tab: "advanced",
+                t_attr: this.data.diaattr
+            }))
+        }
+
+        addTimelineColumn(){
+            this.corpus.diachronic.length && this.data.showtimelines && this.colMeta.push({
+                id:"chart",
+                class: "timeline chartPlaceholder",
+                label: _("timeline"),
+                tooltip: this.data.showtimelineabs ? null : "t_id:timelines"
             })
         }
 
@@ -109,9 +145,8 @@
                     }
                     cql = `[${attrs}]`
                 }
-
                 return {
-                    tab: 'advanced',
+                    tab: "advanced",
                     queryselector: "cql",
                     default_attr: "word",
                     usesubcorp: options.usesubcorp,
@@ -120,7 +155,7 @@
                 }
             } else if(feature == "ngrams"){
                 return {
-                    tab: 'advanced',
+                    tab: "advanced",
                     find: attr,
                     ngrams_n: 2,
                     ngrams_max_n: 6,
@@ -133,7 +168,7 @@
                 }
             } else if(feature == "wordsketch"){
                 return {
-                    tab: 'advanced',
+                    tab: "advanced",
                     lemma: lemma,
                     usesubcorp: options.usesubcorp,
                     tts: options.tts,
@@ -141,7 +176,7 @@
                 }
             } else if(feature == "thesaurus"){
                 return {
-                    tab: 'advanced',
+                    tab: "advanced",
                     lemma: lemma,
                     lpos: lpos
                 }
@@ -174,6 +209,7 @@
                     tooltip: "t_id:" + labelId
                 })
             })
+            this.addTimelineColumn()
             this.addMenuColumn()
         }
 
@@ -249,7 +285,7 @@
                     "label": "",
                     "class": "barsColumn",
                     "generator": function(item, colMeta) {
-                        return '<div class="progress"><div class="determinate" style="width: ' + (item.fbar / 3) + '%;"></div></div>'
+                        return `<div class="progress"><div class="determinate" style="width: ${(item.fbar / 3)}%;"></div></div>`
                     }.bind(this)
                 })
             }
@@ -302,6 +338,163 @@
             }
         }
 
+        initAllCharts(){
+            this.data.showItems.forEach(item => {
+                this.queueChartInitilization(item.str)
+            })
+        }
+
+        onTimelineLoading(){
+            let displayedWords = this.data.showItems.map(item => item.str)
+            Object.entries(this.data.timelines).forEach(obj => {
+                let word = obj[0]
+                let idx = displayedWords.indexOf(word)
+                if(idx != -1 && obj[1].isLoading){
+                    let element = $(`.column-table tbody tr:nth-child(${idx+1}) .timeline`)
+                    if(element.length){
+                        element.empty()
+                        element.removeClass("noData")
+                    }
+                }
+            })
+        }
+
+        queueChartInitilization(word){
+            if(!this.chartInitializationQueue.includes(word)){
+                this.chartInitializationQueue.push(word)
+            }
+            this.initNextChart()
+        }
+
+        initNextChart(){
+            if(!AppStore.isGoogleChartsLoaded
+                    || !this.chartInitializationQueue.length
+                    || this.chartInitializationInProgress){
+                return
+            }
+            let word = this.chartInitializationQueue.shift()
+            let idx = this.data.showItems.map(item => item.str).indexOf(word)
+            if(idx != -1){
+                if(this.data.timelines[word]){
+                    let data = this.data.timelines[word].data
+                    if(data){
+                        let element = $(`.column-table tbody tr:nth-child(${idx+1}) .timeline`)[0]
+                        if(element && !element.childElementCount){
+                            if(data.length){
+                                this.initChart(word, element)
+                            } else {
+                                element.classList.add("noData")
+                            }
+                        }
+                    }
+                }
+            }
+            this.initNextChart()
+        }
+
+        initChart(word, element){
+            var dataTable = new google.visualization.DataTable()
+            dataTable.addColumn("string", _("period"))
+            dataTable.addColumn("number", _("relativeFrequency"))
+            this.data.showtimelineabs && dataTable.addColumn("number", _("absoluteFrequency"))
+            dataTable.addRows(this.getChartData(word))
+
+            var options = {
+                allowAsync: true,
+                height: 170,
+                width: 400,
+                chartArea: {
+                    left: 60,
+                    right: this.data.showtimelineabs ? 80 : 20,
+                    bottom: 50,
+                    top: 20,
+                    width: "80%",
+                    height: "80%"
+                },
+                hAxis: {
+                    gridlineColor: "transparent",
+                    textStyle: {
+                        fontSize: 12,
+                        color: "#808080"
+                    }
+                },
+                vAxis:{
+                    baseline: 0,
+                    baselineColor: "transparent",
+                    textStyle: {
+                        fontSize: 12,
+                        color: "#808080"
+                    }
+                },
+                vAxes: [{
+                    minValue: 0
+                }],
+                focusTarget: "category",
+                backgroundColor: {
+                    fill:"transparent"
+                },
+                legend: {
+                    position: "none"
+                }
+            }
+            if(this.data.showtimelineabs){
+                options.series = {
+                    0: {
+                        targetAxisIndex: 0,
+                        type: "line"
+                    },
+                    1: {
+                        targetAxisIndex: 1,
+                        type: "bars",
+                        color: "cccccc"
+                    }
+                }
+                options.vAxes[0].title = _("relativeFrequency")
+                options.vAxes.push({
+                    title: _("absoluteFrequency"),
+                    minValue: 0
+                })
+            }
+
+            this.chartInitializationInProgress = true
+            var chart = new google.visualization.ComboChart(element)
+            google.visualization.events.addListener(chart, "ready", this.onChartInitialized.bind(this))
+            chart.draw(dataTable, options)
+            element.classList.remove("chartPlaceholder")
+        }
+
+        getChartData(word){
+            return this.data.timelines[word].data.map(item => {
+                if(this.data.showtimelineabs){
+                    return [item.w, item.rel_frq, item.frq]
+                } else {
+                    return [item.w, item.rel_frq]
+                }
+            })
+        }
+
+        onChartInitialized(){
+            setTimeout(() => {
+                this.chartInitializationInProgress = false
+                this.initNextChart()
+            }, 20)  // so browser wont freeze if too many charts are rendered
+        }
+
+        this.on("mount", () => {
+            AppStore.loadGoogleCharts()
+            this.chartInitializationQueue = []
+            this.initAllCharts()
+            this.store.on("TIMELINE_LOADED", this.queueChartInitilization)
+            this.store.on("TIMELINE_LOADING_STARTED", this.onTimelineLoading)
+            AppStore.on("GOOGLE_CHARTS_LOADED", this.initAllCharts)
+        })
+        this.on("before-unmount", () => {
+            this.store.off("TIMELINE_LOADED", this.queueChartInitilization)
+            this.store.off("TIMELINE_LOADING_STARTED", this.onTimelineLoading)
+            AppStore.off("GOOGLE_CHARTS_LOADED", this.initAllCharts)
+        })
         this.on("update", this.setColMeta)
+        this.on("updated", this.initAllCharts)
+
     </script>
 </wordlist-result-table>

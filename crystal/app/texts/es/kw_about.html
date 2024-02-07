@@ -1,15 +1,13 @@
-<div>Keyword and term extraction is used to:</div>
+<div>La extracción de palabras clave y términos sirve para:</div>
 <ul class="browser-default">
-    <li>extract terminology for use in translation and interpreting</li>
-    <li>extract single word and multi-word units which are typical of a corpus/document/text or which define its content or topic</li>
-    <li>compare two corpora/documents/texts by identifying what is unique in the first corpus compared to the second</li>
+    <li>extrae la terminología para su uso en traducción e interpretación</li>
+    <li>extrae palabras individuales o expresiones multi-palabras que sean típicas de un corpus/documento/texto o que definan su contenido o tema</li>
+    <li>compara dos corpora/documentos/textos identificando lo que es único en el primer corpus en comparación con el segundo</li>
 </ul>
-<div>The result is divided into
-    <a href="https://www.sketchengine.eu/my_keywords/keyword/" target="_blank" rel="noopener">keywords</a> (single word items) and
-    <a href="https://www.sketchengine.eu/my_keywords/term/" target="_blank" rel="noopener">terms</a> (multi-word items) and are displayed together with links to the sentences in both the focus and the reference corpora.
+<div>El resultado se divide en <a href="https://www.sketchengine.eu/my_keywords/keyword/" target="_blank" rel="noopener">palabras clave</a> (elementos con solo una palabra) y<a href="https://www.sketchengine.eu/my_keywords/term/" target="_blank" rel="noopener">términos</a> (elementos con más de una palabra) y se muestra junto con enlaces a las frases tanto en el corpus de referencia como en el de enfoque.
 </div>
 <br>
-<div>Keywords and terms extracted from a corpus of texts about digital photography.</div>
+<div>Palabras clave y términos extraídos de un corpus de textos sobre la fotografía digital.</div>
 <div>
     <br>
     <img src="https://www.sketchengine.eu/wp-content/uploads/keywords-1.png" loading="lazy">
@@ -18,68 +16,57 @@
 
 <ul class="collapsible">
     <li>
-        <div class="collapsible-header">Keywords and terms</div>
+        <div class="collapsible-header">Palabras clave y términos</div>
         <div class="collapsible-body">
             <div>
-                <b>Keywords</b>
-                <br />Keywords are individual words (%[token|tokens]%) which appear more frequently in the
-                <a href="https://www.sketchengine.eu/my_keywords/focus-corpus/" target="_blank" rel="noopener">focus corpus</a> than in the
-                <a href="https://www.sketchengine.eu/my_keywords/reference-corpus-2/" target="_blank" rel="noopener">reference corpus</a>. Any %[token]% can qualify for a keyword if it is used more frequently in the focus corpus than in the reference corpus. In reality, the result will include mainly nouns and adjectives because the frequencies of other parts of speech tend to be similar in all texts.
+                <b>Palabras clave</b> <br>Las palabras clave son palabras individuales (%[token|tokens]%) que aparecen con mayor frecuencia en el <a href="https://www.sketchengine.eu/my_keywords/focus-corpus/" target="_blank" rel="noopener">corpus de enfoque</a> que en el <a href="https://www.sketchengine.eu/my_keywords/reference-corpus-2/" target="_blank" rel="noopener">corpus de referencia</a>. Cualquier %[token]% puede ser una palabra clave si esta es más frecuente en el corpus de enfoque que en el corpus de referencia. En realidad, el resultado incluirá principalmente sustantivos y adjetivos porque las frequencias de otras partes de la oración tienden a ser similares en todos los textos.
             </div>
             <br>
             <div>
-                <b>Terms</b>
-                <br />Terms are multi-word expressions which appear more frequently in the focus corpus than in the reference corpus and, additionally, match the typical format of terminology in the language. The format is defined in the
-                <a href="https://www.sketchengine.eu/my_keywords/term-grammar/" target="_blank" rel="noopener">term grammar</a>.
+                <b>Términos</b> <br>Los términos sono expresiones multi-palabras que aparecen con mayor frecuencia en el corpus de enfoque que en el corpus de referencia y, además, coinciden con el formato típico de la terminología en el idioma. El formato está definido en la <a href="https://www.sketchengine.eu/my_keywords/term-grammar/" target="_blank" rel="noopener">gramática del término</a>.
             </div>
             <br>
-            <div>The result of term extraction is displayed as %[lemma|lemmas]%.
-                <a href="https://www.sketchengine.eu/my_keywords/gender-lemma/" target="_blank" rel="noopener">Gender lemmas</a> are used for languages where the word form of an adjective has to match the gender of the noun.
+            <div>El resultado de la extracción de términos se mostrará como %[lemma|lemmas]%. <a href="https://www.sketchengine.eu/my_keywords/gender-lemma/" target="_blank" rel="noopener">Los lemas de género</a> se utilizan en los idiomas en las que la forma lexical de un adjetivo debe coincidir con el género del sustantivo.
             </div>
         </div>
     </li>
     <li>
-        <div class="collapsible-header">Focus corpus and reference corpus</div>
+        <div class="collapsible-header">Corpus de enfoque y corpus de referencia</div>
         <div class="collapsible-body">
-            <div>For the tool to work, at least 2 corpora (or 2 subcorpora) in the language must exist. The corpus in which keywords and terms are identified is called a focus corpus. The corpus used for comparison is called a reference corpus.</div>
+            <div>Para que la herramienta funcione, deben existir al menos 2 corpora (o 2 subcorpora) en aquel idioma. El corpus en el que se identifican las palabras clave y los términos se denomina corpus de enfoque. El corpus usado para la comparación se define corpus de referencia.</div>
         </div>
     </li>
     <li>
-        <div class="collapsible-header">Simple maths</div>
+        <div class="collapsible-header">Matemáticas simples</div>
         <div class="collapsible-body">
-            <div>The simple maths method is used to determine the
-                <a href="https://www.sketchengine.eu/documentation/simple-maths/" target="_blank" rel="noopener">keyness score</a> of both keywords and terms. It works with normalized (relative,
-                <a href="https://www.sketchengine.eu/my_keywords/freqmill/" target="_blank" rel="noopener">per million</a>) frequencies in the focus and reference corpora.
+            <div>El método matemático simple se utiliza para determinar la <a href="https://www.sketchengine.eu/documentation/simple-maths/" target="_blank" rel="noopener">puntuación keyness</a> tanto de las palabras clave como de los términos. Este método funciona con frecuencias normalizadas (relativa, <a href="https://www.sketchengine.eu/my_keywords/freqmill/" target="_blank" rel="noopener">por millón</a>) en los corpora de enfoque y de referencia.
             </div>
         </div>
     </li>
     <li>
-        <div class="collapsible-header">Terminology extraction</div>
+        <div class="collapsible-header">Extracción terminológica</div>
         <div class="collapsible-body">
-            <div>Terminology extraction extracts words which are typical of the topic of the document or corpus, i.e. they appear in the corpus more frequently than they would in general language. A large non-specialized corpus in the language is used to represent general language.
-                <br />The default settings are normally sufficient for the extraction to provide high-quality results.
+            <div>La extracción terminológica extrae palabras que son típicas del ámbito temático del documento o corpus, es decir, que aparecen en el corpus con más frecuencia de lo que lo harían en el idioma común. Para representar el idioma común se utiliza un corpus amplio no especializado. <br>La configuración por defecto suele ser suficiente para que la extracción proporcione resultados de alta calidad.
             </div>
         </div>
     </li>
     <li>
-        <div class="collapsible-header">Extracting unique features of a corpus</div>
+        <div class="collapsible-header">Extracción de características únicas de un corpus</div>
         <div class="collapsible-body">
-            <div>This use is almost identical to terminology extraction. The difference is that the user may not only be interested in specialized lexis which is rare in general language but sometimes it might be interesting to look which medium-frequency words or even high-frequency words are used more often than in general language. Use the slider on the advanced tab to focus the extraction on different parts of the frequency range.</div>
+            <div>Este uso es casi idéntico al de la extracción terminológica. La diferencia es que el usuario no sólo puede estar interesado en el léxico especializado que es poco frecuente en el idioma común, sino que a veces puede ser interesante ver cuáles palabras de frecuencia media o alta se utilizan más a menudo que en el idioma común. Utiliza el control deslizante de la pestaña avanzada para enfocar la extracción en distintas partes del intervalo de frecuencias.</div>
         </div>
     </li>
     <li>
-        <div class="collapsible-header">Comparing corpora</div>
+        <div class="collapsible-header">Comparación de corpora</div>
         <div class="collapsible-body">
-            <div>Comparing two texts manually is not realistic if the two texts are very long. Even with short texts, statistical comparison can bring up phenomena which would go unnoticed when comparing manually.
-                <br />Keywords and terms can be used to compare two corpora or subcorpora. When comparing subcorpora, they can both be in the same or different corpus.
-                <br />The result will show what is typical of the focus (sub)corpus in comparison with the reference (sub)corpus.
+            <div>Comparar dos textos manualmente no es realista si los dos textos son muy largos. Incluso con textos cortos, la comparación estadística puede sacar a la luz fenómenos que pasarían desapercibidos al compararlos manualmente. <br>Las palabras clave y los términos pueden utilizarse para comparar dos corpora o subcorpora. Cuando se comparan subcorpora, ambos pueden estar en el mismo corpus o en uno diferente. <br>El resultado mostrará lo que es típico del (sub)corpus de enfoque en comparación con el (sub)corpus de referencia.
             </div>
         </div>
     </li>
     <li>
-        <div class="collapsible-header">Requirements for keywords and terms to work</div>
+        <div class="collapsible-header">Requisitos para el funcionamiento de las palabras clave y los términos</div>
         <div class="collapsible-body">
-            <div>Keywords will be extracted from any tokenized corpus. Terms can only be extracted from corpora which are tagged and lemmatized in languages for which a term grammar exists.</div>
+            <div>Las palabras clave se extraerán de cualquier corpus tokenizado. Los términos sólo pueden extraerse de corpora etiquetados y lematizados en lenguas para las que exista una gramática terminológica.</div>
         </div>
     </li>
 </ul>

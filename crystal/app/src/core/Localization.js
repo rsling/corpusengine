@@ -1,6 +1,7 @@
 const Polyglot = require('node-polyglot')
 const {LocalizationMeta, GetLangMeta} = require('core/Meta/Localization.meta.js')
 const {SettingsStore} = require('core/SettingsStore.js')
+const {Url} = require('core/url.js')
 const {Connection} = require('core/Connection.js')
 
 
@@ -13,17 +14,23 @@ class LocalizationClass extends Polyglot{
             // load always en. If other lang is set as default, it might not have all translations
             en: require("locale/en.json")
         }
-        if(window.config.DEFAULT_LOCALE && GetLangMeta(window.config.DEFAULT_LOCALE)){
-            lang = window.config.DEFAULT_LOCALE.toLowerCase()
-        }
-        if(lang != "en"){
-            this.resources[lang] = require(`locale/${lang}.json`)
-        }
         riot.observable(this)
         this._loadCustomLocale(lang)
         this._setDefaultPhrases()
         this._setLocale(lang, this.resources[lang])
-
+        if(window.config.DEFAULT_LOCALE && GetLangMeta(window.config.DEFAULT_LOCALE)){
+            lang = window.config.DEFAULT_LOCALE.toLowerCase()
+            if(lang != "en"){
+                this.setLocale(lang)
+            }
+        }
+        let urlLang = Url.getQuery().lang
+        if(urlLang){
+            // change language in settings store without triggering user options update
+            SettingsStore.data.user.language = urlLang
+            this.setLocale(urlLang.toLowerCase())
+        }
+        SettingsStore.on("loaded", this._onLoadedLocaleSettings.bind(this))
         SettingsStore.on("change", this._onChangeLocaleSettings.bind(this))
     }
 
@@ -37,10 +44,10 @@ class LocalizationClass extends Polyglot{
                 this._setLocale(locale, this.resources[locale])
                 Dispatcher.trigger("LOCALIZATION_CHANGE", this.currentLocale)
             } else {
-                let base = window.location.href.split("?")[0].split("#")[0]
+                let base = window.config.CDN_URL_PREFIX || window.location.href.split("?")[0].split("#")[0]
                 Connection.get({
                     loadingId: "locale",
-                    url: `${base}/locale/${locale}.json`,
+                    url: `${base}/locale/${locale}.json?v=${window.version}`,
                     done: function(locale, payload) {
                         this.resources[locale] = typeof payload == "object" ? payload : JSON.parse(payload)
                         for(let key in this.resources[locale]){
@@ -115,9 +122,14 @@ class LocalizationClass extends Polyglot{
         }
     }
 
+    _onLoadedLocaleSettings(){
+        if(SettingsStore.data.user.language){
+            this.setLocale(SettingsStore.data.user.language)
+        }
+    }
+
     _onChangeLocaleSettings(){
-        let locale = SettingsStore.get("language")
-        this.setLocale(locale)
+        this.setLocale(SettingsStore.get("language"))
     }
 
     _setLocale(locale, dictionary){

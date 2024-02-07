@@ -1003,7 +1003,7 @@ class AnnotationStoreClass extends FeatureStoreMixin {
         this.annotconc = annotconc
         Url.updateQuery({
             corpname: this.corpus.corpname,
-            annotconc: this.annotconc
+            annotconc: encodeURIComponent(this.annotconc)
         }, false, false)
     }
 

@@ -424,7 +424,7 @@
                     showCloseButton: false,
                     buttons: [{
                         id: "filterAlnum",
-                        label: _("kw.confirm"),
+                        label: _("confirm"),
                         onClick: function(dialog, modal) {
                             modal.close()
                         }.bind(this)

@@ -162,7 +162,6 @@
         this.mixin("feature-child")
         this.mixin("tooltip-mixin")
 
-        this.googleChartsLoaded = false
         if(this.data.filter == "all"){
             this.data.filter = "containing"
         }
@@ -373,7 +372,7 @@
         drawChart(node, chartOptions) {
             let attr = this.data.wlsort
             node = node || this.refs.chart
-            if(!this.googleChartsLoaded || !node || !this.data.items.length){
+            if(!AppStore.isGoogleChartsLoaded || !node || !this.data.items.length){
                 return
             }
             let total = this.data.items.reduce((total, item) => {
@@ -428,19 +427,6 @@
             }, 200)
         }
 
-        $.ajax({
-              url: 'https://www.gstatic.com/charts/loader.js',
-              dataType: 'script',
-              cache: true,
-              success: function() {
-                    google.charts.load("current", {packages:["corechart"]})
-                    google.charts.setOnLoadCallback(() => {
-                        this.googleChartsLoaded = true
-                        this.drawChart()
-                    })
-              }.bind(this)
-            })
-
         this.on("update", this.updateAttributes)
 
         this.on("updated", () => {
@@ -449,10 +435,13 @@
         })
 
         this.on("mount", () => {
+            AppStore.loadGoogleCharts()
+            AppStore.on("GOOGLE_CHARTS_LOADED", this.drawChart)
             window.addEventListener('resize', this.onResizeDebounced)
         })
 
         this.on("unmount", () => {
+            AppStore.off("GOOGLE_CHARTS_LOADED", this.drawChart)
             window.removeEventListener('resize', this.onResizeDebounced)
         })
     </script>

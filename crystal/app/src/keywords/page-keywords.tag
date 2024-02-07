@@ -1,4 +1,4 @@
-<page-keywords class="page-keywords">
+<page-keywords class="page-keywords {store.data.showresults ? 'showResults' : ''}">
     <div if={outdatedTerms}
             class="card-panel background-color-blue-100 center-align outdatedTermsWarning">
         <h4>{_("db.toCompileTitle")}</h4>
@@ -31,11 +31,17 @@
             <button class="btn btn-primary"
                     onclick={onUpgradeTermdefClick}>{_("ca.recompile")}</button>
         </div>
-        <div if={!store.data.showresults}
-                id="keywordsform"
+        <virtual if={!store.data.showresults}>
+            <div id="keywordsform"
                 class="form card mt-0 mt-2">
-            <keywords-tabs></keywords-tabs>
-        </div>
+                <keywords-tabs></keywords-tabs>
+            </div>
+            <a href="https://terms.sketchengine.eu/"
+                    class="octAd"
+                    target="_blank">
+                <img src="images/oct_ad.svg" alt="OneClick Terms"/>
+            </a>
+        </virtual>
         <div class="content" if={store.data.showresults}>
             <keywords-result-options ref="options"></keywords-result-options>
             <keywords-result ref="results"></keywords-result>

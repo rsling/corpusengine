@@ -323,7 +323,7 @@
                 } else if(t.type == "wordsketch"){
                     str += `"${esc(t.wordsketch.headword, "#")}",`
                         + `"${esc(t.wordsketch.relation, "#")}",`
-                        + `"${esc(t.wordsketch.collocation, "#")}")`
+                        + `"${esc(t.wordsketch.collocation, "#")}"`
                 }
 
                 t.optional && (str += "?")

@@ -3,8 +3,8 @@
       <div class="col l4 m6 s12 dividerRight">
         <ui-switch label-id="singleColumn"
                 name="onecolumn"
-                disabled={!store.hasBeenLoaded || data.isLoading}
-                riot-value={data.onecolumn}
+                disabled={!store.hasBeenLoaded || data.isLoading || data.showtimelines}
+                riot-value={data.onecolumn || data.showtimelines}
                 tooltip="t_id:wl_r_view_onecolumn"
                 on-change={onOptionChange}
                 class="lever-right"></ui-switch>
@@ -35,6 +35,37 @@
                 riot-value={data.showrank}
                 on-change={onOptionChange}
                 class="lever-right"></ui-switch>
+        <ui-switch if={corpus.diachronic.length}
+                name="showtimelines"
+                label-id="showTimelines"
+                disabled={!!data.wlstruct_attr1}
+                riot-value={data.showtimelines && !data.wlstruct_attr1}
+                on-change={onShowtimelinesChange}
+                class="lever-right"></ui-switch>
+        <div if={data.showtimelines && !data.wlstruct_attr1}
+                class="pl-8">
+            <ui-checkbox label-id="showAbsFreq"
+                    checked={data.showtimelineabs}
+                    on-change={onShowtimelineabsChange}></ui-checkbox>
+            <ui-select if={corpus.diachronic.length > 1}
+                    name="diaattr"
+                    riot-value={data.diaattr}
+                    options={corpus.diachronic}
+                    label={_("period")}
+                    inline={true}
+                    on-change={onDiaattrChange}></ui-select>
+            <ui-slider name="threshold"
+                    riot-value={data.timelinesthreshold}
+                    label={_("threshold")}
+                    left-label="0%"
+                    right-label="100%"
+                    disabled={data.clustercolls == 0}
+                    tooltip="t_id:wl_r_timelinesthreshold"
+                    min="0"
+                    max="100"
+                    step="1"
+                    on-change={changeThresholdChange}></ui-slider>
+        </div>
     </div>
     <div if={!data.histid} class="col l4 m6 s12">
         <ui-switch each={attr in attrsList}
@@ -81,6 +112,22 @@
             this.store.saveUserOptions([name])
             this.store.updateUrl(true)
         }
+
+        onShowtimelinesChange(showtimelines){
+            this.store.changeShowtimelines(showtimelines)
+        }
+
+        onDiaattrChange(diaattr){
+            this.store.changeDiaattr(diaattr)
+        }
+
+        onShowtimelineabsChange(showtimelineabs){
+            this.store.changeShowtimelineabs(showtimelineabs)
+        }
+
+        changeThresholdChange(threshold){
+            this.store.changeTimelinesthreshold(threshold)
+        },
 
         onAttrChange(checked, name, evt, tag){
             let isInCols = this.data.cols.includes(name)

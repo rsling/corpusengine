@@ -22,6 +22,9 @@
         onRandomSampleSubmit(){
             let count = this.refs.sampleCount.getValue()
             if(count){
+                if(this.data.total < this.data.fullsize){
+                    this.data.random = true
+                }
                 this.store.addOperationAndSearch({
                     name: "sample",
                     arg: count,

@@ -9,7 +9,7 @@ let tooltipExtension = {
 
     open: function(params){
         this.old_open(params)
-        if(this.options.html && this.options.html.startsWith('t_id:')){
+        if(this.options.html && (this.options.html.startsWith('t_id:') || this.options.html.startsWith('url:'))){
             this._loadTextAndDisplay()
         }
     },
@@ -20,17 +20,31 @@ let tooltipExtension = {
             tooltipBody.html(this.loadedContent)
         } else{
             $(this.tooltipEl).addClass("htmlTooltip tooltipLoading")
-            let textId = this.options.html.substring(5)
+            let contentId = this.options.html.slice(this.options.html.indexOf(":") + 1)
             let spinnerNode = $("<div class='centerSpinner'>")
             tooltipBody.empty().append(spinnerNode)
             riot.mount($("<div>").appendTo(spinnerNode), "preloader-spinner", {small: 1})
-            window.TextLoader.load(textId, function(payload){
-                this.loadedContent = payload.text
-                if(payload.status == "OK"){
-                    tooltipBody && tooltipBody.html(this.loadedContent)// could be destroyed meanwhile
-                }
-                $(this.tooltipEl).removeClass("tooltipLoading")
-            }.bind(this))
+            if(this.options.html.startsWith('t_id:')){
+                window.TextLoader.load(contentId, function(payload){
+                    if(payload.status == "OK"){
+                        this.loadedContent = payload.text
+                        tooltipBody && tooltipBody.html(this.loadedContent)// could be destroyed meanwhile
+                    }
+                    $(this.tooltipEl).removeClass("tooltipLoading")
+                }.bind(this))
+            } else {
+                $.ajax({url: contentId})
+                        .done(payload => {
+                            this.loadedContent = payload
+                            tooltipBody && tooltipBody.html(this.loadedContent)// could be destroyed meanwhile
+                        })
+                        .fail(payload => {
+                            tooltipBody && tooltipBody.html("Content could not be loaded")// could be destroyed meanwhile
+                        })
+                        .always(() => {
+                            $(this.tooltipEl).removeClass("tooltipLoading")
+                        })
+            }
         }
     },
 

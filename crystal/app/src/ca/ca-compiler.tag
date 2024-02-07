@@ -116,12 +116,27 @@
                             checked={options.deduplicate}
                             on-change={onDeduplicateChange}
                             name="deduplicate"></ui-checkbox>
-                        <ui-select if={options.deduplicate}
-                            label-id="ca.onion_structure"
-                            name="onion_structure"
-                            value={options.onion_structure}
-                            on-change={onOnionStructureChange}
-                            options={onion_structureList}></ui-select>
+                        <div if={options.lang_filter}
+                            class="pl-8">
+                            <ui-select if={options.deduplicate}
+                                label-id="ca.onion_structure"
+                                name="onion_structure"
+                                value={options.onion_structure}
+                                on-change={onOnionStructureChange}
+                                options={structureList}></ui-select>
+                        </div>
+                    </span>
+                </div>
+                 <div class="row {hidden: expertMode}">
+                    <label class="col m5 s12">
+                        {_("ca.lang_filter")}
+                        <i class="help tooltipped material-icons" data-tooltip={_("ca.lang_filterHelp")}>help_outline</i>
+                    </label>
+                    <span class="col m7 s12">
+                        <ui-checkbox
+                            checked={options.lang_filter}
+                            on-change={onLangFilterChange}
+                            name="lang_filter"></ui-checkbox>
                     </span>
                 </div>
                 <div class="row {hidden: expertMode}">
@@ -320,6 +335,7 @@
         this.space = Auth.getSpace()
         this.options = {
             deduplicate: this.corpus.onion_structure !== null,
+            lang_filter: this.corpus.lang_filter,
             onion_structure: this.corpus.onion_structure,
             file_structure: this.corpus.file_structure,
             sketch_grammar_id: this.corpus.sketch_grammar_id || null,
@@ -365,14 +381,14 @@
             }
         }
 
-        refreshOnionStructureList(){
-            this.onion_structureList = [{
+        refreshStructureList(){
+            this.structureList = [{
                 labelId: "ca.file_structure",
                 value: "@file@"
             }]
             this.corpus.available_structures.forEach(s => {
                 if(s.name != "g"){
-                    this.onion_structureList.push({
+                    this.structureList.push({
                         label: s.name,
                         value: s.name
                     })
@@ -413,7 +429,7 @@
             }
             this.refreshStructuresList()
             this.refreshStructuresCheckedAndDisabled()
-            this.refreshOnionStructureList()
+            this.refreshStructureList()
         }
 
         updateAttributes(){
@@ -426,7 +442,7 @@
             if(this.isCompilerSettingsLoading){
                 this.sketch_grammarsOptions = []
                 this.termsOptions = []
-                this.onion_structureList = []
+                this.structureList = []
                 return
             }
 
@@ -494,6 +510,10 @@
             this.options.onion_structure = onion_structure
             this.refreshStructuresCheckedAndDisabled()
             this.update()
+        }
+
+        onLangFilterChange(checked){
+            this.options.lang_filter = checked
         }
 
         onStructureChange(evt){
@@ -613,6 +633,7 @@
             if(!this.expertMode){
                 settings = Object.assign(settings, {
                     file_structure: this.options.file_structure,
+                    lang_filter: this.options.lang_filter,
                     onion_structure: this.options.onion_structure == "@file@" ? this.options.file_structure : this.options.onion_structure,
                     structures: structures,
                     docstructure: this.options.docstructure == "$filestructure$" ? this.options.file_structure : this.options.docstructure

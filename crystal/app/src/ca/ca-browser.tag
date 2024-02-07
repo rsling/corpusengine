@@ -878,7 +878,7 @@
 
         onFilePreviewLoadFinished(file_id, payload){
             let file = this.getFile(file_id)
-            file.preview = payload
+            file.preview = typeof payload == "string" ? payload : ""
             file.isPreviewLoading = false
             this.update()
         }

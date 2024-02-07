@@ -1,6 +1,11 @@
 <page-ca-create-upload-nonaligned class="page-ca-create-upload-nonaligned ca">
    <ca-breadcrumbs active="ca-create-upload-nonaligned" section="createMultiNonAligned"></ca-breadcrumbs>
 
+   <div class="card-panel warningPanel">
+      <i class="material-icons color-blue-800">info_outline</i>
+      <external-text text="nonaligned_warning"></external-text>
+   </div>
+
    <div class="contentCard card-panel">
       <div class="row mb-4">
          <div class="col m6">

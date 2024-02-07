@@ -56,6 +56,9 @@
 
     <script>
         const {Connection} = require('core/Connection.js')
+
+        this.mixin("tooltip-mixin")
+
         this.store = this.parent.parent.store
 
         handleFileSelect(files) {
@@ -139,6 +142,8 @@
     </div>
 
     <script>
+        this.mixin("tooltip-mixin")
+
         this.store = this.parent.parent.store
 
         updateAttributes(){
@@ -210,6 +215,8 @@
     </div>
 
     <script>
+        this.mixin("tooltip-mixin")
+
         this.store = this.parent.parent.store
 
         updateAttributes(){

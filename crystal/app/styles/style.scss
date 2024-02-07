@@ -1073,10 +1073,12 @@ span.badge{
     * {
         background-color: transparent !important;
         color: black !important;
-        border-color: black !important;
         word-break: normal !important;
         margin-left: 0 !important;
         padding-left: 0;
+    }
+    .appContainer > div:not(.page-sketchdiff) * {
+        border-color: black !important; /* keep colors in sketchdiff */
     }
     wordsketch-contextmenu {
         display: none !important;
@@ -1171,7 +1173,9 @@ span.badge{
             }
         }
     }
-    sketchdiff-gramrel tbody,
+    sketchdiff-gramrel tbody{
+        border: 1px solid black;
+    }
     wordsketch-gramrel > table > tbody{
         outline: 1px solid black;
     }
@@ -1179,17 +1183,23 @@ span.badge{
         line-height: 1.1rem !important;
     }
     sketchdiff-gramrel table thead,
-    sketchdiff-gramrel table tr,
-    sketchdiff-gramrel table td,
-    sketchdiff-result-options span,
     wordsketch-gramrel thead{
         border: none !important;
+    }
+    sketchdiff-gramrel table tr,
+    sketchdiff-gramrel table td{
+        border-top: none!important;
+        border-right: none!important;
+        border-bottom: none!important;
     }
     gramrel-collocations tbody:first-child tr{
         border-top: none !important;
     }
     gramrel-collocations tbody:last-child tr{
         border-bottom: none !important;
+    }
+    sketchdiff-gramrel table thead{
+        border-bottom: none!important;
     }
 }
 .annotmenu.dropdown-content li:hover {

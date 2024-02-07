@@ -18,7 +18,7 @@ const LocalizationMeta = {
         labelEn: 'Czech'
     }, {
         id: 'crh',
-        label: 'къырымтатар тили',
+        label: 'qırımtatar tili',
         labelEn: 'Crimean Tatar'
     }, {
         id: 'ar',
@@ -33,6 +33,18 @@ const LocalizationMeta = {
         id: 'it',
         label: 'Italiano',
         labelEn: 'Italian'
+    }, {
+        id: 'ja',
+        label: '日本語',
+        labelEn: 'Japanese'
+    }, {
+        id: 'pl',
+        label: 'Polski',
+        labelEn: 'Polish'
+    }, {
+        id: 'sr',
+        label: 'српски (ћирилица)',
+        labelEn: 'Serbian'
     }, {
         id: 'sl',
         label: 'Slovenščina',
@@ -50,6 +62,10 @@ const LocalizationMeta = {
         id: 'uk',
         label: 'украї́нська мо́ва',
         labelEn: 'Ukrainian'
+    }, {
+        id: 'oc',
+        label: 'Occitan',
+        labelEn: 'Occitan'
     }]
 }
 

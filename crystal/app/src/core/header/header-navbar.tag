@@ -73,27 +73,8 @@
         }
         this.updateAttributes()
 
-        refreshSubscribeButton(){
-            !window.config.NO_CA && delay(() => {
-                Connection.get({
-                    url: window.config.URL_CA + "users/me/can_subscribe",
-                    xhrParams: {
-                        method: 'POST',
-                        data: JSON.stringify({}),
-                        contentType: "application/json"
-                    },
-                    always: (payload) => {
-                        let wasSubscribe = this.showSubscribe
-                        this.showSubscribe = payload && payload.result
-                        wasSubscribe != this.showSubscribe && this.update()
-                    }
-                })
-            }, 2000)
-        }
-
         onUserChange(){
             this.updateAttributes()
-            this.refreshSubscribeButton()
             this.update()
         }
 
@@ -104,6 +85,15 @@
         onPayDataLoaded(payload){
             if(payload.data.end_date){
                 this.daysLeft = Math.ceil((new Date(payload.data.end_date) - new Date()) / (1000 * 60 * 60 * 24))
+                if(!payload.data.subscribed && ["site", "comm", "restr", "admin"].indexOf(payload.data.user_type) < 0){
+                    if(payload.data.subscr_period == 1 && this.daysLeft < 14) {
+                        this.showSubscribe = true
+                    } else if(payload.data.subscr_period == 3 && this.daysLeft < 30) {
+                        this.showSubscribe = true
+                    } else if(payload.data.subscr_period == 12 && this.daysLeft < 30) {
+                        this.showSubscribe = true
+                    }
+                }
                 this.update()
             }
         }
@@ -123,10 +113,6 @@
             this.isMounted && this.update({
                 title: Router.getActualPageLabel()
             })
-        })
-
-        Dispatcher.on("APP_READY_CHANGED", () => {
-            this.refreshSubscribeButton()
         })
 
     </script>

@@ -5,7 +5,7 @@ const {Localization} = require("core/Localization.js")
 class TextLoaderClass {
     constructor(){
         this.FOLDER = "texts"
-        this.origin = Url.getOrigin()
+        this.origin = window.config.CDN_URL_PREFIX || Url.getOrigin()
         this._cache = {}
     }
 

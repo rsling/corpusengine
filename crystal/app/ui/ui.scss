@@ -454,6 +454,13 @@ label.tooltipped{
                     border-top: 1px solid $gray-400;
                 }
             }
+            &.listSubItem{
+                padding-left: 60px!important;
+                &:before,
+                &:after{
+                    margin-left: 20px;
+                }
+            }
             .prefixIcon{
                 width: 40px;
                 vertical-align: middle;

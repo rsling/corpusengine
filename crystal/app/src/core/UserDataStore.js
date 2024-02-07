@@ -299,6 +299,9 @@ class UserDataStoreClass extends StoreMixin {
                 this._save({"features": {}}, corpname)
                 this.data.corporaData[corpname].features = {}
             }
+            if(data.wordsketch && data.wordsketch.showSenses){
+                delete data.wordsketch.showSenses
+            }
         }
         this.trigger("corpusDataLoaded", corpname)
         Dispatcher.trigger("USER_DATA_CORPUS_LOADED", corpname)

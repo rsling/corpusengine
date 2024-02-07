@@ -9,7 +9,7 @@ class SettingsStoreClass extends StoreMixin {
         this.data = {
             default: {
                 density: "medium",
-                language: "en",
+                language: window.config.DEFAULT_LOCALE || "en",
                 highcontrast: false,
                 lexonomyEmail: "",
                 lexonomyApiKey: ""
@@ -105,7 +105,6 @@ class SettingsStoreClass extends StoreMixin {
             this.data.user.highcontrast = payload.user.highcontrast.toLowerCase() == "true"
         }
         this.trigger("loaded")
-        this.trigger("change")
     }
 
     _onChange(settings){

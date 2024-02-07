@@ -1,5 +1,4 @@
-<div>The n-gram tool produces %[frequency]% lists of sequences of %[token|tokens]%. N-grams are also called multi-word expressions or MWEs. The user has a choice of filtering options including
-    <a href="https://www.sketchengine.eu/user-guide/user-manual/concordance-introduction/regular-expressions/" target="_blank" rel="noopener">regular expressions</a> to specify in detail which n-grams should have their frequency generated. N-grams can be generated on any %[attribute]% with %[wordForm|word]% and %[lemma]% being the most frequently used ones.
+<div>La herramienta n-grama produces listas de %[frequencia]% de secuencias de %[token|tokens]%. Los n-gramas se denominan también expresions multi-palabra o MWEs (multi-word expressions). El usuario tiene varia opciones de filtrado incluyendo las expresiones regulares que permite especificar en detalle cuáles son los n-gramas cuya frecuencia debe ser generada. Los n-gramas pueden generarse a partir de cualquier %[atributo]%, siendo %[wordForm|palabra]% y %[lema]% los más utilizados.
 </div>
 <div class="center">
     <br>
@@ -8,44 +7,38 @@
 </div>
 <ul class="collapsible">
     <li>
-        <div class="collapsible-header">How do n-grams work?</div>
+        <div class="collapsible-header">¿Cómo funcionan los n-gramas?</div>
         <div class="collapsible-body">
-            <div>N-grams are composed of
-                <a href="https://www.sketchengine.eu/my_keywords/tokenization/" target="_blank">tokens</a>, this is why
-                <em>don't like</em> is a trigram and will be displayed as
-                <em>do n't like</em>. (In a concordance,
-                <em>don't</em> will be displayed without a space but also treated as two tokens.)
+            <div>Los n-gramas están compuestos por %[token|tokens]%, por eso <em>don't like</em> es un trigrama y se mostrará como <em>do n't like</em> (dentro de una concordancia, <em>don't</em> se muestra sin espacio pero también se tratará como dos tokens).
             </div>
             <br>
-            <div>The result can be limited by minimum and maximum frequency. By default, low-frequency n-grams are excluded. Use the advanced tab to change this.</div>
+            <div>El resultado puede limitarse por la frecuencia mínima y máxima. Por defecto, se excluyen los n-gramas de baja frecuencia. Utiliza la pestaña avanzada para cambiar esta opción.</div>
             <br>
             <div>
-                <a href="https://www.sketchengine.eu/user-guide/user-manual/concordance-introduction/regular-expressions/" target="_blank" rel="noopener">Regular expressions</a> can be used to define complex criteria for the n-grams that should be included in the frequency list. When using regular expressions, the whole n-gram is treated as one continuous sequence of characters including spaces.
+                Las %[regex|expresiones regulares]% puede utilizarse para definir criterios complejos para los n-gramas que deben incluirse en la lista de frecuencias. Cuando se utilizan expresiones regulares, todo el n-grama se trata como una secuencia continua de caracteres, incluidos los espacios.
             </div>
             <br>
-            <div>There are two versions of the starting, ending and containing filters. One for filtering by characters (letters) appearing anywhere inside an n-gram and one for filtering by complete words, i.e. what is found between two spaces.</div>
+            <div>Hay dos versiones de los filtros "que empieza por", "que termina con" y "que contiene": una para filtrar por caracteres (letras) que aparecen en cualquier lugar dentro de un n-grama y otra para filtrar por palabras completas, es decir, lo que se encuentra entre dos espacios.</div>
         </div>
     </li>
     <li>
-        <div class="collapsible-header">Limitation</div>
+        <div class="collapsible-header">Limitación</div>
         <div class="collapsible-body">
-            <div>Only the first 1 billion tokens from the corpus are used for generating the n-gram list. If the corpus is larger, the rest of the corpus will not be reflected in the results. This is a technical limitation which cannot be overcome. An n-gram list generated from the whole corpus can be produced at a fee. Contact
-                <a href="https://www.sketchengine.eu/contact-us/" target="_blank" rel="noopener">Sketch Engine</a>.
+            <div>Sólo se utilizan los primeros 1.000 millones de tokens del corpus para generar la lista de n-gramas. En caso de que el corpus sea mayor, el resto del corpus no se reflejará en los resultados. Se trata de una limitación técnica insalvable. Es posible generar una lista de n-gramas a partir de todo el corpus previo pago. Contacta con <a href="https://www.sketchengine.eu/contact-us/" target="_blank" rel="noopener">Sketch Engine</a>.
             </div>
         </div>
     </li>
     <li>
-        <div class="collapsible-header">Requirements for n-grams to work well</div>
+        <div class="collapsible-header">Requisitos para que los n-gramas funcionen bien</div>
         <div class="collapsible-body">
-            <div>N-grams will work with any corpus as long as it is
-                <a href="https://www.sketchengine.eu/my_keywords/tokenization/" target="_blank" rel="noopener">tokenized</a>. Lemma or tag n-grams will only be available for lemmatized and tagged corpora. Tokenization, lemmatization and tagging are carried out automatically upon uploading files to Sketch Engine provided the language is <a href="https://www.sketchengine.eu/user-guide/user-manual/corpora/by-language/" target="_blank" rel="noopener">supported</a>.
+            <div>Los n-gramas funcionarán con cualquier corpus siempre que esté %[token|tokenizado]%. Los n-gramas de lemas o etiquetas sólo estarán disponibles para corpora lematizados y etiquetados. La tokenización, la lematización y el etiquetado se realizan automáticamente al cargar los archivos en Sketch Engine, siempre que el idioma sea compatible.
             </div>
         </div>
     </li>
     <li>
-        <div class="collapsible-header">Speed and corpus size</div>
+        <div class="collapsible-header">Velocidad y tamaño del corpus</div>
         <div class="collapsible-body">
-            <div>Sketch Engine is designed specifically to handle very large corpora with speed. Generating an n-gram list is a matter of a second or two. N-grams from large multi-billion-word corpora can take several seconds to complete. The use of very complex regular expressions may slow the process down considerably.</div>
+            <div>Sketch Engine está diseñado específicamente para manejar corpora muy grandes con rapidez. Generar una lista de n-gramas es cuestión de uno o dos segundos. Los n-gramas de grandes corpora con miles de millones de palabras pueden tardar varios segundos en completarse. El uso de expresiones regulares muy complejas puede ralentizar considerablemente el proceso.</div>
         </div>
     </li>
 </ul>

@@ -1,6 +1,10 @@
 @import 'app/styles/constants';
 
 .page-keywords {
+    &:not(.showResults){
+        display: flex;
+        gap: 20px;
+    }
     #keywordsform {
         @include maxWidthMedium;
         transition: max-width 0.5s ease;
@@ -146,5 +150,14 @@
         max-width: Max(50vw, 700px);
         margin: auto;
         margin-top: 10vh;
+    }
+    .octAd{
+        background-color: #004b69;
+        margin-top: calc(0.5rem + 36.5px);
+        margin-bottom: 1rem;
+        max-height: 500px;
+        @media screen and (max-width: 800px){
+            display: none;
+        }
     }
 }

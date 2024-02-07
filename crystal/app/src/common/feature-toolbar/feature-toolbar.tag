@@ -2,7 +2,7 @@
     <div if={opts.limit || opts.formats || opts.showLimit || showSVG}
             class="row dividerBottom pb-8" >
         <div if={opts.limit}>
-            <raw-html content={_("downloadLimit", [opts.limit, '<a href="' + window.config.accountLimitations + '" target="_blank">' + _('accountLimitations') + '</a>'])}>
+            <raw-html content={_("downloadLimit", [opts.limit, '<a href="' + window.config.links.accountLimitations + '" target="_blank">' + _('accountLimitations') + '</a>'])}>
             </raw-html>
             <br>
         </div>

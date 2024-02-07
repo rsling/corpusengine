@@ -73,7 +73,7 @@
                 </td>
             </tr>
             <tr>
-                <th>{_("an.qdm")}</th>
+                <th>QDM</th>
                 <td each={slot, idx in label.slots} class="{palette[slot.slot]}">
                     <div each={qdm, idx2 in slot.qdm} if={slot.slot != "verb"}>
                         <input value={slot.qdm[idx2]} name="qdm"
@@ -234,7 +234,7 @@
                 </td>
             </tr>
             <tr>
-                <th>{_("an.kaoza")}</th>
+                <th>kao/za</th>
                 <td each={slot, idx in label.slots} class={palette[slot.slot]}>
                     <div if={slot.slot == "predic_compl"}>
                         <input name="kaoza" value={slot.kaoza} oninput={oninput}
@@ -243,7 +243,7 @@
                 </td>
             </tr>
             <tr>
-                <th>{_("an.fin")}</th>
+                <th>FIN</th>
                 <td each={slot, idx in label.slots} class={palette[slot.slot]}>
                     <div if={slot.slot == "clausals"}>
                         <input name="fin" value={slot.fin} oninput={oninput}
@@ -257,14 +257,14 @@
                 <th></th>
                 <td each={slot, idx in label.slots} class={palette[slot.slot]}>
                     <div if={slot.slot != "verb"}>
-                        <ui-checkbox name="opt" label={_("an.opt")}
+                        <ui-checkbox name="opt" label="opt"
                                 on-change={onoptcheck} checked={slot.optional}>
                         </ui-checkbox>
-                        <ui-checkbox name="or" label={_("an.or")}
+                        <ui-checkbox name="or" label="or"
                                 on-change={onorcheck} checked={slot.or}>
                         </ui-checkbox>
                         <ui-checkbox if={slot.slot == "clausals"}
-                                name="inf" label={_("an.inf")}
+                                name="inf" label="inf"
                                 on-change={oninfcheck} checked={slot.inf}
                         </ui-checkbox>
                     </div>

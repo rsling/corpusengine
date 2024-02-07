@@ -52,7 +52,7 @@ window.SkE = {
             tag: "error-dialog",
             opts: {
                 message: window.riotEscape(message),
-                detail: window.riotEscape(detail)
+                detail: detail ? window.riotEscape(detail) : ""
             },
             title: _("somethingWentWrong")
         }, dialogParams));

@@ -53,6 +53,7 @@
         this.mixin("tooltip-mixin")
         this.tab = "basic"
         this.loading = !AppStore.get("corpusListLoaded")
+        this.languageList = ["arabic", "chinese", "english", "french", "german", "hindi", "italian", "japanese", "portuguese", "spanish"]
 
         onLangClick(evt){
             let corpus = evt.item.corpus
@@ -71,7 +72,7 @@
         refreshQuickCorpList() {
             if(AppStore.data.corpusList.length){
                 this.quickCorpList = AppStore.data.corpusList.filter(c => {
-                    return c.is_featured
+                    return this.languageList.includes(c.language_name.toLowerCase()) && c.is_featured
                 })
                 let userLang = (navigator.language || navigator.userLanguage).split("-")[0]
                 if(!this.quickCorpList.find(c => c.language_id == userLang)){ // language is not in featured

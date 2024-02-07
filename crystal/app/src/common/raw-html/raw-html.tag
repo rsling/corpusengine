@@ -2,8 +2,8 @@
     <script>
         require("./raw-html.scss")
 
-        upd () {
-            this.root.innerHTML = opts.content
+        upd() {
+            this.root.innerHTML = opts.content.replaceAll ? opts.content.replaceAll("{", "\\{") : opts.content
         }
         this.upd()
 

@@ -31,7 +31,7 @@
                     <tbody>
                         <tr each={item, i in getColData(colNumber)}
                                 class="{last: item.lastinner, inner: item.inner} itm_{(itemsInColumn * colNumber) + i + 1 + startIndex}">
-                            <td if={showLineNums()} class="col-tab-num">
+                            <td if={showLineNums()} class="col-tab-num {item.numCellClass}">
                                 {window.Formatter.num((itemsInColumn * colNumber) + i + 1 + startIndex)}
                             </td>
                             <td each={cm in colMeta} class="{num: cm.num, word: cm.word} {cm.class}">
@@ -52,6 +52,9 @@
 
     <script>
         require("./column-table.scss")
+
+        this.mixin("tooltip-mixin")
+
         let self = this
         this.items = []
 
