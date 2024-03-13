@@ -82,7 +82,7 @@ class KeywordsStoreClass extends FeatureStoreMixin {
         this.defaults = window.copy(this.data)
 
         this.urlOptions = ["alnum", "do_wipo", "exclude", "fromList", "icase",
-            "k_attr", "k_itemsPerPage", "k_page", "k_wlpat", "ktab", "max_keywords",
+            "k_attr", "k_itemsPerPage", "k_page", "k_wlpat", "ktab", "max_items",
             "maxfreq", "minfreq", "n_itemsPerPage", "n_wlpat",
             "onealpha", "orderBy", "page", "ref_corpname", "ref_usesubcorp",
             "showavgstar", "showcounts", "showdocf", "showarf", "showaldf", "showreldocf", "showLineNumbers", "showrelfrq",
@@ -92,7 +92,7 @@ class KeywordsStoreClass extends FeatureStoreMixin {
             "wlblacklist", "wlfile", "include_nonwords", "n_ngrams_max_n",
             "n_ngrams_n", 'search_query', 'search_mode', 'search_matchCase', 'n_attr']
 
-        this.xhrOptions = ["alnum", "icase", "k_attr", "max_keywords",
+        this.xhrOptions = ["alnum", "icase",
             "maxfreq", "minfreq", "onealpha", "ref_usesubcorp", "reldocf",
             "simple_n", "usesubcorp", "wlblacklist", "wlfile", "include_nonwords",
             "ref_corpname"]
@@ -304,6 +304,19 @@ class KeywordsStoreClass extends FeatureStoreMixin {
         return super.getValueLabel(value, option)
     }
 
+    getLimit(){
+        if(Auth.isSuperUser()){
+            return 10000000
+        } else if(Auth.isFullAccount() && Auth.getUser().licence_type != "trial"){
+            if(this.corpus.id){
+                return 100000
+            } else{
+                return 1000
+            }
+        }
+        return 100
+    }
+
     onDataLoaded(payload){
         if(this._isActualFeature()){
             let wasLoaded = this.hasBeenLoaded
@@ -374,6 +387,7 @@ class KeywordsStoreClass extends FeatureStoreMixin {
         super.setCorpusDefaults()
         this.data.ref_corpname = this.corpus.refKeywordsCorpname || ""
         this.data.t_notAvailable = !this.corpus.termdef
+        this.data.max_items = Math.min(1000, this.getLimit())
     }
 
     prevPage(){
@@ -570,6 +584,9 @@ class KeywordsStoreClass extends FeatureStoreMixin {
         if(query.max_keywords){
             query.max_items = query.max_keywords
             delete query.max_keywords
+        }
+        if(query.max_items){
+            query.max_items = Math.min(query.max_items, this.getLimit())
         }
         super._setDataFromUrl(query)
     }

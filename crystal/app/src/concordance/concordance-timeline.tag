@@ -8,6 +8,11 @@
       {error}
    </div>
    <div style="min-height: 400px;">
+      <span if={data.fullsize > 10000000}
+            class="btn btn-floating btn-small red tooltipped left mr-4 cursor-default"
+            data-tooltip={_("timeline10MWarning")}>
+         <i class="material-icons">priority_high</i>
+      </span>
       <external-text text="timelines"/>
       <div class="flex pl-10 mt-4" style="gap: 30px; flex-wrap: wrap; align-items: baseline;">
          <ui-checkbox label-id="showAbsFreq"
@@ -21,14 +26,25 @@
                inline={true}
                riot-value={data.t_attr}
                on-change={onAttrChange}></ui-select>
+         <ui-slider name="threshold"
+               riot-value={data.t_threshold}
+               label={_("threshold")}
+               left-label="0%"
+               right-label="100%"
+               tooltip="t_id:wl_r_timelinesthreshold"
+               min="0"
+               max="100"
+               step="1"
+               on-change={onThresholdChange}></ui-slider>
       </div>
       <div ref="chart"></div>
    </div>
 
    <script>
-      const {Connection} = require("core/Connection.js")
+      const {Connection, SSEConnection} = require("core/Connection.js")
       const {AppStore} = require("core/AppStore.js")
       this.mixin("feature-child")
+      this.mixin("tooltip-mixin")
 
       this.isLoading = true
       this.items = null
@@ -63,53 +79,62 @@
          this.store.saveUserOptions(["t_absfrq"])
       }
 
+      onThresholdChange(threshold){
+         this.data.t_threshold = threshold
+         this.loadData()
+         this.store.updateUrl()
+         this.store.saveUserOptions(["t_threshold"])
+      }
+
       loadData(){
          let query = this.store.getConcordanceQuery()
+         query[0].random = 1  // no effect on concordance smaller than 10M, but fixes gaps in bigger concordances
          this.lastConcordanceQuery = query
          this.isLoading = true
          this.update()
-         Connection.get({
-            url: window.config.URL_BONITO + "freqml",
+         SSEConnection.get({
+            url: window.config.URL_BONITO + "freqdist",
             data: {
                corpname: this.store.corpus.corpname,
-               fmaxitems: 5000,
-               fpage: 1,
-               freq_sort: "freq",
-               group: 0,
-               showpoc: 0,
-               showreltt: 0,
-               showrel: 0,
-               freqlevel: 1,
-               ml1attr: this.data.t_attr,
-               ml1ctx: "0~0>0",
-               format: "json",
-               concordance_query: query
+               diaattr: this.data.t_attr,
+               ctx: "0~0>0",
+               wlattr: "lc",
+               sse: 1,
+               threshold: this.data.t_threshold / 100,
+               json: JSON.stringify({
+                  concordance_query: query
+               })
             },
-            done: this.onDataLoaded.bind(this),
-            fail: this.onDataFailed.bind(this),
-            always: () => {
-               this.isLoading = false
-               this.update()
-            }
+            message: this.onMessage.bind(this),
+            fail: this.onDataFailed.bind(this)
          })
       }
 
-      onDataLoaded(payload){
+      onMessage(payload){
          if(payload.error){
             this.error = payload.error
-         } else{
-            this.items = payload.Blocks[0].Items.filter(item => item.Word[0].n != "===NONE===")
-                  .map(item => {
-                     return {
-                        w: item.Word[0].n,
-                        frq: item.frq,
-                        reltt: item.reltt
-                     }
-                  })
+         } else if(payload.freqdist){
+            this.items = Object.entries(Object.assign({}, payload.freqdist, payload.removed_freqdist)).filter(item => {
+                  return item[0] != "===NONE===" && item[0] != ""
+            }).map(item => {
+               if(payload.removed_freqdist[item[0]]){
+                  return {  // items under threshold, do not show lines in this period in chart
+                     w: item[0],
+                     frq: null,
+                     rel_frq: null
+                  }
+               } else {
+                  return {
+                     w: item[0],
+                     frq: item[1].frq,
+                     rel_frq: item[1].rel_frq
+                  }
+               }
+            })
             this.items.sort((a, b) => {
                return a.w < b.w ? -1 : 1
             })
-
+            this.isLoading = false
             this.update()
             this.redrawChart()
          }
@@ -124,6 +149,8 @@
             var dataTable = new google.visualization.DataTable()
             dataTable.addColumn("string", _("period"))
             dataTable.addColumn("number", _("relativeFrequency"))
+            dataTable.addColumn("number", ":" + _("noData"))
+            dataTable.addColumn({type: "string", role: "tooltip"});
             this.data.t_absfrq && dataTable.addColumn("number", _("absoluteFrequency"))
             dataTable.addRows(this.getChartData())
 
@@ -161,27 +188,31 @@
                   groupWidth: "50%"
                }
             }
+            options.series = {
+                0: {
+                    targetAxisIndex: 0,
+                    type: "line"
+                },
+                1: {
+                    targetAxisIndex: 0,
+                    type: "line",
+                    color: "dc3912"
+                }
+            }
+
             if(this.data.t_absfrq){
-               options.series = {
-                    0: {
-                        targetAxisIndex: 0,
-                        type: "line"
-                    },
-                    1: {
-                        targetAxisIndex: 1,
-                        type: "bars",
-                        color: "cccccc"
-                    }
+                options.series[2] = {
+                    targetAxisIndex: 1,
+                    type: "bars",
+                    color: "cccccc"
                 }
                 options.vAxes[0].title = _("relativeFrequency")
                 options.vAxes.push({
                     title: _("absoluteFrequency"),
-                    minValue: 0/*,
-                    viewWindow:{
-                        max: this.getAxisMaxValue(data, 1)
-                    }*/
+                    minValue: 0
                 })
             }
+
             let chart = new google.visualization.ComboChart(this.refs.chart)
             chart.draw(dataTable, options)
             google.visualization.events.addListener(chart, "select", this.onChartSelect)
@@ -206,10 +237,11 @@
 
       getChartData(word){
          return this.items.map(item => {
+            let noData = item.frq == null ? 0 : null
             if(this.data.t_absfrq){
-               return [item.w, item.reltt, item.frq]
+               return [item.w, item.rel_frq,  noData, noData === null? "" : " ", item.frq]
             } else {
-               return [item.w, item.reltt]
+               return [item.w, item.rel_frq, noData, noData === null ? "" : " ", ]
             }
          })
       }

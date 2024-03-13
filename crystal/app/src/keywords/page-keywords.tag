@@ -31,7 +31,8 @@
             <button class="btn btn-primary"
                     onclick={onUpgradeTermdefClick}>{_("ca.recompile")}</button>
         </div>
-        <virtual if={!store.data.showresults}>
+        <div if={!store.data.showresults}
+                class="tabsWrapper">
             <div id="keywordsform"
                 class="form card mt-0 mt-2">
                 <keywords-tabs></keywords-tabs>
@@ -41,7 +42,7 @@
                     target="_blank">
                 <img src="images/oct_ad.svg" alt="OneClick Terms"/>
             </a>
-        </virtual>
+        </div>
         <div class="content" if={store.data.showresults}>
             <keywords-result-options ref="options"></keywords-result-options>
             <keywords-result ref="results"></keywords-result>

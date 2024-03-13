@@ -96,7 +96,7 @@
                 id:"chart",
                 class: "timeline chartPlaceholder",
                 label: _("timeline"),
-                tooltip: this.data.showtimelineabs ? null : "t_id:timelines"
+                tooltip: "t_id:timelines"
             })
         }
 
@@ -354,6 +354,7 @@
                     if(element.length){
                         element.empty()
                         element.removeClass("noData")
+                        element.addClass("chartPlaceholder")
                     }
                 }
             })
@@ -396,13 +397,15 @@
             var dataTable = new google.visualization.DataTable()
             dataTable.addColumn("string", _("period"))
             dataTable.addColumn("number", _("relativeFrequency"))
+            dataTable.addColumn("number", ":" + _("noData"))
+            dataTable.addColumn({type: "string", role: "tooltip"});
             this.data.showtimelineabs && dataTable.addColumn("number", _("absoluteFrequency"))
             dataTable.addRows(this.getChartData(word))
 
             var options = {
                 allowAsync: true,
                 height: 170,
-                width: 400,
+                width: 600,
                 chartArea: {
                     left: 60,
                     right: this.data.showtimelineabs ? 80 : 20,
@@ -437,17 +440,23 @@
                     position: "none"
                 }
             }
+            options.series = {
+                0: {
+                    targetAxisIndex: 0,
+                    type: "line"
+                },
+                1: {
+                    targetAxisIndex: 0,
+                    type: "line",
+                    color: "dc3912"
+                }
+            }
+
             if(this.data.showtimelineabs){
-                options.series = {
-                    0: {
-                        targetAxisIndex: 0,
-                        type: "line"
-                    },
-                    1: {
-                        targetAxisIndex: 1,
-                        type: "bars",
-                        color: "cccccc"
-                    }
+                options.series[2] = {
+                    targetAxisIndex: 1,
+                    type: "bars",
+                    color: "cccccc"
                 }
                 options.vAxes[0].title = _("relativeFrequency")
                 options.vAxes.push({
@@ -461,14 +470,20 @@
             google.visualization.events.addListener(chart, "ready", this.onChartInitialized.bind(this))
             chart.draw(dataTable, options)
             element.classList.remove("chartPlaceholder")
+            if(this.data.timelines[word].random){
+                let warningIcon = $(`<span class="btn btn-floating btn-tiny red tooltipped right cursor-default" data-tooltip="${_("timeline10MWarning")}"><i class="material-icons">priority_high</i><span>`)
+                $(element).prepend(warningIcon)
+                warningIcon.tooltip()
+            }
         }
 
         getChartData(word){
             return this.data.timelines[word].data.map(item => {
+                let noData = item.frq == null ? 0 : null
                 if(this.data.showtimelineabs){
-                    return [item.w, item.rel_frq, item.frq]
+                    return [item.w, item.rel_frq, noData, noData === null ? "" : " ", item.frq]
                 } else {
-                    return [item.w, item.rel_frq]
+                    return [item.w, item.rel_frq, noData, noData === null? "" : " "]
                 }
             })
         }

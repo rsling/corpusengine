@@ -33,6 +33,7 @@
         require("./wordlist-result-options.scss")
         require("wordlist/wordlist-tabs.tag")
         require("wordlist/wordlist-result-options-view.tag")
+        require("wordlist/wordlist-result-options-timelines.tag")
         require('common/result-info/result-info.tag')
 
         this.mixin("feature-child")
@@ -61,6 +62,13 @@
                     iconClass: "material-icons",
                     icon: "filter_list",
                     labelId: 'filterResults'
+                }, {
+                    id: "timelines",
+                    disabled: !this.corpus.diachronic.length,
+                    icon: "show_chart",
+                    iconClass: "material-icons",
+                    labelId: "timelines",
+                    contentTag: "wordlist-result-options-timelines"
                 }, {
                     id: "info",
                     contentTag: 'result-info',

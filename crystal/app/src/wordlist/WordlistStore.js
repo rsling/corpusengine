@@ -173,13 +173,15 @@ class WordlistStoreClass extends FeatureStoreMixin {
             this.timelineRequest && this.timelineRequest.eventSource.close()
             this.timelineRequest = null
             this.timelineWordsToLoad = []
-            this.data.showItems.map(item => item.str).forEach(word => {
+            this.data.showItems.forEach(item => {
+                let word = item.str
                 if(!this.data.timelines[word]){
                     this.data.timelines[word] = {}
                 }
                 if(!this.data.timelines[word].data){
                     this.timelineWordsToLoad.push(window.escapeRE(word))
                     this.data.timelines[word].isLoading = true
+                    this.data.timelines[word].random = item.frq > 10000000
                 }
             })
             this.trigger("TIMELINE_LOADING_STARTED")
@@ -215,7 +217,6 @@ class WordlistStoreClass extends FeatureStoreMixin {
                             this.data.timelines[word].data = []
                         } else {
                             if(this.data.timelines[word]){
-
                                 let data = Object.entries(Object.assign({}, payload.freqdist, payload.removed_freqdist)).filter(item => {
                                     return item[0] != "===NONE===" && item[0] != ""
                                 }).map(item => {

@@ -1,15 +1,20 @@
 <download class="download-tag">
     <div if={opts.limit || opts.formats || opts.showLimit || showSVG}
-            class="row dividerBottom pb-8" >
-        <div if={opts.limit}>
-            <raw-html content={_("downloadLimit", [opts.limit, '<a href="' + window.config.links.accountLimitations + '" target="_blank">' + _('accountLimitations') + '</a>'])}>
+            class="row">
+        <div if={opts.limit}
+                class="col">
+            <raw-html content={_("downloadLimit", [window.Formatter.num(opts.limit), '<a href="' + window.config.links.accountLimitations + '" target="_blank">' + _('accountLimitations') + '</a>'])}>
             </raw-html>
             <br>
         </div>
-        <span if={store.feature != "keywords" || kwWithKeywords}
-                class="col inline-block mr-10">
-            <span if={opts.showLimit}>
-            {_("downloadFirst")}
+    </div>
+    <div class="row">
+        <div class="col"
+                style="display: flex; align-items: center;">
+            <span if={opts.showLimit}
+                    id="downloadLimit"
+                    class="inline-block mr-10">
+                {_("downloadFirst")}
                 <ui-input ref="limit"
                         riot-value={opts.limit == 0 ? "" : opts.limit}
                         validate=1
@@ -37,60 +42,65 @@
                 &nbsp;
                 &nbsp;
             </span>
-            <h6 if={kwWithKeywords}
-                    style="font-size: large; margin: 0 0 .5em 0;">{_("keywords")}</h6>
-            <a class="btn tooltipped mr-4"
-                    onclick={download.bind(this, 0, format)}
-                    data-tooltip={_(format + "Warning")}
-                    each={format in opts.formats}>
-                <i class="ske-icons skeico_{format}"></i>
-                {format.toUpperCase()}
-            </a>
-            <a class="btn tooltipped mr-4"
-                    if={showSVG}
-                    onclick={exportSVG}
-                    data-tooltip={_("svgWarning")}>
-                <vis-icon class="download"></vis-icon> SVG
-            </a>
-            <a class="btn tooltipped mr-4"
-                    if={showSVG}
-                    onclick={exportPNG}
-                    data-tooltip={_("downloadVizDesc")}>
-                <vis-icon class="download"></vis-icon> PNG
-            </a>
-        </span>
-        <span if={kwWithTerms} class="col inline-block mr-10">
-            <h6 style="font-size: large; margin: 0 0 .5em 0;">{_("terms")}</h6>
-            <a class="btn tooltipped mr-4"
-                    onclick={download.bind(this, kwWithKeywords ? 1 : 0, format)}
-                    data-tooltip={_(format + "Warning")}
-                    each={format in opts.formats}>
-                <i class="ske-icons skeico_{format}"></i>
-                {format.toUpperCase()}
-            </a>
-        </span>
-        <span if={kwWithNgrams} class="col inline-block mr-10">
-            <h6 style="font-size: large; margin: 0 0 .5em 0;">{_("ngrams")}</h6>
-            <a class="btn tooltipped mr-4"
-                    onclick={download.bind(this, (kwWithKeywords * 1) + (kwWithTerms * 1), format)}
-                    data-tooltip={_(format + "Warning")}
-                    each={format in opts.formats}>
-                <i class="ske-icons skeico_{format}"></i>
-                {format.toUpperCase()}
-            </a>
-        </span>
+            <span class="inline-block mr-10">
+                <h6 if={kwWithKeywords}
+                        style="font-size: large; margin: 0 0 .5em 0;">{_("keywords")}</h6>
+                <a class="btn tooltipped mr-4"
+                        onclick={download.bind(this, 0, format)}
+                        data-tooltip={_(format + "Warning")}
+                        each={format in opts.formats}>
+                    <i class="ske-icons skeico_{format}"></i>
+                    {format.toUpperCase()}
+                </a>
+                <a class="btn tooltipped mr-4"
+                        if={showSVG}
+                        onclick={exportSVG}
+                        data-tooltip={_("svgWarning")}>
+                    <vis-icon class="download"></vis-icon> SVG
+                </a>
+                <a class="btn tooltipped mr-4"
+                        if={showSVG}
+                        onclick={exportPNG}
+                        data-tooltip={_("downloadVizDesc")}>
+                    <vis-icon class="download"></vis-icon> PNG
+                </a>
+            </span>
+            <span if={kwWithTerms}
+                    class="inline-block mr-10">
+                <h6 style="font-size: large; margin: 0 0 .5em 0;">{_("terms")}</h6>
+                <a class="btn tooltipped mr-4"
+                        onclick={download.bind(this, kwWithKeywords ? 1 : 0, format)}
+                        data-tooltip={_(format + "Warning")}
+                        each={format in opts.formats}>
+                    <i class="ske-icons skeico_{format}"></i>
+                    {format.toUpperCase()}
+                </a>
+            </span>
+            <span if={kwWithNgrams}
+                    class="inline-block mr-10">
+                <h6 style="font-size: large; margin: 0 0 .5em 0;">{_("ngrams")}</h6>
+                <a class="btn tooltipped mr-4"
+                        onclick={download.bind(this, (kwWithKeywords * 1) + (kwWithTerms * 1), format)}
+                        data-tooltip={_(format + "Warning")}
+                        each={format in opts.formats}>
+                    <i class="ske-icons skeico_{format}"></i>
+                    {format.toUpperCase()}
+                </a>
+            </span>
 
-        <span if={kwWithWipo} class="col inline-block mr-10">
-            <h6 style="font-size: large; margin: 0 0 .5em 0;">WIPO</h6>
-            <a class="btn tooltipped mr-4"
-                    onclick={download.bind(this, (kwWithKeywords * 1) + (kwWithTerms * 1) + (kwWithNgrams * 1), "csv")}
-                    data-tooltip={_("csvWarning")}>
-                <i class="ske-icons skeico_csv"></i>
-                {format.toUpperCase()}
-            </a>
-        </span>
+            <span if={kwWithWipo}
+                    class="inline-block mr-10">
+                <h6 style="font-size: large; margin: 0 0 .5em 0;">WIPO</h6>
+                <a class="btn tooltipped mr-4"
+                        onclick={download.bind(this, (kwWithKeywords * 1) + (kwWithTerms * 1) + (kwWithNgrams * 1), "csv")}
+                        data-tooltip={_("csvWarning")}>
+                    <i class="ske-icons skeico_csv"></i>
+                    {format.toUpperCase()}
+                </a>
+            </span>
+        </div>
     </div>
-    <div class="row">
+    <div class="row dividerTop mt-4">
         <div class="col s12 mt-4">
             <p>{_("pdfLabel")}
                 &nbsp;

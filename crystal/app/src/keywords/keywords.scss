@@ -1,7 +1,7 @@
 @import 'app/styles/constants';
 
 .page-keywords {
-    &:not(.showResults){
+    .tabsWrapper{
         display: flex;
         gap: 20px;
     }

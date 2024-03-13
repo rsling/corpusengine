@@ -1494,7 +1494,6 @@
     "hp.whatsNewDesc": "Otevřít všechny novinky",
     "daysLeft": "%{0} dní zbývá",
     "listCodes": "Seznam chybových kódů",
-    "read": "Číst",
     "percOfConc": "% z konk.",
     "showConcordanceFor": "Ukázat konkordance pro:",
     "showGrammar": "Ukázat gramatiku Word sketch",
@@ -1792,10 +1791,6 @@
     "absoluteFrequency": "Absolutní frekvence",
     "ws_h_especially": "soustředěno v",
     "ws_h_only": "pouze v",
-    "ws_h_usually_tt": "Více než 70 % případů [%{0}] + [%{1}] se objevuje v [%{2}] \"%{3}\". Vypočítává se z %{4}.",
-    "ws_h_only_tt": "Více než 97 % případů [%{0}] + [%{1}] se objevuje v [%{2}] \"%{3}\". Vypočítává se z %{4}.",
-    "ws_h_tt_relativeFrequencies": "relativní frekvence",
     "ws_h_usually": "obvykle v",
-    "showAbsFreq": "Ukázat absolutní frekvenci",
-    "ws_h_especially_tt": "[%{0}] + [%{1}] je soustředěno dvakrát více v [%{2}] \"%{3}\" než v celém korpusu. Vypočítává se z %{4}."
+    "showAbsFreq": "Ukázat absolutní frekvenci"
 }

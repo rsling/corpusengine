@@ -6,17 +6,22 @@
             ref="ftoolbar"
             feature-page="keywords"
             download-disabled={false}
+            show-limit={true}
+            limit-name="max_keywords"
+            download-limit={downloadLimit}
             formats={["csv", "xlsx", "xml"]}
             settings-tag="keywords-tabs"
             hide-on-load={false}>
     </feature-toolbar>
 
     <script>
+        const {Auth} = require("core/Auth.js")
 
         this.mixin("feature-child")
 
 
         updateAttributes(){
+            this.downloadLimit = this.store.getLimit()
             this.optionsList = [ {
                 id: 'view',
                 contentTag: 'keywords-result-view',

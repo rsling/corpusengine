@@ -82,6 +82,7 @@
                                 size=7
                                 type="number"
                                 min="0"
+                                max={limit}
                                 tooltip="t_id:kw_a_max_keywords"
                                 riot-value={options.max_items}>
                         </ui-input>
@@ -295,7 +296,7 @@
         this.isAnonymous = Auth.isAnonymous()
         this.attributes = AppStore.getActualCorpus().attributes
         this.subcorpList = []
-
+        this.limit = this.store.getLimit()
         this.compTooltips = {
             // kw_0 - kw incompatible are not in the list
             'kw_1': 't_id:kw_part_comp',

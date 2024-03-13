@@ -780,6 +780,16 @@ input[type="radio"].with-gap:checked+span:after{
                 font-size: 1.2rem;
             }
         }
+        &.btn-tiny{
+            width: 20px;
+            height: 20px;
+            line-height: 20px;
+            i{
+                height: 20px;
+                line-height: 20px;
+                font-size: 1rem;
+            }
+        }
     }
     .btn-flat i.right{
         margin-left: 5px;

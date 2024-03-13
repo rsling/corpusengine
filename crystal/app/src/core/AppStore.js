@@ -88,6 +88,23 @@ class AppStoreClass extends StoreMixin {
         return null
     }
 
+    getStructureByName(structure_name){
+        const structures = this.get("corpus.structures")
+        if (structures) {
+            return structures.find(structure => {
+                return structure.name == structure_name
+            }) || null
+        }
+        return null
+    }
+    getStructureAttributeByName(structure_name, attribute_name){
+        let structure = this.getStructureByName(structure_name)
+        if(structure){
+            return structure.attributes.find(attr => attr.name == attribute_name) || null
+        }
+        return null
+    }
+
     getLposByValue(lpos) {
         // lpos: "-N", "-j",...
         // returns ["adjective", "-j"] etc

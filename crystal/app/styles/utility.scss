@@ -208,6 +208,12 @@ $display:
 .cursor-pointer{
     cursor: pointer;
 }
+.cursor-default{
+    cursor: default!important;
+}
+.pointerEventsNone{
+    pointer-events: none;
+}
 
 .flex-column{
     flex-direction: column;

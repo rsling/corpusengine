@@ -62,10 +62,6 @@ const LocalizationMeta = {
         id: 'uk',
         label: 'украї́нська мо́ва',
         labelEn: 'Ukrainian'
-    }, {
-        id: 'oc',
-        label: 'Occitan',
-        labelEn: 'Occitan'
     }]
 }
 

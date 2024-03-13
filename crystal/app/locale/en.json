@@ -1521,7 +1521,6 @@
     "addedToFavourites": "Added to favourites on your dashboard.",
     "removedFromFavourites": "Removed from favourites on your dashboard.",
     "listCodes": "List error codes",
-    "read": "Read",
     "showPercOfConc": "Show percentage of concordance lines",
     "percOfConc": "% of conc.",
     "showConcordanceFor": "Show concordance for:",
@@ -1794,9 +1793,13 @@
     "ws_h_especially": "concentrated in",
     "ws_h_usually": "usually in",
     "ws_h_only": "only in",
-    "ws_h_especially_tt": "[%{0}] + [%{1}] is concentrated more than twice as much in [%{2}] \"%{3}\" than in the whole corpus. It is computed from %{4}.",
-    "ws_h_usually_tt": "More than 70% of instances of [%{0}] + [%{1}] appear in [%{2}] \"%{3}\". It is computed from %{4}.",
-    "ws_h_only_tt": "More than 97% of instances of [%{0}] + [%{1}] appear in [%{2}] \"%{3}\". It is computed from %{4}.",
-    "ws_h_tt_relativeFrequencies": "relative frequencies",
-    "threshold": "Threshold"
+    "ws_h_especially_tt": "\"%{0}\" + \"%{1}\" is concentrated more than twice as much in \"%{2}: %{3}\" than in the whole corpus. It is computed from relative frequencies. %{4}.",
+    "ws_h_usually_tt": "More than 70% of instances of \"%{0}\" + \"%{1}\" appear in \"%{2}: %{3}\". It is computed from relative frequencies. %{4}.",
+    "ws_h_only_tt": "More than 97% of instances of \"%{0}\" + \"%{1}\" appear in \"%{2}: %{3}\". It is computed from relative frequencies. %{4}.",
+    "threshold": "Threshold",
+    "noData": "no data",
+    "timeline10MWarning": "This timeline is calculated from a random sample of 10 million occurrences which is the maximum that can be processed. To facilitate comparisons with values from non-sampled data, the values were extrapolated using a coefficient calculated as the frequency divided by 10 million. Click the frequency button to display the non-extrapolated data.",
+    "templateCreated": "Template created",
+    "templateUpdated": "Template updated",
+    "templateDeleted": "Template deleted"
 }
