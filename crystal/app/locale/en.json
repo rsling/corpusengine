@@ -1801,5 +1801,7 @@
     "timeline10MWarning": "This timeline is calculated from a random sample of 10 million occurrences which is the maximum that can be processed. To facilitate comparisons with values from non-sampled data, the values were extrapolated using a coefficient calculated as the frequency divided by 10 million. Click the frequency button to display the non-extrapolated data.",
     "templateCreated": "Template created",
     "templateUpdated": "Template updated",
-    "templateDeleted": "Template deleted"
+    "templateDeleted": "Template deleted",
+    "trimEmptyPeriods": "Trim empty periods",
+    "trimEmptyPeriodsTip": "Trim empty data from the beginning and end of the chart."
 }

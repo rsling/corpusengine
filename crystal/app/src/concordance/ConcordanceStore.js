@@ -115,6 +115,7 @@ class ConcordanceStoreClass extends FeatureStoreMixin {
             ///// timelines
             t_attr: "",
             t_absfrq: false,
+            t_trimempty: true,
             t_threshold: 5
         })
 
@@ -150,7 +151,7 @@ class ConcordanceStoreClass extends FeatureStoreMixin {
                 // annotations
                 "annotconc",
                 // timelines
-                "t_attr", "t_absfrq", "t_threshold"]
+                "t_attr", "t_absfrq", "t_trimempty", "t_threshold"]
 
         this.xhrOptions = ["reload", "lpos", "wpos", "default_attr", "attrs", "refs",
                 "attr_allpos", "usesubcorp", "viewmode", "cup_hl",
@@ -198,7 +199,8 @@ class ConcordanceStoreClass extends FeatureStoreMixin {
                 "shorten_refs", "show_as_tooltips", "showTBL", "tbl_template",
                 "c_customrange", "f_tab", "c_tab", "show_gdex_scores", "gdexcnt",
                 "gdexconf", "downloadcontext", "f_showrelfrq", "f_showperc",
-                "f_showreldens", "f_showreltt", "t_attr", "t_absfrq", "t_threshold"]
+                "f_showreldens", "f_showreltt", "t_attr", "t_absfrq", "t_threshold",
+                "t_trimempty"]
 
         this.linkIcons = {
             audio: "play_circle_outline",

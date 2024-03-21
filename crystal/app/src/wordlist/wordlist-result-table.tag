@@ -80,6 +80,7 @@
             let linkParams = this.getFeatureLinkParams("concordance", item)
             return window.stores.concordance.getUrlToResultPage(Object.assign(linkParams, {
                 results_screen: "frequency",
+                random: 1,
                 f_freqml: [{
                     "attr": this.data.diaattr,
                     "ctx": "0",

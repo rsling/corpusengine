@@ -14,11 +14,16 @@
          <i class="material-icons">priority_high</i>
       </span>
       <external-text text="timelines"/>
-      <div class="flex pl-10 mt-4" style="gap: 30px; flex-wrap: wrap; align-items: baseline;">
-         <ui-checkbox label-id="showAbsFreq"
-               inline={true}
-               checked={data.t_absfrq}
-               on-change={onAbsfrqChange}></ui-checkbox>
+      <div class="flex pl-10 mt-4" style="gap: 30px; flex-wrap: wrap; align-items: top;">
+         <span>
+            <ui-checkbox label-id="showAbsFreq"
+                  checked={data.t_absfrq}
+                  on-change={onAbsfrqChange}></ui-checkbox>
+            <ui-checkbox label-id="trimEmptyPeriods"
+                  checked={data.t_trimempty}
+                  tooltip="trimEmptyPeriodsTip"
+                  on-change={onTrimEmptyChange}></ui-checkbox>
+         </span>
          <ui-select if={corpus.diachronic.length > 1}
                options={corpus.diachronic}
                classes="mr-10"
@@ -77,6 +82,13 @@
          this.redrawChart()
          this.store.updateUrl()
          this.store.saveUserOptions(["t_absfrq"])
+      }
+
+      onTrimEmptyChange(trimempty){
+         this.data.t_trimempty = trimempty
+         this.redrawChart()
+         this.store.updateUrl()
+         this.store.saveUserOptions(["t_trimempty"])
       }
 
       onThresholdChange(threshold){
@@ -236,10 +248,16 @@
       }
 
       getChartData(word){
-         return this.items.map(item => {
+         let items = this.items
+         if(this.data.t_trimempty){
+            let fromIdx = items.findIndex(i => i.frq !== null)
+            let toIdx = items.findLastIndex(i => i.frq !== null)
+            items = items.slice(fromIdx, toIdx + 1)
+         }
+         return items.map(item => {
             let noData = item.frq == null ? 0 : null
             if(this.data.t_absfrq){
-               return [item.w, item.rel_frq,  noData, noData === null? "" : " ", item.frq]
+               return [item.w, item.rel_frq, noData, noData === null ? "" : " ", item.frq]
             } else {
                return [item.w, item.rel_frq, noData, noData === null ? "" : " ", ]
             }
