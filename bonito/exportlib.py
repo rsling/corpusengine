@@ -1077,13 +1077,9 @@ def xml(methodname, data, outf, nl, params):
                 left = ' '.join([n(scoll(x)) for x in l['Left']])
                 kwic = ' '.join([n(s(x)) for x in l['Kwic']])
                 right = ' '.join([n(scoll(x)) for x in l['Right']])
-                if params.get('viewmode') == 'kwic':
-                    outf.write('    <left>%s</left>' % left + nl)
-                    outf.write('    <kwic>%s</kwic>' % kwic + nl)
-                    outf.write('    <right>%s</right>' % right + nl)
-                else:
-                    outf.write('    %s %s %s' % (left, kwic, right) + nl)
-
+                outf.write('    <left>%s</left>' % left + nl)
+                outf.write('    <kwic>%s</kwic>' % kwic + nl)
+                outf.write('    <right>%s</right>' % right + nl)
                 outf.write('  </line>' + nl)
 
             for i, line in enumerate(data['Lines']):
