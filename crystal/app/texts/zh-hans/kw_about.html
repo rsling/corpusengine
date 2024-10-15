@@ -1,0 +1,72 @@
+<div>提取关键词和术语是用来：</div>
+<ul class="browser-default">
+    <li>提取术语以用于翻译和口译</li>
+    <li>提取那些语料库/文档/文本的典型特征，或能定义其内容或主题的单词和多词词语单位</li>
+    <li>通过辨别第一个语料库相对于第二个语料库的独特点来比较两个语料库/文档/文本</li>
+</ul>
+<div>结果分为<a href="https://www.sketchengine.eu/my_keywords/keyword/" target="_blank" rel="noopener">关键词</a>（单词类）和<a href="https://www.sketchengine.eu/my_keywords/term/" target="_blank" rel="noopener">术语</a>（多词类），并与焦点语料库和参考语料库中的句子的关联性一起显示。
+</div>
+<br>
+<div>从关于数码摄影的文本语料库中提取的关键词和术语。</div>
+<div>
+    <br>
+    <img src="https://www.sketchengine.eu/wp-content/uploads/keywords-1.png" loading="lazy">
+    <br><br>
+</div>
+
+<ul class="collapsible">
+    <li>
+        <div class="collapsible-header">关键词和术语</div>
+        <div class="collapsible-body">
+            <div>
+                <b>关键词</b> <br>关键词是指在<a href="https://www.sketchengine.eu/my_keywords/focus-corpus/" target="_blank" rel="noopener">焦点语料库</a>中比在<a href="https://www.sketchengine.eu/my_keywords/reference-corpus-2/" target="_blank" rel="noopener">参考语料库</a>中出现频率更高的单词（%[token|词元]%）。如果在焦点语料库中的使用频率高于在参考语料库中的频率，任何这些%[token|词元]%都可以成为关键词。实际执行结果主要会包含名词和形容词，因为其他词性的频率在所有文本中通常都较相似。
+            </div>
+            <br>
+            <div>
+                <b>术语</b> <br>术语是指在焦点语料库中比在参考语料库中出现频率更高的多词表达，并且也与该语言中术语的典型格式匹配。指定格式能在<a href="https://www.sketchengine.eu/my_keywords/term-grammar/" target="_blank" rel="noopener">术语语法</a>中定义。
+            </div>
+            <br>
+            <div>使用此工具，必须至少存有两个语料库（或两个子语料库）。用来识别关键词和术语的语料库称为焦点语料库。用于比较的语料库称为参考语料库。
+            </div>
+        </div>
+    </li>
+    <li>
+        <div class="collapsible-header">焦点语料库和参考语料库</div>
+        <div class="collapsible-body">
+            <div>为了使该工具运作，必须至少有两个语料库（或两个子语料库）。识别关键词和术语的语料库称为焦点语料库。用于比较的语料库称为参考语料库。</div>
+        </div>
+    </li>
+    <li>
+        <div class="collapsible-header">简易运算</div>
+        <div class="collapsible-body">
+            <div>简易运算法用于确定关键词和术语的<a href="https://www.sketchengine.eu/documentation/simple-maths/" target="_blank" rel="noopener">关键性度分数</a>。它使用焦点语料库和参考语料库中标准化（相对的，<a href="https://www.sketchengine.eu/my_keywords/freqmill/" target="_blank" rel="noopener">每百万词</a>）的词频。
+            </div>
+        </div>
+    </li>
+    <li>
+        <div class="collapsible-header">术语提取</div>
+        <div class="collapsible-body">
+            <div>术语提取会提取文档或语料库主题中的典型词汇，也就是说，它们在语料库中的出现频率比在一般语言中更高。使用该语言中的大型非专业领域语料库来代表一般语言。<br>默认设置通常就足够提取高质量的结果。
+            </div>
+        </div>
+    </li>
+    <li>
+        <div class="collapsible-header">提取语料库的特有特征</div>
+        <div class="collapsible-body">
+            <div>此用途与术语提取几乎相同。不同之处在于，用户不仅可能查询一般语言中罕见的专有词汇，有时也可能查找，中频词汇甚至高频词汇在该语料库中的使用频率是否高于一般语言。使用进阶选项的滑块来设置集中在频率范围的不同部分。</div>
+        </div>
+    </li>
+    <li>
+        <div class="collapsible-header">比较语料库</div>
+        <div class="collapsible-body">
+            <div>手动比较两篇较长的文本不太实际。即使是短的文本，自动统计的比较也能发现手动比较时可能忽略的现象。<br>关键词和术语可用于比较两个语料库或子语料库。比较子语料库时，子语料库可以在同一个或不同的语料库中。<br>结果将显示与参考（子）语料库相比，焦点（子）语料库的典型。
+            </div>
+        </div>
+    </li>
+    <li>
+        <div class="collapsible-header">使用关键词和术语功能的必要条件</div>
+        <div class="collapsible-body">
+            <div>关键词可以从任何已分词的语料库中提取。提取术语的语料库，只能是带有该术语语法，并已标注和词形还原的语料库。</div>
+        </div>
+    </li>
+</ul>

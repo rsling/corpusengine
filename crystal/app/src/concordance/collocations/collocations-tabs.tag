@@ -25,8 +25,9 @@
             tag: "collocations-tab-advanced"
         }, {
             tabId: "about",
-            labelId: "about",
-            tag: "collocations-tab-about"
+            labelId: "learn",
+            tag: "collocations-tab-about",
+            icon: "school"
         }]
 
         onTabChange(tab){

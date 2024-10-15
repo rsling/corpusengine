@@ -885,13 +885,13 @@
 
         label_annot_url() {
             let query = encodeURIComponent(this.query.conc)
-            return location.origin + "#concordance?"
-                + `corpname=${this.corpname}&`
-                + `showresults=1&annotconc=${query}`
-                + "&gdex_enabled=" + ConcordanceStore.data.gdex_enabled
-                + "&gdexconf=" + ConcordanceStore.data.gdexconf
-                + "&operations_annotconc=" + JSON.stringify([
-                    {
+            return Url.create("concordance", {
+                corpname: this.corpname,
+                showresults: 1,
+                annotconc: query,
+                gdex_enabled: ConcordanceStore.data.gdex_enabled,
+                gdexconf: ConcordanceStore.data.gdexconf,
+                operations_annotconc: JSON.stringify([{
                         name: "",
                         arg: query,
                         active: true,
@@ -904,14 +904,18 @@
                         query: {q: 'L' + query + ' -' + this.label.id}
                     }
                 ])
+
+            })
         }
 
         query_annot_url(conc) {
-            return location.origin + "#concordance?corpname="
-                    + this.corpname + "&annotconc=" + encodeURIComponent(conc ? conc : this.query.conc)
-                    + "&showresults=1"
-                    + "&gdex_enabled=" + ConcordanceStore.data.gdex_enabled
-                    + "&gdexconf=" + ConcordanceStore.data.gdexconf
+            return Url.create("concordance", {
+                corpname: this.corpname,
+                annotconc: encodeURIComponent(conc ? conc : this.query.conc),
+                showresults: 1,
+                gdex_enabled: ConcordanceStore.data.gdex_enabled,
+                gdexconf: ConcordanceStore.data.gdexconf
+            })
         }
 
         open_query(row) {

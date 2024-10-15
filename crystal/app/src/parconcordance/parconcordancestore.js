@@ -60,6 +60,7 @@ class ParconcordanceStoreClass extends FeatureStoreMixin {
             frompage: 1, // determines from which page the store has data
             sort: [/*{attr:"word", ctx:"0"*/],
             activeRequest: null,
+            align: "",  // used in combination concordance_query:[{q: "sANNOTCONC"}], link from annotation to parallel concordance
             // filter
             filterTab: "basic",
             filterFrom: -5,
@@ -124,10 +125,10 @@ class ParconcordanceStoreClass extends FeatureStoreMixin {
                 "freqDesc", "showresults", "f_itemsPerPage", "glue","results_screen",
                 "alignedCorpname", "refs_up", "freqml", "f_mode", "f_group", "f_texttypes",
                 "f_itemsPerPage", "f_page", "gdex_enabled", "gdexcnt", "show_gdex_scores",
-                "usesubcorp", "sort", "tts"]
+                "usesubcorp", "sort", "tts", "align"]
 
         this.xhrOptions = ["attrs", "structs", "refs", "attr_allpos",
-                "viewmode", "usesubcorp", "freqml", "glue"]
+                "viewmode", "usesubcorp", "freqml", "glue", "align"]
 
         this.c_xhrOptions = ["c_cattr", "c_cfromw", "c_ctow", "c_cbgrfns", "c_cminfreq",
                 "c_cminbgr", "c_csortfn"]
@@ -141,7 +142,8 @@ class ParconcordanceStoreClass extends FeatureStoreMixin {
             ["alignedCorpname", "pc.alignedCorpname"],
             ["freqml", ""],
             ["f_texttypes", "textTypes"],
-            ["f_group", "group"]
+            ["f_group", "group"],
+            ["align", ""]
         ]
 
         this.userOptionsToSave = ["tab", "attrs", "attr_allpos",
@@ -1067,7 +1069,8 @@ class ParconcordanceStoreClass extends FeatureStoreMixin {
             freq_sort: this.data.freqSort,
             fmaxitems: 5000, // TODO: user data without limit?
             concordance_query: this.getParconcordanceQuery(),
-            group: !!this.data.f_group
+            group: !!this.data.f_group,
+            results_url: window.location.href + "&showresults=1"
         }
         if(this.data.f_mode == "texttypes") {
             data.fcrit = this.data.f_texttypes
@@ -1080,7 +1083,6 @@ class ParconcordanceStoreClass extends FeatureStoreMixin {
                 data["ml" + (idx + 1) + "ctx"] = this.getFilterContextStr(freq.ctx, freq.base)
             })
         }
-        data.results_url = window.location.href + '&showresults=1'
         return data
     }
 
@@ -1195,12 +1197,13 @@ class ParconcordanceStoreClass extends FeatureStoreMixin {
         }
 
         let data = {
-            "corpname": AppStore.getActualCorpname(),
-            "format": "json",
-            "usesubcorp": this.data.usesubcorp,
-            "concordance_query": this.getParconcordanceQuery(),
-            "cmaxitems": cmaxitems,
-            "collpage": page,
+            corpname: AppStore.getActualCorpname(),
+            format: "json",
+            usesubcorp: this.data.usesubcorp,
+            concordance_query: this.getParconcordanceQuery(),
+            cmaxitems: cmaxitems,
+            collpage: page,
+            results_url: window.location.href + "&showresults=1"
         }
         this.data.c_loadedFrom = (page - 1) * cmaxitems
         this.c_xhrOptions.forEach(attr => {

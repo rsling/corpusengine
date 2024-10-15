@@ -1,0 +1,43 @@
+<h4>简易搜索</h4>
+<p>查找与搜索词语相匹配的单词，或其%[lemma]% （基本词形）与搜索词语相匹配的单词。不区分大小写。</p>
+<p>输入一个单词或词语。使用星号 (*)来表示任意数量的未指派字符。使用问号(?) 来表示单一数量的未指派字符。</p>
+<p>使用竖线 (|) 来包含一个以上的单词或短语。</p>
+<p>使用两个连字符 (--) 来搜索可以带有连字符、不带有连字符或两个独立拼写的单词。</p>
+<h6>例子</h6>
+<table width="100%">
+<tbody>
+<tr>
+<th><b>使用</b></th>
+<th>寻找</th>
+</tr>
+<tr>
+<td><b>m*</b></td>
+<td><em>m-</em>开头的单词或词目</td>
+</tr>
+<tr>
+<td><b>*ing</b></td>
+<td><em>-ing</em>结尾的单词或词目</td>
+</tr>
+<tr>
+<td><b>有一个*主意</b></td>
+<td>未指派的单词或词目</td>
+</tr>
+<tr>
+<td><b>有* * * 个主意</b></td>
+<td>三个未指派单词或词目</td>
+</tr>
+<tr>
+<td><b>???t</b></td>
+<td><em>-t</em>结尾的四个字符的单词或词目</td>
+</tr>
+<tr>
+<td><b>数--十亿</b></td>
+<td>查找 <em>multi-billion</em> 或 <em>multibillion</em> 或 <em>multi billion</em></td>
+</tr>
+<tr>
+<td><b>返回|回去</b></td>
+<td>查找<em>return</em> 或 <em>go back</em></td>
+</tr>
+</tbody>
+</table>
+<p>请参照<a href="https://www.sketchengine.eu/my_keywords/lemma/" target="_blank">lemma</a></p>

@@ -3,8 +3,8 @@
       <div class="col l4 m6 s12 dividerRight">
         <ui-switch label-id="singleColumn"
                 name="onecolumn"
-                disabled={!store.hasBeenLoaded || data.isLoading || data.showtimelines}
-                riot-value={data.onecolumn || data.showtimelines}
+                disabled={!store.hasBeenLoaded || data.isLoading || store.areTimelinesDisplayed()}
+                riot-value={data.onecolumn || store.areTimelinesDisplayed()}
                 tooltip="t_id:wl_r_view_onecolumn"
                 on-change={onOptionChange}
                 class="lever-right"></ui-switch>
@@ -115,7 +115,7 @@
             return !this.store.hasBeenLoaded
                     || this.data.isLoading
                     || (isStruct && !["frq", "relfreq"].includes(attr.value))
-                    || (isStruct && attr == "relfreq" && this.data.raw.concsize == this.data.raw.fullsize)
+                    || (isStruct && attr.value == "relfreq" && this.data.raw.concsize <= this.data.raw.fullsize)
         }
     </script>
 </wordlist-result-options-view>

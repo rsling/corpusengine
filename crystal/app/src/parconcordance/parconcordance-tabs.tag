@@ -26,8 +26,9 @@
                 tag: "parconcordance-tab-advanced"
             }, {
                 tabId: "about",
-                labelId: "about",
-                tag: "parconcordance-tab-about"
+                labelId: "learn",
+                tag: "parconcordance-tab-about",
+                icon: "school"
             }
         ]
 

@@ -48,7 +48,7 @@
                     style="max-width: 250px;"></ui-list>
             </div>
             <div class="col" style="min-width: 265px;">
-                <ui-textarea if={showKeyword && options.filter != "regex"}
+                <ui-textarea if={showKeyword && options.filter != "matchingRegex"}
                     placeholder={_("abc")}
                     class="left criteria-keyword"
                     name="keyword"
@@ -57,7 +57,7 @@
                     value={options.keyword}
                     on-input={onKeywordInput}
                     on-submit={onCriterionSubmitClick}></ui-textarea>
-                <expandable-textarea if={showKeyword && options.filter == "regex"}
+                <expandable-textarea if={showKeyword && options.filter == "matchingRegex"}
                         monospace=1
                         placeholder=".*v.*"
                         class="left criteria-keyword"
@@ -85,7 +85,7 @@
                         dialog-title={_("fromList")}
                         style="width: 220px; margin-right: 10px;"></expandable-textarea>
                 <div class="clearfix"></div>
-                <div if={options.filter == "regex"}>
+                <div if={options.filter == "matchingRegex"}>
                     <insert-characters ref="characters"
                             characters={characterList}
                             field=".criteria-keyword textarea"
@@ -102,7 +102,7 @@
                 </div>
                 <div class="input-field center-align">
                     <a class="btn"
-                        if={showKeyword && options.filter != "regex"}
+                        if={showKeyword && options.filter != "matchingRegex"}
                         id="btnAddCriterionSubmit"
                         onclick={onCriterionSubmitClick}>
                         {_(isEditingCriterion ? "ok" : "wl.addMultipleCriteria")}
@@ -138,7 +138,7 @@
             this.options.criteria.forEach((criterion) => {
                 selectedFilters.add(criterion.filter)
             })
-            const forbiddenPairs = [["regex", "startingWith"], ["regex", "endingWith"], ["regex", "containing"]]
+            const forbiddenPairs = [["matchingRegex", "startingWith"], ["matchingRegex", "endingWith"], ["matchingRegex", "containing"]]
             return selectedFilters.has(option) //is already selected
                     || ((option == "all" || option == "fromList") && selectedFilters.size > 0) // cannot be combinet with anything else
                     || option == "fromList" && this.options.exclude
@@ -213,7 +213,7 @@
             if(filter != "fromList"){
                 this.options.wlfile = ""
             }
-            if(filter == "regex"){
+            if(filter == "matchingRegex"){
                 this.options.wlicase = false
                 this.options.include_nonwords = true
             }

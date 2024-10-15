@@ -1,0 +1,80 @@
+Learn CQL on <a href="https://www.sketchengine.eu/documentation/corpus-querying/" target="_blank">our web</a> or <a href="https://www.youtube.com/playlist?list=PLPVgp0Xm6hWBLZzD7haCVbhC9pSfWZk1S" target="_blank">YouTube channel</a>.
+<br><br>
+
+<h5>例子</h5>
+<table class="material-table">
+    <tr>
+        <td>
+            与动词相隔一定距离的名词
+        </td>
+        <td class="monospace">
+            [tag="N.*"] [ ]{0,3} [tag="V.*"]
+        </td>
+    </tr>
+    <tr>
+        <td>
+            名词和动词之间就一个词元
+        </td>
+        <td class="monospace">
+            [tag="N.*"] [ ] [tag="V.*"]
+        </td>
+    </tr>
+    <tr>
+        <td>
+            同一个句子里与动词相隔一定距离的名词
+        </td>
+        <td class="monospace">
+            [tag="N.*"] [ ]{0,3} [tag="V.*"] 之内 <s />
+        </td>
+    </tr>
+    <tr>
+        <td>
+            大狗或者狼
+        </td>
+        <td class="monospace">
+            ([lc="大"] [lc="狗"])|[lc="狼"]
+        </td>
+    </tr>
+    <tr>
+        <td>
+            大狗或者大狼
+        </td>
+        <td class="monospace">
+            [lc="大"] [lc="狗|狼"]
+        </td>
+    </tr>
+</table>
+<br><br>
+
+
+<h5>常见错误</h5>
+<table class="material-table">
+    <thead>
+        <tr>
+            <th>错误</th>
+            <th>更正</th>
+            <th>解释</th>
+        </tr>
+    </thead>
+
+    <tr>
+        <td class="monospace">[lemma="小孩们"]</td>
+        <td class="monospace">[lemma="小孩"]</td>
+        <td>小孩们并不是一个词目</td>
+    </tr>
+    <tr>
+        <td class="monospace">[word="你好!"]</td>
+        <td class="monospace">[word="你好"] [word="\!"]</td>
+        <td>标点符号是单独的词元，必须进行转义</td>
+    </tr>
+    <tr>
+        <td class="monospace">[word="你好 "]</td>
+        <td class="monospace">[word="你好 "]</td>
+        <td>词元不能包括空格</td>
+    </tr>
+    <tr>
+        <td class="monospace">[tag="V.*"] [] [lc="猫"] within &lt;s&gt;</td>
+        <td class="monospace">[tag="V.*"] [] [lc="猫"] within &lt;s/&gt;</td>
+        <td>结构需要有“whole”选项才能与 within 和 containing 一起使用</td>
+    </tr>
+</table>

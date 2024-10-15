@@ -1,0 +1,44 @@
+<div>N-グラムツールは、%[token|トークン]% の連続の%[frequency|頻度]% リストを生成します。N-グラムは、複合語やMWE（Multi-Word Expressions）とも呼ばれます。ユーザーは、特定のN-グラムの頻度を生成するための詳細な指定を行うための%[regex|正規表現]% を含むフィルタリングオプションを選択できます。N-グラムは、%[wordForm|単語形式]% と %[lemma|レンマ]% が最も頻繁に使用される%[attribute|属性]%で生成できます。
+</div>
+<div class="center">
+    <br>
+    <img src="https://www.sketchengine.eu/wp-content/uploads/Ngrams1.png" loading="lazy">
+    <br><br>
+</div>
+<ul class="collapsible">
+    <li>
+        <div class="collapsible-header">N-グラムはどのように機能するでしょうか？</div>
+        <div class="collapsible-body">
+            <div>N-グラムは%[token|トークン]%で構成されているため、<em>don't like</em>はトリグラムであり、<em>do n't like</em>として表示されます。（コンコーダンスでは、<em>don't</em>はスペースなしで表示されますが、2つのトークンとしても扱われます。）
+            </div>
+            <br>
+            <div>結果は最小および最大の頻度で制限できます。デフォルトでは、低頻度のN-グラムが除外されます。これを変更するには、高度タブを使用してください。</div>
+            <br>
+            <div>
+                %[regex|正規表現]%を使用すると、頻度リストに含めるべきN-グラムの複雑な基準を定義できます。正規表現を使用すると、N-グラム全体が、スペースを含む連続した文字列として扱われます。
+            </div>
+            <br>
+            <div>N-グラム内の任意の位置に現れる字（文字）でフィルタリングするためのバージョンと、完全な単語でフィルタリングするためのバージョン（つまり、2つのスペースの間にあるもの）の2つのバージョンがあります。</div>
+        </div>
+    </li>
+    <li>
+        <div class="collapsible-header">制限</div>
+        <div class="collapsible-body">
+            <div>コーパスからの最初の10億トークンのみがN-グラムリストの生成に使用されます。コーパスが大きい場合、残りのコーパスは結果に反映されません。これは克服できない技術上の制限です。全コーパスから生成されたN-グラムリストは有料で提供することができます。<a href="https://www.sketchengine.eu/contact-us/" target="_blank" rel="noopener">Sketch Engine</a>にお問い合わせください。
+            </div>
+        </div>
+    </li>
+    <li>
+        <div class="collapsible-header">N-グラムがうまく機能するための要件</div>
+        <div class="collapsible-body">
+            <div>N-グラムは、%[token|トークン化]%されたコーパスであればどのコーパスでも機能します。レンマまたはタグのN-グラムは、レンマ付けされたおよびタグ付けされたコーパスでのみ利用可能です。トークン化、レンマ付け、およびタグ付けは、ファイルをSketch Engineにアップロードする際に自動的に実行されます（言語が<a href="https://www.sketchengine.eu/user-guide/user-manual/corpora/by-language/" target="_blank" rel="noopener">サポートされている</a>場合）。
+            </div>
+        </div>
+    </li>
+    <li>
+        <div class="collapsible-header">スピードとコーパスサイズ</div>
+        <div class="collapsible-body">
+            <div>Sketch Engineは非常に大きなコーパスを高速に処理するように設計されています。N-グラムリストの生成は1〜2秒の時間がかかります。複数十億語の大規模なコーパスからのN-グラムは、完了するまで数秒かかる場合があります。非常に複雑な正規表現の使用は、プロセスの速度をかなり遅くする可能性があります。</div>
+        </div>
+    </li>
+</ul>

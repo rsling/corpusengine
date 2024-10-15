@@ -1,7 +1,7 @@
 <keywords-tab-wipo class="keywords-tab-wipo">
     <div class="card-content" style="padding-top: 1em;">
         <div class="row">
-            <div class="col s12 primaryButtons">
+            <div class="mt-4 mb-4 col s12 primaryButtons">
                 <button class="btn btn-primary"
                         onclick={onWipoSearch}>{_("kw.wipoExtraction")}</button>
             </div>
@@ -54,8 +54,9 @@
             tag: "keywords-tab-advanced"
         }, {
             tabId: "about",
-            labelId: "about",
-            tag: "keywords-tab-about"
+            labelId: "learn",
+            tag: "keywords-tab-about",
+            icon: "school"
         }]
         if (Auth.isWIPO()) {
             this.tabs.splice(2, 0, {

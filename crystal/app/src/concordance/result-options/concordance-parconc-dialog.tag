@@ -24,31 +24,52 @@
         onLangSelect(corpname){
             let alignedCorpname = corpname.substr(corpname.lastIndexOf("/") + 1)
             let d = ConcordanceStore.data
-            let operations = copy(d.operations)
-            Object.assign(operations[0].query, {
-                sel_aligned: [alignedCorpname],
-                "cql": d.cql,
-                "iquery": d.keyword,
-                ["queryselector_" + alignedCorpname]: d.queryselector + "row"
-            })
-            let query = {
-                corpname: ConcordanceStore.corpus.corpname,
-                tab: "basic",
-                usesubcorp: d.usesubcorp,
-                formValue: {
-                    queryselector: d.queryselector,
-                    keyword: d.keyword,
-                    lpos: d.lpos,
-                    wpos: d.wpos,
-                    default_attr: d.default_attr,
-                    qmcase: d.qmcase,
-                    cql: d.cql
-                },
-                formparts: [{
-                    corpname:  alignedCorpname,
-                    formValue: {}
-                }],
-                operations: operations
+            let query
+            if(d.annotconc){
+                query = {
+                    corpname: ConcordanceStore.corpus.corpname,
+                    tab: "basic",
+                    usesubcorp: d.usesubcorp,
+                    formValue: {},
+                    formparts: [{
+                        corpname:  alignedCorpname,
+                        formValue: {}
+                    }],
+                    align: alignedCorpname,
+                    operations: [{
+                        arg: d.annotconc,
+                        query:{
+                            "q": d.operations_annotconc[0].query.q
+                        }
+                    }]
+                }
+            } else {
+                let operations = copy(d.operations)
+                Object.assign(operations[0].query, {
+                    sel_aligned: [alignedCorpname],
+                    "cql": d.cql,
+                    "iquery": d.keyword,
+                    ["queryselector_" + alignedCorpname]: d.queryselector + "row"
+                })
+                query = {
+                    corpname: ConcordanceStore.corpus.corpname,
+                    tab: "basic",
+                    usesubcorp: d.usesubcorp,
+                    formValue: {
+                        queryselector: d.queryselector,
+                        keyword: d.keyword,
+                        lpos: d.lpos,
+                        wpos: d.wpos,
+                        default_attr: d.default_attr,
+                        qmcase: d.qmcase,
+                        cql: d.cql
+                    },
+                    formparts: [{
+                        corpname:  alignedCorpname,
+                        formValue: {}
+                    }],
+                    operations: operations
+                }
             }
             Dispatcher.trigger("closeDialog")
             window.location.href = window.stores.parconcordance.getUrlToResultPage(query)

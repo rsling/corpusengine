@@ -5,7 +5,7 @@ const Meta = {
     },
     filterList: {
         "basic": ["all", "startingWith", "endingWith", "containing"],
-        "advanced": ["all", "startingWith", "endingWith", "containing", "regex", "fromList"]
+        "advanced": ["all", "startingWith", "endingWith", "containing", "matchingRegex", "fromList"]
     },
     filters: {
         "all": {
@@ -31,8 +31,8 @@ const Meta = {
             regex: ".*{key}.*",
             keyword: true
         },
-        "regex": {
-            value: "regex",
+        "matchingRegex": {
+            value: "matchingRegex",
             labelId: "matchingRegex",
             regex: "{key}",
             keyword: true

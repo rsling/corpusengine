@@ -52,7 +52,7 @@
                     contentTag: "parconcordance-result-options-shuffle"
                 }, {
                     id: "kwicSen",
-                    itemTag: "kwicsen",
+                    itemTag: "parconcordance-kwicsen",
                     tagOpts: {
                         name: "viewmode",
                         disabled: this.isLoading || this.results_screen != "parconcordance",

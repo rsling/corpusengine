@@ -30,8 +30,9 @@
                 tag: "concordance-tab-advanced"
             }, {
                 tabId: "about",
-                labelId: "about",
-                tag: "concordance-tab-about"
+                labelId: "learn",
+                tag: "concordance-tab-about",
+                icon: "school"
             }]
 
         updateAttributes(){

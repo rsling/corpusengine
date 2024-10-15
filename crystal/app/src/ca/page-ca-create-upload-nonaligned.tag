@@ -279,7 +279,7 @@
                                     title: _("allSpaceUsed"),
                                     tag: "ca-space-dialog"
                                 })
-                            } else if(error == "DAILY_TAGGING_EXCEEDED"){
+                            } else if(error == "UPLOAD_LIMIT_EXCEEDED"){
                                 Dispatcher.trigger("openDialog", {
                                     tag: "external-text",
                                     opts: {text: "daily_tagging_exceeded.html"}

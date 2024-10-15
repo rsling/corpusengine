@@ -842,6 +842,7 @@ class ConcordanceStoreClass extends FeatureStoreMixin {
             return ref += " 0"
         })
         this.data.t_attr = this.corpus.diachronic.length ? this.corpus.diachronic[0].value : ""
+        this.defaults.t_attr = this.data.t_attr
     }
 
     goBackToTheConcordance(){
@@ -1199,6 +1200,9 @@ class ConcordanceStoreClass extends FeatureStoreMixin {
         if(["kwic","sen"].indexOf(this.data.viewmode) == -1){ // do not allow other than kwic/sen
             this.data.viewmode = "kwic"
         }
+        if(this.corpus.diachronic.length && !this.data.t_attr){
+            this.data.t_attr = this.corpus.diachronic[0].value
+        }
     }
 
     _checkResultCount(payload){
@@ -1367,7 +1371,8 @@ class ConcordanceStoreClass extends FeatureStoreMixin {
             showpoc: 1,
             showreltt: 1,
             showrel: 1,
-            wpos: this.data.wpos
+            wpos: this.data.wpos,
+            results_url: window.location.href + "&showresults=1"
         }
         this._addErrorAnalysisOptions(data)
         if(this.data.f_mode == "texttypes"){
@@ -1389,7 +1394,6 @@ class ConcordanceStoreClass extends FeatureStoreMixin {
                 }
             }, this)
         }
-        data.results_url = window.location.href + '&showresults=1'
         return data
     }
 
@@ -1556,13 +1560,14 @@ class ConcordanceStoreClass extends FeatureStoreMixin {
         }
 
         let data = {
-            "corpname": AppStore.getActualCorpname(),
-            "format": "json",
-            "usesubcorp": this.data.usesubcorp,
-            "concordance_query": this.getConcordanceQuery(),
-            "cmaxitems": cmaxitems,
-            "collpage": page,
-            "wpos": this.data.wpos
+            corpname: AppStore.getActualCorpname(),
+            format: "json",
+            usesubcorp: this.data.usesubcorp,
+            concordance_query: this.getConcordanceQuery(),
+            cmaxitems: cmaxitems,
+            collpage: page,
+            wpos: this.data.wpos,
+            results_url: window.location.href + "&showresults=1"
         }
         this._addErrorAnalysisOptions(data)
         this.data.c_loadedFrom = (page - 1) * cmaxitems

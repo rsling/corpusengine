@@ -15,7 +15,7 @@
     "scss": "node-sass -rw ./app/styles/bundle.scss -o ./app/styles/ --output-style compressed"
   },
   "devDependencies": {
-    "browser-update": "^3.3.9",
+    "browser-update": "^3.3.51",
     "css-loader": "^1.0.1",
     "riot": "^3.13.0",
     "riot-compiler": "^3.5.1",

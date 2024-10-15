@@ -76,6 +76,7 @@
                                 <span class="col m7 s12">
                                     <ui-input ref="password"
                                             type="password"
+                                            autocomplete="new-password"
                                             size=15
                                             validate=1
                                             required=1
@@ -89,6 +90,7 @@
                                 <span class="col m7 s12">
                                     <ui-input ref="password2"
                                             type="password"
+                                            autocomplete="new-password"
                                             size=15
                                             validate=1
                                             required=1

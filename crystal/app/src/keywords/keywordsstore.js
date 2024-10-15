@@ -39,6 +39,7 @@ class KeywordsStoreClass extends FeatureStoreMixin {
             n_showItems: [],
             n_wlpat: ".*",
             onealpha: true,
+            onlywipo: false,
             ref_corpname: '',
             ref_usesubcorp: '',
             showavgstar: false,
@@ -90,7 +91,8 @@ class KeywordsStoreClass extends FeatureStoreMixin {
             "t_itemsPerPage", "t_page", "t_wlpat", "tab", "tts", "usekeywords",
             "usengrams", "usesubcorp", "useterms", "w_itemsPerPage", "w_single",
             "wlblacklist", "wlfile", "include_nonwords", "n_ngrams_max_n",
-            "n_ngrams_n", 'search_query', 'search_mode', 'search_matchCase', 'n_attr']
+            "n_ngrams_n", 'search_query', 'search_mode', 'search_matchCase', 'n_attr',
+            "onlywipo"]
 
         this.xhrOptions = ["alnum", "icase",
             "maxfreq", "minfreq", "onealpha", "ref_usesubcorp", "reldocf",
@@ -121,12 +123,12 @@ class KeywordsStoreClass extends FeatureStoreMixin {
         AppStore.on("corpusListChanged", this._onCorpusListChanged.bind(this))
     }
 
-    search(onlywipo) {
+    search(params={}) {
         this.cancelPreviousRequest()
         this.data.showresults = true
         this.request = []
 
-        if (!onlywipo) { // only WIPO form changed, do not run key/terms
+        if (this.data.tab != "wipo") { // only WIPO form changed, do not run key/terms
             this.k_search()
             this.t_search()
             this.n_search()
@@ -222,7 +224,8 @@ class KeywordsStoreClass extends FeatureStoreMixin {
                     corpname: this.corpus.corpname,
                     ref_corpname: this.data.ref_corpname,
                     single: this.data.w_single ? "1" : "0",
-                    addfreqs: this.getAddfreqs()
+                    addfreqs: this.getAddfreqs(),
+                    wlblacklist: this.data.wlblacklist
                 },
                 done: this.onDataLoadDone.bind(this),
                 fail: this.onDataLoadFail.bind(this),

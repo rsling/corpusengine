@@ -111,7 +111,8 @@
                     page: "trends",
                     labelId: "trends",
                     class: "ske-icons skeico_trends",
-                    disabled: !this.features.trends
+                    disabled: !this.features.trends,
+                    tooltip: "t_id:d_trends_inactive"
                 }
             ].map(obj => {
                 obj.href = obj.page

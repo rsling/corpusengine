@@ -55,6 +55,29 @@
             <a href="javascript:void(0);" onclick={onGenNewApiKey}>{_("genNewSkEApiKey")}</a>
         </div>
     </div>
+    <div if={isSiteLicence}
+            class="row">
+        <div class="col m5 s12">
+            Account admins
+            <small class="adminsNote block grey-text">
+                Admins can add or pause users and change their storage space.
+            </small>
+        </div>
+        <div class="col m7 s12 groupAccountAdmins">
+
+            <div if={isGroupAccountAdminsLoading}
+                    class="grey-text">
+                {_("loading")}
+            </div>
+            <div if={!isGroupAccountAdminsLoading && !groupAccountAdmins.length}
+                    class="grey-text">
+                {_("noGroupAdminsFound")}
+            </div>
+            <div each={admin in groupAccountAdmins}>
+                {admin}
+            </div>
+        </div>
+    </div>
 
     <script>
         require("./profile-dialog.scss")
@@ -67,6 +90,27 @@
         this.isSiteLicence = Auth.isSiteLicence()
         this.isAcademic = Auth.isAcademic()
         this.session = Auth.getSession()
+        this.groupAccountAdmins = []
+
+        this.on("before-mount", () => {
+            if(this.isSiteLicence){
+                this.isGroupAccountAdminsLoading = true
+                Connection.get({
+                    url: `${window.config.URL_CA}site_licences/${Auth.getSiteLicence().id}/admins`,
+                    done: function(payload){
+                        this.groupAccountAdmins = Object.values(payload.data).map(admin => admin.full_name).sort()
+                    }.bind(this),
+                    fail: (payload) => {
+                        SkE.showError("Could not group account admins.", getPayloadError(payload))
+                    },
+                    always: () => {
+                        this.isGroupAccountAdminsLoading = false
+                        this.update()
+                    }
+
+                })
+            }
+        })
 
         onChangePasswordClick(){
             Dialogs.showChangePasswordDialog()

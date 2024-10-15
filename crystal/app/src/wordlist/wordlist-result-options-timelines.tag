@@ -1,14 +1,17 @@
 <wordlist-result-options-timelines>
-   <external-text text="wl_result_timelines"
-         class="block mb-6"/>
+   <external-text text="wl_result_timelines"/>
    <ui-switch name="showtimelines"
          inline=1
          label-id="showTimelines"
-         disabled={!!data.wlstruct_attr1}
-         riot-value={data.showtimelines && !data.wlstruct_attr1}
+         disabled={!store.areTimelinesAvailable()}
+         riot-value={store.areTimelinesDisplayed()}
          on-change={onShowtimelinesChange}
-         class="lever-right"></ui-switch>
-   <div if={data.showtimelines && !data.wlstruct_attr1}
+         class="lever-right mt-4"></ui-switch>
+   <div if={!store.areTimelinesAvailable()}
+         class="grey-text">
+      {_("timelinesdDisabledWarning")}
+   </div>
+   <div if={store.areTimelinesDisplayed()}
          class="pl-8">
       <ui-checkbox label-id="showAbsFreq"
             checked={data.showtimelineabs}

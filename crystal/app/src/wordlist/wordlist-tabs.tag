@@ -27,8 +27,9 @@
             tag: "wordlist-tab-advanced"
         }, {
             tabId: "about",
-            labelId: "about",
-            tag: "wordlist-tab-about"
+            labelId: "learn",
+            tag: "wordlist-tab-about",
+            icon: "school"
         }]
 
         onTabChange(tabId){

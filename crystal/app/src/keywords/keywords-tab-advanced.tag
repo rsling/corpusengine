@@ -224,7 +224,8 @@
                             </ui-input>
                         </div>
                     </div>
-                    <div class="col s12 m7 l4">
+                    <div if={!window.config.NO_SKE}
+                            class="col s12 m7 l4">
                         <br>
                         <ui-checkbox name="usengrams"
                                 label-id="useNgrams"
@@ -502,7 +503,7 @@
 
         refreshSearchBtnDisabled(){
             this.isSearchDisabled = !this.options.ref_corpname
-                    || (!this.options.usekeywords && !this.options.useterms && !this.options.usengrams)
+                    || (!this.options.usekeywords && !this.options.useterms && (window.config.NO_SKE || !this.options.usengrams))
         }
         this.refreshSearchBtnDisabled()
 

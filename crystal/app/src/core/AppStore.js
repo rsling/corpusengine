@@ -22,12 +22,6 @@ class AppStoreClass extends StoreMixin {
         this.FEATURE_PART_COMPATIBILITY = 1
         this.FEATURE_FULL_COMPATIBILITY = 2
 
-        // this list needs to be synchronized with OCT / global.js / oct.updatedLanguages
-        this.langsWithBiterms = ["Czech", "Danish", "German", "English",
-                "Estonian", "Finnish", "French", "Croatian", "Hungarian",
-                "Italian", "Dutch", "Polish", "Portuguese",
-                "Slovenian", "Spanish", "Swedish"]
-
         this.isGoogleChartsLoaded = false
         this.isGoogleChartsLoading = false
         this._reset()
@@ -650,6 +644,7 @@ class AppStoreClass extends StoreMixin {
             corpusList: [],
             subcorpora: [{label: _("fullCorpus"), value: ''}],
             languageList: [],
+            langsWithBiterms: [],
             availableLanguageList: [], // languages with at least one corpus actually loaded
             compRefCorpList: [],
             actualFeatureStore: null,
@@ -1069,6 +1064,8 @@ class AppStoreClass extends StoreMixin {
         this.data.languageList = payload.data.sort((a, b) => {
             return a.name.localeCompare(b.name)
         })
+        this.data.langsWithBiterms = this.data.languageList.filter(l => l.reference_corpus && l.has_term_grammar)
+                .map(l => l.name)
         this._refreshAvailableLanguageList()
         this.trigger('languageListLoaded', payload.data)
     }

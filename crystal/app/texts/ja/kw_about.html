@@ -1,0 +1,75 @@
+<div>キーワードと用語抽出は、以下のように使用されます：</div>
+<ul class="browser-default">
+    <li>翻訳や通訳で使用する専門用語を抽出します</li>
+    <li>コーパス/ドキュメント/テキストに特有の、またはその内容やトピックを定義する単一の単語や複合語のユニットを抽出します</li>
+    <li>第一のコーパスが第二のコーパスと比較して独特であるものを特定することによって、2つのコーパス/文書/テキストを比較します</li>
+</ul>
+<div>結果は、<a href="https://www.sketchengine.eu/my_keywords/keyword/" target="_blank" rel="noopener">キーワード</a>（単語単位のアイテム）と<a href="https://www.sketchengine.eu/my_keywords/term/" target="_blank" rel="noopener">用語</a>（複合語のアイテム）に分かれており、対象コーパスおよび参照コーパス内の文へのリンクと共に表示されます。
+</div>
+<br>
+<div>デジタル写真に関するテキストのコーパスから抽出されたキーワードと用語です。</div>
+<div>
+    <br>
+    <img src="https://www.sketchengine.eu/wp-content/uploads/keywords-1.png" loading="lazy">
+    <br><br>
+</div>
+
+<ul class="collapsible">
+    <li>
+        <div class="collapsible-header">キーワードと用語</div>
+        <div class="collapsible-body">
+            <div>
+                <b>キーワード</b> <br>キーワードは、<a href="https://www.sketchengine.eu/my_keywords/focus-corpus/" target="_blank" rel="noopener">対象コーパス</a>において<a href="https://www.sketchengine.eu/my_keywords/reference-corpus-2/" target="_blank" rel="noopener">参照コーパス</a>よりも頻繁に現れる個々の単語（%[token|トークン]%）です。対象コーパスよりも参照コーパスで頻繁に使用されている場合、任意の%[token|トークン]%がキーワードの資格を持つことがあります。実際には、結果には主に名詞や形容詞が含まれるでしょう。なぜなら、他の品詞の頻度はすべてのテキストで類似している傾向があるからです。
+            </div>
+            <br>
+            <div>
+                <b>用語</b> <br>用語は、対象コーパスで参照コーパスよりも頻繁に現れ、さらにその言語の典型的な用語の形式に一致する複合語で構成される表現です。形式は<a href="https://www.sketchengine.eu/my_keywords/term-grammar/" target="_blank" rel="noopener">用語文法</a>で定義されています。
+            </div>
+            <br>
+            <div>用語抽出の結果は%[lemma|レンマ]%として表示されます。<a href="https://www.sketchengine.eu/my_keywords/gender-lemma/" target="_blank" rel="noopener">性別レンマ</a>は、形容詞の語形が名詞の性別に一致しなければならない言語に使用されます。
+            </div>
+        </div>
+    </li>
+    <li>
+        <div class="collapsible-header">対象コーパスと参照コーパス</div>
+        <div class="collapsible-body">
+            <div>ツールが機能するためには、同じ言語の少なくとも2つのコーパス（または2つのサブコーパス）が存在する必要があります。キーワードや用語が特定されるコーパスをフォーカスコーパスと呼びます。比較に使用されるコーパスを参照コーパスと呼びます。</div>
+        </div>
+    </li>
+    <li>
+        <div class="collapsible-header">シンプルマス</div>
+        <div class="collapsible-body">
+            <div>シンプルマス手法は、キーワードや用語の<a href="https://www.sketchengine.eu/documentation/simple-maths/" target="_blank" rel="noopener">重要度スコア</a>を決定するために使用されます。この手法は、焦点と参照コーパス内の正規化された（相対的な<a href="https://www.sketchengine.eu/my_keywords/freqmill/" target="_blank" rel="noopener">百万当たりの</a>）頻度によって機能します。
+            </div>
+        </div>
+    </li>
+    <li>
+        <div class="collapsible-header">用語抽出</div>
+        <div class="collapsible-body">
+            <div>用語抽出は、文書やコーパスのトピックに特有の単語を抽出します。つまり、これらの単語は一般的な言語よりもコーパス内で頻繁に出現する単語を抽出します。一般的な言語を表すために、大規模な非専門的コーパスが使用されます。<br>
+デフォルト設定は通常、高品質な結果を提供するのに十分です。
+            </div>
+        </div>
+    </li>
+    <li>
+        <div class="collapsible-header">コーパスのユニークな特徴を抽出</div>
+        <div class="collapsible-body">
+            <div>この使用法は、用語抽出とほぼ同じです。違いは、ユーザーが一般的な言語ではまれな専門用語にだけでなく、中頻度の単語や高頻度の単語が一般的な言語よりも頻繁に使用される場合にも興味を持つことがある点です。頻度範囲の異なる部分に抽出を集中させるために、高度タブのスライダーを使用してください。</div>
+        </div>
+    </li>
+    <li>
+        <div class="collapsible-header">コーパスの比較</div>
+        <div class="collapsible-body">
+            <div>2つのテキストを手動で比較するのは、2つのテキストが非常に長い場合は現実的ではありません。短いテキストでも、統計的な比較を行うことで、手動で比較する際に見逃される現象が明らかになることがあります。<br>
+キーワードや用語を使用して、2つのコーパスまたはサブコーパスを比較できます。サブコーパスを比較する場合、それらは同じコーパス内にあるか、異なるコーパス内にあるかを選択できます。<br>
+結果は、対象（サブ）コーパスが参照（サブ）コーパスと比較して典型的であるものを示します。
+            </div>
+        </div>
+    </li>
+    <li>
+        <div class="collapsible-header">キーワードや用語が機能するための要件</div>
+        <div class="collapsible-body">
+            <div>キーワードは、任意のトークン化されたコーパスから抽出されます。用語は、用語文法が存在する言語でタグ付けおよびレンマ付けされたコーパスからのみ抽出できます。</div>
+        </div>
+    </li>
+</ul>

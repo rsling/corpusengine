@@ -389,11 +389,13 @@
             TextTypesStore.on("listChanged", this._onTextTypesListChange.bind(this))
             this._updateLabel()
             TextTypesStore.loadTextTypes()
+            Dispatcher.on("TABS_CHANGED", this.toggleOpen)
         })
 
         this.on("unmount", () => {
             TextTypesStore.off("textTypesLoaded", this.onTextTypesLoaded)
             TextTypesStore.off("listChanged", this._onTextTypesListChange.bind(this))
+            Dispatcher.off("TABS_CHANGED", this.toggleOpen)
         })
     </script>
 </text-types>

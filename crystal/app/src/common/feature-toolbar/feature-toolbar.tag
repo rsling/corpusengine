@@ -23,7 +23,7 @@
                         min=0
                         type="number"
                         inline=1></ui-input>
-                {_("rows")}<virtual if={isConcordance && store.isConc && data.viewmode == 'kwic'}><span>
+                {_("cc.downloadRows")}<virtual if={isConcordance && store.isConc && data.viewmode == 'kwic'}><span>
                         ,&nbsp;
                             {_("context-size")}
                             <sup class="tooltipped" data-tooltip="t_id:conc_r_download_ctx">
@@ -42,9 +42,8 @@
                 &nbsp;
                 &nbsp;
             </span>
-            <span class="inline-block mr-10">
-                <h6 if={kwWithKeywords}
-                        style="font-size: large; margin: 0 0 .5em 0;">{_("keywords")}</h6>
+            <span if={!keywords}
+                    class="inline-block mr-10">
                 <a class="btn tooltipped mr-4"
                         onclick={download.bind(this, 0, format)}
                         data-tooltip={_(format + "Warning")}
@@ -65,39 +64,52 @@
                     <vis-icon class="download"></vis-icon> PNG
                 </a>
             </span>
-            <span if={kwWithTerms}
-                    class="inline-block mr-10">
-                <h6 style="font-size: large; margin: 0 0 .5em 0;">{_("terms")}</h6>
-                <a class="btn tooltipped mr-4"
-                        onclick={download.bind(this, kwWithKeywords ? 1 : 0, format)}
-                        data-tooltip={_(format + "Warning")}
-                        each={format in opts.formats}>
-                    <i class="ske-icons skeico_{format}"></i>
-                    {format.toUpperCase()}
-                </a>
-            </span>
-            <span if={kwWithNgrams}
-                    class="inline-block mr-10">
-                <h6 style="font-size: large; margin: 0 0 .5em 0;">{_("ngrams")}</h6>
-                <a class="btn tooltipped mr-4"
-                        onclick={download.bind(this, (kwWithKeywords * 1) + (kwWithTerms * 1), format)}
-                        data-tooltip={_(format + "Warning")}
-                        each={format in opts.formats}>
-                    <i class="ske-icons skeico_{format}"></i>
-                    {format.toUpperCase()}
-                </a>
-            </span>
+            <virtual if={keywords}>
+                <span if={kwWithKeywords}
+                        class="inline-block mr-10">
+                    <h6 style="font-size: large; margin: 0 0 .5em 0;">{_("keywords")}</h6>
+                    <a class="btn tooltipped mr-4"
+                            onclick={download.bind(this, 0, format)}
+                            data-tooltip={_(format + "Warning")}
+                            each={format in opts.formats}>
+                        <i class="ske-icons skeico_{format}"></i>
+                        {format.toUpperCase()}
+                    </a>
+                </span>
+                <span if={kwWithTerms}
+                        class="inline-block mr-10">
+                    <h6 style="font-size: large; margin: 0 0 .5em 0;">{_("terms")}</h6>
+                    <a class="btn tooltipped mr-4"
+                            onclick={download.bind(this, kwWithKeywords ? 1 : 0, format)}
+                            data-tooltip={_(format + "Warning")}
+                            each={format in opts.formats}>
+                        <i class="ske-icons skeico_{format}"></i>
+                        {format.toUpperCase()}
+                    </a>
+                </span>
+                <span if={kwWithNgrams}
+                        class="inline-block mr-10">
+                    <h6 style="font-size: large; margin: 0 0 .5em 0;">{_("ngrams")}</h6>
+                    <a class="btn tooltipped mr-4"
+                            onclick={download.bind(this, (kwWithKeywords * 1) + (kwWithTerms * 1), format)}
+                            data-tooltip={_(format + "Warning")}
+                            each={format in opts.formats}>
+                        <i class="ske-icons skeico_{format}"></i>
+                        {format.toUpperCase()}
+                    </a>
+                </span>
 
-            <span if={kwWithWipo}
-                    class="inline-block mr-10">
-                <h6 style="font-size: large; margin: 0 0 .5em 0;">WIPO</h6>
-                <a class="btn tooltipped mr-4"
-                        onclick={download.bind(this, (kwWithKeywords * 1) + (kwWithTerms * 1) + (kwWithNgrams * 1), "csv")}
-                        data-tooltip={_("csvWarning")}>
-                    <i class="ske-icons skeico_csv"></i>
-                    {format.toUpperCase()}
-                </a>
-            </span>
+                <span if={kwWithWipo}
+                        class="inline-block mr-10">
+                    <h6 style="font-size: large; margin: 0 0 .5em 0;">WIPO</h6>
+                    <a class="btn tooltipped mr-4"
+                            onclick={download.bind(this, (kwWithKeywords * 1) + (kwWithTerms * 1) + (kwWithNgrams * 1), "csv")}
+                            data-tooltip={_("csvWarning")}>
+                        <i class="ske-icons skeico_csv"></i>
+                        CSV
+                    </a>
+                </span>
+            </virtual>
         </div>
     </div>
     <div class="row dividerTop mt-4">
@@ -128,10 +140,12 @@
         this.showSVG = !!jQuery('svg[id^=ske-viz]:visible').length
         this.isConcordance = this.store.feature == "concordance" || this.store.feature == "parconcordance"
         this.ctxMax = this.store.corpus.id ? 500 : 100
-        this.kwWithKeywords = this.store.feature == "keywords" && this.store.data.usekeywords
-        this.kwWithTerms = this.store.feature == "keywords" && this.store.data.useterms
-        this.kwWithNgrams = this.store.feature == "keywords" && this.store.data.usengrams
-        this.kwWithWipo = this.store.feature == "keywords" && this.store.data.do_wipo && !this.store.data.t_notAvailable
+        this.keywords = this.store.feature == "keywords"
+        this.kwWithKeywords = this.keywords && this.store.data.tab != "wipo" && this.store.data.usekeywords
+        this.kwWithTerms = this.keywords && this.store.data.tab != "wipo" && this.store.data.useterms
+        this.kwWithNgrams = this.keywords && this.store.data.tab != "wipo" && this.store.data.usengrams
+        this.kwWithWipo = this.keywords && this.store.data.do_wipo && !this.store.data.t_notAvailable
+        this.kwOnlyWipo = this.keywords && this.store.data.tab == "wipo"
 
 
         pdf_print() {

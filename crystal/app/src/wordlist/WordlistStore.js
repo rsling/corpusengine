@@ -48,7 +48,8 @@ class WordlistStoreClass extends FeatureStoreMixin {
             timelines: {},
             diaattr: "",
             showtimelineabs: false,
-            timelinesthreshold: 5
+            timelinesthreshold: 5,
+            hierarchical_top_only: 1
         })
         this.defaults = window.copy(this.data)
 
@@ -66,7 +67,7 @@ class WordlistStoreClass extends FeatureStoreMixin {
             "showLineNumbers", "tab", "showresults", "random", "tts", "histid",
             "showrank", "showratio", "chartitems", "cols", "search_query",
             "search_mode", "search_matchCase", "showtimelines", "diaattr",
-            "showtimelineabs", "timelinesthreshold"]
+            "showtimelineabs", "timelinesthreshold", "hierarchical_top_only"]
 
         this.searchOptions = [
             ["wlmaxitems", "maxItems"],
@@ -166,7 +167,7 @@ class WordlistStoreClass extends FeatureStoreMixin {
     }
 
     loadTimelines(){
-        if(this.data.showtimelines && !this.data.wlstruct_attr1 && !this._isTextTypeAnalysis()){
+        if(this.areTimelinesDisplayed()){
             Object.values(this.data.timelines).forEach(word => {
                 delete word.isLoading
             })
@@ -198,7 +199,7 @@ class WordlistStoreClass extends FeatureStoreMixin {
                 data: {
                     corpname: this.corpus.corpname,
                     ctx: "0~0>0",
-                    diaattr: this.data.diaattr,
+                    diaattr: this.data.diaattr || this.corpus.diachronic[0].value,
                     wlattr: wlattr,
                     sse: 1,
                     threshold: this.data.timelinesthreshold / 100,
@@ -289,6 +290,7 @@ class WordlistStoreClass extends FeatureStoreMixin {
             }
             this.data.showtimelines = this.corpus.diachronic.length
             this.data.diaattr = this.corpus.diachronic.length ? this.corpus.diachronic[0].value : ""
+            this.defaults.diaattr = this.data.diaattr
         }
         if(attr){
             if(!attr.lc){
@@ -404,6 +406,7 @@ class WordlistStoreClass extends FeatureStoreMixin {
             if(this._isTextTypeAnalysis()){
                 data.wlnums = ""
                 data.include_nonwords = true
+                data.hierarchical_top_only = this.data.hierarchical_top_only
             } else {
                 let cols = this.getRequestCols()
                 data.wlnums = cols.join(",")
@@ -456,7 +459,7 @@ class WordlistStoreClass extends FeatureStoreMixin {
         let regex
         let joinWith = options.criteriaOperator == Meta.operators.OR ? "|" : ""
         // conditions to regex have to be added in specific order. Eg. startign with k and ending with a is (k.*)(.*a), not (.*a)(k.*)
-        ;["startingWith", "containing", "endingWith", "regex"].forEach((filter) => {
+        ;["startingWith", "containing", "endingWith", "matchingRegex"].forEach((filter) => {
             regex = this._getFilterRegex(criteria, filter)
             if(regex){
                 wlpat += (wlpat ? joinWith : "") + regex
@@ -529,6 +532,17 @@ class WordlistStoreClass extends FeatureStoreMixin {
         return this.data.tab == "advanced" && this.data.viewAs == 2
     }
 
+    areTimelinesAvailable(){
+        return this.corpus.diachronic.length
+                && !this.data.histid
+                && !this.data.wlstruct_attr1
+                && !this._isTextTypeAnalysis()
+    }
+
+    areTimelinesDisplayed(){
+        return this.areTimelinesAvailable() && this.data.showtimelines
+    }
+
     getValueLabel(value, option){
         if(option == "find"){
             if(this._isTextTypeAnalysis()){
@@ -564,6 +578,11 @@ class WordlistStoreClass extends FeatureStoreMixin {
     _setDataFromUrl(query){
         // TODO just for temporary backwards compatibility, remove at the end of 2022
         super._setDataFromUrl(query)
+        this.data.criteria.forEach(criterion => {
+            if(criterion.filter == "regex"){
+                criterion.filter ="matchingRegex"
+            }
+        })
         if(this.data.wlsort == "norm:l"){
             this.data.wlsort = "frq"
         }

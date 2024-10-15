@@ -3,10 +3,6 @@
          class="center-align">
       <preloader-spinner center={true}/>
    </div>
-   <div if={error}>
-      <h6>{_("loadingTimelineFaild")}</h6>
-      {error}
-   </div>
    <div style="min-height: 400px;">
       <span if={data.fullsize > 10000000}
             class="btn btn-floating btn-small red tooltipped left mr-4 cursor-default"
@@ -42,6 +38,14 @@
                step="1"
                on-change={onThresholdChange}></ui-slider>
       </div>
+      <div if={error}
+            class="center-align">
+         <h2 class="grey-text">{_("loadingTimelineFailed")}</h2>
+         {error}
+      </div>
+      <div if={!isLoading && !items}>
+         <h2 class="grey-text center-align">{_("nothingFound")}</h2>
+      </div>
       <div ref="chart"></div>
    </div>
 
@@ -55,15 +59,23 @@
       this.items = null
 
       this.on("before-mount", () => {
-         this.attr = this.corpus.diachronic[0].value
          AppStore.loadGoogleCharts()
          this.loadData()
          AppStore.on("GOOGLE_CHARTS_LOADED", this.redrawChart.bind(this))
       })
+
+      this.on("mount", () => {
+         window.addEventListener('resize', this.onResizeDebounced)
+      })
+
       this.on("update", () => {
          if(!window.objectEquals(this.lastConcordanceQuery, this.store.getConcordanceQuery())){
             this.loadData()
          }
+      })
+
+      this.on("unmount", () => {
+         window.removeEventListener('resize', this.onResizeDebounced)
       })
 
       this.on("before-unmount", () => {
@@ -98,11 +110,21 @@
          this.store.saveUserOptions(["t_threshold"])
       }
 
+      onResizeDebounced(){
+         this.timer && clearTimeout(this.timer)
+         this.timer = setTimeout(() => {
+             clearTimeout(this.timer)
+             this.redrawChart()
+         }, 200)
+      }
+
       loadData(){
          let query = this.store.getConcordanceQuery()
          query[0].random = 1  // no effect on concordance smaller than 10M, but fixes gaps in bigger concordances
          this.lastConcordanceQuery = query
          this.isLoading = true
+         this.error = null
+         this.items = null
          this.update()
          SSEConnection.get({
             url: window.config.URL_BONITO + "freqdist",
@@ -123,6 +145,7 @@
       }
 
       onMessage(payload){
+         this.isLoading = false
          if(payload.error){
             this.error = payload.error
          } else if(payload.freqdist){
@@ -146,10 +169,9 @@
             this.items.sort((a, b) => {
                return a.w < b.w ? -1 : 1
             })
-            this.isLoading = false
-            this.update()
-            this.redrawChart()
          }
+         this.update()
+         this.redrawChart()
       }
 
       onDataFailed(payload){
@@ -166,6 +188,7 @@
             this.data.t_absfrq && dataTable.addColumn("number", _("absoluteFrequency"))
             dataTable.addRows(this.getChartData())
 
+            // TODO: upravit osu Y aby byla vždy >= 0. Pokud jsou všechna data 0, tak se vygeneruje osa pro rel. freq od -1 do 1
             let options = {
                vAxis: {
                   baseline: 0,
@@ -225,6 +248,7 @@
                 })
             }
 
+            this.refs.chart.innerHTML = ""
             let chart = new google.visualization.ComboChart(this.refs.chart)
             chart.draw(dataTable, options)
             google.visualization.events.addListener(chart, "select", this.onChartSelect)
@@ -233,8 +257,8 @@
       }
 
       onChartSelect(evt){
-         let attrValue = this.items[this.chart.getSelection()[0].row].w
-         let tmp = this.attr.split(".")
+         let attrValue = this.getChartData()[this.chart.getSelection()[0].row][0]
+         let tmp = this.data.t_attr.split(".")
          Dispatcher.trigger("FEATURE_TOOLBAR_HIDE_OPTIONS")
 
          this.store.filter({

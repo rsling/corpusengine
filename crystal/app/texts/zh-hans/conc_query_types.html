@@ -1,0 +1,112 @@
+<h4>查询类型</h4>
+<h5>简易</h5>
+<p>此选项与BASIC标签选项里的简易搜索相同。</p>
+<p>查找与搜索词语相匹配的单词，或其%[lemma]% （基本词形）与搜索词语相匹配的单词。不区分大小写。</p>
+<p>请输入一个单词或短语。使用星号 (*)来表示任何未指定数量的字符。使用问号(?) 来表示一个具体的未指定字符。使用 竖线(|)来包括多于一个的单词或短语。使用两个连字符 (--) 来搜索可以带有连字符、不带有连字符或作为两个单独单词拼写的词语。</p>
+<h6>例子</h6>
+<table width="100%">
+    <thead>
+        <tr>
+            <th style="width: 25%"><b>使用</b></th>
+            <th>寻找</th>
+        </tr>
+    </thead>
+    <tbody>
+        <tr>
+            <td><b>m*</b></td>
+            <td><em>m-</em>开头的单词或词目</td>
+        </tr>
+        <tr>
+            <td><b>*ing</b></td>
+            <td><em>-ing</em>结尾的单词或词目</td>
+        </tr>
+        <tr>
+            <td><b>有一个*主意</b></td>
+            <td>未指派的单词或词目</td>
+        </tr>
+        <tr>
+            <td><b>有* * * 个主意</b></td>
+            <td>三个未指派单词或词目</td>
+        </tr>
+        <tr>
+            <td><b>???t</b></td>
+            <td><em>-t</em>结尾的四个字符的单词或词目</td>
+        </tr>
+        <tr>
+            <td><b>数--十亿</b></td>
+            <td>查找 <em>multi-billion</em> 或 <em>multibillion</em> 或 <em>multi billion</em></td>
+        </tr>
+        <tr>
+            <td><b>返回|回去</b></td>
+            <td>查找<em>return</em> 或 <em>go back</em></td>
+        </tr>
+    </tbody>
+</table>
+<br>
+<h5>词目</h5>
+<p>请输入一个词目以查找该词目的所有%[wordForm|词形]%。支持%[regex|正则表达式]%。 </p>
+<h6>例如</h6>
+<table width="100%">
+    <thead>
+        <tr>
+            <th style="width: 25%">使用</th>
+            <th><b>寻找</b></th>
+        </tr>
+    </thead>
+    <tbody>
+        <tr>
+            <td><b>去</b></td>
+            <td>去 他去 去了 正在去 已去</td>
+        </tr>
+        <tr>
+            <td><b>b.*</b></td>
+            <td>是，以前是，海滩，大，更多（英文词目开头为b的词语）</td>
+        </tr>
+    </tbody>
+</table>
+<br>
+<h5>短语</h5>
+<p>查找与输入完全一致的多词短语。支持%[regex|正则表达式]%。 </p>
+<br>
+<h5>单词</h5>
+<p>查找与输入完全一致的特定%[wordForm|词形]%。支持%[regex|正则表达式]%。 </p>
+<h6>例如</h6>
+<table width="100%">
+    <thead>
+        <tr>
+            <th style="width: 25%">使用</th>
+            <th><b>寻找</b></th>
+        </tr>
+    </thead>
+    <tbody>
+        <tr>
+            <td><b>去</b></td>
+            <td>去</td>
+        </tr>
+        <tr>
+            <td><b>他去</b></td>
+            <td>他去</td>
+        </tr>
+    </tbody>
+</table>
+<br>
+<h5>字符</h5>
+<p>查找包含特定字符或字符串的%[token|词元]%。</p>
+<h6>例如</h6>
+<table width="100%">
+    <thead>
+        <tr>
+            <th style="width: 25%">使用</th>
+            <th><b>寻找</b></th>
+        </tr>
+    </thead>
+    <tbody>
+        <tr>
+            <td><b>ck</b></td>
+            <td>flicks trafficking quick …</td>
+        </tr>
+    </tbody>
+</table>
+<br>
+<h5>CQL</h5>
+<p>语料库查询语言(CQL) 是用于对词汇或语法结构进行更复杂且不具特定标准的搜索。 %[cqlManual|更多»]%</p>

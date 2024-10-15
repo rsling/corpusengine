@@ -114,9 +114,9 @@
             if(this.refs.select && $.contains(document.documentElement, this.refs.select)){ // fix riot vs materialize bug
                 $(this.refs.select).off("change")
                         .formSelect({
-                            dropdownOptions: {
+                            dropdownOptions: Object.assign({
                                 constrainWidth: false
-                            }
+                            }, this.opts.dropdownOptions || {})
                         })
                         .on("change", this.onChange)
                 this.ui_refreshWidth()
@@ -130,6 +130,7 @@
         this.on("mount", () => {
             $(document).ready(this._startupSelect.bind(this));
         })
+
         this.on("updated", () => {
             this._startupSelect()
         })

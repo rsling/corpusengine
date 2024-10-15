@@ -353,7 +353,7 @@
                     tag: "terms-tab",
                     icon: "timelapse"
                 })
-                this.data.usengrams && tabs.push({
+                this.data.usengrams && !window.config.NO_SKE && tabs.push({
                     tabId: "ngrams",
                     labelId: "ngrams",
                     tag: "ngrams-tab",

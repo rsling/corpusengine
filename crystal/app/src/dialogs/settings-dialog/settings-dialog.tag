@@ -7,6 +7,7 @@
             <ui-select
                 options={languageOptions}
                 value={settings.language}
+                dropdown-options={{container: document.body}}
                 name="language"
                 on-change={parent.onOptionChange}></ui-select>
         </div>

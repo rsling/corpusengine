@@ -24,8 +24,9 @@
             tag: "concordance-frequency-tab-advanced"
         }, {
             tabId: "about",
-            labelId: "about",
-            tag: "frequency-tab-about"
+            labelId: "learn",
+            tag: "frequency-tab-about",
+            icon: "school"
         }]
 
 

@@ -62,6 +62,10 @@ const LocalizationMeta = {
         id: 'uk',
         label: 'украї́нська мо́ва',
         labelEn: 'Ukrainian'
+    }, {
+        id: 'zh-hans',
+        label: '中文',
+        labelEn: 'Chinese'
     }]
 }
 

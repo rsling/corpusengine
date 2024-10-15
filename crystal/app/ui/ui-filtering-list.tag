@@ -6,8 +6,8 @@
             <span class="label {tooltipped: opts.tooltip}"
                 data-tooltip={ui_getDataTooltip()}>
                 {getLabel(opts)}
+                <sup if={opts.tooltip}>?</sup>
             </span>
-            <sup if={opts.tooltip}>?</sup>
             <lazy-dialog if={opts.helpDialog} file={opts.helpDialog}></lazy-dialog>
             <span class="selectedCount" ref="selectedCount">
                 <a if={opts.multiple}

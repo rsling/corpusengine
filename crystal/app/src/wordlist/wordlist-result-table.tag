@@ -1,6 +1,6 @@
 <wordlist-result-table class="wordlist-result-table">
     <div if={!data.isEmpty && !data.isEmptySearch}
-            class={oneColumn: data.onecolumn || data.showtimelines}>
+            class={oneColumn: data.onecolumn || store.areTimelinesDisplayed()}>
         <column-table ref="table"
             show-line-nums={data.showLineNumbers}
             items={data.showItems}
@@ -8,7 +8,7 @@
             sort="desc"
             order-by={data.wlsort}
             on-sort={onSort}
-            max-column-count={data.onecolumn || data.showtimelines ? 1 : 0}
+            max-column-count={data.onecolumn || store.areTimelinesDisplayed() ? 1 : 0}
             start-index={data.showResultsFrom}></column-table>
 
             <div class="row">
@@ -57,7 +57,7 @@
                 label: "",
                 generator: (item, cm) => {
                     let ret = ""
-                    if(this.corpus.diachronic.length && this.data.showtimelines){
+                    if(this.store.areTimelinesDisplayed()){
                         ret += `<a href="${this.getFreqDistLink(item)}"
                                         class="btn btn-floating btn-flat tooltipped"
                                         data-tooltip="${_("timelineData")}">
@@ -93,7 +93,7 @@
         }
 
         addTimelineColumn(){
-            this.corpus.diachronic.length && this.data.showtimelines && this.colMeta.push({
+            this.store.areTimelinesDisplayed() && this.colMeta.push({
                 id:"chart",
                 class: "timeline chartPlaceholder",
                 label: _("timeline"),

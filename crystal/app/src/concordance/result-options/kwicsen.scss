@@ -19,21 +19,4 @@
             width: 18px;
         }
     }
-    .dropdown-content {
-        box-shadow: none;
-        background-color: transparent;
-        li {
-            a {
-                white-space: nowrap;
-                padding: .65ex .75em
-            }
-            border: 2px solid $blue-100;
-            border-radius: 20px;
-            background-color: white;
-            min-height: initial;
-            &:hover {
-                background-color: $gray-200;
-            }
-        }
-    }
 }

@@ -105,10 +105,14 @@
         getSelectedLinesBoxUrl(pn){
             let cqls = []
             this.data.f_items.forEach(block => {
-                block.selection.forEach(idx => {
-                    let cql = block.Items[idx].pfilter_list[0]
-                    cqls.push(cql.substr(cql.indexOf("[") - 1))
-                })
+                if(block.selection.length){
+                    let idMap = {}
+                    block.Items.forEach((item, idx) => {idMap[item.id] = idx})
+                    block.selection.forEach(id => {
+                        let cql = block.Items[idMap[id]].pfilter_list[0]
+                        cqls.push(cql.substr(cql.indexOf("[") - 1))
+                    })
+                }
             })
             let tmp = this.data.f_items[0].Items[0].pfilter_list[0].split(" ")
             return this.store.getUrlToResultPage(this._getFilterLinkParams([{

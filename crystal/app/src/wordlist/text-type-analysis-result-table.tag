@@ -10,6 +10,13 @@
                     on-change={onWlattrChange}
                     help-dialog="tt_select"></ui-list>
         </span>
+        <span if={data.raw && data.raw.show_hierarchical_switch}>
+            <ui-checkbox ref="hierarchical_top_only"
+                    name="hierarchical_top_only"
+                    label-id="hierarchical_top_only"
+                    checked={data.hierarchical_top_only}
+                    on-change={onHierarchicalTopOnlyChange}></ui-checkbox>
+        </span>
         <span>
             <ui-select options={wlsortOptions}
                     label-id="show"
@@ -281,6 +288,13 @@
         onWlsortChange(wlsort){
             this.store.searchAndAddToHistory({
                 wlsort: wlsort,
+                page: 1
+            })
+        }
+
+        onHierarchicalTopOnlyChange(hierarchical_top_only){
+            this.store.searchAndAddToHistory({
+                hierarchical_top_only: hierarchical_top_only,
                 page: 1
             })
         }

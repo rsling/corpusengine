@@ -89,7 +89,7 @@
                     iconClass: "ske-icons skeico_parallel_concordance"
                 }, {
                     id: "annotate",
-                    available: window.config.ENABLE_ANNOTATION,
+                    available: window.config.ENABLE_ANNOTATION && Auth.isFullAccount(),
                     icon: "toc",
                     labelId: "cc.tipAnnotate",
                     contentTag: "result-options-annot",

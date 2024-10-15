@@ -1,4 +1,4 @@
-<kwicsen class="kwicsen" data-value={sel}>
+<parconcordance-kwicsen class="parconcordance-kwicsen" data-value={sel}>
     <a id="kwicsen_chip"
             ref="link"
             class="chip tooltipped"
@@ -59,4 +59,4 @@
 
         this.on("mount", this.initDropdown)
     </script>
-</kwicsen>
+</parconcordance-kwicsen>

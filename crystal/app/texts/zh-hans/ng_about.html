@@ -1,0 +1,44 @@
+<div>N元组工具生成%[token|词元]%序列的%[frequency|词频]%列表。N元组也称为多词表达或 MWE。用户可以选择筛选选项，包括%[regex|正则表达式]%来确切指定欲生成词频的 N元组。N元组可以用任何%[attribute|属性]%生成，其中%[wordForm|单词]%和%[lemma|词目]%是最常用的。
+</div>
+<div class="center">
+    <br>
+    <img src="https://www.sketchengine.eu/wp-content/uploads/Ngrams1.png" loading="lazy">
+    <br><br>
+</div>
+<ul class="collapsible">
+    <li>
+        <div class="collapsible-header">N元组是怎么运作的？</div>
+        <div class="collapsible-body">
+            <div>N元组由%[token|词元]%组成，这也是为什么<em>don't like</em>是一个三元组，并显示为<em>do n't like</em>。（在对照中，显示<em>don't</em>时不会带有空格，但仍会被视为两个词元。）
+            </div>
+            <br>
+            <div>结果可以按最小和最大词频来限制。默认情况下，低频 N 元组会被排除在外。使用进阶选项来更改此设置。</div>
+            <br>
+            <div>
+                应包含在词频列表中N 元组的复杂标准可以使用%[regex|正则表达式]%来定义。使用正则表达式时，整个 N 元组被视为一个连续的字符序列，包括空格。
+            </div>
+            <br>
+            <div>以什么为开头、结尾和包含的筛选器有两个版本。一个用于按出现在 N 元组中任何位置的字符（字母）来筛选，一个用于按完整单词来筛选，即出现在两个空格之间的内容。</div>
+        </div>
+    </li>
+    <li>
+        <div class="collapsible-header">限制</div>
+        <div class="collapsible-body">
+            <div>生成 N 元组列表时，仅使用语料库中的前 10 亿个词元。如果语料库更大，语料库的超过的部分将不会显示在结果中。这是一个无法克服的技术限制。可以付费生成整个语料库的 N 元组列表。请联系<a href="https://www.sketchengine.eu/contact-us/" target="_blank" rel="noopener">Sketch Engine</a>。
+            </div>
+        </div>
+    </li>
+    <li>
+        <div class="collapsible-header">使N 元组正常运作的条件</div>
+        <div class="collapsible-body">
+            <div>只要语料库已经做过%[token|分词]%处理，N元组就可以正常运作。词目或标注N元组仅适用于已还原词形和标注的语料库。上传文件到Sketch Engine时，如果语言是<a href="https://www.sketchengine.eu/user-guide/user-manual/corpora/by-language/" target="_blank" rel="noopener">支持的</a>，将自动进行分词、词形还原和标注。
+            </div>
+        </div>
+    </li>
+    <li>
+        <div class="collapsible-header">速度与语料库大小</div>
+        <div class="collapsible-body">
+            <div>Sketch Engine 是专为快速处理超大型语料库而设计的。生成 N 元组列表只需一两秒钟。从包含数十亿词的超大型语料库中生成 N 元组可能需要几秒钟才能完成。使用非常复杂的正则表达式可能会大大减慢处理速度。</div>
+        </div>
+    </li>
+</ul>

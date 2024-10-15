@@ -1,0 +1,80 @@
+Learn CQL on <a href="https://www.sketchengine.eu/documentation/corpus-querying/" target="_blank">our web</a> or <a href="https://www.youtube.com/playlist?list=PLPVgp0Xm6hWBLZzD7haCVbhC9pSfWZk1S" target="_blank">YouTube channel</a>.
+<br><br>
+
+<h5>例</h5>
+<table class="material-table">
+    <tr>
+        <td>
+            動詞から一定の距離にある名詞
+        </td>
+        <td class="monospace">
+            [tag="N.*"] [ ]{0,3} [tag="V.*"]
+        </td>
+    </tr>
+    <tr>
+        <td>
+            間にちょうど1つのトークンを持つ名詞と動詞
+        </td>
+        <td class="monospace">
+            [tag="N.*"] [ ] [tag="V.*"]
+        </td>
+    </tr>
+    <tr>
+        <td>
+            同じ文内の動詞から一定の距離にある名詞
+        </td>
+        <td class="monospace">
+            [tag="N.*"] [ ]{0,3} [tag="V.*"] 内 <s />
+        </td>
+    </tr>
+    <tr>
+        <td>
+            大きな犬またはオオカミ
+        </td>
+        <td class="monospace">
+            ([lc="大きい"] [lc="犬"])|[lc="狼"]
+        </td>
+    </tr>
+    <tr>
+        <td>
+            大きな犬または大きなオオカミ
+        </td>
+        <td class="monospace">
+            [lc="大きい"] [lc="犬|狼"]
+        </td>
+    </tr>
+</table>
+<br><br>
+
+
+<h5>よくある間違い</h5>
+<table class="material-table">
+    <thead>
+        <tr>
+            <th>間違い</th>
+            <th>修正</th>
+            <th>説明</th>
+        </tr>
+    </thead>
+
+    <tr>
+        <td class="monospace">[lemma="子供達"]</td>
+        <td class="monospace">[lemma="子供"]</td>
+        <td>子供達はレンマではありません</td>
+    </tr>
+    <tr>
+        <td class="monospace">[word="こんにちは！"]</td>
+        <td class="monospace">[word="こんにちは"] [word="\!"]</td>
+        <td>句読点は個別のトークンとして扱われ、エスケープする必要があります</td>
+    </tr>
+    <tr>
+        <td class="monospace">[word="こんにちは"]</td>
+        <td class="monospace">[word="こんにちは"]</td>
+        <td>トークンにはスペースを含めません</td>
+    </tr>
+    <tr>
+        <td class="monospace">[tag="V.*"] [] [lc="猫"] within &lt;s&gt;</td>
+        <td class="monospace">[tag="V.*"] [] [lc="猫"] within &lt;s/&gt;</td>
+        <td>構造はオプションがwithinおよびcontainingで全体的に動作する必要があります</td>
+    </tr>
+</table>

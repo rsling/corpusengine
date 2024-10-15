@@ -1,6 +1,10 @@
 <tags-dialog>
     <div if={opts.wposlist.length}>
         <h5>{_("commonTags")}</h5>
+        <div class="mb-2 grey-text">
+            {_("cc.tagsHelpText")}
+            <a href={opts.tagsetdoc} target="_blank" class="">{_("cc.allTags")}</a>
+        </div>
         <table class="table material-table highligh" >
             <tr each={pos in opts.wposlist} class="link" onclick={onTagClick}>
                 <td>{getLabel(pos)}</td>
@@ -13,11 +17,6 @@
                 </td>
             </tr>
         </table>
-        <br>
-        <div>
-            {_("cc.tagsHelpText")} &nbsp;
-            <a href={opts.tagsetdoc} target="_blank" class="btn white-text">{_("cc.allTags")}</a>
-        </div>
     </div>
 
     <script>

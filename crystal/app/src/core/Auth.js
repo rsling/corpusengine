@@ -95,7 +95,7 @@ class AuthClass{
     loadSession(){
         return Connection.get({
             query: "",
-            url: window.config.URL_CA + "session",
+            url: window.config.SESSION_URL || `${window.config.URL_CA}session`,
             xhrParams: {
                 method: "get",
                 contentType: "application/json"
@@ -137,13 +137,13 @@ class AuthClass{
         Connection.get({
             query: "",
             loadingId: "logout",
-            url: window.config.URL_CA + "session",
+            url: window.config.SESSION_URL || `${window.config.URL_CA}session`,
             xhrParams: {
                 method: 'DELETE',
                 type: 'json'
             },
             always: () => {
-                window.location.href = window.config.URL_RASPI
+                window.location.href = window.config.URL_AFTER_LOGOUT || window.config.URL_RASPI
             }
        })
     }

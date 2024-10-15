@@ -6,10 +6,10 @@
             ref="ftoolbar"
             feature-page="keywords"
             download-disabled={false}
-            show-limit={true}
+            show-limit={data.tab != "wipo"}
             limit-name="max_keywords"
             download-limit={downloadLimit}
-            formats={["csv", "xlsx", "xml"]}
+            formats={data.tab != "wipo" ? ["csv", "xlsx", "xml"] : []}
             settings-tag="keywords-tabs"
             hide-on-load={false}>
     </feature-toolbar>
