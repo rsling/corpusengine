@@ -38,7 +38,7 @@ def optimal_interval(val, low, high):
     if val < low:
         return max(0, 2*(val - low/2)/low)
     elif val > high:
-        return max(0, 1 - (val - high)/high)
+        return max(0, 1 - (val - high)/(4*high))
     else:
         return 1
     
@@ -98,7 +98,7 @@ class Context:
 
     def is_whole_sentence(self, pattern='^[.!?]$'):
         words = self.variables['words']
-        if (words and words[0] and words[0][0].isupper() and re.search(pattern, words[-1])):
+        if (words and words[0] and not words[0][0].islower() and re.search(pattern, words[-1])):
             return 1
         else:
             return 0
