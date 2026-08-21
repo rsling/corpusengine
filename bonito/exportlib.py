@@ -39,7 +39,10 @@ def c(s):
     return s.replace('"', '""').replace("'", "''").replace('  ', ' ')
 
 def ct(s):
-    return s.replace('"', '""').replace("'", "''").replace('  ', ' ').replace('\t', ' ')
+    s = s.replace('\xa0', ' ').replace('\t', ' ').replace('"', '""')
+    if s.startswith("'"):
+        s = "'" + s
+    return s
 
 def t(s):
     return s.replace('  ', ' ').replace('\t', '\v')
@@ -283,30 +286,33 @@ def csv(methodname, data, outf, nl, params):
         return
 
     if methodname == 'biterms':
-        head_list = ['"Source"','"Target"','"Score"','"Co-hits"','"Source hits"','"Target hits"']
-        if int(params.get("examples_no", "0")) > 0:
-            corp_name_l1 = c(params.get("corpname", ""))
-            corp_name_l2 = c(params.get("l2_corpname", "")).split('/')[-1]
-
-            for i in range(1, int(params["examples_no"])+1):
+        showfrq = int(params.get('showfrq', "0"))
+        showkeyness = int(params.get('showkeyness', "0"))
+        showlogdice = int(params.get('showlogdice', "0"))
+        examples_no = int(params.get("examples_no", "0"))
+        columns = [
+            ['Source term', lambda row: c(row[0]),                      True],
+            ['L1 freq',     lambda row: f'{int(row[3])}',               showfrq],
+            ['Keyness',     lambda row: f'{int(row[5])}',               showkeyness],
+            ['Target term', lambda row: c(row[1]),                      True],
+            ['L2 freq',     lambda row: f'{int(row[4])}',               showfrq],
+            ['Co-freq',     lambda row: f'{int(row[2])}',               showfrq],
+            ['LogDice',     lambda row: '{:.3f}'.format(float(row[7])), showlogdice]
+        ]
+        head_list = [f'"{col[0]}"' for col in columns if col[2]]
+        if examples_no:
+            for i in range(1, examples_no + 1):
                 head_list.append(f'"{get_attr_name("example")} {i} ({corp_name_l1.split("/")[-1]})"')
                 head_list.append(f'"{get_attr_name("example")} {i} ({corp_name_l2})"')
-
-            outf.write(','.join(head_list) + nl)
-            for item in data['Biterms']:
-                b = data['BitermsDict'][item][0]
-                value_list = [c(b[0]), c(b[1]), '{:.3f}'.format(float(b[7])), f'{int(b[2])}', f'{int(b[3])}', f'{int(b[4])}']
-                for x in b[10]:
-                    value_list.append(get_attr_formatted_value('biterms_examples', x[0], ct, 'csv'))
-                    value_list.append(get_attr_formatted_value('biterms_examples', x[1], ct, 'csv'))
+        outf.write(','.join(head_list) + nl)
+        for item in data['Biterms']:
+            for row in data['BitermsDict'][item]:
+                value_list = [col[1](row) for col in columns if col[2]]
+                if examples_no:
+                    for x in row[10]:
+                        value_list += get_attr_formatted_value('biterms_examples', x[0], ct, 'csv')
+                        value_list += get_attr_formatted_value('biterms_examples', x[1], ct, 'csv')
                 outf.write(','.join(value_list) + nl)
-        else:
-            outf.write(','.join(head_list) + nl)
-            for item in data['Biterms']:
-                b = data['BitermsDict'][item][0]
-                outf.write('"%s","%s",%.3f,%d,%d,%d' % (c(b[0]), c(b[1]),\
-                        float(b[7]), int(b[2]), int(b[3]), int(b[4])))
-                outf.write(nl)
 
     elif methodname == 'wsketch':
         if not int(params.get('structured', True)):
@@ -499,7 +505,7 @@ def csv(methodname, data, outf, nl, params):
 def xlsx(methodname, data, outf, nl, params):
     import openpyxl
     import re
-    from openpyxl.writer.excel import save_virtual_workbook
+    from io import BytesIO
     illegal_character_re = re.compile(r'[\000-\010]|[\013-\014]|[\016-\037]')
     control_characters = re.compile('^[+\-@=].*')
 
@@ -517,6 +523,8 @@ def xlsx(methodname, data, outf, nl, params):
             return result
 
     wb = openpyxl.Workbook()
+    virtual_file = BytesIO()
+
     ws1 = wb.active
     ws1.title = methodname
 
@@ -539,32 +547,36 @@ def xlsx(methodname, data, outf, nl, params):
     if 'error' in data:
         ws1.append(['An error occurred, check results in UI or in JSON format.'])
         ws1.append(['Error: {}'.format(data['error'])])
-        outf.buffer.write(save_virtual_workbook(wb))
+        wb.save(virtual_file)
+        outf.buffer.write(virtual_file.getvalue())
         return
 
     if methodname == 'biterms':
-        head_list = ['Source', 'Target', 'Score', 'Co-freq', 'L1 Freq', 'L2 Freq']
-        if int(params.get("examples_no", "0")) > 0:
-            corp_name_l1 = c(params.get("corpname", "")).split('/')[-1]
-            corp_name_l2 = c(params.get("l2_corpname", "")).split('/')[-1]
-
-            for i in range(1, int(params["examples_no"])+1):
+        showfrq = int(params.get('showfrq', '0'))
+        showkeyness = int(params.get('showkeyness', '0'))
+        showlogdice = int(params.get('showlogdice', '0'))
+        examples_no = int(params.get("examples_no", "0"))
+        columns = [
+            ['Source term', lambda row: c(row[0]),                      True],
+            ['L1 freq',     lambda row: f'{int(row[3])}',               showfrq],
+            ['Keyness',     lambda row: f'{int(row[5])}',               showkeyness],
+            ['Target term', lambda row: c(row[1]),                      True],
+            ['L2 freq',     lambda row: f'{int(row[4])}',               showfrq],
+            ['Co-freq',     lambda row: f'{int(row[2])}',               showfrq],
+            ['LogDice',     lambda row: '{:.3f}'.format(float(row[7])), showlogdice]
+        ]
+        head_list = [f'"{col[0]}"' for col in columns if col[2]]
+        if examples_no:
+            for i in range(1, examples_no + 1):
                 head_list.append(f'"{get_attr_name("example")} {i} ({corp_name_l1.split("/")[-1]})"')
-                head_list.append(f'"{get_attr_name("example")} {i} ({corp_name_l2})"')
-
-            content.append(head_list)
-            for item in data['Biterms']:
-                b = data['BitermsDict'][item][0]
-                value_list = [c(b[0]), c(b[1]), '{:.3f}'.format(float(b[7])), f'{int(b[2])}', f'{int(b[3])}', f'{int(b[4])}']
-                for x in b[10]:
-                    value_list.append(get_attr_formatted_value('biterms_examples', x[0], ct, 'xlsx'))
-                    value_list.append(get_attr_formatted_value('biterms_examples', x[1], ct, 'xlsx'))
-                content.append(value_list)
-        else:
-            content.append(head_list)
-            for item in data['Biterms']:
-                b = data['BitermsDict'][item][0]
-                value_list = [b[0], b[1], '{:.3f}'.format(float(b[7])), int(b[2]), int(b[3]), int(b[4])]
+        content.append(head_list)
+        for item in data['Biterms']:
+            for row in data['BitermsDict'][item]:
+                value_list = [col[1](row) for col in columns if col[2]]
+                if examples_no:
+                    for x in row[10]:
+                        value_list += get_attr_formatted_value('biterms_examples', x[0], ct, 'csv')
+                        value_list += get_attr_formatted_value('biterms_examples', x[1], ct, 'csv')
                 content.append(value_list)
 
     elif methodname == 'extract_keywords':
@@ -773,6 +785,7 @@ def xlsx(methodname, data, outf, nl, params):
             ws1.append(corrected_row)
         except Exception as e:
             wb = openpyxl.Workbook()
+            virtual_file = BytesIO()
             ws1 = wb.active
             ws1.title = methodname
 
@@ -787,7 +800,8 @@ def xlsx(methodname, data, outf, nl, params):
                      for d in data['Desc']]))])
 
             ws1.append([f'Something went wrong ({e}). Please contact Sketchengine support.'])
-            outf.buffer.write(save_virtual_workbook(wb))
+            wb.save(virtual_file)
+            outf.buffer.write(virtual_file.getvalue())
             return
 
     from openpyxl.styles import Alignment
@@ -802,8 +816,8 @@ def xlsx(methodname, data, outf, nl, params):
     for col, value in dims.items():
         ws1.column_dimensions[col].width = value
 
-
-    outf.buffer.write(save_virtual_workbook(wb))
+    wb.save(virtual_file)
+    outf.buffer.write(virtual_file.getvalue())
 
 
 def xml(methodname, data, outf, nl, params):
@@ -988,16 +1002,23 @@ def xml(methodname, data, outf, nl, params):
             outf.write("</export>" + nl)
             return
         if methodname in ['biterms']:
+            showfrq = int(params.get('showfrq', '0'))
+            showkeyness = int(params.get('showkeyness', '0'))
+            showlogdice = int(params.get('showlogdice', '0'))
             outf.write('<biterms>' + nl)
             for item in data['Biterms']:
-                b = data['BitermsDict'][item][0]
-                outf.write('  <item score="%.3f" co-hits="%d">' %\
-                        (float(b[7]), int(b[2])) + nl)
-                outf.write('    <source hits="%d">%s</source>' %\
-                        (int(b[3]), n(b[0])) + nl)
-                outf.write('    <target hits="%d">%s</target>' %\
-                        (int(b[4]), n(b[1])) + nl)
-                outf.write('  </item>' + nl)
+                for row in data['BitermsDict'][item]:
+                    keyness = " keyness=\"%.3f\"" % float(row[5]) if showkeyness else ""
+                    score = " score=\"%.3f\"" % float(row[7]) if showlogdice else ""
+                    co_hits = " co-hits=\"%d\"" % int(row[2]) if showfrq else ""
+                    source_hits = " hits=\"%d\"" % int(row[3]) if showfrq else ""
+                    target_hits = " hits=\"%d\"" % int(row[4]) if showfrq else ""
+                    source_term = n(row[0])
+                    target_term = n(row[1])
+                    outf.write(f"  <item{keyness}{score}{co_hits}>" + nl)
+                    outf.write(f"    <source{source_hits}>{source_term}</source>" + nl)
+                    outf.write(f"    <target{target_hits}>{target_term}</target>" + nl)
+                    outf.write(f"  </item>" + nl)
             outf.write('</biterms>' + nl)
 
         elif methodname == 'wsketch':

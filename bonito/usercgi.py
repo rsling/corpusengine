@@ -1,32 +1,27 @@
-# Copyright (c) 2004-2019  Pavel Rychly, Vojtech Kovar, Milos Jakubicek
+# Copyright (c) 2004-2024  Pavel Rychly, Vojtech Kovar, Milos Jakubicek
 #                          Vit Baisa
 
 import CGIPublisher
-import os, json
+import os, json, tempfile
 from jobrunner import JobClient
 
-def load_opt_file (options, filepath, option_list=[], selector=''):
+def load_opt_file(filepath):
+    options = {}
     if not os.path.isfile (filepath):
-        return
-    read_options = {}
-    for line in open (filepath).readlines():
+        return options
+    for line in open(filepath):
         if line[0] == '#':
             continue
         try:
-            a, v = line.split ('\t', 1)
+            k, v = line.rstrip('\n').split('\t', 1)
         except ValueError:
             continue
-        attr = a.strip()
-        read_options[attr] = v.strip('\n')
-    if selector: CGIPublisher.choose_selector(read_options, selector)
-    for k, v in list(read_options.items()):
-        if not option_list or k in option_list:
-            if v.startswith(("{", "[")):
-                try:
-                    options[k] = json.loads(v)
-                except ValueError:
-                    continue
-            else: options[k] = v
+        k = k.strip()
+        try:
+            options[k] = json.loads(v)
+        except ValueError:
+            options[k] = v
+    return options
 
 def set_inner_value(options, path, new_value):
     # throws IndexError, KeyError, TypeError
@@ -73,8 +68,6 @@ def set_inner_value(options, path, new_value):
 
 
 class UserCGI (CGIPublisher.CGIPublisher):
-    _ca_user_info = ''
-    _ca_api_info = ''
     _options_dir = ''
     _email = ''
     _default_user = 'defaults'
@@ -113,7 +106,6 @@ class UserCGI (CGIPublisher.CGIPublisher):
         pass
 
     api_key = ''
-    url_username = ''
     user_options = {}
 
     def _setup_user (self):
@@ -127,7 +119,7 @@ class UserCGI (CGIPublisher.CGIPublisher):
         else:
             self._anonymous = False
         self._job.user = self._user
-        if self._user in self._superusers: # not needed when CA
+        if self._user in self._superusers or os.getenv('HTTP_X_SUPERUSER') == 'true':
             self._job.superuser = self._superuser = True
         user = self._user
         if os.getenv('HTTP_X_WORDLIST_MAX_SIZE'):
@@ -136,18 +128,12 @@ class UserCGI (CGIPublisher.CGIPublisher):
         if os.getenv('HTTP_X_KEYWORD_MAX_SIZE'):
             self._keyword_max_size = int(os.getenv(
                                           'HTTP_X_KEYWORD_MAX_SIZE'))
+        if os.getenv('HTTP_X_TRENDS_MAX_SIZE'):
+            self._trends_max_size = int(os.getenv(
+                                          'HTTP_X_TRENDS_MAX_SIZE'))
         self.annotation_group = os.getenv('HTTP_X_ANNOTATIONGROUP', '')\
                 or ('user_' + self._user)
-        options = {}
-        # TODO: remove when useropts is in place
-        load_opt_file (options, os.path.join (self._options_dir,
-                                              self._default_user))
-        if user is not self._default_user:
-            load_opt_file (options, os.path.join (self._options_dir, user))
-            self.user_options = options
-        CGIPublisher.correct_types (options, self.defaults, selector=1)
         self._user_defaults (user)
-        self.__dict__.update (options)
 
     def reset_user_options(self, corpus=''):
         if self._user == self._default_user:
@@ -159,42 +145,39 @@ class UserCGI (CGIPublisher.CGIPublisher):
             open(opt_filepath, 'w').close()
             return {'status': 'OK'}
         filt = corpus + ':'
-        target = open_exclusive_file_with_wait(opt_filepath + '.tmp.copy')
+        target = tempfile.NamedTemporaryFile(mode="w", dir=self._options_dir, prefix=self._user + ".tmp.", delete=False)
         source = open(opt_filepath)
         for line in source:
             if not line.startswith(filt):
                 target.write(line)
         source.close()
         target.close()
-        os.rename(opt_filepath + '.tmp.copy', opt_filepath)
+        os.rename(target.name, opt_filepath)
         return {'status': 'OK'}
 
     def get_user_options(self, options=[], corpus=''):
-        defaults = dict([(opt, self.defaults[opt]) for opt in options
-                                                   if opt in self.defaults])
+        opt_filepath = os.path.join(self._options_dir, self._user)
+        full_options = load_opt_file(opt_filepath)
         user_opts = {}
         for opt in options:
             if corpus:
                 fullopt = '%s:%s' % (corpus, opt)
             else:
                 fullopt = opt
-            if fullopt in self.user_options:
-                user_opts[opt] = self.user_options[fullopt]
-        return {'default': defaults, 'user': user_opts}
+            if fullopt in full_options:
+                user_opts[opt] = full_options[fullopt]
+        return {'user': user_opts}
 
     def set_user_options(self, options={}, corpus=''):
         import re
-        from butils import open_exclusive_file_with_wait
         def natural_key(x):
             return [ int(s) if s.isdigit() else s
                      for s in re.split(r'(\d+)', x[0]) ]
         if self._user == self._default_user:
             return {'error': 'it is not allowed to rewrite defaults'}
         opt_filepath = os.path.join (self._options_dir, self._user)
-        result_options = {}
-        load_opt_file(result_options, opt_filepath)
+        result_options = load_opt_file(opt_filepath)
         for k, v in sorted(list(options.items()), key=natural_key, reverse=True):
-            option = k
             if corpus:
                 k = corpus + ':' + k
             if '|' in k or '[' in k: # parse json path
@@ -202,25 +185,18 @@ class UserCGI (CGIPublisher.CGIPublisher):
                     k, v = set_inner_value(result_options, k, v)
                 except (IndexError, KeyError, TypeError):
                     return {'error': k}
-            if (k in result_options and v == self.defaults.get(option, '')):
-                del result_options[k]
-            elif v != self.defaults.get(option, ''): # save only non-default
-                result_options[k] = v
+            result_options[k] = v
+        lines = []
+        for k, v in sorted(result_options.items()):
+            v = json.dumps(v)
+            lines.append(str(k) + '\t' + str(v))
+
         if not os.path.isdir(self._options_dir):
             os.makedirs(self._options_dir)
-
-        try:
-            target = open_exclusive_file_with_wait(opt_filepath + '.tmp.copy')
-        except FileExistsError:
-            os.remove(opt_filepath + '.tmp.copy')
-            target = open_exclusive_file_with_wait(opt_filepath + '.tmp.copy')
-
-        for k, v in sorted(result_options.items()):
-            if type({}) == type(v) or type([]) == type(v):
-                v = json.dumps(v)
-            target.write(str(k) + '\t' + str(v) + '\n')
+        target = tempfile.NamedTemporaryFile(mode="w", dir=self._options_dir, prefix=self._user + ".tmp.", delete=False)
+        target.write('\n'.join(lines))
         target.close()
-        os.rename(opt_filepath + '.tmp.copy', opt_filepath)
+        os.rename(target.name, opt_filepath)
 
         return {'status': 'OK'}
 
@@ -259,8 +235,11 @@ class UserCGI (CGIPublisher.CGIPublisher):
         if not navigator:
             return {'error': 'Bad request'}
         replyto = self._email or feedback_email or ''
-        msg = "%s\n\nUSER %s/%s\nMAIL %s\nCORP %s\nERR %s\nURL %s\nNAV: %s" %\
-                (feedback_text, self._user, feedback_fullname, replyto,
+        user = self._user
+        if self._user != self._default_user and hasattr(self, '_crm_prefix') and self._crm_prefix != '':
+            user = self._crm_prefix + self._user
+        msg = "%s\n\nUSER %s /%s\nMAIL %s\nCORP %s\nERR %s\nURL %s\nNAV: %s" %\
+                (feedback_text, user, feedback_fullname, replyto,
                 feedback_corpname, feedback_error, feedback_url, navigator)
         sender = self._from_email or self._admin_email
         send_mail('Sketch Engine feedback from %s' % self._user, msg,
@@ -307,10 +286,12 @@ class UserCGI (CGIPublisher.CGIPublisher):
     def session(self):
         dic = {
             'user_type': 'ANONYMOUS',
-            'superuser': self._superuser
+            'superuser': self._superuser,
+            'has_ske_licence': False,
         }
         if not self._anonymous:
             dic['user_type'] = 'FULL_ACCOUNT'
+            dic['has_ske_licence'] = True
             dic['user'] = {
                 'id': 0,
                 'username': self._user,
@@ -323,17 +304,19 @@ class UserCGI (CGIPublisher.CGIPublisher):
                 'space_total': 0,
                 'email_verified': True,
                 'academic': True,
+                'wipo': False,
                 'elexis': False,
                 'elexis_agreed': True,
                 'privacy_consent': True,
                 'licence_type': '',
                 'administered_site_licences': [],
                 'tbl_templates': [],
+                'annotation_group': '',
                 'organisation': '',
                 'country': '',
                 'invoice_address': '',
                 'vat_number': '',
-                'api_key': None,
+                'api_key': self.api_key,
                 'date_joined': None
             }
         return {'data': dic}

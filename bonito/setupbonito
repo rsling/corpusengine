@@ -1,0 +1,50 @@
+#!/bin/bash
+# Copyright (c) 2003-2022  Pavel Rychly, Vojtech Kovar, Milos Jakubicek
+
+cgipath=$1
+datapath=$2
+
+if test -z "$cgipath" || test -z "$datapath"
+then
+    echo "Usage: setupbonito CGIPATH DATAPATH [SRCPATH]"
+    exit
+fi
+
+# If 3rd argument is not set, current pwd is used.
+datadir=${3-.}
+
+for d in "$cgipath" "$datapath" "$datapath/cache" "$datapath/subcorp" "$datapath/options" "$datapath/jobs" "$datapath/registration"
+do
+    test -d "$DESTDIR$d" || mkdir -p "$DESTDIR$d"
+done
+
+if test -f "$DESTDIR$cgipath/run.cgi"
+then
+    echo "Preserving existing '$DESTDIR$cgipath/run.cgi' file."
+else
+    sed -e "s,@MANATEE_REGISTRY@,$MANATEE_REGISTRY,g" \
+	-e "s,@datapath@,$datapath,g" "$datadir/run.cgi" > "$DESTDIR$cgipath/run.cgi"
+    chmod +x "$DESTDIR$cgipath/run.cgi"
+fi
+
+if test -f "$DESTDIR$cgipath/registration.cgi"
+then
+    echo "Preserving existing '$DESTDIR$cgipath/registration.cgi' file."
+else
+    sed -e "s,@datapath@,$datapath,g" "$datadir/registration.cgi" > "$DESTDIR$cgipath/registration.cgi"
+    chmod +x "$DESTDIR$cgipath/registration.cgi"
+fi
+
+touch "$DESTDIR$datapath/htpasswd"
+touch "$DESTDIR$datapath/registration/users"
+touch "$DESTDIR$datapath/registration/invalid_users"
+touch "$DESTDIR$datapath/registration/admins"
+
+sed "s|@cgipath@|${cgipath}|g;s|@datapath@|${datapath}|g" "${datadir}/htaccess" > "${DESTDIR}$datapath/bonito.conf"
+
+echo "Make sure $datapath/ subdirs are writable for a webserver running $cgipath/run.cgi"
+echo "Edit corpus list, default corpus and other global options in $cgipath/run.cgi"
+echo "Place the server access config $datapath/bonito.conf according your system"
+echo "Add usernames to $datapath/htpasswd"
+
+

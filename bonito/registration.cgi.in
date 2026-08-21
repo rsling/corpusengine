@@ -2,7 +2,7 @@
 # coding: utf-8
 # Author: Marek Medved, marek.medved@sketchengine.eu, Lexical Computing CZ
 import sys
-BONITO_PATH = 'PYTHON_SITELIB/bonito'
+BONITO_PATH = '@PYTHON_SITELIB_BONITO@'
 
 if BONITO_PATH not in sys.path:
     sys.path.insert(0, BONITO_PATH)
@@ -15,8 +15,8 @@ class Registration(RegisterUser):
         self._enable_registration = False
         self._enable_mail = False
         self._smtp_server = 'localhost'
-        self._passwords_path = '/var/lib/ske/htpasswd'
-        self._user_data_path = '/var/lib/ske/registration/'
+        self._passwords_path = '@datapath@/htpasswd'
+        self._user_data_path = '@datapath@/registration/'
         self._from_mail ='noreply@localhost'
         self._registration_url = f'http://localhost/bonito/registration.cgi'
 

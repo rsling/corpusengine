@@ -115,7 +115,7 @@ class CGIPublisher:
         named_args = {}
         form = cgi.FieldStorage(keep_blank_values=self._keep_blank_values,
                                 environ=self.environ, fp=post_fp)
-        self._setup_user() # loads user options into self.__dict__ !
+        self._setup_user()
         if 'json' in form:
             json_data = json.loads(form.getvalue('json'))
             named_args.update(json_data)
@@ -131,7 +131,6 @@ class CGIPublisher:
             url_args = parse_qs(self.environ['QUERY_STRING'])
             for key in ('corpname', 'ref_corpname', 'bim_corpname'):
                 if key in self.__dict__:
-                    # compromised by e.g. user options!
                     del(self.__dict__[key])
                 if key not in named_args:
                     continue

@@ -86,6 +86,14 @@ class Annotation():
         self.add_label(qid, 'LABEL')
         return {'message': 'OK'}
 
+    def get_query_by_id(self, qid):
+        q = """SELECT * FROM queries
+                WHERE id = ?;"""
+        try:
+            return self.cursor.execute(q, (qid, )).fetchone()
+        except Exception as e:
+            return None
+
     def del_conc(self, conc):
         return self.del_query(self.conc2id(conc))
 
@@ -94,6 +102,15 @@ class Annotation():
         self.cursor.execute("DELETE FROM labels WHERE qid = ?", (qid,))
         self.conn.commit()
         return {'message': 'Query #%d deleted.' % qid}
+
+    def rename_query(self, qid, concname):
+        q = """UPDATE queries
+                SET query = ?, conc = ?
+                WHERE id = ?;"""
+        self.cursor.execute(q, (concname, concname, qid))
+        self.conn.commit()
+        self.update_query_last_edited(qid)
+        return {'message': 'Query #%d renamed.' % qid, 'qid': qid, 'concname': concname}
 
     def labmaxid(self, qid):
         q = "SELECT MAX(id) FROM labels WHERE qid = ?"
@@ -381,7 +398,7 @@ class Annotation():
         fslots = []
         has_subject = False
         for slot in data.get("slots", []):
-            if slot["slot"] == "subject":
+            if slot.get("slot", "") == "subject":
                 has_subject = True
             slot_f = slot.get('optional', False) and "(" or ""
 

@@ -2,9 +2,10 @@
 # coding: utf-8
 # Author: Marek Medved, marek.medved@sketchengine.eu, Lexical Computing CZ
 import re
+import manatee
 
 
-token_re = re.compile(r'\[([\s(]*([a-z_]+\s*[=<>!]+\s*".*?"|ws\(.*?\)|term\(.*?\)|swap\(.*?\)|ccoll\(.*?\))+\s*(&|\||and|or)?[\s)]*)*\s*\]')
+token_re = re.compile(r'\[([\s(]*([a-z_@]+\s*[=<>!]+\s*".*?"|ws\(.*?\)|term\(.*?\)|swap\(.*?\)|ccoll\(.*?\))+\s*(&|\||and|or)?[\s)]*)*\s*\]')
 struct_re = re.compile(r'<\s*[^>\s]+\s*([#!-0-9]+)*\s*(\(?\s*[^>\s]+="[^>"]+"\)?)*\s*/?>')
                      
 
@@ -28,10 +29,16 @@ def is_full_cql(cql):
     return True
 
 
+def check_cql(corpname, cql):
+    corp = manatee.EmptyCorpus(corpname)
+    corp.eval_query(cql)
+
+
 if __name__ == '__main__':
     import unittest
     class TestStringMethods(unittest.TestCase):
         def test_accepted(self):
+            self.assertTrue(is_full_cql('[word@word_diac="والتي" | lemma@lemma_diac="والتي"]'))
             self.assertTrue(is_full_cql('([lemma="be" | lemma="get"] [tag = "R*" | tag = "XX"]{0,100} [tag="VVN"] []{0,10} [tag="CC"][tag = "R*" | tag = "XX"]{0,100} [tag="VVN"] ) within <s/>'))
             self.assertTrue(is_full_cql('[lc="(j?)(e?)sem(ť?)|(j?)si(ť?)|(j?)s|j|je(ť?)|jest(ť?)|jest[oi](ť?)|(j?)sm[aey](ť?)|(j?)(e?)st[ae](ť?)|(j?)(e?)sú(ť?)|(j?)sou(ť?)|(j?)(e?)sv[aě](ť?)"]'))
             self.assertTrue(is_full_cql('([lemma = "be|get"] [tag = "AT.*"]? [tag = "N.*" | tag = "APPGE|P.*"] [tag = "R.*|XX"]{0,100} [tag = "VVN"] []{0,100} [word = "\?"]) within <s/>'))

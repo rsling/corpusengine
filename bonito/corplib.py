@@ -276,7 +276,8 @@ def texttype_values (corp, subcorpattrs, list_all=False, hidenone=True):
             multisep = ''
             if corp.get_conf(n+'.MULTIVALUE').startswith(('y', 'Y', '1')):
                 multisep = corp.get_conf(n+'.MULTISEP')
-            if not hsep and not list_all \
+            diachronic = n in corp.get_conf('DIACHRONIC').split(',')
+            if not hsep and not list_all and not diachronic \
                                 and (corp.get_conf (n+'.TEXTBOXLENGTH')
                                       or attr.id_range() > maxlistsize):
                 attrval ['textboxlength'] = (corp.get_conf (n+'.TEXTBOXLENGTH')
@@ -433,6 +434,7 @@ def get_corp_info(corp, registry=0, gramrels=0, corpcheck=0, struct_attr_stats=0
             'wposlist': corpconf_pairs(corp, 'WPOSLIST'),
             'lposlist': corpconf_pairs(corp, 'LPOSLIST'),
             'wsposlist': [[x['n'], x['v']] for x in get_wsposlist(corp)],
+            'wsstrip': corp.get_conf('WSSTRIP'),
             'attributes': [],
             'structs': [],
             'name': corp.get_conf('NAME'),
@@ -452,6 +454,7 @@ def get_corp_info(corp, registry=0, gramrels=0, corpcheck=0, struct_attr_stats=0
             'diachronic': list(filter(bool, corp.get_conf('DIACHRONIC').split(','))) or None,
             'aligned': list(filter(bool, corp.get_conf('ALIGNED').split(','))),
             'aligned_details': [],
+            'aligned_with_biterms': [],
             'freqttattrs': list(filter(bool, corp.get_conf('FREQTTATTRS').replace('|', ',').replace('*', '').split(','))),
             'subcorpattrs': list(filter(bool, corp.get_conf('SUBCORPATTRS').replace('|', ',').replace('*', '').split(','))),
             'shortref': corp.get_conf('SHORTREF'),
@@ -539,7 +542,8 @@ def get_corp_info(corp, registry=0, gramrels=0, corpcheck=0, struct_attr_stats=0
             'id_range': compiled and corp.get_attr(item).id_range() or 0,
             'label': corp.get_conf(item + '.LABEL'),
             'dynamic': corp.get_conf(item + '.DYNAMIC'),
-            'fromattr': corp.get_conf(item + '.FROMATTR')
+            'fromattr': corp.get_conf(item + '.FROMATTR'),
+            'toattr': corp.get_conf(item + '.MAPTO')
         })
     result['sizes'], result['alsizes'] = parse_sizes(corp.get_sizes())
     if corpcheck:
@@ -551,6 +555,10 @@ def get_corp_info(corp, registry=0, gramrels=0, corpcheck=0, struct_attr_stats=0
         result['registry_dump'] = manatee.loadCorpInfo(corp.cm.abs_corpname(corp.corpname))\
                 .dump().replace('\r', '\n')
         result['registry_text'] = open(corp.get_confpath()).read().replace('\r', '\n')
+    for biterm_fname in glob.glob('%s/*.biterms' % corp.get_conf('PATH')):
+        biterm_corpname = os.path.basename(biterm_fname)[:-8]
+        if biterm_corpname in result['aligned']:
+            result['aligned_with_biterms'].append(biterm_corpname)
     for al in result['aligned']:
         c = corp.cm.get_Corpus(al)
         attrs = c.get_conf('ATTRLIST').split(',')
@@ -567,7 +575,13 @@ def get_corp_info(corp, registry=0, gramrels=0, corpcheck=0, struct_attr_stats=0
         })
     return result
 
-def get_biterms(corp, l2_corp=None, limit=1000):
+def line_counter(filename):
+    from functools import partial
+    f = open(filename, 'rb')
+    bufgen = iter(partial(f.raw.read, 1024*1024), b'')
+    return sum(buf.count(b'\n') for buf in bufgen)
+
+def get_biterms(corp, l2_corp=None, limit=1000, l1blacklist=set()):
     path = corp.get_conf('PATH')
     if not l2_corp.corpname:
         raise Exception('Aligned corpus not specified')
@@ -575,23 +589,24 @@ def get_biterms(corp, l2_corp=None, limit=1000):
     if not os.path.exists(fname):
         raise Exception('No bilingual terminology for' + ' ' + l2_corp.corpname)
     with open(fname) as f:
-        l1t_set = set()
-        while len(l1t_set) < limit:
-            line = f.readline().strip()
-            if not line:
-                break
+        for idx, l in enumerate(f):
+            line = l.rstrip('\n\r')
             l1t, l2t, fab, fa, fb, l1s, l2s, ld = line.split('\t')
-            l1str = re.sub('-.$', '', l1t.replace("_", " "))
-            l2str = re.sub('-.$', '', l2t.replace("_", " "))
+            l1str = re.sub('-.$', '', l1t.replace("_", " ") if not l1t.startswith('_') else l1t)
+            l2str = re.sub('-.$', '', l2t.replace("_", " ") if not l2t.startswith('_') else l2t)
             
             # l1t and l2t - strings from *.biters file
-            yield [l1str, l2str, int(fab), int(fa), int(fb), float(l1s), float(l2s), float(ld), l1t, l2t]
-            l1t_set.add(l1t)
+            if l1str not in l1blacklist:
+                yield [l1str, l2str, int(fab), int(fa), int(fb), float(l1s), float(l2s), float(ld), l1t, l2t]
+
+            if limit > 0 and idx + 1 == limit:
+                break
 
 def get_trends(corp, sattr, attr, subcpath, trends_re, sort_by,
         filter_nonwords, filter_capitalized, method,
-        maxp, minfreq, trends_max_items, filter_by_trend, trends_order):
-    import math
+        maxp, minfreq, trends_max_items, filter_by_trend, trends_order,
+        wllist):
+    import math, struct
     path = corp.get_conf('PATH')
     corp_locale = corp.get_conf('DEFAULTLOCALE')
     corp_encoding = corp.get_conf('ENCODING')
@@ -602,29 +617,31 @@ def get_trends(corp, sattr, attr, subcpath, trends_re, sort_by,
         fpath = os.path.join(path, '.'.join([sattr, attr, method, 'trends']))
         spath = os.path.join(path, '.'.join([sattr, attr, method, 'minigraphs']))
     trends_items, samples = [], {}
-    if os.path.exists(fpath):
-        if filter_nonwords:
-            nwre = re.compile(corp.get_conf('NONWORDRE').replace('^[:alpha:]',
-                    '\d\W_'), re.UNICODE)
-        if trends_re:
-            tre = regexp_pattern(trends_re, corp_locale, corp_encoding)
+    if not os.path.exists(fpath):
+        return None, None
+    if filter_nonwords:
+        nwre = re.compile(corp.get_conf('NONWORDRE').replace('^[:alpha:]', r'\d\W_'), re.UNICODE)
+    if trends_re:
+        tre = regexp_pattern(trends_re, corp_locale, corp_encoding)
 
-        a = corp.get_attr(attr)
-        a_frq = a.get_stat('frq')
-        for _id, angle, p in read_trends_file(fpath):
-            if _id == -1:
-                return False, []
-            if _id == -2:
-                return [], []
-            w = a.id2str(_id)
+    a = corp.get_attr(attr)
+    a_frq = a.get_stat('frq')
+    with map_file(fpath) as fmap:
+        for _id, angle, p in struct.iter_unpack('<Ibf', fmap[32:]):
+            if filter_by_trend:
+                if filter_by_trend > 0 and angle <= 0:
+                    continue
+                if filter_by_trend < 0 and angle >= 0:
+                    continue
             f = a_frq.freq(_id)
-            if not w:
-                continue
             if minfreq > f or maxp < p:
+                continue
+            w = a.id2str(_id)
+            if wllist and w not in wllist:
                 continue
             if filter_nonwords and nwre.search(w):
                 continue
-            if filter_capitalized and w[0].lower() != w[0]:
+            if filter_capitalized and w[:1].isupper():
                 continue
             if trends_re and not tre.match(w):
                 continue
@@ -639,11 +656,6 @@ def get_trends(corp, sattr, attr, subcpath, trends_re, sort_by,
                 simple_trend = -1
             else:
                 simple_trend = -2
-            if filter_by_trend:
-                if filter_by_trend > 0 and trend <= 0:
-                    continue
-                if filter_by_trend < 0 and trend >= 0:
-                    continue
             trends_items.append([_id, w, trend, p, f, simple_trend])
         rev = trends_order == 'desc'
         if sort_by == 'w':
@@ -656,45 +668,24 @@ def get_trends(corp, sattr, attr, subcpath, trends_re, sort_by,
             trends_items.sort(key=lambda x:x[4], reverse=rev)
         del trends_items[trends_max_items:]
         if os.path.exists(spath):
-            tids = [x[0] for x in trends_items]
-            for sitem in read_trends_file(spath, True):
-                if sitem[0] in tids:
-                    samples[sitem[0]] = ':'.join(map(str, sitem[1]))
-    else:
-        return None, None
+            tids = frozenset(x[0] for x in trends_items)
+            with map_file(spath) as smap:
+                #hexdump -s 32 -v -e '1/4 "%i" 1/1 " %5i" 1/4 " %10f" "\n"'
+                for attr_id, encoded_minigraph in struct.iter_unpack('<II', smap[32:]):
+                    if attr_id in tids:
+                        points = [(encoded_minigraph >> i & 15) for i in range(0, 32, 4)]
+                        samples[attr_id] = ':'.join(map(str, points))
     return trends_items, samples
 
-def read_trends_file(path, samples=False):
-    import struct
-    f = open(path, 'rb')
-    h = f.read(32)
-    if not h: # header empty => computing
-        yield samples and (-1, -1) or (-1, -1, -1)
-    result = []
-    if samples:
-        b = f.read(8)
-        if b == b'':
-            yield (-2, -1) # empty file after header
-        while b != b'':
-            try:
-                _id, v = struct.unpack('<II', b)
-            except:
-                yield (-1, [])
-            cols = [(v >> i & 15) for i in (0, 4, 8, 12, 16, 20, 24, 28)]
-            yield (_id, cols)
-            b = f.read(8)
-    else:
-        #hexdump -s 32 -v -e '1/4 "%i" 1/1 " %5i" 1/4 " %10f" "\n"'
-        b = f.read(9)
-        if b == b'':
-            yield (-2, -1, -1) # empty file after header
-        while b != b'':
-            try:
-                _id, angle, p = struct.unpack('<Ibf', b)
-                yield (_id, angle, p)
-            except Exception as e:
-                yield (-1, -1, -1)
-            b = f.read(9)
+class map_file(object):
+    def __init__(self, filename):
+        import mmap
+        with open(filename, "rb") as f:
+            self.mapping = mmap.mmap(f.fileno(), 0, prot=mmap.PROT_READ)
+    def __enter__(self):
+        return self.mapping
+    def __exit__(self, type, value, traceback):
+        self.mapping.close()
 
 def save_subcdef(path, subcname, structname, subquery):
     scdf = open(path + 'def', 'w')

@@ -1,4 +1,4 @@
-# Copyright (c) 2003-2019  Milos Jakubicek, Jan Busta, Vojtech Kovar, Vit Baisa
+# Copyright (c) 2003-2024  Milos Jakubicek, Jan Busta, Vojtech Kovar, Vit Baisa
 
 import re
 
@@ -32,15 +32,6 @@ else:
     def flck_unlock (file):
         fcntl.lockf (file, fcntl.LOCK_UN, 0, 0, 0)
 
-
-def open_exclusive_file_with_wait(filename, no_tries=50, delay=1):
-    import time
-    for i in range(no_tries):
-        try:
-            return open(filename, 'x')
-        except FileExistsError:
-            time.sleep(delay)
-    return open(filename, 'x')
 
 escape_regexp = re.compile(r'[][.*+{}?()|\\"$^]')
 def escape (s):

@@ -1,5 +1,5 @@
 #!/usr/bin/python3
-# Copyright (c) 2003-2020  Pavel Rychly, Vojtech Kovar, Milos Jakubicek,
+# Copyright (c) 2003-2024  Pavel Rychly, Vojtech Kovar, Milos Jakubicek,
 #                          Milos Husak, Vit Baisa
 
 import manatee
@@ -406,6 +406,7 @@ def get_conc_desc (q=[], _cache_dir='cache', corpname='', subchash=None):
                 'R': 'Query',
                 'r': 'Random sample',
                 's': 'Sort',
+                'S': 'Reverse',
                 'f': 'Shuffle',
                 'D': 'Subparts filter',
                 'F': 'Filter all but first hit in the structure',

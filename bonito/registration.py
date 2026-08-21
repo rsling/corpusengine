@@ -170,7 +170,7 @@ class RegisterUser(CGIPublisher):
             approve_url = f'{self._registration_url}/register_user_approve?{user_data}'
             deny_url = f'{self._registration_url}/register_user_deny?{user_data}'
 
-            message = self.registration_message.format(username=self.username,
+            message = self._registration_message.format(username=self.username,
                                                        fullname=self.fullname,
                                                        mail=self.mail,
                                                        phone=self.phone,

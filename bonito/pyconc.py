@@ -1,4 +1,4 @@
-# Copyright (c) 2003-2019  Pavel Rychly, Vojtech Kovar, Milos Jakubicek
+# Copyright (c) 2003-2024  Pavel Rychly, Vojtech Kovar, Milos Jakubicek
 #                          Milos Husak, Vit Baisa
 
 import manatee, os, re
@@ -93,6 +93,9 @@ class PyConc (manatee.Concordance):
 
     def command_s (self, options):
         self.sort(options)
+
+    def command_S (self, options):
+        self.reverse ()
 
     def command_L (self, options):
         # filter by label

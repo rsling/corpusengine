@@ -1,4 +1,4 @@
-# Copyright (c) 2003-2020  Pavel Rychly, Vojtech Kovar, Milos Jakubicek, Milos Husak, Vit Baisa
+# Copyright (c) 2003-2024  Pavel Rychly, Vojtech Kovar, Milos Jakubicek, Milos Husak, Vit Baisa
 
 from CGIPublisher import correct_types
 from usercgi import UserCGI
@@ -16,6 +16,7 @@ from collections import defaultdict
 from butils import *
 from annotlib import Annotation
 from conclib import strkwiclines
+import cql_checker
 
 
 def onelevelcrit (prefix, attr, ctx, pos, fcode, icase, bward='', empty=''):
@@ -126,13 +127,13 @@ def gdex_examples(corp, query, number):
     return cc
 
 
-def get_n_gdex_examples(query, corp, ref_corpname, number):
+def get_n_gdex_examples(query, corp, ref_corp, number, kwic=False):
     """
     Extract N examples sentences sorted by GDEX score. If not enough examples in current corpus
     look to reference corpus
     :param query: str, query string
-    :param corp: str
-    :param ref_corpname: str
+    :param corp: manatee.Corpus
+    :param ref_corp: manatee.Corpus
     :param number: int
     :return: list
     """
@@ -140,19 +141,20 @@ def get_n_gdex_examples(query, corp, ref_corpname, number):
 
     out = []
     for line in strkwiclines(corp_gdex_examples, 0, number, '1:s', '1:s'):
-        left = line['left']
-        kwic = line['kwic']
-        right = line['right']
-        out.append((sentence(left + kwic + right), 'focus_corpus'))
+        if kwic:
+            row = line
+        else:
+            row = sentence(line['left'] + line['kwic'] + line['right'])
+        out.append((row, 'focus_corpus'))
 
     if len(out) < number:
-        ref_corp = manatee.Corpus(ref_corpname)
         ref_corp_gdex_examples = gdex_examples(ref_corp, query, number)
         for line in strkwiclines(ref_corp_gdex_examples, 0, number - len(out), '1:s', '1:s'):
-            left = line['left']
-            kwic = line['kwic']
-            right = line['right']
-            out.append((sentence(left + kwic + right), 'reference_corpus'))
+            if kwic:
+                row = line
+            else:
+                row = sentence(line['left'] + line['kwic'] + line['right'])
+            out.append((row, 'reference_corpus'))
 
     return out
 
@@ -492,7 +494,18 @@ class ConcCGI (UserCGI):
     reflinks = []
     concordance_query = []
 
+    def process_nl2cql_query(self):
+        for obj in self.concordance_query:
+            if "queryselector" in obj and obj["queryselector"] == "nl2cql":
+                import nl2cql
+                import json
+                cql = nl2cql.translate(self._corp().get_confpath(), self.corp_info(), json.dumps(obj["prompt"]), api_key_openrouter=self._nl2cql_openrouter_apikey, model=obj["model"])
+
+                obj["queryselector"] = "cqlrow"
+                obj["cql"] = cql
+
     def process_concordance_query(self):
+        self.process_nl2cql_query()
         for obj in self.concordance_query:
             if 'q' in obj:
                 if obj['q'].startswith('e') and self.show_gdex_scores:
@@ -509,6 +522,8 @@ class ConcCGI (UserCGI):
                     self.q.append(self.sortx(return_q=True))
                 elif 'mlsort_options' in obj: # multilevel sort
                     self.q.append(multilevel_sort_crit(obj['mlsort_options']))
+                elif 'reverse' in obj: # reverse existing sort
+                    self.q.append("S")
                 else: # first form
                     self.set_first_query()
                     if obj.get('random', 0):
@@ -651,7 +666,11 @@ class ConcCGI (UserCGI):
             else:
                 self.annotconc = ''
         elif self._wordlist_max_size > 0:
-            self.pagesize = min(self.pagesize, concordance_size_limit)
+            if self.pagesize == 0:
+                self.pagesize = concordance_size_limit
+            else:
+                self.pagesize = min(self.pagesize, concordance_size_limit)
+
         alignlist = [self.cm.get_Corpus(c) for c in self.align.split(',') if c]
         out = self.call_function(conclib.kwicpage, (conc,), labelmap=labelmap,
                                  pagesize=self.pagesize,
@@ -1237,42 +1256,72 @@ class ConcCGI (UserCGI):
         return result
 
     def freqdist(self, wordlist = [], diaattr='word', ctx='0', threshold=0):
-        def pfrq(diaattr, ctx, item, wlattr, period_sizes, size_limit, exclude_period_names):
-            # Word per period frequencies
-            fcrit = ' '.join([onelevelcrit('', diaattr, ctx, 1,'rc', '', 'e')])
-            ml = '.' not in diaattr
+        from butils import escape_nonwild
 
+        def threshold_filter(period_freqs, period_sizes, size_limit):
+            result_items = {}
+            removed_items = {}
+            for period_name, period_size in period_sizes.items():
+                if period_freqs.get(period_name):
+                    if period_size < size_limit:
+                        removed_items[period_name] = period_freqs.pop(period_name)
+                    else:
+                        result_items[period_name] = period_freqs.pop(period_name)
+                else:
+                    if period_size < size_limit:
+                        removed_items[period_name] = {'frq': 0, 'rel_frq': 0, 'period_size': period_size}
+                    else:
+                        result_items[period_name] = {'frq': 0, 'rel_frq': 0, 'period_size': period_size}
+            return result_items, removed_items
+
+        def conc_pfrq(fcrit, diaattr, item, wlattr, period_sizes, size_limit, average_size):
+            # Word per period frequencies
             try:
-                freqs = self.freqs([fcrit], 0, self.freq_sort, ml)
+                freqs = self.freqs([fcrit], 0, self.freq_sort, '.' not in diaattr)
 
                 # adjusment for concordances exeeding 10M hits
                 k = 1
                 if freqs['fullsize'] > freqs['concsize']:
                     k = freqs['fullsize'] / freqs['concsize']
 
-                wl_freqs = {}
+                conc_freqs = {}
                 for i in freqs['Blocks'][0]['Items']:
-                    wl_freqs[i['Word'][0]['n']] = {'frq': round(i['frq'] * k, 0), 'rel_frq': round(i['reltt'] * k, 0),
+                    conc_freqs[i['Word'][0]['n']] = {'frq': round(i['frq'] * k, 0), 'rel_frq': i['reltt'] * k,
                                                    'period_size': period_sizes.get(i['Word'][0]['n'], 0)}
 
                 # filter according to the threshold
-                result_items = {}
-                removed_items = {}
-                for period_name, period_size in period_sizes.items():
-                    if wl_freqs.get(period_name):
-                        if period_size < size_limit or period_name in exclude_period_names:
-                            removed_items[period_name] = wl_freqs.pop(period_name)
-                        else:
-                            result_items[period_name] = wl_freqs.pop(period_name)
-                    else:
-                        removed_items[period_name] = {'frq': 0, 'rel_frq': 0, 'period_size': period_size}
+                result_items, removed_items = threshold_filter(conc_freqs, period_sizes, size_limit)
 
                 return {wlattr: item, 'freqdist': result_items, 'removed_freqdist': removed_items,
-                        'average_norm': average_size, 'norm_limit': size_limit, 'k': k, 'random': 1 if freqs['concsize'] < freqs['fullsize'] else 0}
+                        'average_norm': average_size, 'norm_limit': size_limit, 'k': k,
+                        'random': 1 if freqs['concsize'] < freqs['fullsize'] else 0}
             except:
                 return {wlattr: item, 'error': 1, 'error_msg': f'Error in the query: {self.concordance_query}'}
 
-        from butils import escape_nonwild
+        def wl_pfrq(fcrit, item, wlattr, period_sizes, size_limit, average_size):
+            # Word per period frequencies
+            try:
+                rs = self._corp().eval_query('[%s="%s"]' % (self.wlattr, escape_nonwild(item)))
+                words = manatee.StrVector()
+                freqs = manatee.NumVector()
+                norms = manatee.NumVector()
+                self._corp().freq_dist(rs, fcrit, 0, words, freqs, norms)
+
+                wl_freqs = {}
+                for w,f,nf in zip (words, freqs, norms):
+                    if nf > 0:
+                        reltt = float(f)/float(nf) * 1000000
+                        wl_freqs[w] = {'frq': f, 'rel_frq': reltt, 'period_size': period_sizes.get(w, 0)}
+                    else:
+                        wl_freqs[w] = {'frq': f, 'rel_frq': 0, 'period_size': period_sizes.get(w, 0)}
+
+                # filter according to the threshold
+                result_items, removed_items = threshold_filter(wl_freqs, period_sizes, size_limit)
+
+                return {wlattr: item, 'freqdist': result_items, 'removed_freqdist': removed_items, 'k':1,
+                        'average_norm': average_size, 'norm_limit': size_limit, 'random': 0}
+            except:
+                return {wlattr: item, 'error': 1, 'error_msg': f'Error in the query: [{self.wlattr}="{escape_nonwild(item)}"]'}
 
         period_sizes = {}
         exclude_period_names = ['===NONE===', '']
@@ -1288,30 +1337,25 @@ class ConcCGI (UserCGI):
             bgjob = corplib.compute_freqfile (self._user, sc, diaattr, 'token:l', self.get_url())
             if bgjob: return bgjob_info(bgjob)
 
-        result_list, _, _ = corplib.manatee.wordlist(wl, '.*', [], sortfreq,
-                                                     [], [], 0, 0, 1000000, None)
-        for p in result_list:
-            p_name, p_size = p.split()
-            if p_name not in exclude_period_names:
-                period_sizes[p_name] = float(p_size)
+        for sid in range(wl.id_range()):
+            name = wl.id2str(sid)
+            if name not in exclude_period_names:
+                period_sizes[name] = sortfreq.freq(sid)
 
+        # ========================================
+        # build results
+        # ========================================
         average_size = sum(period_sizes.values()) / len(period_sizes.keys())
         size_limit = average_size * float(threshold)
-        self.fmaxitems = len(result_list)
+        self.fmaxitems = wl.id_range()
+        fcrit = ' '.join([onelevelcrit('', diaattr, ctx, 1,'rc', '', 'e')])
 
-        # ========================================
-        # split results according threshold
-        # ========================================
         if not wordlist and self.concordance_query:
-            yield pfrq(diaattr, ctx, self.concordance_query, 'q', period_sizes, size_limit, exclude_period_names)
+            yield conc_pfrq(fcrit, diaattr, self.concordance_query, 'q', period_sizes, size_limit, average_size)
 
-        elif wordlist:    
+        elif wordlist:
             for item in wordlist:
-                # compute frequencies for each item in wordlist/all periods
-                self.concordance_query = [{'queryselector': 'cqlrow',
-                                           'cql': '[%s="%s"]' % (self.wlattr, escape_nonwild(item)),
-                                           'default_attr': self.wlattr, 'random': 1}]
-                yield pfrq(diaattr, ctx, item, self.wlattr, period_sizes, size_limit, exclude_period_names)
+                yield wl_pfrq(fcrit, item, self.wlattr, period_sizes, size_limit, average_size)
         else:
             yield {'error': 1, 'error_msg': f'Need to specify wordlist or concordance_query in the request.'}
 
@@ -1470,6 +1514,7 @@ class ConcCGI (UserCGI):
     blacklist = []
     _wordlist_max_size = 0
     _keyword_max_size = 100
+    _trends_max_size = 1000
 
     def get_wl_words(self, attrnames=('wlfile', 'wlcache')):
             # gets arbitrary list of words for wordlist
@@ -1629,8 +1674,10 @@ class ConcCGI (UserCGI):
             if termbase.endswith("-ws"): # XXX
                 termbase = termbase[:-3]
             wl = sc.get_wordlist(termbase)
-            self.blacklist = [s.replace(" ", "_") + "-x" for s in self.blacklist]
-            self.wlwords = [s.replace(" ", "_") + "-x" for s in self.wlwords]
+            self.blacklist += [s.replace(" ", "_") + "-x" for s in self.blacklist]
+            self.blacklist += [s.replace(" ", "_") for s in self.blacklist]
+            self.wlwords += [s.replace(" ", "_") + "-x" for s in self.wlwords]
+            self.wlwords += [s.replace(" ", "_") for s in self.wlwords]
         elif self.usengrams:
             bgjob = self._ensure_ngrams ((sc, ), self.wlattr)
             if bgjob: return bgjob
@@ -1674,7 +1721,9 @@ class ConcCGI (UserCGI):
             if "." in self.wlattr:
                 struc, strucattr = self.wlattr.split(".")
                 struc = sc.get_struct (struc)
-                multisep = sc.get_conf('%s.MULTISEP' % self.wlattr)
+                multisep = ''
+                if sc.get_conf(self.wlattr + '.MULTIVALUE').startswith(('y', 'Y', '1')):
+                    multisep = sc.get_conf(self.wlattr + '.MULTISEP')
                 hierarch = sc.get_conf('%s.HIERARCHICAL' % self.wlattr)
                 if multisep: # only values without MULTISEP
                     wlpat = ('(?!.*%s)' % re.escape(multisep)) + wlpat
@@ -1901,6 +1950,8 @@ class ConcCGI (UserCGI):
                                                   for v1 in v])
                 else:
                     query = '%s="%s"' % (a,escape(v))
+            elif v == '': # just a struct, no attr (-> add 'within <struct/>')
+                s, query = sa, ''
             else: # structure number
                 s = sa
                 if type(v) is type([]):
@@ -1935,7 +1986,7 @@ class ConcCGI (UserCGI):
                 subcname = subcList[0]['n']
             return {'subcname': subcname,
                     'SubcorpList': self.cm.subcorp_names (self.corpname)}
-        if self._anonymous:
+        if self._anonymous and not instantSubCorp:
             return {'error': 'Anonymous users are not allowed to create subcorpora.'}
         basecorpname = create_subcorp_under or self.corpname.split(':')[0]
         path = os.path.join (self.subcpath[-1], basecorpname)
@@ -2035,6 +2086,15 @@ class ConcCGI (UserCGI):
             out['subcorpora'] = scs
         else:
             out['subcorpora'] = []
+
+        out['wllimit'] = int(self._wordlist_max_size / 10)
+
+        out['limits'] = {'_wordlist_max_size': int(self._wordlist_max_size),
+                         '_colloc_max_size': int(self._wordlist_max_size / 10),
+                         '_conc_max_size': int(self._wordlist_max_size * 10),
+                         '_keyword_max_size': int(self._keyword_max_size),
+                         '_trends_max_size': int(self._trends_max_size)}
+
         return out
 
     def subcorp_rename(self, subcorp_id='', new_subcorp_name=''):
@@ -2066,6 +2126,19 @@ class ConcCGI (UserCGI):
     def annot_query_labels(self, semtype=[], position=[]):
         "query JSON data in labels"
         return Annotation(self._corp(), self.annotation_group, self._user).browse_labels(semtype, position)
+
+    def annot_rename_query(self, qid=-1, new_queryname=""):
+        a = Annotation(self._corp(), self.annotation_group, self._user)
+        query = a.get_query_by_id(qid)
+        if query:
+            old_cpath = os.path.join(self._corp()._conc_dir, query['conc'] + '.conc')
+            new_cpath = os.path.join(self._corp()._conc_dir, new_queryname + '.conc')
+            if(a.conc2id(new_queryname) == -1 and not os.path.exists(new_cpath)):
+                ret = a.rename_query(qid, new_queryname)
+                os.rename(old_cpath, new_cpath)
+                return ret
+            return {'error': 'New name is already taken.'}
+        return {'error': 'Query not found.',  'qid': qid}
 
     def annot_rename_labels(self, qid=-1, data=""):
         "rename labels in batch"
@@ -2379,12 +2452,18 @@ class ConcCGI (UserCGI):
             include_nonwords=0, usengrams=0, addfreqs='', filter_singleword=True, examples_no=0):
 
         note = ''
-        if max_keywords > self._keyword_max_size:
+        if self._keyword_max_size and max_keywords > self._keyword_max_size: # 0=unlimited
             note = f'You requested {max_keywords} items but you are allowed to see only {self._keyword_max_size} items.'
             max_keywords = self._keyword_max_size
 
         self.wlwords, self.wlcache = self.get_wl_words()
         self.blacklist, self.blcache = self.get_wl_words(('wlblacklist', 'blcache'))
+
+        self.blacklist += [s.replace(" ", "_") + "-x" for s in self.blacklist]
+        self.blacklist += [s.replace(" ", "_") for s in self.blacklist]
+        self.wlwords += [s.replace(" ", "_") + "-x" for s in self.wlwords]
+        self.wlwords += [s.replace(" ", "_") for s in self.wlwords]
+
         if minfreq == "auto": # XXX see wsketchcgi :-(
             minfreq = 5
         if not ref_corpname:
@@ -2509,7 +2588,7 @@ class ConcCGI (UserCGI):
             s = kw.str
             item = {}
             if attr == "TERM":
-                cql = '[term("%s")]' % escape(s)
+                cql = '[term("(?i)%s")]' % escape(s)
                 s = s.replace("_", " ") # XXX remove in data
                 if s.endswith("-x"): # XXX remove in data
                     s = s[:-2]
@@ -2539,8 +2618,7 @@ class ConcCGI (UserCGI):
             result_list.append(item)
 
             if int(examples_no) > 0:
-                gdex_exmaples = get_n_gdex_examples(cql, self._corp(), ref_corpname.strip().split('/')[-1], int(examples_no))
-                item.update({'gdex_examples': gdex_exmaples})
+                item['gdex_examples'] = get_n_gdex_examples(cql, self._corp(), rc, int(examples_no))
 
             kw = keyword.next()
 
@@ -2566,6 +2644,15 @@ class ConcCGI (UserCGI):
                 'totalfrq2': totalfrq2,
                 'wllimit': max_keywords,
                 'note': note}
+
+
+    def kw_gdex_examples(self, ref_corpname='', queries=[], number=1):
+        rc = self.cm.get_Corpus(ref_corpname)
+        out = {}
+        for query in queries:
+            out[query] = get_n_gdex_examples(query, self._corp(), rc, int(number), kwic=True)
+        return {'kw_examples': out}
+
 
     def translate_words(self, l2_corpname='', data=''):
         return conclib.translate_words(self._corp(),
@@ -2594,33 +2681,37 @@ class ConcCGI (UserCGI):
         else:
             return {'error': 'Empty bilingual dictionary'}
 
-    def biterms(self, corpname='', l2_corpname='', limit=100, alnum=0, onealpha=1, wlpat='.*', examples_no=0):
+    def biterms(self, corpname='', l2_corpname='', limit=100, alnum=0, onealpha=1, wlpat='.*', wlpat_l2='.*', get_total=0):
 
         note = ''
-        if limit > self._keyword_max_size:
+        if self._keyword_max_size and limit > self._keyword_max_size: # 0=unlimited
             note = f'You requested {limit} items but you are allowed to see only {self._keyword_max_size} items.'
             limit = self._keyword_max_size
 
         corp_locale = self._corp().get_conf('DEFAULTLOCALE')
         corp_encoding = self._corp().get_conf('ENCODING')
         def can_return(word_1, word_2, filters):
-            for f in filters:
-                pattern = regexp_pattern(f, corp_locale, corp_encoding)
-                if not bool(pattern.match(word_1) and pattern.match(word_2)):
+            for f_1, f_2 in filters:
+                pattern_w1 = regexp_pattern(f_1, corp_locale, corp_encoding)
+                pattern_w2 = regexp_pattern(f_2, corp_locale, corp_encoding)
+                if not bool(pattern_w1.match(word_1) and pattern_w2.match(word_2)):
                     return False
             return True
 
-        filters = [wlpat]
+        filters = [(wlpat, wlpat_l2)]
         if alnum:
-            filters.append(self.re_alnum_terms)
+            filters.append((self.re_alnum_terms, self.re_alnum_terms))
         if onealpha:
-            filters.append(self.re_onealpha)
+            filters.append((self.re_onealpha, self.re_onealpha))
+
+        self.blacklist, _ = self.get_wl_words(('wlblacklist', 'blcache'))
 
         try:
             bitgen = corplib.get_biterms(
                 self._corp(),
                 l2_corp=self.cm.get_Corpus(l2_corpname),
-                limit=limit,
+                limit=-1,
+                l1blacklist=set(self.blacklist)
             )
         except Exception as e:
             return {
@@ -2631,17 +2722,32 @@ class ConcCGI (UserCGI):
         lexicon_dict = defaultdict(list)
         for b in bitgen:
             if can_return(b[0], b[1], filters):
+                # get just 5 candidates, already sorted
                 if b[0] not in lexicon_dict:
                     lexicon_list.append(b[0])
-                lexicon_dict[b[0]].append(b)
+                if len(lexicon_dict[b[0]]) < 5:
+                    lexicon_dict[b[0]].append(b)
+            if len(lexicon_list) == limit:
+                break
 
-        return {
+        result = {
             "aligned_corpname": l2_corpname,
             "Biterms": lexicon_list,
             "BitermsDict": lexicon_dict,
             "limit": limit,
             "note": note,
         }
+
+        if get_total:
+            total = 0
+            path = self._corp().get_conf('PATH')
+            l2_corp = self.cm.get_Corpus(l2_corpname)
+            fname = os.path.join(path, l2_corp.corpname.split('/')[-1] + '.biterms')
+            if os.path.exists(fname):
+                total = corplib.line_counter(fname)
+            result['total'] = total
+
+        return result
 
 
     def par_gdex_examples(self, terms=[], corpname='', l2_corpname='', number=1, kwic=1):
@@ -2660,21 +2766,23 @@ class ConcCGI (UserCGI):
         out = {'Biterm_examples': {}}
         l2_corp = l2_corpname.strip().split('/')[-1]
         for term1, term2 in terms:
-            conc = gdex_examples(self._corp(), f'[term("{term1}")] within {l2_corp}:[term("{term2}")]', number)
+            term1 = term1.replace('\\', '\\\\').replace('"', '\\"')
+            term2 = term2.replace('\\', '\\\\').replace('"', '\\"')
+            conc = gdex_examples(self._corp(), rf'[term("(?i){term1}")] within {l2_corp}:[term("(?i){term2}")]', number)
             examples_l1 = strkwiclines(conc, 0, number, '1:s', '1:s')
             conc.switch_aligned(conc.orig_corp.get_conffile())
             conc.add_aligned(l2_corp)
             conc.switch_aligned(l2_corp)
             examples_l2 = strkwiclines(conc, 0, number, '1:s', '1:s')
 
-            out['Biterm_examples'][f'({term1},{term2})'] = []
+            out['Biterm_examples'][rf'({term1},{term2})'] = []
             for i in range(number):
                 try:
                     if examples_l1[i].get('kwic') and examples_l2[i].get('kwic'):
                         if kwic:
-                            out['Biterm_examples'][f'({term1},{term2})'].append([examples_l1[i],examples_l2[i]])
+                            out['Biterm_examples'][rf'({term1},{term2})'].append([examples_l1[i],examples_l2[i]])
                         else:
-                            out['Biterm_examples'][f'({term1},{term2})'].append([sentence(examples_l1[i]['left'] + examples_l1[i]['kwic'] + examples_l1[i]['right']),
+                            out['Biterm_examples'][rf'({term1},{term2})'].append([sentence(examples_l1[i]['left'] + examples_l1[i]['kwic'] + examples_l1[i]['right']),
                                                                        sentence(examples_l2[i]['left'] + examples_l2[i]['kwic'] + examples_l2[i]['right'])])
 
                 except IndexError:
@@ -2687,11 +2795,20 @@ class ConcCGI (UserCGI):
             filter_capitalized=1, trends_maxp=0.1, filter_nonwords=1,
             trends_minfreq=5, trends_max_items=1000, filter_by_trend=0,
             trends_order='asc'):
+
+        note = ''
+        if self._trends_max_size and trends_max_items > self._trends_max_size: # _trends_max_size=0 (unlimited)
+            note = f'You requested {trends_max_items} items but you are allowed to see only {self._trends_max_size} items.'
+            trends_max_items = self._trends_max_size
+
+        self.wlwords, self.wlcache = self.get_wl_words()
+
         subcpath = getattr(self._corp(), 'spath', '')
         result, samples = corplib.get_trends(self._corp(), structattr,
                 trends_attr, subcpath, trends_re, trends_sort_by,
                 filter_nonwords, filter_capitalized, trends_method, trends_maxp,
-                trends_minfreq, trends_max_items, filter_by_trend, trends_order)
+                trends_minfreq, trends_max_items, filter_by_trend, trends_order,
+                set(self.wlwords))
         if result is None: # trends not computed
             missing_norms = False
             missing_freqs = False
@@ -2721,7 +2838,8 @@ class ConcCGI (UserCGI):
         return {'result': result, 'samples': samples, 'structattr': structattr,
                 'trends_attr': trends_attr, 'usesubcorp': usesubcorp,
                 'trends_attr_label': attr_label, 'trends_maxp': trends_maxp,
-                'trends_method': trends_method, 'trends_sort_by':trends_sort_by}
+                'trends_method': trends_method, 'trends_sort_by':trends_sort_by,
+                'note': note}
 
     def poswordlist(self, wlpat='', wltype='simple', ref_corpname='',
             ref_usesubcorp='', wlpage=1, lpos=''):
@@ -2803,3 +2921,8 @@ class ConcCGI (UserCGI):
         except Exception as e:
             return str(e)
         return {"order": [corpname, corpname2], "result": dif_token}
+
+    def check_cql(self, cql=''):
+        corpname = self._corp().get_confpath()
+        cql_checker.check_cql(corpname, cql)
+        return {"result": "ok"}

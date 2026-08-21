@@ -59,7 +59,7 @@ smtp_servers = 'localhost'
 server_name = 'localhost'
 server_port = 8333
 job_dir = '/var/lib/ske/jobs'
-job_log = "%s/jobs.log" % job_dir
+job_log = None
 admin_email = 'root@localhost'
 jobprefix = "localhost"
 
@@ -226,7 +226,7 @@ class JobServer (BaseHTTPRequestHandler):
         try: os.unlink (pidfile + ".err")
         except: pass
 
-    def signal_job (self, jobid=None, signame=None):
+    def signal_job (self, jobid=None, signame=None, pid=None):
         """Send signal to a job
         Args:
             jobid: ID of the job (string)
@@ -240,7 +240,8 @@ class JobServer (BaseHTTPRequestHandler):
         if signame not in ["KILL", "STOP", "CONT", "PURGE"]:
             self.send_error (400, "Invalid signal")
             return
-        pid = self.jobid2pid (jobid)
+        if not pid:
+            pid = self.jobid2pid (jobid)
         if not pid:
             self.send_error (410, "No such job")
             return
@@ -259,6 +260,17 @@ class JobServer (BaseHTTPRequestHandler):
             JobServer.log_event (jobid, "signal %s (success)" % signame)
             self.send_response (200, "Job signaled")
             return "Job signaled"
+
+    def restart_jobs (self, corpus):
+        """Kills and starts again all jobs for the given corpus (to be used after corpus change)"""
+        jobs = JobServer.list_corpus_jobs (corpus)
+        for job in jobs:
+            self.signal_job (job["jobid"], "KILL", int(job["pid"]))
+        time.sleep(5)
+        for job in jobs:
+            self.new_job (job["user"], job["cmd"], job["desc"], job["corpus"], job["url"])
+        self.send_response(200, "All jobs restarted")
+        return "All jobs restarted"
 
     def nice_job (self, jobid=None, nice=None):
         """Change nice (CPU priority) level
@@ -396,7 +408,7 @@ class JobServer (BaseHTTPRequestHandler):
         # grep matches two variants:
         #   1) 18 %
         #   2) [20220816-16:55:54] mktrends: 18 %
-        cmd = "sed '$a\\' %s/%s.err | tr '\r' '\n' | sed -ne 's/^[[:space:]]*\(\[[0-9:\-]\+\][[:space:]]*[a-z]\+:[[:space:]]*\)\?\([0-9]\+\)\(\.[0-9]\+\)\?[[:space:]]*%%$/\\2/p' | tail -n 1" % (job_dir, jobid)
+        cmd = r"sed '$a\\' %s/%s.err | tr '\r' '\n' | sed -ne 's/^[[:space:]]*\(\[[0-9:\-]\+\][[:space:]]*[a-z]\+:[[:space:]]*\)\?\([0-9]\+\)\(\.[0-9]\+\)\?[[:space:]]*%%$/\2/p' | tail -n 1" % (job_dir, jobid)
         try:
             progress = check_output (cmd, shell=True, encoding='utf-8')[:-1]
         except CalledProcessError:
@@ -446,7 +458,7 @@ class JobServer (BaseHTTPRequestHandler):
         return d
 
     @staticmethod
-    def list_jobs (jobfiles):
+    def list_jobs (jobfiles, return_json=True):
         """Retrieve job info for a list of jobs
         Args:
             jobfiles: list of job IDs
@@ -459,7 +471,9 @@ class JobServer (BaseHTTPRequestHandler):
                 jobs.append (JobServer.job_info (jobfile=jobf))
             except IOError: # some jobs may have finished meanwhile
                 pass
-        return json.dumps(jobs)
+        if return_json:
+            return json.dumps(jobs)
+        return jobs
 
     def job_progress (self, jobid=None, user_email='', superuser=False):
         """Retrieve job info for a particular job
@@ -513,6 +527,24 @@ class JobServer (BaseHTTPRequestHandler):
         self.send_response(200, "Listing done")
         return JobServer.list_jobs (jobfiles)
 
+    @staticmethod
+    def list_corpus_jobs (corpus, finished=False):
+        """Retrieve job info for the given corpus
+        Args:
+            corpus: corpus name name (string)
+            finished: a string, if "true", returns finished jobs as well
+        Returns:
+            List of job information in JSON
+        """
+        jobfiles = glob (job_dir + "/" + "*.pid")
+        if finished == 'true':
+            jobfiles += glob (job_dir + "/" + "*.pid.done")
+        grep = Popen("xargs grep -l '^corpus	%s$'" % corpus, shell=True,
+                     stdin=PIPE, stdout=PIPE, encoding='utf-8')
+        jobfiles, _err = grep.communicate("\n".join(jobfiles))
+        jobfiles = jobfiles.split("\n")[:-1]
+        return JobServer.list_jobs (jobfiles, return_json=False)
+
     def list_all_jobs (self, finished=False):
         """Retrieve job info for all jobs
         Args:
@@ -542,13 +574,14 @@ class JobServer (BaseHTTPRequestHandler):
     @staticmethod
     def log_event (jobid, message):
         """Log message to the server's log file"""
-        if os.path.getsize(job_log) > 1000000000: # "rotate" when log is >1G
-            if JobServer.log_file:
-                JobServer.log_file.close()
-            os.rename(job_log, job_log + '.' + datetime.now().strftime('%y%m%d%H%M'))
-            sys.stdout = sys.stderr = JobServer.log_file = open(job_log, "a", 1)
-        if not JobServer.log_file:
-            JobServer.log_file = open(job_log, "a", 1)
+        if job_log is not None:
+            if os.path.getsize(job_log) > 1000000000: # "rotate" when log is >1G
+                if JobServer.log_file:
+                    JobServer.log_file.close()
+                os.rename(job_log, job_log + '.' + datetime.now().strftime('%y%m%d%H%M'))
+                sys.stdout = sys.stderr = JobServer.log_file = open(job_log, "a", 1)
+            if not JobServer.log_file:
+                JobServer.log_file = open(job_log, "a", 1)
         JobServer.log_file.write ("JOBSERVER - - [%s] \"JOB %s\": %s" % (datetime.now().strftime("%d/%b/%Y %H:%M:%S"), jobid, message))
         JobServer.log_file.write ("\n")
         JobServer.log_file.flush()
@@ -787,13 +820,20 @@ if __name__ == '__main__':
     signal.signal (signal.SIGCHLD, JobServer.job_finished)
     origstderr = sys.stderr
     try:
-        sys.stderr = open(job_log, "a", 1)
+        if job_log is not None:
+            sys.stderr = open(job_log, "a", 1)
+    except:
+        sys.stderr.write("Cannot write to job log file (%s), exiting\n" % (job_log, ))
+        if origstderr != sys.stderr:
+            origstderr.write("Cannot write to job log file (%s), exiting\n" % (job_log, ))
+        sys.exit(1)
+    try:
         test_access = open(job_dir + "/test_access", "w")
         os.unlink(job_dir + "/test_access")
     except:
-        sys.stderr.write("Cannot write to job log file (%s) or job directory (%s), exiting\n" % (job_log, job_dir))
+        sys.stderr.write("Cannot write to job job directory (%s), exiting\n" % (job_dir, ))
         if origstderr != sys.stderr:
-            origstderr.write("Cannot write to job log file (%s) or job directory (%s), exiting\n" % (job_log, job_dir))
+            origstderr.write("Cannot write to job directory (%s), exiting\n" % (job_dir, ))
         sys.exit(1)
     sys.stdout.write ("STARTED\n")
     sys.stdout.flush()
