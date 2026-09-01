@@ -1,12 +1,10 @@
-// Copyright (c) 1999-2020  Pavel Rychly
+// Copyright (c) 1999-2026  Pavel Rychly
 
 #ifndef GENERATOR_HH
 #define GENERATOR_HH
 
 #include <vector>
 #include <string>
-
-using namespace std;
 
 template <class Value>
 class Generator {
@@ -64,13 +62,13 @@ public:
 
 class IdStrGenerator {
     Generator <int> *intGen = NULL;
-    Generator <string> *strGen = NULL;
+    Generator <std::string> *strGen = NULL;
     int currId;
-    string currStr;
+    std::string currStr;
     bool finished;
 public:
     IdStrGenerator () {}
-    IdStrGenerator (Generator<int> *igen, Generator<string> *sgen):
+    IdStrGenerator (Generator<int> *igen, Generator<std::string> *sgen):
         intGen(igen), strGen(sgen), finished(false) { next(); }
     virtual void next() {
         if (intGen->end()) {
@@ -81,7 +79,7 @@ public:
         currStr = strGen->next();
     }
     virtual int getId() {return currId;}
-    virtual string getStr() {return currStr;}
+    virtual std::string getStr() {return currStr;}
     virtual bool end() {return finished;}
     virtual const int size() const {return intGen->size();}
     virtual ~IdStrGenerator() {delete intGen; delete strGen;}
@@ -92,7 +90,7 @@ public:
     EmptyIdStrGenerator () {}
     virtual void next() {}
     virtual int getId() {return 0;}
-    virtual string getStr() {return "";}
+    virtual std::string getStr() {return "";}
     virtual bool end() {return true;}
     virtual const int size() const {return 0;}
 };
@@ -100,13 +98,13 @@ public:
 class SingleIdStrGenerator: public IdStrGenerator {
 protected:
     int id;
-    string str;
+    std::string str;
     bool finished;
 public:
     SingleIdStrGenerator (int i, const char *s): id(i), str(s), finished(false) {}
     virtual void next() {finished = true;}
     virtual int getId() {return id;}
-    virtual string getStr() {return str;}
+    virtual std::string getStr() {return str;}
     virtual bool end() {return finished;}
     virtual const int size() const {return 1;}
     virtual ~SingleIdStrGenerator() {}
@@ -114,15 +112,15 @@ public:
 
 class ArrayIdStrGenerator: public IdStrGenerator {
 protected:
-    vector<string> *strs;
+    std::vector<std::string> *strs;
     int* ids;
     bool finished;
     size_t curr;
 public:
-    ArrayIdStrGenerator (vector<string> *v, int *i): strs(v), ids(i), finished(false), curr(0) {}
+    ArrayIdStrGenerator (std::vector<std::string> *v, int *i): strs(v), ids(i), finished(false), curr(0) {}
     virtual void next() {finished = (++curr >= strs->size());}
     virtual int getId() {return ids[curr];}
-    virtual string getStr() {return (*strs)[curr];}
+    virtual std::string getStr() {return (*strs)[curr];}
     virtual bool end() {return finished;}
     virtual const int size() const {return strs->size();}
     virtual ~ArrayIdStrGenerator() {}

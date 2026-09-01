@@ -1,7 +1,5 @@
 #!/usr/bin/python3
-#  Copyright (c) 2010-2015  Pavel Rychly
-from __future__ import print_function
-from __future__ import unicode_literals
+#  Copyright (c) 2010-2024  Pavel Rychly, Milos Jakubicek
 
 import manatee, os, sys
 
@@ -11,12 +9,13 @@ except AttributeError:
     binary_stdout = sys.stdout
 
 if not sys.argv[2:]:
-	print("""usage: freqs.py CORPUSNAME 'QUERY' 'CONTEXT' LIMIT [SUBCORPFILE]
+	print("""usage: freqs.py [-d] CORPUSNAME 'QUERY' 'CONTEXT' LIMIT [SUBCORPFILE]
 	 print frequency distribution of QUERY according to CONTEXT
 	 discarding items with frequency less than LIMIT
 	 default CONTEXT is 'word -1'
 	 default LIMIT is 0
 	 if SUBCORPFILE is given results are filtered for the specified subcorpus
+	 with -d also print document frequencies
 
 examples:freqs.py susanne '[lemma="house"]' 'word -1'
  	 freqs.py susanne '[lemma="run"]' 'word/i 0 tag 0 lemma 1' 2
@@ -28,6 +27,11 @@ examples:freqs.py susanne '[lemma="house"]' 'word -1'
 if not os.getenv('MANATEE_REGISTRY'):
 	os.environ['MANATEE_REGISTRY'] = '/corpora/registry'
 
+
+docf = False
+if len(sys.argv) > 1 and sys.argv[1] == "-d":
+    docf = True
+    sys.argv.pop(1)
 
 corp = manatee.Corpus(sys.argv[1])
 manatee.setEncoding(corp.get_conf("ENCODING"))
@@ -48,6 +52,9 @@ else:
 words = manatee.StrVector()
 freqs = manatee.NumVector()
 norms = manatee.NumVector()
-corp.freq_dist (result, context, limit, words, freqs, norms)
+if docf:
+    corp.freq_dist_docf (result, context, limit, words, freqs, norms)
+else:
+    corp.freq_dist (result, context, limit, words, freqs, norms)
 for w,f,n in zip (words, freqs, norms):
     binary_stdout.write(('\t'.join((w, str(f), str(n))) + "\n").encode("utf-8"))

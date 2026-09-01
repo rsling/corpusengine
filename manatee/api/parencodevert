@@ -13,7 +13,8 @@ eecho() {
 
 parcmd() {
     while read CMD; do
-        echo "echo \`$CURRTIME\` === parallel output and job begin for cmd: \"$CMD\" >&2; \
+        echo "set -euo pipefail; \
+              echo \`$CURRTIME\` === parallel output and job begin for cmd: \"$CMD\" >&2; \
               $CMD; \
               echo \`$CURRTIME\` === output and job end >&2"
     done
@@ -55,9 +56,9 @@ if [ $# = 0 -o $# -gt 2 ]; then
     [ $# = 0 ] && exit 0 || exit 1
 fi
 
-if [ -z `which parallel 2>/dev/null || :` ]; then
+if ! command -v parallel >/dev/null 2>&1; then
     eecho "No GNU Parallel found installed, please install and retry."
-    exit 1;
+    exit 1
 fi
 
 CORPUS=$1
@@ -127,7 +128,9 @@ ATTRS=`corpinfo -g ATTRLIST $VIRTCONF`
 STRUCTATTRS=`corpinfo -g STRUCTATTRLIST $VIRTCONF`
 ATTRS=$ATTRS,$STRUCTATTRS
 ( IFS=$','; for ATTR in $ATTRS; do
-    [ -z "`corpinfo -g $ATTR.DYNAMIC $CORPUS`" ] && echo mkvirt $VERBOSE -d -a $ATTR $VIRTCONF
+    if [ -z "`corpinfo -g $ATTR.DYNAMIC $CORPUS`" ]; then
+        echo mkvirt $VERBOSE -d -a $ATTR $VIRTCONF
+    fi
 done ) | parcmd | parallel $VERBOSE --gnu --tmpdir "$TMP_DIR" -j $JOBS
 
 eecho "Devirtualizing corpus..."

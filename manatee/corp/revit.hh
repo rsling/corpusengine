@@ -21,14 +21,14 @@ class IDPosIteratorFromRevs : public IDPosIterator {
     };
     class QOrVNodeWithID : public QOrVNode {
     public:
-        QOrVNodeWithID (vector<FastStream*> *source): QOrVNode (source, false){}
+        QOrVNodeWithID (std::vector<FastStream*> *source): QOrVNode (source, false){}
         int peek_id() {return ((FastStreamWithID*) src[0].second)->get_id();}
     };
     QOrVNodeWithID *fsnode;
 public:
     IDPosIteratorFromRevs (RevClass *rev, Position pos) {
         int maxid = rev->id_range();
-        vector<FastStream*> *fsv = new vector<FastStream*> (maxid);
+        std::vector<FastStream*> *fsv = new std::vector<FastStream*> (maxid);
         for (int id = 0; id < maxid; id++)
             (*fsv)[id] = new FastStreamWithID (rev->id2poss(id), id);
         fsnode = new QOrVNodeWithID (fsv);

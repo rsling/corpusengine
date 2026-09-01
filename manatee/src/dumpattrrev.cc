@@ -6,7 +6,7 @@
 
 int main (int argc, char **argv) {
     if (argc < 3) {
-        cerr << "Usage: dumpattrrev CORPUS ATTR\n"
+        std::cerr << "Usage: dumpattrrev CORPUS ATTR\n"
              << "Dumps reversed index of (virtual) corpus attribute\n"
              << "CORPUS    corpus configuration file\n"
              << "ATTR      attribute name\n";

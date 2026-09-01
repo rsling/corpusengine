@@ -1,7 +1,6 @@
-//  Copyright (c) 1999-2021  Pavel Rychly, Milos Jakubicek
+//  Copyright (c) 1999-2026  Pavel Rychly, Milos Jakubicek
 
 #include "corpus.hh"
-using namespace std;
 
 Structure::Structure (CorpInfo *i, const string &path, const string &n, Corpus *c)
     : Corpus (i, Struct_type), 
@@ -37,15 +36,18 @@ public:
     }
     virtual Position find (Position pos) {
         if (currnum == finval || src->end() || pos >= rng->size()) {
-            currnum = finval;
-            blockend = finval;
-        } else {
-            src->find_beg(rng->beg_at(pos));
-            Position s = rng->num_next_pos(src->peek_beg());
-            if (currnum < s)
-                currnum = s;
-            blockend = rng->num_next_pos(src->peek_end() -1);
+            currnum = blockend = finval;
+            return currnum;
         }
+        src->find_beg(rng->beg_at(pos));
+        if (src->end()) {
+            currnum = blockend = finval;
+            return currnum;
+        }
+        Position s = rng->num_next_pos(src->peek_beg());
+        if (currnum < s)
+            currnum = s;
+        blockend = rng->num_next_pos(src->peek_end() -1);
         return currnum;
     }
     virtual NumOfPos rest_min() {return src->rest_min();}
@@ -179,7 +181,7 @@ PosAttr* Corpus::get_struct_pos_attr (const std::string &strname,
         fpath = conf->opts ["SUBCPATH"] + strname + "." + attname;
     }
     StructPosAttr *spa = new StructPosAttr (s, a, size(), fpath);
-    attrs.push_back (pair<string,PosAttr*> (strname + "." + attname, spa));
+    attrs.push_back (std::pair<string,PosAttr*> (strname + "." + attname, spa));
     return spa;
 }
 

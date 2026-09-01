@@ -1,5 +1,5 @@
 %{
-//  Copyright (c) 2016-2023 Radoslav Rabara, Ondrej Herman, Milos Jakubicek
+//  Copyright (c) 2016-2026 Radoslav Rabara, Ondrej Herman, Milos Jakubicek
 %}
 
 %define api.prefix {regexopt}
@@ -19,6 +19,7 @@
 #include <iostream>
 #include "wordlist.hh"
 #include "regexopt.hh"
+using namespace std;
 #include "regexoptwalker.cc"
 
 string pattern;

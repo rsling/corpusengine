@@ -1,8 +1,11 @@
-// Copyright (c) 2016-2020  Milos Jakubicek
+// Copyright (c) 2016-2026  Milos Jakubicek
 
 #include "wordlist.hh"
 #include "revit.hh"
 #include <set>
+
+using std::unordered_set;
+using std::unordered_map;
 
 inline void ensuresize (char *&ptr, int &allocsize, int needed,
                         const char *where)
@@ -15,14 +18,14 @@ inline void ensuresize (char *&ptr, int &allocsize, int needed,
     ptr = p;
 }
 
-static set<string> locale_strings;
+static std::set<string> locale_strings;
 
 const char *locale2c_str (const string &locale)
 {
     return (*locale_strings.insert (locale).first).c_str();
 }
 
-static set<string> encoding_strings;
+static std::set<string> encoding_strings;
 
 const char *encoding2c_str (const string &encoding)
 {
@@ -57,7 +60,7 @@ Frequency* get_stat (const char *freqpath, const char *frqtype) {
         const char *format = NULL;
         const char *pos = strchr(frqtype, ':');
         if (!pos || *(pos+1) == '\0')
-            throw invalid_argument("No format specified for custom frequency");
+            throw std::invalid_argument("No format specified for custom frequency");
         format = pos+1;
         const string ftype(frqtype, pos-frqtype);
         if (*format == 'd')
@@ -66,7 +69,7 @@ Frequency* get_stat (const char *freqpath, const char *frqtype) {
             return new CustomFrequency<int64_t>(freqpath, ftype.c_str());
         if (*format == 'f')
             return new CustomFrequency<float>(freqpath, ftype.c_str());
-        throw invalid_argument("Invalid format specified for custom frequency");
+        throw std::invalid_argument("Invalid format specified for custom frequency");
     }
 }
 
@@ -88,6 +91,9 @@ void WordList::prepare_multivalue_map(const char *multisep) {
                     new_ids.insert(str2id(new_val));
                 }
         } else {  // MULTISEP is a single byte delimiter
+            if (strchr (full_value, *multisep) == NULL)
+                continue;  // no MULTISEP found -- skip this value, so that
+                           // expand_multivalue_id does not return it twice
             static int value_len = 0;
             static char *value = NULL;
             ensuresize (value, value_len, strlen (full_value) +1, "store_multival");
@@ -99,7 +105,7 @@ void WordList::prepare_multivalue_map(const char *multisep) {
     }
 }
 
-void WordList::expand_multivalue_id(int id, function<void(int)> cb) {
+void WordList::expand_multivalue_id(int id, std::function<void(int)> cb) {
     if (!multivalue_to_parts)
         return cb(id);
     cb(id);
@@ -187,7 +193,7 @@ WordList *get_wordlist (const string &path, const string &freqpath,
 // --------------------- WordListLeftJoin ----------------------
 
 WordListLeftJoin::WordListLeftJoin (const string& path1, const string& path2)
-    : data ({}), finished (false), map1 (NULL), map2 (NULL)
+    : data ({}), finished (false), map1 (NULL), map2 (NULL), midx (NULL), tc (NULL)
 {
     int error;
     if ((error = fsa_init(&wl1, (path1 + ".fsa").c_str())))
@@ -199,10 +205,14 @@ WordListLeftJoin::WordListLeftJoin (const string& path1, const string& path2)
         return;
     }
     try {
-        map1 = new MapBinFile<uint32_t>(path1 + ".lex.srt");
+        map1 = new MapBinFile<lexpos>(path1 + ".lex.srt");
     } catch (FileAccessError&) {errno = 0;}
     try {
-        map2 = new MapBinFile<uint32_t>(path2 + ".lex.srt");
+        map2 = new MapBinFile<lexpos>(path2 + ".lex.srt");
+    } catch (FileAccessError&) {errno = 0;}
+    try {
+        midx = new MapBinFile<lexpos>(path1 + ".tc.midx");
+        tc = new MapBinFile<char>(path1 + ".tc.lex");
     } catch (FileAccessError&) {errno = 0;}
     if ((error = fsa_li_search_init(&wl1, &wl2, &data)))
         throw FileAccessError (path1 + "||" + path2,
@@ -225,15 +235,20 @@ WordListLeftJoin::~WordListLeftJoin ()
     fsa_destroy(&wl2);
     delete map1;
     delete map2;
+    delete midx;
+    delete tc;
 }
 
 void WordListLeftJoin::next (string &str, int &id1, int &id2)
 {
     if (finished)
         return;
-    str.assign ((const char*)data.candidate);
     id1 = data.word_no1;
     id2 = data.word_no2;
+    if (midx && tc && (*midx)[id1] != 0)
+        str.assign ((const char*)tc->at((*midx)[id1]-1));
+    else
+        str.assign ((const char*)data.candidate);
     if (map1)
         id1 = (*map1)[id1];
     if (map2 && id2 != -1)

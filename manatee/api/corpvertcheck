@@ -1,0 +1,57 @@
+#!/usr/bin/python3
+import sys
+import os
+import subprocess
+import logging
+import manatee
+manatee.setEncoding('UTF-8')
+
+log = logging.getLogger("corpvertcheck")
+logging.basicConfig(format='%(levelname)s: %(message)s')
+
+if len(sys.argv) < 2:
+    print("Usage: %s CORPUS" % sys.argv[0])
+    sys.exit(1)
+corpname = sys.argv[-1]
+try:
+    C = manatee.loadCorpInfo(corpname)
+except:
+    log.error("Registry file missing or invalid")
+    sys.exit(2)
+
+if C.find_opt('VIRTUAL'):
+    sys.exit(0)
+
+vertical = C.find_opt('VERTICAL').strip()
+if vertical.startswith('|'):
+    command = vertical[1:].strip()
+    p = subprocess.Popen(f'{command} | head', shell=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    try:
+        sample, _ = p.communicate(timeout=60)
+    except subprocess.TimeoutExpired:
+        log.error(f"VERTICAL command '{command}' timed out")
+        sys.exit(1)
+    if p.returncode != 0:
+        log.error(f"VERTICAL command '{command}' failed")
+        sys.exit(1)
+    if not sample:
+        log.error(f"VERTICAL command '{command}' produces empty output")
+        sys.exit(1)
+else:
+    if os.path.isfile(vertical):
+        p = subprocess.Popen(['head', vertical], stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        sample, _ = p.communicate()
+    else:
+        log.error(f"VERTICAL file '{vertical}' does not exist")
+        sys.exit(1)
+
+attrs = filter(bool, C.find_opt('ATTRLIST').split(','))
+num_attrs = len([attr for attr in attrs if not C.find_opt(f'{attr}.DYNAMIC')])
+for line in sample.splitlines():
+    if line.startswith(b'<'):
+        continue
+    num_cols = len(line.split(b'\t'))
+    if num_cols != num_attrs:
+        log.warning(f'Number of columns in vertical ({num_cols}) does not match number of attributes ({num_attrs}) on line:')
+        log.warning(line.strip())
+        break

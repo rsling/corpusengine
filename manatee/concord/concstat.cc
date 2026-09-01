@@ -249,7 +249,7 @@ CollocItems (Concordance *conc, const string &attr_name, char sort_fun_code,
         if (conc->beg_at(i) == -1) continue;
         if (fromw < 0) {
             Position beg = conc->beg_at(i) + fromw;
-            IDIterator *pi = attr->posat (beg);
+            IDIterator *pi = attr->posat (max (beg, Position(0)));
             for (int d = (beg < 0 ? fromw - beg : fromw); d < 0 && d <= tow; d++) {
                 int id = pi->next();
                 if (attr->freq (id) >= minfreq)

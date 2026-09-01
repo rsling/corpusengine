@@ -1,5 +1,5 @@
 #!/usr/bin/python3
-#  Copyright (c) 2008-2022  Pavel Rychly, Milos Jakubicek, Vit Baisa
+#  Copyright (c) 2008-2024  Pavel Rychly, Milos Jakubicek, Vit Baisa
 
 import sys
 import os
@@ -13,6 +13,9 @@ except:
 import manatee
 manatee.setEncoding("UTF-8")
 
+class SubcorpusDefinitionException(Exception):
+    pass
+
 def create_subcorpus (corp, subcpath, strucname, query):
     sys.stderr.write("Subcorpus %s..." % subcpath)
     if strucname == "-CQL-":
@@ -20,11 +23,19 @@ def create_subcorpus (corp, subcpath, strucname, query):
     else:
         r = manatee.create_subcorpus (subcpath, corp, strucname, query)
     if not r:
-        sys.stderr.write("warning: empty subcorpus for query '%s %s'\n"
-                         % (strucname, query))
-        return False
+        raise SubcorpusDefinitionException("empty subcorpus for query '%s %s'\n" % (strucname, query))
     sys.stderr.write("done\n")
     return True
+
+def compile_subcorpus (corp, subcdir, subcname, structname, query, frqattrs, compile_stats):
+    subcpath = "%s/%s.subc" % (subcdir, subcname)
+    not_empty = create_subcorpus (corp, subcpath, structname, query)
+    sys.stderr.flush()
+    if not_empty and compile_stats:
+        for attr in frqattrs:
+            for stat in compile_stats:
+                os.system ("mkstats '%s' '%s' '%s' '%s'" %\
+                           (corp.get_confpath(), attr, stat, subcpath))
 
 def generate_Makefile(corp, subclist, attrs, stats):
     try:
@@ -70,32 +81,62 @@ def process_def_file (corp, subcdir, infile):
             continue
         if line.startswith('*FREQLISTATTRS'):
             for attr in line.split()[1:]:
-                if attr not in attrlist:
-                    print(attr, "is listed in FREQLISTATTRS but is not a valid attribute, skipping", file=sys.stderr)
-                else:
-                    frqattrs.append (attr)
+                if attr not in attrlist and attr != "TERM":
+                    raise SubcorpusDefinitionException("%s is listed in FREQLISTATTRS but is not a valid attribute, skipping")
+                frqattrs.append (attr)
         elif line.startswith('='):
-            subcname = quote_plus(line[1:].strip().encode('UTF-8'))
+            subcname = line[1:].strip()
             structname = infile.readline().strip()
             query = infile.readline().strip()
             if query.startswith('Q:'): # subcorpus from concordance, skip
                 continue
-            if dry_run:
-                cmd = "mksubc '$(CORPUS)' '%s.subc' '%s' '%s'" %\
-                       (subcname, structname, query)
-                subc_files.append((subcname, cmd))
+            if query.startswith("*"): # create a subcorpus for each attribute value
+                if "%s" not in subcname:
+                    raise SubcorpusDefinitionException("Subcorpus name is missing %s placeholder for attribute value")
+                total_struct_coverage = 0
+                minfreq = None
+                if " " in query:
+                    structattrname, minfreq = query[1:].split(" ")
+                    structattr = corp.get_attr("%s.%s" % (structname, structattrname))
+                    if minfreq.endswith("%"):
+                        coverage = structattr.get_stat("token:l")
+                        for i in range(structattr.id_range()):
+                            total_struct_coverage += coverage.freq(i)
+                    else:
+                        freqs = structattr.get_stat("frq")
+                else:
+                    structattrname = query[1:]
+                    structattr = corp.get_attr("%s.%s" % (structname, structattrname))
+                isg = structattr.dump_str()
+                while not isg.end():
+                    attrid = isg.getId()
+                    if minfreq:
+                        if minfreq.endswith("%"):
+                            if coverage.freq(attrid) < (total_struct_coverage * int(minfreq[:-1]) / 100):
+                                isg.next()
+                                continue
+                        else:
+                            if freqs.freq(attrid) < int(minfreq):
+                                isg.next()
+                                continue
+                    attrval = isg.getStr()
+                    attr_subcname = quote_plus(subcname % attrval)
+                    attr_query = '%s=="%s"' % (structattrname, attrval.replace("'", r"'\''"))
+                    if dry_run:
+                        cmd = "mksubc '$(CORPUS)' '%s.subc' '%s' '%s'" % (attr_subcname, structname, attr_query)
+                        subc_files.append((attr_subcname, cmd))
+                    else:
+                        compile_subcorpus (corp, subcdir, attr_subcname, structname, attr_query, frqattrs, compile_stats)
+                    isg.next()
             else:
-                subcpath = "%s/%s.subc" % (subcdir, subcname)
-                not_empty = create_subcorpus (corp, subcpath, structname, query)
-                sys.stderr.flush()
-                if not_empty and compile_stats:
-                    for attr in frqattrs:
-                        for stat in compile_stats:
-                            os.system ("mkstats '%s' '%s' '%s' '%s'" %\
-                                       (corp.get_confpath(), attr, stat, subcpath))
+                subcname = quote_plus(subcname)
+                if dry_run:
+                    cmd = "mksubc '$(CORPUS)' '%s.subc' '%s' '%s'" % (subcname, structname, query.replace("'", r"'\''"))
+                    subc_files.append((subcname, cmd))
+                else:
+                    compile_subcorpus (corp, subcdir, subcname, structname, query, frqattrs, compile_stats)
         else:
-            print('Subcorpus definition file format error: "', line.strip(),
-                    '"', file=sys.stderr)
+            raise SubcorpusDefinitionException('Subcorpus definition file format error: "%s"' % line.strip())
     if dry_run:
         generate_Makefile(corp.get_confpath(), subc_files, frqattrs, compile_stats)
 

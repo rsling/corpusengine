@@ -1,4 +1,4 @@
-// Copyright (c) 1999-2017  Pavel Rychly, Milos Jakubicek
+// Copyright (c) 1999-2026  Pavel Rychly, Milos Jakubicek
 
 #ifndef FSOP_HH
 #define FSOP_HH
@@ -11,8 +11,6 @@
 #include <queue>
 #include <stdexcept>
 #include <limits>
-
-using namespace std;
 
 class EmptyStream: public FastStream {
 protected:
@@ -103,7 +101,7 @@ public:
     virtual Value next() {return f->next();}
     virtual bool end() {return f->peek() >= last;}
     virtual const int size() const {
-        return max(int(f->rest_max()), numeric_limits<int>::max());
+        return std::max(int(f->rest_max()), std::numeric_limits<int>::max());
     }
     virtual ~Fast2Gen() {delete f;}
 };
@@ -149,7 +147,7 @@ public:
         while ((p = src->next()) < fin && it < mem + size)
             *it++ = p;
         if (it != mem + size || p < fin)
-            throw runtime_error("FastStream size does not match expected size");
+            throw std::runtime_error("FastStream size does not match expected size");
         delete src;
         MemFastStream<AtomType> (mem, size, fin);
     }

@@ -1,4 +1,4 @@
-//  Copyright (c) 2003-2022  Pavel Rychly, Milos Jakubicek
+//  Copyright (c) 2003-2024  Pavel Rychly, Milos Jakubicek
 
 #include "fromtof.hh"
 #include <cstdlib>
@@ -391,7 +391,6 @@ void Concordance::save (FILE *f, const char *filename, bool save_linegroup,
         fseek (f, 14, SEEK_SET);
         write_header (f, added_align, finished(), full_size, curr_used);
     }
-    fdatasync (fileno (f));
     fclose (f);
     if (partial)
         unlock();

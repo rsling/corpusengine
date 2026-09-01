@@ -1,4 +1,4 @@
-//  Copyright (c) 2002-2021  Pavel Rychly, Milos Jakubicek
+//  Copyright (c) 2002-2026  Pavel Rychly, Milos Jakubicek
 
 #include "subcorp.hh"
 #include "frsop.hh"
@@ -10,9 +10,6 @@
 #include <stdint.h>
 #include <memory>
 #include <algorithm>
-
-
-using namespace std;
 
 class FilterIDPosIterator: public IDPosIterator {
     IDPosIterator *it;
@@ -153,14 +150,14 @@ bool create_subcorpus (const char *subcpath, Corpus *c,
 }
 
 void find_subcorpora (const char *subcdir, 
-                      map<string,pair<string,string> > &scs)
+                      std::map<string,std::pair<string,string> > &scs)
 {
     DIR *dp;
     struct dirent *ep;
      
     dp = opendir (subcdir);
     if (dp == NULL) {
-        cerr << "Couldn't open " << subcdir << " directory\n";
+        std::cerr << "Couldn't open " << subcdir << " directory\n";
         return;
     }
     string base (subcdir);

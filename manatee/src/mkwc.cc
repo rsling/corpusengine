@@ -1,4 +1,4 @@
-// Copyright (c) 2021 Ondrej Herman
+// Copyright (c) 2021-2026 Ondrej Herman
 #include <inttypes.h>
 #include <iostream>
 #include "corpus.hh"
@@ -33,7 +33,7 @@ int main (int argc, const char **argv) {
         }
         std::cout << totalwords << std::endl; 
         delete re; delete freq; delete corp;
-    } catch (exception &e) {
+    } catch (std::exception &e) {
         std::cerr << "ERROR: " << e.what() << std::endl;
         return 1;
     }

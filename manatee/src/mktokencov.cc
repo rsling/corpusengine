@@ -1,4 +1,4 @@
-// Copyright (c) 2021 Ondrej Herman
+// Copyright (c) 2021-2026 Ondrej Herman
 #include <inttypes.h>
 #include <iostream>
 #include "corpus.hh"
@@ -59,13 +59,13 @@ void update_multivalue(PosAttr *attr, std::vector<uint64_t> &tokencov, const cha
 uint64_t intersect_size(const Position &abeg, const Position &aend,
                 const Position &bbeg, const Position &bend) {
     if (bbeg > aend || bend < abeg) return 0;
-    else return min(aend, bend) - max(abeg, bbeg);
+    else return std::min(aend, bend) - std::max(abeg, bbeg);
 }
 
 void write_tokenfile(Corpus *corp, SubCorpus *subc, string &structname, vector<string> &attrnames, string &base) {
     if (attrnames.empty()) {
         log() << "skipping token coverage calculation for structure "
-              << structname << " without attributes" << endl;
+              << structname << " without attributes" << std::endl;
 	return;
     }
     Structure *struc = corp->get_struct(structname);
@@ -77,7 +77,7 @@ void write_tokenfile(Corpus *corp, SubCorpus *subc, string &structname, vector<s
     std::vector<PosAttr*> attrs;
     for (auto attrname: attrnames) {
         string fname = base + structname + "." + attrname + ".token";
-        log() << "preparing " << fname << endl;
+        log() << "preparing " << fname << std::endl;
 
         ofs.push_back(new ToFile<uint64_t>(fname));
         PosAttr *attr = struc->get_attr(attrname);
@@ -86,7 +86,7 @@ void write_tokenfile(Corpus *corp, SubCorpus *subc, string &structname, vector<s
         tokencov.push_back(vector<uint64_t>(attr->id_range()));
     }
 
-    log() << "calculating token coverage for " << structname << endl;
+    log() << "calculating token coverage for " << structname << std::endl;
 
     if (subc) {
         ranges *subcorp = subc->subcorp;
@@ -131,7 +131,7 @@ void write_tokenfile(Corpus *corp, SubCorpus *subc, string &structname, vector<s
     for (size_t i = 0; i < attrs.size(); i++) {
         auto ao = struc->conf->find_attr(attrs[i]->name);
         if (struc->conf->str2bool(ao["MULTIVALUE"])) {
-            log() << "updating multivalue coverage for " << attrs[i]->name << endl;
+            log() << "updating multivalue coverage for " << attrs[i]->name << std::endl;
             std::string multisep = ao["MULTISEP"];
             if (multisep.length())
                 multisep = multisep.substr(0, 1);
@@ -139,7 +139,7 @@ void write_tokenfile(Corpus *corp, SubCorpus *subc, string &structname, vector<s
         }
     }
 
-    log() << "writing token coverage for " << structname << endl;
+    log() << "writing token coverage for " << structname << std::endl;
 
     for (size_t i = 0; i < attrs.size(); i++) {
         for (uint64_t cov: tokencov[i])
@@ -148,7 +148,7 @@ void write_tokenfile(Corpus *corp, SubCorpus *subc, string &structname, vector<s
         delete its[i];
     }
 
-    log() << "finished writing token coverage for " << structname << endl;
+    log() << "finished writing token coverage for " << structname << std::endl;
 }
 
 
@@ -182,13 +182,13 @@ int main (int argc, char **argv) {
     }
 
     try {
-        log() << "opening corpus " << corpname << endl;
+        log() << "opening corpus " << corpname << std::endl;
         Corpus *corp = new Corpus(corpname);
         std::vector<string> attrnames;
 
         SubCorpus *subcorp = 0;
         if (not subc.empty()) {
-            log() << "opening subcorpus " << subc << endl;
+            log() << "opening subcorpus " << subc << std::endl;
             subcorp = new SubCorpus(corp, subc, false);
         }
 
@@ -196,20 +196,20 @@ int main (int argc, char **argv) {
             if (not subc.empty()) base = subc.substr(0, subc.size() - 5) + ".";
             else base = corp->get_conf("PATH");
         }
-        log() << "output prefix is " << base << endl;
+        log() << "output prefix is " << base << std::endl;
 
         if (!structname.empty() && !attrname.empty()) {
             attrnames.push_back(attrname);
             write_tokenfile(corp, subcorp, structname, attrnames, base);
         } else if (!structname.empty() && attrname.empty()) {
-            stringstream ss (corp->get_struct(string(structname))->get_conf("ATTRLIST"));
+			std::stringstream ss (corp->get_struct(string(structname))->get_conf("ATTRLIST"));
             while (getline(ss, attrname, ','))
                 attrnames.push_back(attrname);
             write_tokenfile(corp, subcorp, structname, attrnames, base);
         } else {
-            stringstream sss (corp->get_conf("STRUCTLIST"));
+			std::stringstream sss (corp->get_conf("STRUCTLIST"));
             while (getline(sss, structname, ',')) {
-                stringstream ss (corp->get_struct(string(structname))->get_conf("ATTRLIST"));
+				std::stringstream ss (corp->get_struct(string(structname))->get_conf("ATTRLIST"));
                 attrnames.clear();
                 while (getline(ss, attrname, ','))
                     attrnames.push_back(attrname);
@@ -219,7 +219,7 @@ int main (int argc, char **argv) {
 
         if (subcorp) delete subcorp;
         delete corp;
-    } catch (exception &e) {
+    } catch (std::exception &e) {
         log() << "ERROR: " << e.what() << std::endl;
         return 1;
     }

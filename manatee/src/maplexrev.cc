@@ -1,7 +1,7 @@
-// Copyright (c) 1999-2020  Pavel Rychly, Milos Jakubicek
+// Copyright (c) 1999-2024  Pavel Rychly, Milos Jakubicek
 
 #include "binfile.hh"
-#include <config.hh>
+#include <finlib/fstream.hh>
 #include <finlib/fromtof.hh>
 #include <finlib/lexicon.hh>
 #include <iostream>
@@ -10,23 +10,28 @@ using namespace std;
 
 
 static void usage (const char *progname) {
-    cerr << "usage: " << progname << " [-c] PATH_TO_lex.isrt\n"
-         << "    -c    input contains one collocation\n";
+    cerr << "usage: " << progname << " [-c] [-o OFFSET] PATH_TO_lex.isrt\n"
+         << "    -c    input contains one collocation\n"
+         << "    -o    shift all positions by OFFSET\n";
 }
 
 
 int main (int argc, char **argv)
 {
     bool colls = false;
+    NumOfPos offset = 0;
     const char *progname = argv[0];
     const char *lexpath = NULL;
     {
         // process options
         int c;
-        while ((c = getopt (argc, argv, "h?c")) != -1)
+        while ((c = getopt (argc, argv, "h?co:")) != -1)
             switch (c) {
             case 'c':
                 colls = true;
+                break;
+            case 'o':
+                offset = atoll(optarg);
                 break;
             default:
                 cerr << "unknown option (" << c << ")\n";
@@ -56,8 +61,8 @@ int main (int argc, char **argv)
                 coll = *ci;
                 ++ci;
                 co(isrt[id]);
-                co(pos);
-                co(coll);
+                co(pos + offset);
+                co(coll + offset);
             }
         } else {
             while (!ci) {
@@ -66,7 +71,7 @@ int main (int argc, char **argv)
                 pos = *ci;
                 ++ci;
                 co(isrt[id]);
-                co(pos);
+                co(pos + offset);
             }
         }
     } catch (exception &e) {

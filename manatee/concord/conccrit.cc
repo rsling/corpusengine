@@ -259,9 +259,6 @@ protected:
         strip_options (attr_opt);
         pa = c->get_attr (attr_opt);
         locale = pa->locale; // set default attribute locale
-        if (attr_opt.find('.') != string::npos
-            && CorpInfo::str2bool(c->get_conf(pa->name + ".MULTIVALUE")))
-            multisep = c->get_conf(pa->name + ".MULTISEP").c_str();
     }
     criteria_base (): ignore_case (false), retrograde (false), locale (NULL),
                       encoding (NULL), pa (NULL) {}
@@ -363,7 +360,10 @@ public:
     crit_pos_attr (Corpus *c, RangeStream *r, const string &attr,
                    const char *ctxstr)
         : criteria_base (c, r, attr),
-          ctx (prepare_context (c, ctxstr, true)) {}
+          ctx (prepare_context (c, ctxstr, true)) {
+            if (CorpInfo::str2bool(c->get_conf(pa->name + ".MULTIVALUE")))
+                multisep = c->get_conf(pa->name + ".MULTISEP").c_str();
+        }
     virtual ~crit_pos_attr() {
         delete ctx;
     }

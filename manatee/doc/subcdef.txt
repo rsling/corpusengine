@@ -22,6 +22,10 @@
 #   -CQL-
 #   full-cql-query
 #
+# =subcorpus template name containing %s
+#   structure
+#   *attributename [MINFREQ][%]
+#
 # FREQLISTATTRS specifies a list of attributes for which frequecy
 # lists should be precomputed.
 #
@@ -31,6 +35,15 @@
 #
 # Full-cql-query is any CQL query whose result (KWIC) is taken as subcorpus
 # definition.
+#
+# If the attribute name is prefixed by an asterisk, multiple subcorpora will be
+# generated, one for each attribute value, and the name must contain a %s placeholder
+# that will be replaced by the attrbitute value in the respective subcorpus.
+# If the attribute name is followed by an integer number, this can indicate minimum
+# frequency of structures bearing this attribute value for a subcorpus to be generated.
+# If this minimum frequency number is followed by the percent sign, it is to be interpreted
+# as the minimum percentage of tokens covered by this attribute value of all tokens
+# covered by the defining subcorpus structure.
 #
 # All strings starting with # are comments and are ignored to the end of line.
 #
@@ -56,3 +69,14 @@
 =same_as_book60
   -CQL-
   <bncdoc alltim="1960-1974" & wrimed="Book"/>
+
+
+# This generates a subcorpus for each of the bncdoc.alltyp values, if the value covers at least 5% of the sum of all bncdoc coverage.
+=text type %s
+ bncdoc
+ *alltyp 5%
+
+# This generates a subcorpus for each of the bncdoc.alltyp values, if there are at least 10 bncdoc structures having this value.
+=text type %s
+ bncdoc
+ *alltim 10

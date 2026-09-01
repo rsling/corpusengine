@@ -1,4 +1,4 @@
-// Copyright (c) 1999-2023  Pavel Rychly, Milos Jakubicek
+// Copyright (c) 1999-2026  Pavel Rychly, Milos Jakubicek
 
 #ifndef REGEXPLEX_HH
 #define REGEXPLEX_HH
@@ -19,7 +19,7 @@ FastStream *regexp2poss (Revidx &rev, lexicon *lex, const char *pattern,
                          const char *locale = NULL, const char *encoding = NULL, 
                          bool ignorecase = false, FastStream* filter_fs = NULL)
 {
-    unique_ptr<FastStream> filter_fs_ptr(filter_fs);
+    std::unique_ptr<FastStream> filter_fs_ptr(filter_fs);
     regexp_pattern pat (pattern, locale, encoding, ignorecase);
 
     if (pat.any())
@@ -34,10 +34,10 @@ FastStream *regexp2poss (Revidx &rev, lexicon *lex, const char *pattern,
             return rev.id2poss (id);
     }
 
-    vector<string> *parts = pat.disjoint_parts();
+    std::vector<std::string> *parts = pat.disjoint_parts();
     if (parts->size() && !ignorecase) {
         // pattern has form (word1|word2|word3|...)
-        vector<FastStream*> *fsv = new std::vector<FastStream*>;
+        std::vector<FastStream*> *fsv = new std::vector<FastStream*>;
         for (size_t i = 0; i < parts->size(); i++) {
             int id = lex->str2id ((*parts)[i].c_str());
             if (id >= 0)

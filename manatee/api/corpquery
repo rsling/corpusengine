@@ -81,7 +81,7 @@ def corp_query (corp, query, refattr, ctxSize, hardcut, attrs, structs,
         ctxSize = int(ctxSize)
         lrCtxSize = (ctxSize, ctxSize)
     except:
-        lrCtxSize = map(int, ctxSize.split(","))
+        lrCtxSize = list(map(int, ctxSize.split(",")))
 
     corp.set_default_attr(defattr)
     result = corp.eval_query (query)

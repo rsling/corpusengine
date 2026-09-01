@@ -1,4 +1,4 @@
-//  Copyright (c) 1999-2015  Pavel Rychly, Milos Jakubicek
+//  Copyright (c) 1999-2024  Pavel Rychly, Milos Jakubicek
 
 #ifndef CONCORD_HH
 #define CONCORD_HH
@@ -201,6 +201,7 @@ public:
     NumOfPos redfreq ();
     double compute_ARF();
     void sort (const char *crit, bool uniq = 0);
+    void reverse (); // reverse existing sort order
     void count_sort (const char *leftctx, const char *rightctx, 
                      const std::string &attr, bool words_only);
     void relfreq_sort (const char *leftctx, const char *rightctx, 

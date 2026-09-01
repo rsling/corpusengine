@@ -45,7 +45,7 @@ protected:
     IdStrGenerator *lexit;
     regexp_pattern *pat;
     int currid;
-    string currstr;
+    std::string currstr;
     bool finished;
     bool negative;
     void locate () {
@@ -67,7 +67,7 @@ public:
     }
     virtual void next() {locate();}
     virtual int getId() {return currid;}
-    virtual string getStr() {return currstr;}
+    virtual std::string getStr() {return currstr;}
     virtual bool end() {return finished;}
     virtual const int size() const {return lexit->size();}
     virtual ~regexp2idstrStream() {delete lexit; delete pat;}
@@ -78,10 +78,10 @@ Generator<int> *regexp2ids (lexicon *lex, const char *pattern,
         const char *locale, const char *encoding,
         bool ignorecase, const char *filter_pattern, FastStream *filter_fs)
 {
-    unique_ptr<FastStream> filter_fs_ptr(filter_fs);
-    unique_ptr<regexp_pattern> pat(new regexp_pattern (pattern, locale, encoding, ignorecase));
-    unique_ptr<Generator<int> > ids;
-    vector<string> *parts = pat->disjoint_parts();
+    std::unique_ptr<FastStream> filter_fs_ptr(filter_fs);
+    std::unique_ptr<regexp_pattern> pat(new regexp_pattern (pattern, locale, encoding, ignorecase));
+    std::unique_ptr<Generator<int> > ids;
+    std::vector<std::string> *parts = pat->disjoint_parts();
 
     if (pat->any()) {
         ids.reset(new SequenceGenerator<int> (0, lex->size() -1));
@@ -94,7 +94,7 @@ Generator<int> *regexp2ids (lexicon *lex, const char *pattern,
             ids.reset(new SequenceGenerator<int> (id, id));
     } else if (parts->size() && !ignorecase) {
         // pattern has form (word1|word2|word3|...)
-        unique_ptr<int[]> str_ids(new int[parts->size()]);
+        std::unique_ptr<int[]> str_ids(new int[parts->size()]);
         size_t i, j;
         for (i = 0, j = 0; i < parts->size(); i++) {
             int id = lex->str2id ((*parts)[i].c_str());
@@ -149,10 +149,10 @@ IdStrGenerator *regexp2strids (lexicon *lex, const char *pattern,
         const char *locale, const char *encoding,
         bool ignorecase, const char *filter_pattern, FastStream *filter_fs)
 {
-    unique_ptr<FastStream> filter_fs_ptr(filter_fs);
-    unique_ptr<regexp_pattern> pat(new regexp_pattern (pattern, locale, encoding, ignorecase));
-    unique_ptr<IdStrGenerator> ids;
-    vector<string> *parts = pat->disjoint_parts();
+    std::unique_ptr<FastStream> filter_fs_ptr(filter_fs);
+    std::unique_ptr<regexp_pattern> pat(new regexp_pattern (pattern, locale, encoding, ignorecase));
+    std::unique_ptr<IdStrGenerator> ids;
+    std::vector<std::string> *parts = pat->disjoint_parts();
 
     if (pat->any()) {
         ids.reset(lex->pref2strids(""));
@@ -165,7 +165,7 @@ IdStrGenerator *regexp2strids (lexicon *lex, const char *pattern,
         ids.reset(new SingleIdStrGenerator (id, pref));
     } else if (parts->size() && !ignorecase) {
         // pattern has form (word1|word2|word3|...)
-        unique_ptr<int[]> str_ids(new int[parts->size()]);
+        std::unique_ptr<int[]> str_ids(new int[parts->size()]);
         size_t i, j;
         for (i = 0, j = 0; i < parts->size(); i++) {
             int id = lex->str2id ((*parts)[i].c_str());

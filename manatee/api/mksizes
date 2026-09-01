@@ -47,6 +47,10 @@ if [ "$VIRTUAL" ]; then
 		echo "Computing sizes from segments of the virtual corpus"
 		SIZEFILES=
 		for SEG in $SEGMENTS; do
+			VIRTDEFDIR="$(dirname "$(corpinfo -g VIRTUAL "$CORPUS")")"
+			if echo $SEG | egrep -q '^\.'; then
+				SEG="$VIRTDEFDIR/$SEG"
+			fi
 			SEGPATH=`corpinfo -g PATH $SEG`
 			if [ ! -f $SEGPATH/sizes ]; then
 				echo "Compiling sizes for corpus segment: $SEG"

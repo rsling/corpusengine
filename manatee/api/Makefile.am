@@ -4,7 +4,7 @@ pkglib_LTLIBRARIES =
 
 dist_bin_SCRIPTS = concinfo corpquery decodevert freqs lslexarf \
    lsslex mksubc compilecorp mksizes devirt parencodevert mkstats corpcheck \
-   corpconfcheck corpdatacheck par2tokens tokens2dict dumpalign mkbidict \
+   corpconfcheck corpdatacheck corpvertcheck par2tokens tokens2dict dumpalign mkbidict \
    vertfork parmkdynattr mkisrt lex2fsa corpus4fsa addsatfiles
 
 if PYTHON_API_ENABLED

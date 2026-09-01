@@ -1,4 +1,4 @@
-// Copyright (c) 1999-2021  Pavel Rychly, Milos Jakubicek
+// Copyright (c) 1999-2026  Pavel Rychly, Milos Jakubicek
 
 #ifndef LEXICON_HH
 #define LEXICON_HH
@@ -57,7 +57,7 @@ public:
             currid = gen->next();
     }
     virtual int getId() {return currid;}
-    virtual string getStr() {return i2s->id2str(currid);}
+    virtual std::string getStr() {return i2s->id2str(currid);}
     virtual bool end() {return finished;}
     virtual const int size() const {return gen->size();}
 };

@@ -1,11 +1,12 @@
-//  Copyright (c) 1999-2015  Pavel Rychly, Milos Jakubicek
+//  Copyright (c) 1999-2026  Pavel Rychly, Milos Jakubicek
 
 #include "concord.hh"
 #include "levels.hh"
 #include <cstdlib>
 #include <cstring>
 
-using namespace std;
+using std::min;
+using std::max;
 
 //-------------------- simple_context --------------------
 class simple_context : public Concordance::context {

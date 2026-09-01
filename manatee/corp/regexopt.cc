@@ -77,7 +77,7 @@
 /* First part of user prologue.  */
 #line 1 "regexopt.y"
 
-//  Copyright (c) 2016-2023 Radoslav Rabara, Ondrej Herman, Milos Jakubicek
+//  Copyright (c) 2016-2026 Radoslav Rabara, Ondrej Herman, Milos Jakubicek
 #line 9 "regexopt.y"
 
 
@@ -92,6 +92,7 @@
 #include <iostream>
 #include "wordlist.hh"
 #include "regexopt.hh"
+using namespace std;
 #include "regexoptwalker.cc"
 
 string pattern;
@@ -115,7 +116,7 @@ extern "C" {
 Node *root;
 
 
-#line 119 "regexopt.cc"
+#line 120 "regexopt.cc"
 
 # ifndef YY_CAST
 #  ifdef __cplusplus
@@ -194,12 +195,12 @@ extern int regexoptdebug;
 #if ! defined REGEXOPTSTYPE && ! defined REGEXOPTSTYPE_IS_DECLARED
 union REGEXOPTSTYPE
 {
-#line 47 "regexopt.y"
+#line 48 "regexopt.y"
 
     const char *str;
     Node *node;
 
-#line 203 "regexopt.cc"
+#line 204 "regexopt.cc"
 
 };
 typedef union REGEXOPTSTYPE REGEXOPTSTYPE;
@@ -642,9 +643,9 @@ static const yytype_int8 yytranslate[] =
 /* YYRLINE[YYN] -- Source line where rule number YYN was defined.  */
 static const yytype_uint8 yyrline[] =
 {
-       0,    72,    72,    85,    89,    97,   101,   109,   113,   117,
-     121,   129,   139,   143,   148,   153,   160,   164,   171,   172,
-     173,   174,   175,   179,   180,   184,   185,   186,   190,   194
+       0,    73,    73,    86,    90,    98,   102,   110,   114,   118,
+     122,   130,   140,   144,   149,   154,   161,   165,   172,   173,
+     174,   175,   176,   180,   181,   185,   186,   187,   191,   195
 };
 #endif
 
@@ -1235,57 +1236,57 @@ yydestruct (const char *yymsg,
   switch (yykind)
     {
     case YYSYMBOL_ENUM: /* ENUM  */
-#line 63 "regexopt.y"
+#line 64 "regexopt.y"
             { delete[] ((*yyvaluep).str); }
-#line 1241 "regexopt.cc"
+#line 1242 "regexopt.cc"
         break;
 
     case YYSYMBOL_ESC: /* ESC  */
-#line 63 "regexopt.y"
+#line 64 "regexopt.y"
             { delete[] ((*yyvaluep).str); }
-#line 1247 "regexopt.cc"
+#line 1248 "regexopt.cc"
         break;
 
     case YYSYMBOL_NOMETA: /* NOMETA  */
-#line 63 "regexopt.y"
+#line 64 "regexopt.y"
             { delete[] ((*yyvaluep).str); }
-#line 1253 "regexopt.cc"
+#line 1254 "regexopt.cc"
         break;
 
     case YYSYMBOL_regex: /* regex  */
-#line 62 "regexopt.y"
+#line 63 "regexopt.y"
             { delete ((*yyvaluep).node); }
-#line 1259 "regexopt.cc"
+#line 1260 "regexopt.cc"
         break;
 
     case YYSYMBOL_regAlt: /* regAlt  */
-#line 62 "regexopt.y"
+#line 63 "regexopt.y"
             { delete ((*yyvaluep).node); }
-#line 1265 "regexopt.cc"
+#line 1266 "regexopt.cc"
         break;
 
     case YYSYMBOL_regPart: /* regPart  */
-#line 62 "regexopt.y"
+#line 63 "regexopt.y"
             { delete ((*yyvaluep).node); }
-#line 1271 "regexopt.cc"
+#line 1272 "regexopt.cc"
         break;
 
     case YYSYMBOL_regTerm: /* regTerm  */
-#line 62 "regexopt.y"
+#line 63 "regexopt.y"
             { delete ((*yyvaluep).node); }
-#line 1277 "regexopt.cc"
+#line 1278 "regexopt.cc"
         break;
 
     case YYSYMBOL_reStr: /* reStr  */
-#line 63 "regexopt.y"
+#line 64 "regexopt.y"
             { delete[] ((*yyvaluep).str); }
-#line 1283 "regexopt.cc"
+#line 1284 "regexopt.cc"
         break;
 
     case YYSYMBOL_nested: /* nested  */
-#line 62 "regexopt.y"
+#line 63 "regexopt.y"
             { delete ((*yyvaluep).node); }
-#line 1289 "regexopt.cc"
+#line 1290 "regexopt.cc"
         break;
 
       default:
@@ -1556,7 +1557,7 @@ yyreduce:
   switch (yyn)
     {
   case 2: /* program: regex  */
-#line 73 "regexopt.y"
+#line 74 "regexopt.y"
     {
         root = (yyvsp[0].node);
         if (root->first == root->last) {
@@ -1566,78 +1567,78 @@ yyreduce:
             delete origRoot;
         }
     }
-#line 1570 "regexopt.cc"
+#line 1571 "regexopt.cc"
     break;
 
   case 3: /* regex: regAlt  */
-#line 86 "regexopt.y"
+#line 87 "regexopt.y"
     {
         (yyval.node) = Node::createOr((yyvsp[0].node));
     }
-#line 1578 "regexopt.cc"
+#line 1579 "regexopt.cc"
     break;
 
   case 4: /* regex: regex OR regAlt  */
-#line 90 "regexopt.y"
+#line 91 "regexopt.y"
     {
         (yyval.node) = (yyvsp[-2].node);
         (yyval.node)->addChild((yyvsp[0].node));
     }
-#line 1587 "regexopt.cc"
+#line 1588 "regexopt.cc"
     break;
 
   case 5: /* regAlt: regPart  */
-#line 98 "regexopt.y"
+#line 99 "regexopt.y"
     {
         (yyval.node) = Node::createAnd((yyvsp[0].node));
     }
-#line 1595 "regexopt.cc"
+#line 1596 "regexopt.cc"
     break;
 
   case 6: /* regAlt: regAlt regPart  */
-#line 102 "regexopt.y"
+#line 103 "regexopt.y"
     {
         (yyval.node) = (yyvsp[-1].node);
         (yyval.node)->addChild((yyvsp[0].node));
     }
-#line 1604 "regexopt.cc"
+#line 1605 "regexopt.cc"
     break;
 
   case 7: /* regPart: regTerm  */
-#line 110 "regexopt.y"
+#line 111 "regexopt.y"
     {
         (yyval.node) = (yyvsp[0].node);
     }
-#line 1612 "regexopt.cc"
+#line 1613 "regexopt.cc"
     break;
 
   case 8: /* regPart: regTerm MORETHANONE  */
-#line 114 "regexopt.y"
+#line 115 "regexopt.y"
     {
         (yyval.node) = Node::createTwoAndMore((yyvsp[-1].node));
     }
-#line 1620 "regexopt.cc"
+#line 1621 "regexopt.cc"
     break;
 
   case 9: /* regPart: regTerm repetOne  */
-#line 118 "regexopt.y"
+#line 119 "regexopt.y"
     {
         (yyval.node) = Node::createOneAndMore((yyvsp[-1].node));
     }
-#line 1628 "regexopt.cc"
+#line 1629 "regexopt.cc"
     break;
 
   case 10: /* regPart: regTerm repetZero  */
-#line 122 "regexopt.y"
+#line 123 "regexopt.y"
     {
         delete (yyvsp[-1].node);
         (yyval.node) = Node::createSeparator();
     }
-#line 1637 "regexopt.cc"
+#line 1638 "regexopt.cc"
     break;
 
   case 11: /* regTerm: LPAREN nested RPAREN  */
-#line 130 "regexopt.y"
+#line 131 "regexopt.y"
     {
         if ((yyvsp[-1].node)->first == (yyvsp[-1].node)->last) {
             (yyval.node) = (yyvsp[-1].node)->first;
@@ -1647,78 +1648,78 @@ yyreduce:
             (yyval.node) = (yyvsp[-1].node);
         }
     }
-#line 1651 "regexopt.cc"
+#line 1652 "regexopt.cc"
     break;
 
   case 12: /* regTerm: LPAREN RPAREN  */
-#line 140 "regexopt.y"
+#line 141 "regexopt.y"
     {
         (yyval.node) = Node::createSeparator();
     }
-#line 1659 "regexopt.cc"
+#line 1660 "regexopt.cc"
     break;
 
   case 13: /* regTerm: ENUM  */
-#line 144 "regexopt.y"
+#line 145 "regexopt.y"
     {
         (yyval.node) = Node::createStr((yyvsp[0].str), true);
         delete[] (yyvsp[0].str);
     }
-#line 1668 "regexopt.cc"
+#line 1669 "regexopt.cc"
     break;
 
   case 14: /* regTerm: reStr  */
-#line 149 "regexopt.y"
+#line 150 "regexopt.y"
     {
         (yyval.node) = Node::createStr((yyvsp[0].str), false);
         delete[] (yyvsp[0].str);
     }
-#line 1677 "regexopt.cc"
+#line 1678 "regexopt.cc"
     break;
 
   case 15: /* regTerm: separator  */
-#line 154 "regexopt.y"
+#line 155 "regexopt.y"
     {
         (yyval.node) = Node::createSeparator();
     }
-#line 1685 "regexopt.cc"
+#line 1686 "regexopt.cc"
     break;
 
   case 16: /* reStr: NOMETA  */
-#line 161 "regexopt.y"
+#line 162 "regexopt.y"
     {
         (yyval.str) = (yyvsp[0].str);
     }
-#line 1693 "regexopt.cc"
+#line 1694 "regexopt.cc"
     break;
 
   case 17: /* reStr: ESC  */
-#line 165 "regexopt.y"
+#line 166 "regexopt.y"
     {
         (yyval.str) = (yyvsp[0].str);
     }
-#line 1701 "regexopt.cc"
+#line 1702 "regexopt.cc"
     break;
 
   case 28: /* nested: regAlt  */
-#line 191 "regexopt.y"
+#line 192 "regexopt.y"
     {
         (yyval.node) = Node::createOr((yyvsp[0].node));
     }
-#line 1709 "regexopt.cc"
+#line 1710 "regexopt.cc"
     break;
 
   case 29: /* nested: nested OR regAlt  */
-#line 195 "regexopt.y"
+#line 196 "regexopt.y"
     {
         (yyval.node) = (yyvsp[-2].node);
         (yyval.node)->addChild((yyvsp[0].node));
     }
-#line 1718 "regexopt.cc"
+#line 1719 "regexopt.cc"
     break;
 
 
-#line 1722 "regexopt.cc"
+#line 1723 "regexopt.cc"
 
       default: break;
     }
@@ -1942,7 +1943,7 @@ yyreturnlab:
   return yyresult;
 }
 
-#line 201 "regexopt.y"
+#line 202 "regexopt.y"
 
 
 FastStream *optimize_regex (WordList *attr, const char *regexPattern, const char *encoding) {

@@ -7,6 +7,7 @@
 #include "log.hh"
 #include <fstream>
 #include <iostream>
+#include <libgen.h>
 
 using namespace std;
 
@@ -34,6 +35,15 @@ VirtualCorpus* setup_virtcorp (const string &filename)
             vc->segs.push_back(empty_segment);
             seg = &vc->segs.back();
             line.erase(0,1);
+
+            if (!line.empty() && line[0] == '.') {
+                char virtdef_realpath[PATH_MAX];
+                if (realpath(filename.c_str(), virtdef_realpath) == 0)
+                    throw runtime_error("realpath failed");
+                char *virtdef_dirname = dirname(virtdef_realpath);
+                line = string(virtdef_dirname) + "/" + line;
+            }
+
             seg->corp = new Corpus (line);
         } else {
             if (! seg) {

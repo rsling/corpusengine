@@ -48,7 +48,7 @@ void write_freqs (NumOfPos size, const string &path, FreqArray *freqs, int mapsi
     }
     for (NumOfPos id = 0; id < size; id++) {
         Value64Type freq = freqs[id];
-        if (freq > numeric_limits<ValueType>::max()) {
+        if (freq > std::numeric_limits<ValueType>::max()) {
             delete freqfile;
             freqfile = NULL;
             FromFile<ValueType> frq32 (path + ".tmp");

@@ -1,4 +1,4 @@
-//  Copyright (c) 2016-2023  Milos Jakubicek
+//  Copyright (c) 2016-2026  Milos Jakubicek
 
 #include "config.hh"
 #include "keyword.hh"
@@ -7,6 +7,8 @@
 #include "sketch/wmap.hh"
 #include "stat/ngram.hh"
 #endif
+
+using namespace std;
 
 void usage()
 {
@@ -176,7 +178,8 @@ int main (int argc, char **argv)
     delete ngr;
 #endif
     delete c;
-    delete oc;
+    if (oc != c)
+        delete oc;
     return ret;
 }
 

@@ -1,4 +1,4 @@
-// Copyright (c) 1999-2021  Pavel Rychly, Milos Jakubicek
+// Copyright (c) 1999-2026  Pavel Rychly, Milos Jakubicek
 
 #ifndef POSATTR_HH
 #define POSATTR_HH
@@ -7,8 +7,6 @@
 #include "wordlist.hh"
 #include "fsop.hh"
 #include <exception>
-
-using namespace std;
 
 class CorpInfo;
 
@@ -72,6 +70,7 @@ class PosAttr : public WordList
 {
     Frequency *frq = NULL;
 public:
+    PosAttr () {}
     PosAttr (const string &path, const string &n,
              const string &loc="", const string &enc="", const string &fpath=""):
             WordList (path, fpath, n, loc, enc) {}

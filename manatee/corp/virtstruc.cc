@@ -1,11 +1,8 @@
-//  Copyright (c) 2012-2017  Pavel Rychly, Milos Jakubicek
+//  Copyright (c) 2012-2026  Pavel Rychly, Milos Jakubicek
 
 #include "corpus.hh"
 #include "virtcorp.hh"
 #include <iostream>
-
-using namespace std;
-
 
 class VirtualRanges: public ranges
 {

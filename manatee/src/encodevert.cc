@@ -415,8 +415,8 @@ public:
             }
             err_strip_space.emit_err (curr_fileline);
         }
-        if (end > 32767) {
-            end = 32767;
+        if (end > 32766) {
+            end = 32766;
             str[end] = 0;
             if (!curr_fileline) {
                 curr_fileline = fileline();
@@ -556,8 +556,8 @@ public:
             }
             err_strip_space.emit_err (curr_fileline);
         }
-        if (end > 32767) {
-            end = 32767;
+        if (end > 32766) {
+            end = 32766;
             str[end] = 0;
             if (!curr_fileline) {
                 curr_fileline = fileline();

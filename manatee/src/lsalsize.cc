@@ -1,4 +1,4 @@
-// Copyright (c) 2015 Milos Jakubicek
+// Copyright (c) 2015-2026 Milos Jakubicek
 
 #include "corpus.hh"
 #include <iostream>
@@ -6,7 +6,7 @@
 int main (int argc, char **argv)
 {
     if (argc < 3) {
-        cerr << "Usage: lsalsize <CORPUS1> <CORPUS2>\n";
+        std::cerr << "Usage: lsalsize <CORPUS1> <CORPUS2>\n";
         return 1;
     }
     Corpus c1 (argv[1]);
@@ -43,8 +43,8 @@ int main (int argc, char **argv)
         rs->next();
     }
 
-    cout << c1.get_conffile() << " " << c1_size << " "
-         << c2.get_conffile() << " " << c2_size << "\n";
+    std::cout << c1.get_conffile() << " " << c1_size << " "
+              << c2.get_conffile() << " " << c2_size << "\n";
 }
 
 // vim: ts=4 sw=4 sta et sts=4 si cindent tw=80:

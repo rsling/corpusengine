@@ -23,12 +23,12 @@ bool check_string (string &str, vector<regexp_pattern*> pos_filters, vector<rege
 }
 
 class AllowMissingFrequency : public Frequency {
-    unique_ptr<Frequency> src;
+    std::unique_ptr<Frequency> src;
 public:
     AllowMissingFrequency (WordList *wl, const char *frqtype) {
         try {
             src.reset(wl->get_stat(frqtype));
-        } catch (FileAccessError&) {}
+        } catch (FileAccessError&) {errno = 0;}
     }
     double freq(int id) {return src ? src->freq(id) : -1;}
 };

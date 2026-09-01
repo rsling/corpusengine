@@ -1,4 +1,4 @@
-// Copyright (c) 1999-2021  Pavel Rychly, Milos Jakubicek
+// Copyright (c) 1999-2025  Pavel Rychly, Milos Jakubicek
 
 #include "lexicon.hh"
 #include "binfile.hh"
@@ -49,15 +49,17 @@ public:
 class FSAPrefixGenerator: public IdStrGenerator {
 protected:
     fsa *aut;
-    MapBinFile<lexpos> *lsrtf;
+    MapBinFile<lexpos> *lsrtf, *midx;
+    MapBinFile<char> *tc;
     bool finished;
     search_data data;
     int currid, count;
     string prefix;
 public:
     // default (empty) p means to generate all strings
-    FSAPrefixGenerator (fsa* a, MapBinFile<lexpos> *l, const char *p=""):
-        aut(a), lsrtf(l), finished(false), prefix(p) {
+    FSAPrefixGenerator (fsa* a, MapBinFile<lexpos> *l, const char *p="",
+                        MapBinFile<lexpos> *m = NULL, MapBinFile<char> *t = NULL):
+        aut(a), lsrtf(l), midx(m), tc(t), finished(false), prefix(p) {
         int error;
         if (prefix.size()) { // dump words prefixed by p
             fsa_res r = find_number (aut, (const unsigned char*) prefix.c_str());
@@ -97,7 +99,12 @@ public:
         }
     }
     virtual int getId() {return (lsrtf ? (*lsrtf)[currid] : currid);}
-    virtual string getStr() {return prefix + (char*) data.candidate;}
+    virtual string getStr() {
+        if (midx && tc && (*midx)[getId()] != 0)
+            return (const char*) tc->at((*midx)[getId()]-1);
+        else
+            return prefix + (char*) data.candidate;
+    }
     virtual bool end() {return finished;}
     virtual const int size() const {return count;}
     virtual ~FSAPrefixGenerator() {fsa_dump_search_close(&data);}
@@ -169,7 +176,7 @@ gen_map_lexicon::gen_map_lexicon (const string &filename)
       lovff (NULL), lsrtf (new MapBinFile<lexpos>(filename + ".lex.srt"))
 {
     try { lovff = new MapBinFile<lexpos> (filename + ".lex.ovf"); }
-    catch (FileAccessError&) {}
+    catch (FileAccessError&) {errno = 0;}
 #if defined(LEXICON_USE_FSA3)
     if (fsa_init (&lexa, (filename + ".fsa").c_str()))
         lisrtf = NULL;
@@ -283,30 +290,38 @@ gen_map_lexicon::pref2strids (const char *str)
 
 class fsa_lexicon : public lexicon {
     fsa lexa;
-    MapBinFile<lexpos> *lsrtf, *lisrtf;
+    MapBinFile<lexpos> *lsrtf = NULL, *lisrtf = NULL, *midx = NULL;
+    MapBinFile<char> *tc = NULL;
 public:
     fsa_lexicon (const string &path)  {
         if (fsa_init (&lexa, (path + ".fsa").c_str()))
             throw FileAccessError (path, "failed to open FSA lexicon");
         try {
             lsrtf = new MapBinFile<lexpos> (path + ".lex.srt");
-        } catch (FileAccessError&) {lsrtf = NULL; errno = 0;}
+        } catch (FileAccessError&) {errno = 0;}
         try {
             lisrtf = new MapBinFile<lexpos> (path + ".lex.isrt");
-        } catch (FileAccessError&) {lisrtf = NULL; errno = 0;}
+        } catch (FileAccessError&) {errno = 0;}
+        try {
+            midx = new MapBinFile<lexpos>(path + ".tc.midx");
+            tc = new MapBinFile<char>(path + ".tc.lex");
+        } catch (FileAccessError&) {errno = 0;}
     }
-    virtual ~fsa_lexicon() {fsa_destroy (&lexa); delete lsrtf; delete lisrtf;}
+    virtual ~fsa_lexicon() {fsa_destroy (&lexa); delete lsrtf; delete lisrtf; delete midx; delete tc;}
     virtual const int size() const {return lexa.count;}
     virtual const char* id2str (int id) {
         if (id < 0)
             return "";
         if (lisrtf)
             id = (*lisrtf)[id];
-        return (const char*) find_word (&lexa, id);
+        if (midx && tc && (*midx)[id] != 0)
+            return (const char*) tc->at((*midx)[id]-1);
+        else
+            return (const char*) find_word (&lexa, id);
     }
     virtual int str2id (const char *str) {return ::str2id (&lexa, lsrtf, str);}
     virtual Generator<int> *pref2ids (const char *str) {return ::pref2ids (&lexa, lsrtf, str);}
-    virtual IdStrGenerator *pref2strids (const char *str) {return new FSAPrefixGenerator(&lexa, lsrtf, str);}
+    virtual IdStrGenerator *pref2strids (const char *str) {return new FSAPrefixGenerator(&lexa, lsrtf, str, midx, tc);}
 };
 
 #endif

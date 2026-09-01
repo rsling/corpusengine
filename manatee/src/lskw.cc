@@ -1,4 +1,4 @@
-//  Copyright (c) 2016-2020  Milos Jakubicek
+//  Copyright (c) 2016-2026  Milos Jakubicek
 
 #include "config.hh"
 #include "keyword.hh"
@@ -6,6 +6,8 @@
 #ifdef SKETCH_ENGINE
 #include "sketch/wmap.hh"
 #endif
+
+using namespace std;
 
 void usage()
 {
@@ -168,8 +170,10 @@ int main (int argc, char **argv)
     }
     delete c1;
     delete c2;
-    delete oc1;
-    delete oc2;
+    if (c1 != oc1)
+        delete oc1;
+    if (c2 != oc2)
+        delete oc2;
     return ret;
 }
 

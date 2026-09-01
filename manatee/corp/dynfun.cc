@@ -1,4 +1,4 @@
-//  Copyright (c) 1999-2023  Pavel Rychly, Milos Jakubicek
+//  Copyright (c) 1999-2024  Pavel Rychly, Milos Jakubicek
 
 #include "dynfun.hh"
 #include "utf8.hh"
@@ -6,7 +6,6 @@
 #include <cstdio>
 #include <cstdarg>
 #include <dlfcn.h>
-#include <memory>
 
 //-------------------- internal_funs --------------------
 
@@ -145,6 +144,11 @@ DynFun_base::~DynFun_base()
 
 //-------------------- DynFun_* --------------------
 
+template <class ArgType, class ArgTypeConv>
+inline ArgTypeConv conv (ArgType arg) {return arg;}
+template <>
+inline const char * conv<std::string, const char*> (std::string arg) {return arg.c_str();}
+
 class DynFun_0: public DynFun_base {
 public:
     typedef const char * (*type)(const char *);
@@ -154,46 +158,42 @@ public:
         {return type(fn)(x);}
 };
 
-template <class ArgType>
+template <class ArgType, class ArgTypeConv=ArgType>
 class DynFun_1: public DynFun_base {
 public:
-    typedef const char * (*type)(const char *, ArgType);
+    typedef const char * (*type)(const char *, ArgTypeConv);
     ArgType op;
     DynFun_1 (const char *libpath, const char *funname, ArgType op)
         : DynFun_base(libpath, funname), op(op) {}
     virtual const char * operator() (const char *x)
-        {return type(fn)(x, op);}
+        {return type(fn)(x, conv<ArgType,ArgTypeConv>(op));}
 };
 
-template <class Arg1Type, class Arg2Type>
+template <class Arg1Type, class Arg2Type, class Arg1TypeConv=Arg1Type, class Arg2TypeConv=Arg2Type>
 class DynFun_2: public DynFun_base {
 public:
-    typedef const char * (*type)(const char *, Arg1Type, Arg2Type);
+    typedef const char * (*type)(const char *, Arg1TypeConv, Arg2TypeConv);
     Arg1Type op1;
     Arg2Type op2;
     DynFun_2 (const char *libpath, const char *funname, 
               Arg1Type op1, Arg2Type op2)
         : DynFun_base(libpath, funname), op1(op1), op2(op2) {}
     virtual const char * operator() (const char *x)
-        {return type(fn)(x, op1, op2);}
+        {return type(fn)(x, conv<Arg1Type,Arg1TypeConv>(op1), conv<Arg2Type,Arg2TypeConv>(op2));}
 };
 
-
-typedef std::shared_ptr<char> heapstr;
 typedef DynFun_1<int> DynFun_i;
 typedef DynFun_1<char> DynFun_c;
-typedef DynFun_1<heapstr> DynFun_s;
+typedef DynFun_1<std::string, const char *> DynFun_s;
 typedef DynFun_2<int, int> DynFun_ii;
 typedef DynFun_2<int, char> DynFun_ic;
-typedef DynFun_2<int, heapstr> DynFun_is;
+typedef DynFun_2<int, std::string, int, const char*> DynFun_is;
 typedef DynFun_2<char, int> DynFun_ci;
 typedef DynFun_2<char, char> DynFun_cc;
-typedef DynFun_2<char, heapstr> DynFun_cs;
-typedef DynFun_2<heapstr, int> DynFun_si;
-typedef DynFun_2<heapstr, char> DynFun_sc;
-typedef DynFun_2<heapstr, heapstr> DynFun_ss;
-
-#define copystr(X) heapstr(strdup(X), std::free)
+typedef DynFun_2<char, std::string, char, const char*> DynFun_cs;
+typedef DynFun_2<std::string, int, const char*> DynFun_si;
+typedef DynFun_2<std::string, char, const char*> DynFun_sc;
+typedef DynFun_2<std::string, std::string, const char*, const char*> DynFun_ss;
 
 //-------------------- createDynFun --------------------
 
@@ -214,7 +214,7 @@ DynFun *createDynFun (const char *type, const char *libpath,
         va_end(va);
         switch (type[0]) {
         case 's':
-            return new DynFun_s (libpath, funname, copystr (arg1));
+            return new DynFun_s (libpath, funname, arg1);
         case 'i':
             return new DynFun_i (libpath, funname, atol (arg1));
         case 'c':
@@ -227,21 +227,17 @@ DynFun *createDynFun (const char *type, const char *libpath,
         case 's':
             switch (type[1]) {
             case 's':
-                return new DynFun_ss (libpath, funname, 
-                                      copystr (arg1), copystr (arg2));
+                return new DynFun_ss (libpath, funname, arg1, arg2);
             case 'i':
-                return new DynFun_si (libpath, funname, 
-                                      copystr (arg1), atol (arg2));
+                return new DynFun_si (libpath, funname, arg1, atol (arg2));
             case 'c':
-                return new DynFun_sc (libpath, funname, 
-                                      copystr (arg1), arg2[0]);
+                return new DynFun_sc (libpath, funname, arg1, arg2[0]);
             }
             break;
         case 'i':
             switch (type[1]) {
             case 's':
-                return new DynFun_is (libpath, funname, 
-                                      atol (arg1), copystr (arg2));
+                return new DynFun_is (libpath, funname, atol (arg1), arg2);
             case 'i':
                 return new DynFun_ii (libpath, funname, atol (arg1), atol (arg2));
             case 'c':
@@ -251,7 +247,7 @@ DynFun *createDynFun (const char *type, const char *libpath,
         case 'c':
             switch (type[1]) {
             case 's':
-                return new DynFun_cs (libpath, funname, arg1[0], copystr (arg2));
+                return new DynFun_cs (libpath, funname, arg1[0], arg2);
             case 'i':
                 return new DynFun_ci (libpath, funname, arg1[0], atol (arg2));
             case 'c':

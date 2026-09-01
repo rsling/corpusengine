@@ -1,4 +1,4 @@
-//  Copyright (c) 1999-2018  Pavel Rychly, Milos Jakubicek
+//  Copyright (c) 1999-2026  Pavel Rychly, Milos Jakubicek
 
 #ifndef CORPUS_HH
 #define CORPUS_HH
@@ -12,16 +12,17 @@
 #include "wordlist.hh"
 #include <vector>
 #include <unordered_set>
+#include <frsop.hh>
 
-using namespace std;
+using std::vector;
 
 class Structure;
 
 class Corpus {
 public:
     typedef enum {Corpus_type, Struct_type} type_t;
-    typedef vector<pair<string,PosAttr*> > VSA;
-    typedef vector<pair<string,Structure*> > VSS;
+    typedef vector<std::pair<string,PosAttr*> > VSA;
+    typedef vector<std::pair<string,Structure*> > VSS;
 protected:
     struct AlignedCorpus {
         string corp_name;
@@ -53,11 +54,11 @@ public:
     virtual ~Corpus ();
     virtual RangeStream *filter_query (RangeStream *s) {return s;}
     virtual IDPosIterator *filter_idpos (IDPosIterator *it) {return it;}
-    PosAttr *get_attr (const string &name, bool struct_attr = false);
+    virtual PosAttr *get_attr (const string &name, bool struct_attr = false);
     PosAttr *get_default_attr();
     void set_default_attr (const string &attname);
     void set_reference_corpus (const string &refcorp);
-    Structure *get_struct (const string &name);
+    virtual Structure *get_struct (const string &name);
     virtual Position size() {
         return get_default_attr()->size();
     }
@@ -88,11 +89,14 @@ public:
     void compile_frq (const char *attr);
     void compile_arf (const char *attr);
     void compile_aldf (const char *attr);
-    void freq_dist (RangeStream *r, ostream &out, const char *crit,
+    void freq_dist (RangeStream *r, std::ostream &out, const char *crit,
                     NumOfPos limit);
     void freq_dist (RangeStream *r, const char *crit, NumOfPos limit,
                     vector<string> &words, vector<NumOfPos> &freqs,
                     vector<NumOfPos> &norms);
+    void freq_dist_docf (RangeStream *r, const char *crit, NumOfPos limit,
+                         vector<string> &words, vector<NumOfPos> &freqs,
+                         vector<NumOfPos> &norms);
     virtual bool is_complement() { return false; }
     virtual WordList *get_wordlist (const string &path);
 };
@@ -108,6 +112,7 @@ public:
 private:
     NumOfPos cached_size = -1;
 public:
+    Structure (CorpInfo *i) : Corpus (i, Struct_type) {}
     Structure (CorpInfo *i, const string &path, const string &n, Corpus *c);
     Structure (CorpInfo *i, const string &n, VirtualCorpus *vc);
     virtual ~Structure() {delete rng;}
@@ -142,6 +147,107 @@ void wordlist (WordList *wl, const char *wlpat, vector<Frequency*> &addfreqs, Fr
 void calc_average_structattr (Corpus *c, const char *structname,
                               const char *attrname, RangeStream *q, double &avg,
                               NumOfPos &docf);
+
+class EmptyCorpus : public Corpus {
+public:
+    class EmptyAttr : public PosAttr
+    {
+    public:
+        EmptyAttr () {}
+        virtual ~EmptyAttr () {}
+        virtual int pos2id (Position pos) {return 0;}
+        virtual const char* pos2str (Position pos) {return "";}
+        virtual IDIterator *posat (Position pos) {return new DummyIDIter();}
+        virtual TextIterator *textat (Position pos) {return new DummyTextIter("");}
+        virtual FastStream *regexp2poss (const char *pat, bool ignorecase) {
+            return new EmptyStream();
+        }
+        virtual FastStream *compare2poss (const char *pat, int cmp, bool ignorecase) {
+            return new EmptyStream();
+        }
+        virtual NumOfPos freq (int id) {return 0;}
+        virtual NumOfPos size() {return 0;}
+        virtual int id_range() {return 0;}
+        virtual const char* id2str (int id) {return "";}
+        virtual int str2id (const char *str) {return 0;}
+        virtual Generator<int>* regexp2ids(const char*, bool, const char*) {
+            return new EmptyGenerator<int>();
+        }
+        virtual IdStrGenerator *regexp2strids (const char *pat, bool ignorecase, const char *filter_pat = NULL) {
+            return new EmptyIdStrGenerator();
+        }
+        virtual FastStream *id2poss (int id) {return new EmptyStream();}
+        virtual IDPosIterator *idposat (Position pos) {return new DummyIDPosIter(new EmptyStream());}
+        virtual IdStrGenerator* dump_str() {return new EmptyIdStrGenerator;}
+    };
+    class EmptyStructure: public Structure {
+        class emptyranges : public ranges{
+        public:
+            emptyranges () {};
+            virtual ~emptyranges() {};
+            virtual NumOfPos size () {return 0;}
+            virtual Position beg_at (NumOfPos idx) {return 0;}
+            virtual Position end_at (NumOfPos idx) {return 0;}
+            virtual NumOfPos num_at_pos (Position pos) {return 0;}
+            virtual NumOfPos num_next_pos (Position pos) {return 0;}
+            virtual RangeStream *whole() {return new Pos2Range(new EmptyStream());}
+            virtual RangeStream *part(FastStream *p) {return new Pos2Range(new EmptyStream());}
+            virtual int nesting_at (NumOfPos idx) {return 0;}
+        };
+        friend class EmptyCorpus;
+        std::unordered_set<std::string> attrs;
+    public:
+        EmptyStructure (CorpInfo *ci) : Structure (ci) { rng = new emptyranges(); }
+        virtual ~EmptyStructure() {}
+        virtual Position size () {return 0;}
+        virtual Position search_size () {return 0;}
+        virtual bool is_complement() {return false;}
+        virtual FastStream *part_nums (RangeStream *r) {return new EmptyStream();}
+        virtual PosAttr *get_attr (const string &n, bool sa = false) {
+            if (attrs.find(n) != attrs.end())
+                return &EmptyCorpus::ea;
+            throw AttrNotFound(n);
+        }
+    };
+    static EmptyAttr ea;
+    EmptyCorpus (const string &corp_name) : Corpus (corp_name) {
+        std::string token;
+        std::stringstream ss(Corpus::get_conf("ATTRLIST"));
+        while (std::getline(ss, token, ','))
+            attrs.emplace(token);
+        ss.clear();
+        ss.str(Corpus::get_conf("STRUCTLIST"));
+        while (std::getline(ss, token, ','))
+            structs.emplace(token, conf->find_struct (token));
+        ss.clear();
+        ss.str(Corpus::get_conf("STRUCTATTRLIST"));
+        while (std::getline(ss, token, ',')) {
+            size_t dot = token.find('.');
+            structs.at(token.substr(0, dot)).attrs.emplace(token.substr(dot + 1));
+        }
+    }
+    virtual ~EmptyCorpus () {}
+    virtual PosAttr *get_attr (const string &n, bool sa = false) {
+        if (attrs.find(n) != attrs.end())
+            return &ea;
+        throw AttrNotFound(n);
+    }
+    virtual Structure *get_struct (const string &name) {
+        auto it = structs.find(name);
+        if (it != structs.end())
+            return &(it->second);
+        throw AttrNotFound(name);
+    }
+    virtual WordList *get_wordlist (const string &path) {
+        if (path.length() >= 5 && !path.compare(path.length() - 5, 5, "/TERM"))
+            return &ea;
+        throw AttrNotFound(path);
+    }
+private:
+    std::unordered_set<std::string> attrs;
+    std::unordered_map<std::string, EmptyStructure> structs;
+};
+
 #endif
 
 // vim: ts=4 sw=4 sta et sts=4 si cindent tw=80:

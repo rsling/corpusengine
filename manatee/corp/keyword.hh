@@ -6,6 +6,8 @@
 #include <fstream>
 #include <iterator>
 
+using std::unordered_set;
+
 struct kwitem {
     int id1, id2;
     float score;

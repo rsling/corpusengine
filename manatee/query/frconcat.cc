@@ -394,6 +394,8 @@ bool RSFindBack::next ()
     if (++curridx < buff.size()) {
         return true;
     } else {
+        if (src->end())
+            return false;
         Position p = buff.back().beg;
         buff.push_back (rangeitem (src->peek_beg(), src->peek_end()));
         strip_buff (p);
@@ -403,12 +405,14 @@ bool RSFindBack::next ()
 
 Position RSFindBack::peek_beg () const 
 {
-    return buff [curridx].beg;
+    if (curridx < buff.size()) return buff [curridx].beg;
+    else return finval;
 }
 
 Position RSFindBack::peek_end () const 
 {
-    return buff [curridx].end;
+    if (curridx < buff.size()) return buff [curridx].end;
+    else return finval;
 }
 
 void RSFindBack::add_labels (Labels &lab) const

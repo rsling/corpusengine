@@ -1,7 +1,4 @@
 #!/usr/bin/python3
-from __future__ import print_function
-from __future__ import unicode_literals
-
 import sys
 import os
 import subprocess
@@ -57,43 +54,6 @@ for attr in attrs + structattrs:
     else:
         nondynattrs.append(attr)
 
-# optional VERTICAL checking
-if '--check-vertical' in sys.argv and not C.get_conf('VIRTUAL'):
-    print(" * vertical")
-    vertical = C.get_conf('VERTICAL').strip()
-    if vertical.startswith('|'):
-        p = subprocess.Popen(vertical[1:] + '| head', shell=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
-        out, err = p.communicate()
-        if p.returncode != 0:
-            error("VERTICAL command '%s' failed" % vertical[1:])
-        elif not out:
-            error("VERTICAL command '%s' produces empty output" % vertical[1:])
-        else:
-            num_attrs = len([a for a in nondynattrs if '.' not in a])
-            sample_lines = [l for l in out.splitlines() if not l.startswith(b'<')]
-            for sample_line in sample_lines:
-                sample_line_len = len(sample_line.split(b'\t'))
-                if sample_line_len != num_attrs:
-                    warning('Number of columns in vertical (%d) does not match number of attributes'
-                            ' (%d) in line:".' % (sample_line_len, num_attrs))
-                    warning(sample_line.strip())
-                    break
-    else:
-        if not os.path.isfile(vertical):
-            error("VERTICAL file %s does not exist" % vertical)
-        else:
-            p = subprocess.Popen(['head', vertical], stdout=subprocess.PIPE, stderr=subprocess.PIPE)
-            out, err = p.communicate()
-            num_attrs = len([a for a in nondynattrs if '.' not in a])
-            sample_lines = [l for l in out.splitlines() if not l.startswith(b'<')]
-            for sample_line in sample_lines:
-                sample_line_len = len(sample_line.split(b'\t'))
-                if sample_line_len != num_attrs:
-                    warning('Number of columns in vertical (%d) does not match number of attributes'
-                            ' (%d) in line:".' % (sample_line_len, num_attrs))
-                    warning(sample_line.strip())
-                    break
-
 attribs = {}
 print(" * lexicon queries")
 for attr in attrs + structattrs:
@@ -133,13 +93,13 @@ for attr in dynattrs:
 print(" * word sketches")
 wsdef = C.get_conf('WSDEF')
 if wsdef:
-    import wmap
     wsbase = C.get_conf('WSBASE')
     if not works('parws "%s" "%s" "%s" -1 | tail -n 1 | grep "with 0 errors"' % (corpname, wsdef, wsbase)):
         error("Gramrel lexicon verification ended with errors")
     elif not C.get_conf('VIRTUAL') and not os.path.isfile('%s.map0.com' % wsbase):
         warning("old word sketch format (file %s not found)" % ('%s.map0.com' % wsbase))
     else:
+        import wmap
         comvec = wmap.IntVector()
         try:
             wmap1 = wmap.WMap(wsbase, C, 0, "")
@@ -153,6 +113,33 @@ if wsdef:
                 warning("word sketch is empty")
             else:
                 raise
+
+print(" * WSPOSLIST")
+wsattr = C.get_conf('WSATTR')
+if wsdef and wsattr.startswith('lempos'):
+    wsp_line = [ll for ll in open(wsdef, encoding='utf-8') if ll.startswith('*WSPOSLIST')]
+    if wsp_line:
+        wsposlist = wsp_line[0].strip()[11:].strip('"')
+    else:
+        wsposlist = C.get_conf('WSPOSLIST')
+    try:
+        sep = wsposlist[0]
+        parts = wsposlist[1:].split(sep)
+        expected = set(parts[i+1] for i in range(0, len(parts), 2))
+    except IndexError:
+        error("Invalid WSPOSLIST")
+    else:
+        import wmap
+        ws = wmap.WMap(C.get_conf("WSBASE"))
+        a = attribs[wsattr]
+        found = set()
+        for i in range(ws.size()):
+            lempos = a.id2str(ws.getid())
+            found.add(lempos[-2:])
+            ws.next()
+        unexpected = found - expected
+        if unexpected:
+            error('Suffixes %s present in sketches but not in WSPOSLIST' % ','.join(unexpected))
 
 print(" * sizes")
 sizesfile = os.path.join(C.get_conf('PATH'), 'sizes')

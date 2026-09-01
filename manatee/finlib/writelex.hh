@@ -81,7 +81,7 @@ public:
     write_fsalex (const std::string &filename, bool write_lexfiles = true, bool append = true);
     ~write_fsalex ();
     int str2id(const char *str);
-    int size() {return nextid;}
+    int size() {return nextid - 1;}
 };
 
 #endif

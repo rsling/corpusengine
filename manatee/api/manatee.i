@@ -1,5 +1,5 @@
 /* -*- C++ -*- */
-//  Copyright (c) 1999-2020  Pavel Rychly, Milos Jakubicek
+//  Copyright (c) 1999-2024  Pavel Rychly, Milos Jakubicek
 
 %module manatee
 
@@ -160,8 +160,8 @@ public:
             return self->regexp2ids(pat, false, filter_pat);
         }
     }
-    /** Iterates over all strings */
-    virtual Generator<std::string> *dump_str();
+    /** Iterates over all strings and IDs*/
+    virtual IdStrGenerator *dump_str();
     /** Gets frequency of a given ID */
     virtual NumOfPos freq (int id) throw (FileAccessError);
     /** Gets size (number of positions) of a given ID */
@@ -268,6 +268,163 @@ public:
     void freq_dist (DisownRangeStream *r, const char *crit, int limit,
                     Tokens &words, std::vector<NumOfPos> &freqs,
                     std::vector<NumOfPos> &norms);
+    /** Compute frequency distribution of the input RangeStream
+     * @param[in] r Source RangeStream
+     * @param[in] crit Distribution criteria
+     * @param[in] limit Minimum frequency
+     * @param[out] words Resulting attribute values
+     * @param[out] freqs Resulting frequencies
+     * @param[out] docfs Resulting document frequencies
+     */
+    void freq_dist_docf (DisownRangeStream *r, const char *crit, int limit,
+                         Tokens &words, std::vector<NumOfPos> &freqs,
+                         std::vector<NumOfPos> &docfs);
+    /** Open wordlist at the given path */
+    WordList *get_wordlist (const std::string path) throw (FileAccessError);
+
+    %newobject eval_query;
+    %newobject filter_fstream;
+    %extend {
+        /** Creates PosAttr for the given corpus structure positional attribute name */
+        PosAttr* get_struct_attr (const char *name)
+            throw (AttrNotFound) {
+            return self->get_attr(name, true);
+        }
+        /** freq_dist() variant for FastStream */
+        void freq_dist (DisownFastStream *r, const char *crit, int limit,
+                        Tokens &words, std::vector<NumOfPos> &freqs,
+                        std::vector<NumOfPos> &norms) {
+            self->freq_dist (new Pos2Range(r),crit,limit,words,freqs,norms);
+        }
+        void freq_dist_from_fs (DisownFastStream *r, const char *crit, int limit,
+                        Tokens &words, std::vector<NumOfPos> &freqs,
+                        std::vector<NumOfPos> &norms) {
+            self->freq_dist (new Pos2Range(r),crit,limit,words,freqs,norms);
+        }
+        /** Creates RangeStream from FastStream */
+        RangeStream *Pos2Range (DisownFastStream *f) {
+            return new Pos2Range (f);
+        }
+        /** Creates FastStream from RangeStream */
+        FastStream *Range2Pos (DisownRangeStream *r) {
+            return new BegsOfRStream (r);
+        }
+        /** Evaluates CQL query and returns resulting RangeStream*/
+        RangeStream *eval_query (const char *query) {
+            return self->filter_query (eval_cqpquery 
+                                 ((std::string (query) + ';').c_str(), self));
+        }
+        /** Filters the given FastStream by this (sub)corpus */
+        FastStream *filter_fstream (DisownFastStream *s) {
+            return new BegsOfRStream (self->filter_query (new Pos2Range(s)));
+        }
+        /** Gets number of remaining ranges in the stream */
+        NumOfPos count_rest (DisownFastStream *s) {
+            RangeStream *rs = self->filter_query (new Pos2Range(s));
+            NumOfPos cnt = 0;
+            while (!rs->end()) {
+                cnt++;
+                rs->next();
+            }
+            delete rs;
+            return cnt;
+        }
+
+        /** Gets the frequencies of structure attribute values */
+        void count_structattr_vals(const char* structname, const char *saname,
+                bool docsizes, std::vector<NumOfPos> &freqs) {
+            Structure *struc = self->get_struct(structname);
+            PosAttr *wlattr = struc->get_attr(saname);
+            freqs.resize(wlattr->id_range());
+            for (ssize_t i = 0; i < wlattr->id_range(); i++) {
+                RangeStream *rs =
+                    self->filter_query(struc->rng->part(wlattr->id2poss(i)));
+                while(!rs->end()) {
+                    if(docsizes) freqs[i] += 1;
+                    else freqs[i] += rs->peek_end() - rs->peek_beg();
+                    rs->next();
+                }
+                delete rs;
+            }
+        }
+    }
+};
+
+/** Corpus */
+class EmptyCorpus : public Corpus {
+public:
+    /** Opens corpus corp_name */
+    EmptyCorpus (const char *corp_name) throw (CorpInfoNotFound);
+    /** Gets corpus size */
+    NumOfPos size();
+    /** Gets corpus search size (differs from size() for subcorpora) */
+    NumOfPos search_size();
+    /** Creates PosAttr for the given corpus positional attribute name */
+    PosAttr* get_attr (const char *name, bool struct_attr = false) throw (AttrNotFound);
+    /** Creates Structure for the given corpus structure name */
+    Structure* get_struct (const char *name) throw (AttrNotFound);
+    /** Gets the INFO attribute of this corpus */
+    const std::string get_info();
+    /** Gets the given configuration option of this corpus */
+    const std::string get_conf (const char *item);
+    /** Gets the name of the corpus configuration file */
+    const std::string get_conffile ();
+    /** Gets the path to the corpus configuration file */
+    const std::string get_confpath ();
+    /** Sets default attribute to attname */
+    void set_default_attr (const char *attname) throw (AttrNotFound);
+    /** Sets the refence corpus to refcorp */
+    void set_reference_corpus (const char *refcorp) throw (AttrNotFound);
+    %newobject filter_query;
+    /** Filters the given RangeStream by this (sub)corpus */
+    RangeStream *filter_query (DisownRangeStream *s);
+    /** Gets sizes overview */
+    const std::string get_sizes();
+    /**
+     * Computes attribute 'attr' frequency for each value
+     */
+    void compile_frq (const char *attr);
+    /**
+     * Computes attribute 'attr' ARF frequency for each value
+     */
+    void compile_arf (const char *attr);
+    /**
+     * Computes attribute 'attr' ALD frequency for each value
+     */
+    void compile_aldf (const char *attr);
+    /**
+     * Computes star rating for attribute 'attr' as average value of structure
+     * attribute 'structattr' on structure 'struc'
+     */
+    void compile_star (const char *attr, const char *docstruc, const char *structattr);
+    /**
+     * Computes document structure frequency, i.e. in how many documents
+     * indicated by the "struc" structure each item of the "attr" positional
+     * attribute appears
+     */
+    void compile_docf (const char *attr, const char *docstruc);
+    /** Compute frequency distribution of the input RangeStream
+     * @param[in] r Source RangeStream
+     * @param[in] crit Distribution criteria
+     * @param[in] limit Minimum frequency
+     * @param[out] words Resulting attribute values
+     * @param[out] freqs Resulting frequencies
+     * @param[out] norms Resulting norms
+     */
+    void freq_dist (DisownRangeStream *r, const char *crit, int limit,
+                    Tokens &words, std::vector<NumOfPos> &freqs,
+                    std::vector<NumOfPos> &norms);
+    /** Compute frequency distribution of the input RangeStream
+     * @param[in] r Source RangeStream
+     * @param[in] crit Distribution criteria
+     * @param[in] limit Minimum frequency
+     * @param[out] words Resulting attribute values
+     * @param[out] freqs Resulting frequencies
+     * @param[out] docfs Resulting document frequencies
+     */
+    void freq_dist_docf (DisownRangeStream *r, const char *crit, int limit,
+                         Tokens &words, std::vector<NumOfPos> &freqs,
+                         std::vector<NumOfPos> &docfs);
     /** Open wordlist at the given path */
     WordList *get_wordlist (const std::string path) throw (FileAccessError);
 
@@ -464,6 +621,9 @@ public:
      * @param[in] leftctx left context
      * @param[in] rightctx right context
      * @param[in] attr attribute name
+     */
+    void reverse ();
+    /** Reverses an existing sort order
      */
     void relfreq_sort (const char *leftctx, const char *rightctx, 
                        const char *attr);
@@ -1026,7 +1186,7 @@ public:
     %extend {
         regexp_pattern(char *pattern, char* locale=0, char *encoding=0) {
             regexp_pattern *re = new regexp_pattern(pattern, locale, encoding);
-            if (re->compile()) throw runtime_error("failed to compile regexp");
+            if (re->compile()) throw std::runtime_error("failed to compile regexp");
             return re;
         };
     }

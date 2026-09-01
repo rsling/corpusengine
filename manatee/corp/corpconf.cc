@@ -261,6 +261,7 @@ void CorpInfo::set_defaults (CorpInfo *global, type_t d_type) {
 #endif
         update_relative_path(opts, global->conffile, "SUBCDEF");
         update_relative_path(opts, global->conffile, "VERTICAL");
+        update_relative_path(opts, global->conffile, "VIRTUAL");
 
         for (VSC::iterator i = attrs.begin(); i != attrs.end(); i++)
             (*i).second->set_defaults (this, Attr_type);

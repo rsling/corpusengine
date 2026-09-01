@@ -101,7 +101,7 @@ public:
             }
             maxid_val = (*crdxf0)[crdxf0->size() - 1];
         } else {
-            throw runtime_error(filename + ".rev: bad header");
+            throw std::runtime_error(filename + ".rev: bad header");
         }
     }
     ~delta_revidx () {delete crdxf; delete crdxf0; delete crdxf1; delete cntf;}

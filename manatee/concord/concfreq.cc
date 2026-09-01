@@ -1,4 +1,4 @@
-//  Copyright (c) 1999-2016  Pavel Rychly, Milos Jakubicek
+//  Copyright (c) 1999-2024  Pavel Rychly, Milos Jakubicek
 
 #include "config.hh"
 #include "concord.hh"
@@ -16,11 +16,53 @@ using namespace std;
 
 typedef unordered_map<string,NumOfPos> data_t;
 
-void combine_multivalue_attrs(const string *tocomp, vector<Concordance::criteria*> *cr,
-       data_t* data, int cr_idx, vector<string> *multival);
+struct freq_docf {
+    NumOfPos frq, docf;
+    Position last_begdoc;
+    void increment (Position curr_begdoc) {
+        frq++;
+        if (curr_begdoc > last_begdoc) {
+            docf++;
+            last_begdoc = curr_begdoc;
+        }
+    }
+};
 
+class unordered_map_freq_docf
+{
+    unordered_map<string, freq_docf> map;
+    public:
+    Position curr_begdoc;
+    unordered_map_freq_docf () : curr_begdoc(-1) {}
+    typedef typename unordered_map<string, freq_docf>::iterator iterator;
+    iterator begin() { return map.begin(); }
+    iterator end() { return map.end(); }
+    void increment (const string &key) {
+        map[key].increment(curr_begdoc);
+    }
+};
+
+class unordered_map_freq
+{
+    unordered_map<string, NumOfPos> map;
+    public:
+    unordered_map_freq () {}
+    typedef typename unordered_map<string, NumOfPos>::iterator iterator;
+    iterator begin() { return map.begin(); }
+    iterator end() { return map.end(); }
+    void increment (const string &key) {
+        map[key]++;
+    }
+};
+
+
+template <class FrqData>
+void combine_multivalue_attrs(const string *tocomp, vector<Concordance::criteria*> *cr,
+       FrqData* data, int cr_idx, vector<string> *multival);
+
+template <class FrqData>
 void process_attr(const string *tocomp, vector<Concordance::criteria*> *cr,
-        data_t* data, size_t cr_idx, vector<string> *multival, const string *attr) {
+       FrqData* data, size_t cr_idx, vector<string> *multival, const string *attr) {
 
     string attr_list;
     if (cr_idx != 0) {
@@ -29,14 +71,15 @@ void process_attr(const string *tocomp, vector<Concordance::criteria*> *cr,
         attr_list = *attr;
     }
     if (cr_idx != (*cr).size() - 1) {
-        combine_multivalue_attrs(&attr_list, cr, data, cr_idx + 1, multival);
+        combine_multivalue_attrs<FrqData>(&attr_list, cr, data, cr_idx + 1, multival);
     } else {
-        (*data)[attr_list]++;
+        data->increment(attr_list);
     }
 }
 
+template <class FrqData>
 void combine_multivalue_attrs(const string *tocomp, vector<Concordance::criteria*> *cr,
-       data_t* data, int cr_idx, vector<string> *multival) {
+                              FrqData* data, int cr_idx, vector<string> *multival) {
 
     size_t pos = string::npos;
     size_t last_pos = 0;
@@ -53,7 +96,7 @@ void combine_multivalue_attrs(const string *tocomp, vector<Concordance::criteria
     string attr;
     while (pos != string::npos && pos < (*multival)[cr_idx].size()) {
         attr = (*multival)[cr_idx].substr(last_pos, pos - last_pos);
-        process_attr(tocomp, cr, data, cr_idx, multival, &attr);
+        process_attr<FrqData>(tocomp, cr, data, cr_idx, multival, &attr);
         if (multisep == '\0') { // separated by chars
             last_pos = pos;
             pos = last_pos + 1;
@@ -81,7 +124,7 @@ void Corpus::freq_dist (RangeStream *r, ostream &out, const char *crit, NumOfPos
         return;
     }
 
-    data_t data;
+    unordered_map_freq data;
     vector<Concordance::criteria*>::iterator ci;
     do {
         if (r->peek_beg() == -1) continue;
@@ -90,16 +133,70 @@ void Corpus::freq_dist (RangeStream *r, ostream &out, const char *crit, NumOfPos
             multival.push_back((*ci)->get (r, true));
         }
         const string tocomp = "";
-        combine_multivalue_attrs(&tocomp, &cr, &data, 0, &multival);
+        combine_multivalue_attrs<unordered_map_freq>(&tocomp, &cr, &data, 0, &multival);
     } while (r->next());
 
     // free criteria
     for (ci = cr.begin(); ci != cr.end(); ci++)
         delete *ci;
     // output results
-    for (data_t::iterator mi=data.begin(); mi != data.end(); mi++)
+    for (auto mi=data.begin(); mi != data.end(); mi++)
         if ((*mi).second >= limit)
             out << (*mi).second << '\t' << (*mi).first << '\n';
+    delete r;
+}
+
+void Corpus::freq_dist_docf (RangeStream *r, const char *crit, NumOfPos limit,
+                vector<string> &words, vector<NumOfPos> &freqs,
+                vector<NumOfPos> &norms)
+{
+    if (r->end()) {
+        delete r;
+        return;
+    }
+    vector<Concordance::criteria*>cr;
+    prepare_criteria (this, r, crit, cr);
+    if (cr.empty()) {
+        delete r;
+        return;
+    }
+
+    unordered_map_freq_docf data;
+    Structure *doc = get_struct(get_conf("DOCSTRUCTURE"));
+    RangeStream *docrs = doc->rng->whole();
+    vector<Concordance::criteria*>::iterator ci;
+    for (ci = cr.begin(); ci != cr.end(); ci++)
+            (*ci)->separator = '\v';
+    do {
+        Position beg = r->peek_beg();
+        if (beg == -1) continue;
+        docrs->find_beg (beg);
+        data.curr_begdoc = docrs->peek_beg();
+        vector<string> multival;
+        for (ci = cr.begin(); ci != cr.end(); ci++) {
+            multival.push_back((*ci)->get (r, true));
+        }
+        const string tocomp = "";
+        combine_multivalue_attrs<unordered_map_freq_docf>(&tocomp, &cr, &data, 0, &multival);
+    } while (r->next());
+    PosAttr* first_struct_attr = NULL;
+    Frequency* norm = NULL;
+    if (cr[0]->get_attr() && strchr(cr[0]->get_attr()->name.c_str(), '.')) {
+        first_struct_attr = cr[0]->get_attr();
+        norm = first_struct_attr->get_stat("token:l");
+    }
+    // free criteria
+    for (ci = cr.begin(); ci != cr.end(); ci++)
+        delete *ci;
+    // output results
+    for (auto mi=data.begin(); mi != data.end(); mi++)
+        if ((*mi).second.frq >= limit) {
+            words.push_back ((*mi).first);
+            freqs.push_back ((*mi).second.frq);
+            norms.push_back ((*mi).second.docf);
+        }
+    delete docrs;
+    delete norm;
     delete r;
 }
 
@@ -118,7 +215,7 @@ void Corpus::freq_dist (RangeStream *r, const char *crit, NumOfPos limit,
         return;
     }
 
-    data_t data;
+    unordered_map_freq data;
     vector<Concordance::criteria*>::iterator ci;
     for (ci = cr.begin(); ci != cr.end(); ci++)
             (*ci)->separator = '\v';
@@ -141,7 +238,7 @@ void Corpus::freq_dist (RangeStream *r, const char *crit, NumOfPos limit,
     for (ci = cr.begin(); ci != cr.end(); ci++)
         delete *ci;
     // output results
-    for (data_t::iterator mi=data.begin(); mi != data.end(); mi++)
+    for (auto mi=data.begin(); mi != data.end(); mi++)
         if ((*mi).second >= limit) {
             words.push_back ((*mi).first);
             freqs.push_back ((*mi).second);

@@ -1,5 +1,5 @@
 #!/bin/bash -e
-# Copyright 2007-2022  Jan Pomikalek, Milos Jakubicek
+# Copyright 2007-2025  Jan Pomikalek, Milos Jakubicek
 
 set -o pipefail
 set -o errtrace
@@ -10,7 +10,8 @@ eecho() {
 
 CURRTIME="eval date '+[%Y%m%d-%H:%M:%S]'"
 parcmd() {
-    echo "echo \`$CURRTIME\` === parallel output and job begin for cmd: $@ >&2; \
+    echo "set -euo pipefail; \
+          echo \`$CURRTIME\` === parallel output and job begin for cmd: $@ >&2; \
           $@; \
           echo \`$CURRTIME\` === output and job end >&2"
 }
@@ -18,13 +19,14 @@ parcmd() {
 checkprogram()
 {
     PROGRAM="$1"
-    HINT="$2"
-    FALLBACK="$3"
-    if which "$PROGRAM" >/dev/null 2>/dev/null; then
+    HINT="${2:-}"
+    FALLBACK="${3:-}"
+
+    if command -v "$PROGRAM" >/dev/null 2>/dev/null; then
         return 0
     else
-        if [ $3 ]; then
-            eecho "$THIS: $PROGRAM not found, falling back to $3"
+        if [ -n "$FALLBACK" ]; then
+            eecho "$THIS: $PROGRAM not found, falling back to $FALLBACK"
             return 0
         else
             eecho "$THIS: $PROGRAM not found; please make sure it's in your PATH variable" $HINT
@@ -121,11 +123,16 @@ explicitly requested.
     --no-align              do not compile alignment to parallel corpora
     --no-alignsizes         do not compile aligned part sizes
     --do-bidicts            compile bilingual dictionaries from parallel corpora
+    --do-truecase-terms     compile true case terms
     --no-biterms            do not compile bilingual terminology from parallel corpora
     --no-trends             do not compile trends (diachronic analysis)
     --no-lcm                do not compile longest commonest match
     --no-parallel           do not parallelize processing (this is the default)
     --parallel=N            use maximum N jobs for parallelization
+                            you shall make sure that there is enough space
+                            for large corpora (e.g. by setting the TMPDIR
+                            environment variable) as about two times the target data
+                            size is needed during parallel compilation
     --lexicon-cache=BYTES   use at most BYTES of memory when encoding lexicons
 
     -h, --help              print this info"
@@ -154,6 +161,7 @@ explicitly requested.
     NO_SIZES=0
     NO_PARALLEL=1
     DO_BIDICTS=0
+    DO_TRUECASE_TERMS=
     NO_BITERMS=0
     NO_ALIGN=0
     NO_ALIGNSIZES=0
@@ -168,7 +176,7 @@ recompile-thesaurus,recompile-histograms,recompile-subcorpora,recompile-sizes,\
 recompile-align,recompile-terms,replace-terms,recompile-bidicts,\
 recompile-biterms,recompile-trends,recompile-lcm,no-sketches,\
 no-thesaurus,no-histograms,no-subcorpora,no-sizes,no-parallel,no-align,\
-no-alignsizes,do-bidicts,no-biterms,no-terms,no-trends,no-lcm,no-check,\
+no-alignsizes,do-bidicts,do-truecase-terms,no-biterms,no-terms,no-trends,no-lcm,no-check,\
 parallel::,lexicon-cache: \
 -- "$@"`|| return 1
 
@@ -210,6 +218,7 @@ parallel::,lexicon-cache: \
              --no-align)      NO_ALIGN=1; NO_ALIGNSIZES=1; shift;;
              --no-alignsizes) NO_ALIGNSIZES=1; shift;;
              --do-bidicts)    DO_BIDICTS=1; shift;;
+             --do-truecase-terms)    DO_TRUECASE_TERMS="-t"; shift;;
              --no-biterms)    NO_BITERMS=1; shift;;
              --no-trends)     NO_TRENDS=1; shift;;
              --no-lcm)        NO_LCM=1; shift;;
@@ -262,6 +271,8 @@ parallel::,lexicon-cache: \
         HINT="or use --no-terms"
         checkprogram genterms "$HINT"
         checkprogram mkdrev "$HINT"
+        checkprogram maplexrev "$HINT"
+        checkprogram virtterms "$HINT"
     fi
     if [ $NO_THESAURUS = 0 ]; then
         HINT="or use --no-thesaurus"
@@ -611,7 +622,7 @@ parallel::,lexicon-cache: \
     else
         LCM_COMPILED=0
         set +o pipefail
-        if dumpws $CORPUS 2>/dev/null | head -1 | grep -q -v "LCM NOT COMPILED"; then
+        if ! python3 -c "import sys, manatee, wmap; c=manatee.Corpus('$CORPUS'); w=wmap.WMap(c.get_conf('WSBASE'), c); sys.exit(w.has_lcm())" ; then
             eecho "Longest commonest match is compiled."
             LCM_COMPILED=1
         fi
@@ -672,21 +683,29 @@ parallel::,lexicon-cache: \
 
         if [ $COMPILE_TERMS = 1 ]; then
             eecho "Compiling terms..."
+            # virtualizing terms only works only when all segments map to whole corpora
+            if [ "$VIRTUAL" ] && (! grep -1q ',[0-9]\+\s*$\|^0*[1-9][0-9]*,' "$VIRTUAL"); then
+                virtterms "$CORPUS"
+            else
+                # expand m4 macros
+                if [ ${TERMDEF##*.} = m4 ]; then
+                    eecho "Expanding m4 macros in $TERMDEF"
+                    TMPTERMDEF=$TMPDIR/$THIS-termdef.$$
+                    m4 "$TERMDEF" > "$TMPTERMDEF" || { rm -f "$TMPTERMDEF"; return 1; }
+                    TERMDEF="$TMPTERMDEF"
+                fi
 
-            # expand m4 macros
-            if [ ${TERMDEF##*.} = m4 ]; then
-                eecho "Expanding m4 macros in $TERMDEF"
-                TMPTERMDEF=$TMPDIR/$THIS-termdef.$$
-                m4 "$TERMDEF" > "$TMPTERMDEF" || { rm -f "$TMPTERMDEF"; return 1; }
-                TERMDEF="$TMPTERMDEF"
+                eecho "Using term definitions from $TERMDEF"
+                if [ $NO_PARALLEL = 1 ]; then
+                    genterms $DO_TRUECASE_TERMS -p "$CORPUS" "$TERMBASE" "$TERMDEF" | mkdrev -s -l -1 -c -b 50000000 "$TERMBASE.tmp"
+                    if [ -s "$TERMBASE.lex.isrt" ]; then
+                        dumpdrev -c "$TERMBASE.tmp" | maplexrev -c "$TERMBASE.lex.isrt" | mkdrev -l -1 -c -b 50000000 "$TERMBASE"
+                    fi
+                    rm -f $TERMBASE.tmp* "$TERMBASE.lex.isrt" "$TERMBASE.lex.srt"
+                else
+                    parterms "$CORPUS" "$TERMBASE" "$TERMDEF" $CPUS
+                fi
             fi
-
-            eecho "Using term definitions from $TERMDEF"
-            genterms -p "$CORPUS" "$TERMBASE" "$TERMDEF" | mkdrev -s -l -1 -c -b 50000000 "$TERMBASE.tmp"
-            if [ -s "$TERMBASE.lex.isrt" ]; then
-                dumpdrev -c "$TERMBASE.tmp" | maplexrev -c "$TERMBASE.lex.isrt" | mkdrev -l -1 -c -b 50000000 "$TERMBASE"
-            fi
-            rm -f $TERMBASE.tmp* "$TERMBASE.lex.isrt" "$TERMBASE.lex.srt"
             filterterms "$CORPUS"
 
             if [ $NO_PARALLEL = 1 ]; then
@@ -772,12 +791,7 @@ parallel::,lexicon-cache: \
             eecho "Histograms are compiled"
             if [ $RECOMPILE_HISTOGRAMS = 1 ]; then
                 eecho "Deleting existing histograms..."
-                # <block>
-                # this block is not space-in-path safe
-                for HIST_FILE in `ls "$WSBASE"* | grep \\.hist$`; do
-                    rm -f ${HIST_FILE%.hist}.*
-                done
-                # </block>
+                find "`dirname "$WSBASE"`" -regex "$WSBASE\.[^.]+\.hist" -delete
                 COMPILE_HISTOGRAMS=1
             else
                 if [ "$WSHIST" -nt "$COMPILED_HIST_FILE" ]; then
@@ -789,7 +803,11 @@ parallel::,lexicon-cache: \
         fi
 
         if [ $COMPILE_HISTOGRAMS = 1 ]; then
-            genhist "$CORPUS" "$WSHIST"
+            if [ $NO_PARALLEL = 1 ]; then
+                genhist "$CORPUS" "$WSHIST"
+            else
+                grep -v '^#' "$WSHIST" | parallel --gnu --tmpdir "$TMPDIR" -j $CPUS --pipe -N1 --regexp --recstart "^=" --no-run-if-empty "`parcmd genhist "$CORPUS" -`"
+            fi
         fi
     fi
 
@@ -903,7 +921,7 @@ parallel::,lexicon-cache: \
                 eecho "Reference corpus $AL_REFCORPUS for corpus ${ALIGNS[$I]} has no terms; skipping..."
                 continue
             fi
-            biterms $CORPUS ${ALIGNS[$I]} > $PATH_/${ALIGNS[$I]}.biterms
+            mkbiterms $CORPUS ${ALIGNS[$I]} > $PATH_/${ALIGNS[$I]}.biterms
         done
     fi
 
@@ -970,8 +988,8 @@ THIS=`basename $0`
 LOGFILEPATH="$TMPDIR/$THIS-logfile_path.$$"
 TMPLOGFILE="/var/tmp/$THIS-log.$$"
 
-echo "$@" > "$TMPLOGFILE"
-main "$@" 2>&1 | tee "$TMPLOGFILE"
+echo "$0 $@" > "$TMPLOGFILE"
+main "$@" 2>&1 | tee -a "$TMPLOGFILE"
 cleanuplog $?
 
 

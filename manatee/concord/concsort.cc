@@ -1,4 +1,4 @@
-//  Copyright (c) 1999-2013  Pavel Rychly, Milos Jakubicek
+//  Copyright (c) 1999-2024  Pavel Rychly, Milos Jakubicek
 
 #include "concord.hh"
 #include "conccrit.hh"
@@ -20,6 +20,18 @@ struct compare_first_only {
 };
 
 static compare_first_only<PVI> compare_first_only_PVI;
+
+void Concordance::reverse ()
+{
+    sync();
+    ensure_view();
+    ConcIndex size = viewsize();
+    std::vector<ConcIndex> *rev_view = new vector<ConcIndex>(size);
+    for (ConcIndex i=0; i < size; i++)
+        (*rev_view)[i] = (*view)[size - i - 1];
+    delete view;
+    view = rev_view;
+}
 
 void Concordance::sort (const char *crit, bool uniq)
 {

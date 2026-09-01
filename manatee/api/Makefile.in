@@ -425,7 +425,7 @@ top_srcdir = @top_srcdir@
 pkglib_LTLIBRARIES = $(am__append_1)
 dist_bin_SCRIPTS = concinfo corpquery decodevert freqs lslexarf \
    lsslex mksubc compilecorp mksizes devirt parencodevert mkstats corpcheck \
-   corpconfcheck corpdatacheck par2tokens tokens2dict dumpalign mkbidict \
+   corpconfcheck corpdatacheck corpvertcheck par2tokens tokens2dict dumpalign mkbidict \
    vertfork parmkdynattr mkisrt lex2fsa corpus4fsa addsatfiles
 
 @PYTHON_API_ENABLED_TRUE@pyexec_LTLIBRARIES = _manatee.la

@@ -1,4 +1,4 @@
-// Copyright (c) 1999-2014  Pavel Rychly, Milos Jakubicek
+// Copyright (c) 1999-2024  Pavel Rychly, Milos Jakubicek
 
 const char * getnchar (const char* x, int n)
 {
@@ -217,8 +217,21 @@ const char * ascii (const char *x, const char *encoding, const char *locale)
     const char *prev_locale = setlocale (LC_CTYPE, locale);
     static iconv_t iconv_h = (iconv_t) -1;
     static char enc[32] = "";
-    if (iconv_h == (iconv_t) -1 || strcmp (enc, encoding))
+    if (iconv_h == (iconv_t) -1 || strcmp (enc, encoding)) {
+        if (iconv_h != (iconv_t) -1)
+            iconv_close (iconv_h);
         iconv_h = iconv_open ("ASCII//TRANSLIT", encoding);
+        if (iconv_h == (iconv_t) -1) {
+            const char err[] = "error opening iconv: ";
+            char *err_msg = (char*) malloc(sizeof(err) + strlen(encoding));
+            strcpy(err_msg, err);
+            strcat(err_msg, encoding);
+            perror(err_msg);
+            errno = 0;
+            free(err_msg);
+        }
+        strncpy (enc, encoding, sizeof(enc)-1);
+    }
     static size_t ressize = 32;
     static char *result = (char *) malloc(ressize);
     size_t len = strlen (x);

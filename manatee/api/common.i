@@ -119,7 +119,7 @@ public:
 
 %exception {
   try {
-    $function
+    $action
   }
   catch (IndexError &e) {
       SWIG_exception(SWIG_IndexError, (char *)e.what());
@@ -290,7 +290,7 @@ public:
     IDPosIterator *idposat (Position pos);
     Generator<int> *regexp2ids (const char *pat, bool ignorecase, const char *filter_pat = NULL);
     IdStrGenerator *regexp2strids (const char *pat, bool ignorecase, const char *filter_pat = NULL);
-    Generator<std::string> *dump_str();
+    IdStrGenerator *dump_str();
     const std::string attr_path;
     Frequency *get_stat (const char *frqtype) throw (FileAccessError);
 };

@@ -246,7 +246,7 @@ if os.path.dirname(C.find_opt('WSBASE')) != os.path.dirname(C.find_opt('WSTHES')
 
 tld = doc+'.tld'
 if tld in structattrs and C.find_opt('%s.DYNAMIC' % tld) == 'url3domain':
-    warning("%s created using url3domain" % tld)
+    warning("%s should use url2domain, not url3domain" % tld)
 
 vertical = C.find_opt('VERTICAL')
 if '*' in vertical and 'sort' not in vertical:

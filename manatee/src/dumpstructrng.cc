@@ -19,7 +19,7 @@ void dump_struct (ranges *rng, const char *outfile) {
 
 int main (int argc, const char **argv) {
     if (argc < 4) {
-        cerr << "Usage: dumpstructrng CORPUS STRUCT OUTFILE\n"
+        std::cerr << "Usage: dumpstructrng CORPUS STRUCT OUTFILE\n"
              << "Dumps begin-end ranges of (virtual) corpus structure\n"
              << "CORPUS    corpus configuration file\n"
              << "STRUCT    corpus structure\n"

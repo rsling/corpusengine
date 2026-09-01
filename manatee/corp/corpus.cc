@@ -323,4 +323,7 @@ void wordlist (WordList *wl, const char *wlpat, vector<Frequency*> &addfreqs, Fr
 
 const char *manatee_version() {return VERSION_STR;}
 
+// define the static member:
+EmptyCorpus::EmptyAttr EmptyCorpus::ea;
+
 // vim: ts=4 sw=4 sta et sts=4 si cindent tw=80:

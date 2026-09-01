@@ -1,4 +1,4 @@
-// Copyright (c) 2016-2021  Milos Jakubicek
+// Copyright (c) 2016-2026  Milos Jakubicek
 
 #ifndef WORDLIST_HH
 #define WORDLIST_HH
@@ -19,7 +19,8 @@ extern "C" {
 #include <unordered_map>
 #include <unordered_set>
 
-using namespace std;
+using std::string;
+
 const char *locale2c_str (const string &locale);
 const char *encoding2c_str (const string &encoding);
 
@@ -30,11 +31,12 @@ Frequency *get_stat (const char *frqpath, const char *frqtype);
 
 class WordList
 {
-    unordered_map<int, unordered_set<int>> *multivalue_to_parts = NULL;  // maps
+    std::unordered_map<int, std::unordered_set<int>> *multivalue_to_parts = NULL;  // maps
 public:
     const string attr_path, freq_path, name;
     const char *locale, *encoding;
     WordList *regex = NULL;
+    WordList () {}
     WordList (const string &path, const string &freqpath, const string &name,
               const string &loc, const string &enc) :
               attr_path (path), freq_path (freqpath.size() ? freqpath : path), name (name),
@@ -52,7 +54,7 @@ public:
     virtual Frequency *get_stat (const char *frqtype);
     const char *get_freqpath () {return freq_path.c_str();}
     void prepare_multivalue_map (const char *multisep);
-    void expand_multivalue_id(int id, function<void(int)> cb);
+    void expand_multivalue_id(int id, std::function<void(int)> cb);
 };
 
 class Frequency {
@@ -104,7 +106,8 @@ class WordListLeftJoin
     search_data data;
     fsa wl1, wl2;
     bool finished;
-    MapBinFile <uint32_t> *map1, *map2;
+    MapBinFile <lexpos> *map1, *map2, *midx;
+    MapBinFile <char> *tc;
 public:
     WordListLeftJoin (const string& path1, const string& path2);
     ~WordListLeftJoin ();
