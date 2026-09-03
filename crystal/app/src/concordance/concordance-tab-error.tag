@@ -1,9 +1,11 @@
 <concordance-tab-error class="concordance-tab-error relative">
-    <a onclick={onResetClick}
+    <button type="button" 
+            onclick={onResetClick}
             data-tooltip={_("resetOptionsTip")}
             class="cffTooltip resetOptions btn btn-floating btn-flat">
-        <i class="material-icons color-blue-800">settings_backup_restore</i>
-    </a>
+        <i class="material-icons notranslate color-blue-800" aria-hidden="true">settings_backup_restore</i>
+        <span class="visually-hidden">{_("resetOptionsTip")}</span>
+    </button>
     <preloader-spinner if={isLoading}
             overlay=1
             center=1></preloader-spinner>
@@ -32,9 +34,9 @@
             </ui-select>
         </div>
         <div class="col s1 m1 l1">
-            <a href={corpus.errsetdoc} target="_blank" title={_("cc.errCodeLink")}>
-                <i class="material-icons"
-                        style="line-height: 3em;">info_outline</i>
+            <a href={corpus.errsetdoc} target="_blank" title={_("cc.errCodeLink")} role="button">
+                <i class="material-icons notranslate"
+                        style="line-height: 3em;" aria-hidden="true">info_outline</i>
             </a>
         </div>
     </div>
@@ -63,13 +65,15 @@
 
     <text-types ref="texttypes"
                 collapsible=1
+                show-structures=1
                 selection={data.tts}
                 on-change={onTtsChange}></text-types>
 
     <div class="primaryButtons">
-        <a id="btnSearchError"
+        <button type="button" 
+                id="btnSearchError"
                 class="btn btn-primary leftPad"
-                onclick={onSearch}>{_("search")}</a>
+                onclick={onSearch}>{_("search")}</button>
     </div>
     <floating-button id="btnErrorGoFloat"
             on-click={onSearch}

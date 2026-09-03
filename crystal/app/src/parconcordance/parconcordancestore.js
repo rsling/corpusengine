@@ -146,9 +146,9 @@ class ParconcordanceStoreClass extends FeatureStoreMixin {
             ["align", ""]
         ]
 
-        this.userOptionsToSave = ["tab", "attrs", "attr_allpos",
+        this.userOptionsToSave = ["tab", "attrs", "attr_allpos", "linenumbers",
                 "structs", "glue", "itemsPerPage", "refs", "refs_up",
-                "formparts.0.corpname", "detailShowAll"]
+                "formparts.0.corpname", "detailShowAll", "c_itemsPerPage"]
     }
 
     initResetAndSearch(options){
@@ -189,7 +189,7 @@ class ParconcordanceStoreClass extends FeatureStoreMixin {
         data.pagesize = this.data.itemsPerPage
         data.concordance_query = this.getParconcordanceQuery()
         data.structs = this.getStructs()
-        if(Auth.isAnonymous()){
+        if(Auth.isAnonymous() || !Auth.hasSkeLicence()){
             delete data.instantSubCorp
         }
         return data
@@ -729,15 +729,7 @@ class ParconcordanceStoreClass extends FeatureStoreMixin {
     onPrimaryCorpusChange(corpname){
         // language was changed from basic/tab form, do not change tab according to user options
         this.keepTab = this.data.tab
-        AppStore.checkAndChangeCorpus(this.addPrefixToCorpname(corpname))
-    }
-
-    addPrefixToCorpname(corpname){
-        if(!corpname.startsWith("preloaded") && !corpname.startsWith("user")){
-            let actFullCorpname = AppStore.getActualCorpname() // get preloaded/user prefix
-            return actFullCorpname.substr(0, actFullCorpname.lastIndexOf("/") + 1) + corpname
-        }
-        return corpname
+        AppStore.checkAndChangeCorpus(AppStore.addPrefixToCorpname(corpname))
     }
 
     getAlignedLangName(corpname){
@@ -968,9 +960,9 @@ class ParconcordanceStoreClass extends FeatureStoreMixin {
     _usePreloadedDataOrSearch(){
         let startIdx = (this.data.page - 1) * this.data.itemsPerPage
         let thousand = Math.floor(startIdx / 1000)
-        let endIdx = this.data.page * this.data.itemsPerPage - 1
+        let endIdx = (startIdx  % 1000) + this.data.itemsPerPage
         if(this.preloadedData[thousand] && this.preloadedData[thousand].data){
-            this.data.items = this.preloadedData[thousand].data.slice(startIdx % 1000, endIdx % 1000)
+            this.data.items = this.preloadedData[thousand].data.slice(startIdx % 1000, endIdx)
             this.translations.loaded = false
             this._cancelTranslationRequests()
             this._checkAndPreload()
@@ -1009,9 +1001,9 @@ class ParconcordanceStoreClass extends FeatureStoreMixin {
                 && this.isConc
                 && !this.translations.loaded
                 && !this.isLoading
-                && !this.data.formparts[0].formValue.keyword
-                && !this.data.formparts[0].formValue.cql
-                && jQuery.isEmptyObject(this.translations.requests)){
+                && jQuery.isEmptyObject(this.translations.requests)
+                // at least one item has no kwic -> try to load translations
+                && this.data.items.find(item => item.Align[0].has_no_kwic)){
             this.translations.isLoading = true
             this.translations.loaded = true
             this.translations.found = false
@@ -1033,7 +1025,7 @@ class ParconcordanceStoreClass extends FeatureStoreMixin {
 
     _loadAlignedCorporaScripts(){
         this.data.formparts.forEach(p => {
-            AppStyle.loadCorpusFont(this.addPrefixToCorpname(p.corpname))
+            AppStyle.loadCorpusFont(AppStore.addPrefixToCorpname(p.corpname))
         })
     }
     _getOperationId(){
@@ -1070,7 +1062,7 @@ class ParconcordanceStoreClass extends FeatureStoreMixin {
             fmaxitems: 5000, // TODO: user data without limit?
             concordance_query: this.getParconcordanceQuery(),
             group: !!this.data.f_group,
-            results_url: window.location.href + "&showresults=1"
+            results_url: this.getUrlToResultPage(this._getQueryObject())
         }
         if(this.data.f_mode == "texttypes") {
             data.fcrit = this.data.f_texttypes
@@ -1203,7 +1195,7 @@ class ParconcordanceStoreClass extends FeatureStoreMixin {
             concordance_query: this.getParconcordanceQuery(),
             cmaxitems: cmaxitems,
             collpage: page,
-            results_url: window.location.href + "&showresults=1"
+            results_url: this.getUrlToResultPage(this._getQueryObject())
         }
         this.data.c_loadedFrom = (page - 1) * cmaxitems
         this.c_xhrOptions.forEach(attr => {

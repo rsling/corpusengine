@@ -1,7 +1,7 @@
 <concordance-lemma-menu>
-    <a class="btn btn-floating btn-flat" onclick={onOpenMenuClick}>
-        <i class="material-icons menuIcon">more_horiz</i>
-    </a>
+    <button type="button" class="btn btn-floating btn-flat" onclick={onOpenMenuClick} aria-label={_("openMenu")}>
+        <i class="material-icons notranslate menuIcon" aria-hidden="true">more_horiz</i>
+    </button>
     <interfeature-menu ref="interfeatureMenu"
             links={interFeatureMenuLinks}
             get-feature-link-params={getFeatureLinkParams}></interfeature-menu>

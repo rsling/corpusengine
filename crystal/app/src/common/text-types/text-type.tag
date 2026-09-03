@@ -1,23 +1,25 @@
 <text-type class="text-type" data-testing-name={textTypeName}>
-    <div class="card {expanded:expanded, collapsed: !expanded, hasSelection: selection.length && !isRE}" onclick={onCardClick}>
+    <div class="card {expanded:expanded, collapsed: !expanded, hasSelection: selection.length && !isRE}" onclick={onCardClick} role="button" tabindex="0" onkeydown={SkE.activateOnKey} aria-label={expanded ? _("cc.collapseAll") : _("cc.expandAll")}>
         <div class="{overlay: disabled}"></div>
         <div class="card-content">
             <div class="buttons right">
-                <a if={opts.textType.attr_doc} href="javascript:void(0)" class="iconButton btn btn-floating btn-flat tooltipped" data-tooltip="{opts.textType.attr_doc}">
-                    <i class="material-icons grey-text text-darken-1">info_outline</i>
-                </a>
-                <a id="btnShowDetail" onclick={onShowDetailView} class="iconButton btn btn-floating btn-flat">
-                    <i class="material-icons grey-text text-darken-1">zoom_out_map</i>
-                </a>
+                <button type="button" if={opts.textType.attr_doc} class="iconButton btn btn-floating btn-flat tooltipped" data-tooltip="{opts.textType.attr_doc}">
+                    <i class="material-icons notranslate grey-text text-darken-1" aria-hidden="true">info_outline</i>
+                    <span class="visually-hidden">{_("cc.refs")}</span>
+                </button>
+                <button type="button" id="btnShowDetail" onclick={onShowDetailView} class="iconButton btn btn-floating btn-flat">
+                    <i class="material-icons notranslate grey-text text-darken-1"aria-hidden="true">zoom_out_map</i>
+                    <span class="visually-hidden">{_("cc.expandAll")}</span>
+                </button>
             </div>
-            <span if={!expanded && selection.length} class="chip left btn-chip white-text" onclick={toggleExpand}>
+            <span if={!expanded && selection.length} class="chip left btn-chip white-text" onclick={toggleExpand} role="button" tabindex="0" onkeydown={SkE.activateOnKey}>
                 {selection.length}
             </span>
-            <span class="card-title" onclick={onTitleClick}>
+            <span class="card-title" tabindex="0" onclick={onTitleClick} onkeydown={handleTitleKeydown}>
                 <span class="inline {truncate: !expanded}">
                     {opts.textType.label}
                 </span>
-                <i class="material-icons inline-block vertical-top">{expanded ? "keyboard_arrow_up" : "keyboard_arrow_down"}</i>
+                <i class="material-icons notranslate inline-block vertical-top">{expanded ? "keyboard_arrow_up" : "keyboard_arrow_down"}</i>
             </span>
             <text-type-selection if={expanded} text-type={opts.textType}></text-type-selection>
             <text-type-list if={expanded && !isRE} ref="list" text-type={opts.textType}></text-type-list>
@@ -88,5 +90,12 @@
         this.on("unmount", () => {
             this.textTypesTag.off("textTypeChange", this.onTextTypeChange)
         })
+
+        handleTitleKeydown(e) {
+            if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault()
+                this.onTitleClick(e)
+            }
+        }
     </script>
 </text-type>

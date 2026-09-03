@@ -1,5 +1,6 @@
 <user-limit>
-    <div class="inline-block left">
+    <div if={opts.total > opts.wllimit}
+            class="inline-block left">
         <div class="mb-3">
             <div if={opts.wllimit} class="align-left text-hint">
                 {_( opts.wllimit > opts.screenLimit ? "wl.limit2" : "wl.limit", {
@@ -13,9 +14,9 @@
             <div if={!opts.wllimit && opts.total > opts.screenLimit}
                     class="align-left text-hint">
                 {_("wl.limit3", [window.Formatter.num(opts.wllimit || opts.screenLimit)])}
-                <a class="btn btn-flat btn-floating" onclick={onDownloadClick}>
-                    <i class="material-icons blue-text">file_download</i>
-                </a>
+                <button type="button" class="btn btn-flat btn-floating" onclick={onDownloadClick} aria-label={_("download")}>
+                    <i class="material-icons notranslate blue-text" aria-hidden="true">file_download</i>
+                </button>
             </div>
         </div>
     </div>

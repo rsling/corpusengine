@@ -89,6 +89,12 @@ $spacing: (
     line-height: $value !important;
   }
 }
+.ml-auto{
+    margin-left: auto;
+}
+.mr-auto{
+    margin-right: auto;
+}
 
 
 $display:
@@ -108,7 +114,9 @@ $display:
   }
 }
 
-
+.gap20{
+    gap: 20px;
+}
 .hidden{
   display: none !important;
 }
@@ -181,12 +189,20 @@ $display:
     vertical-align: middle;
 }
 
+.alignCenter{
+    align-items: center;
+}
+
+
 .nowrap{
     white-space: nowrap;
 }
 
 .disabled {
     color: $disabled;
+}
+.underline{
+    text-decoration: underline;
 }
 
 .sentenceCapitals {
@@ -218,6 +234,16 @@ $display:
 .flex-column{
     flex-direction: column;
 }
+.flex1{
+    flex: 1;
+}
+// Mixed RTL and LTR text
+.mixed-direction {
+    unicode-bidi: plaintext !important;
+}
+.inlineBlock{
+    display: inline-block;
+}
 
 $blueColors:(
     800: $blue-800,
@@ -236,4 +262,3 @@ $blueColors:(
         background-color: #{$value};
     }
 }
-

@@ -4,7 +4,7 @@
         options={optionsList}
         active={data.act_opts}
         formats={["txt", "csv", "xlsx", "xml"]}
-        download-limit={data.raw && data.raw.concordance_size_limit}
+        download-limit={store.corpus.limits._conc_max_size || 10000000}
         download-disabled={isDownloadDisabled}
         show-limit=1
         limit-name={limitName}
@@ -35,6 +35,7 @@
         require("concordance/concordance-tabs.tag")
         require("concordance/concordance-subcorpus-dialog.tag")
         require("concordance/concordance-result-options-info.tag")
+        require("common/manage-macros/manage-macros-dialog.tag")
 
 
         const {Auth} = require("core/Auth.js")
@@ -89,7 +90,7 @@
                     iconClass: "ske-icons skeico_parallel_concordance"
                 }, {
                     id: "annotate",
-                    available: window.config.ENABLE_ANNOTATION && Auth.isFullAccount(),
+                    available: !!window.config.ENABLE_ANNOTATION && Auth.isFullAccount(),
                     icon: "toc",
                     labelId: "cc.tipAnnotate",
                     contentTag: "result-options-annot",
@@ -165,6 +166,16 @@
                     labelId: "cc.freqDistrib",
                     contentTag: "concordance-distribution"
                 }, {
+                    id: "macros",
+                    available: Auth.isFullAccount(),
+                    icon: "flash_on",
+                    iconClass: "material-icons notranslate",
+                    labelId: "manageMacros",
+                    contentTag: "manage-macros-dialog",
+                    contentOpts: {
+                        store: this.store
+                    }
+                }, {
                     id: "kwicSen",
                     itemTag: "kwicsen",
                     tagOpts: {
@@ -191,6 +202,9 @@
                 }
             ].filter(option => typeof option.available == "undefined" || option.available)
             this.optionsList.forEach(option => {
+                if(option.id == "macros"){
+                    return // macros are independent of the current result state
+                }
                 if(this.isEmpty){
                     option.disabled = true
                 }

@@ -93,7 +93,7 @@ class FeatureStoreMixin extends StoreMixin{
     getRequestData(){
         let data = {
             corpname: this.corpus.corpname,
-            results_url: window.location.href + '&showresults=1'
+            results_url: this.getUrlToResultPage(this._getQueryObject())
         }
         this.xhrOptions.forEach(attr => {
             if(isDef(this.data[attr])){
@@ -274,6 +274,7 @@ class FeatureStoreMixin extends StoreMixin{
         return {
             corpname: this.corpus.corpname,
             corpus: this.corpus.name,
+            righttoleft: this.corpus.righttoleft,
             feature: this.feature,
             data: data,
             userOptions: this.getUserOptions()
@@ -528,12 +529,14 @@ class FeatureStoreMixin extends StoreMixin{
         let reStr = this.data.search_mode == "matchingRegex"
                 ? this.data.search_query
                 : window.escapeRE(this.data.search_query)
-        if(this.data.search_mode == "exactMatch"){
+        if(this.data.search_mode == "exactMatch" || this.data.search_mode == "matchingRegex"){
             reStr = "^" + reStr + "$"
         } else if(this.data.search_mode == "startingWith"){
             reStr = "^" + reStr
         } else if (this.data.search_mode == "endingWith"){
             reStr = reStr + "$"
+        } else if (this.data.search_mode == "notContaining"){
+            reStr = "^(?!.*" + reStr + ").*$"
         }
         try{
             re = new RegExp(reStr, this.data.search_matchCase ? "" : "i")
@@ -619,7 +622,7 @@ class FeatureStoreMixin extends StoreMixin{
         if(this.corpus && oldCorpus != this.corpus.corpname){
             this.userOptions = {}
             this._cancelRequestResetOptions()
-            this.pageTag && this.pageTag.isMounted && this.updateUrl()
+            this.pageTag && this.pageTag.isMounted && this.updateUrl(true)
             this.trigger("change")
         }
     }

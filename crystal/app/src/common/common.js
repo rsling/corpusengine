@@ -4,6 +4,8 @@ require('./raw-html/raw-html.tag')
 require('./dynamic-container/dynamic-container.tag')
 require('./screen-overlay/screen-overlay.tag')
 require('./notification-bar/notification-bar.tag')
+require('./invalid-licence-bar/invalid-licence-bar.tag')
+require('./login-as-bar/login-as-bar.tag')
 require('./preloader-spinner/preloader-spinner.tag')
 require('./floating-button/floating-button.tag')
 require('./lang-corp-list/lang-corp-list.tag')
@@ -35,7 +37,7 @@ require('./cql-textarea/cql-textarea.tag')
 require('./filter-input/filter-input.tag')
 require('./user-limit/user-limit.tag')
 require('./vis-download/vis-download.tag')
-require('../dashboard/oct-langs.tag')
+require('./vis-download/vis-cloud-download.tag')
 require('./result-filter/result-filter.tag')
 require('./result-filter-chip/result-filter-chip.tag')
 require('./frequency-distribution/frequency-distribution.tag')
@@ -45,11 +47,26 @@ require('./manage-macros/manage-macros-icon.tag')
 require('./manage-macros/macro-select.tag')
 
 window.SkE = {
+    activateOnKey: (evt) => {
+        // Enter/Space activation for elements carrying role="button" in place of a
+        // real <button>. Re-dispatches as a click so the element's own onclick runs.
+        if(evt.key == "Enter" || evt.key == " " || evt.key == "Spacebar"){
+            evt.preventDefault()
+            evt.stopPropagation()
+            if(evt.currentTarget.classList.contains("disabled")){
+                return
+            }
+            evt.preventUpdate = true
+            evt.currentTarget.click()
+        }
+    },
+
     showError: (message, detail, dialogParams) => {
         //displays standard dialog with error
         Dispatcher.trigger('openDialog', Object.assign({
             type: "warning",
             tag: "error-dialog",
+            small: true,
             opts: {
                 message: window.riotEscape(message),
                 detail: detail ? window.riotEscape(detail) : ""

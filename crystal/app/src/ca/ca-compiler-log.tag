@@ -1,10 +1,10 @@
-<ca-compiler-log class="ca-compiler-log">
+<ca-compiler-log class="ca-compiler-log mb-8">
     <div class="cardtitle">{_("ca.compilationLog")}</div>
     <div class="card-panel">
         <div ref="contentWrapper" class="logWrapper">
             <div ref="content">
                 <virtual if={!log}>
-                    <h3>{loading ? _("loading") : _("nothingFound")}</h3>
+                    <div class="h3-styles">{loading ? _("loading") : _("nothingFound")}</div>
                 </virtual>
                 <div if={log} class="monospace">{log}</div>
             </div>

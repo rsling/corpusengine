@@ -9,7 +9,8 @@
                 disabled={parent.opts.disabled || option.disabled}
                 value={option.value}
                 checked={option.value == parent.opts.riotValue}
-                onchange={parent.onChange}>
+                onchange={parent.onChange}
+                aria-label={option.label || option.name}>
             <span>
                 <virtual if={!isFun(parent.opts.generator)}>
                     {getLabel(option)}

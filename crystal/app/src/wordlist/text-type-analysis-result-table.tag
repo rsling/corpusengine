@@ -1,4 +1,5 @@
 <text-type-analysis-result-table class="text-type-analysis-result-table">
+    <main class="text-type-analysis-result-table" id="maincontent" tabindex="-1">
     <span class="formBlock card-panel inline-block vertical-top">
         <span class="listWrapper">
             <ui-list label-id="textTypeSelect"
@@ -44,21 +45,23 @@
                     on-input={onFilterInput}
                     on-change={onFilterChange}
                     on-submit={onFilterSubmit}></filter-input>
-            <button class="btn tooltipped"
+            <button type="button"
+                    class="btn tooltipped"
                     id="btnSubmitFilter"
                     data-tooltip={capitalize(_("filter"))}
                     onclick={onFilterSubmit}>
-                <i class="material-icons">filter_list</i>
+                <i class="material-icons notranslate">filter_list</i>
             </button>
-            <button class="btn tooltipped"
+            <button type="button"
+                    class="btn tooltipped"
                     id="btnCancelFilter"
                     data-tooltip={_("clearFilter")}
                     onclick={onFilterClear}>
-                <i class="material-icons">close</i>
+                <i class="material-icons notranslate">close</i>
             </button>
         </span>
-        <div class="analyzeMultipleTTBtn color-blue-710 mt-12"
-                    onclick={onOpenFrequencyClick}>{_("analyzeMultipleTT")}</div>
+        <div class="analyzeMultipleTTBtn color-blue-800 mt-12"
+                    onclick={onOpenFrequencyClick} role="button" tabindex="0" onkeydown={SkE.activateOnKey}>{_("analyzeMultipleTT")}</div>
     </span>
 
     <span class="chartBlock inline-block card-panel">
@@ -75,15 +78,17 @@
         <div class="buttons m-4 right-align">
             <span id="btnToggleViewOpts"
                     class="btn btn-floating btn-flat inline-block vertical-top tooltipped"
-                    data-tooltip={_("changeViewOpts")}>
-                <i class="material-icons"
-                        onclick={onChartSettingsClick}>
+                    data-tooltip={_("changeViewOpts")}
+                    data-position="top">
+                <i class="material-icons notranslate"
+                        onclick={onChartSettingsClick} role="button" tabindex="0" onkeydown={SkE.activateOnKey} aria-label={_("settings")}>
                     settings
                 </i>
             </span>
             <span class="btn btn-floating btn-flat inline-block vertical-top tooltipped"
-                    data-tooltip={_("download")}>
-                <i class="material-icons" onclick={onChartDownloadClick}>
+                    data-tooltip={_("download")}
+                    data-position="top">
+                <i class="material-icons notranslate" onclick={onChartDownloadClick} role="button" tabindex="0" onkeydown={SkE.activateOnKey} aria-label={_("download")}>
                     cloud_download
                 </i>
             </span>
@@ -106,27 +111,27 @@
             <div ref="chartDownloads"
                     class="downloads mt-1 align-right"
                     style="display: none;">
-                <a class="btn btn-flat tooltipped ml-4"
+                <button type="button"
+                        class="btn btn-flat tooltipped ml-4"
                         onclick={onDownloadTableClick}
                         data-tooltip={_(format + "Warning")}
                         each={format in formats}>
                     <i class="ske-icons skeico_{format}"></i>
                     {format.toUpperCase()}
-                </a>
-                <a href="javascript:void(0);"
+                </button>
+                <button type="button"
                         class="btn btn-flat tooltipped ml-4"
                         onclick={onSvgDownloadClick}
                         data-tooltip={_("svgWarning")}>
-                    <i class="material-icons">code</i>
+                    <i class="material-icons notranslate" aria-hidden="true">code</i>
                     SVG
-                </a>
-                <a  ref="downloadChart"
+                </button>
+                <button type="button"
                         class="btn btn-flat ml-4 whte-text"
-                        href=""
-                        download="text_type_analysis.png">
-                    <i class="material-icons">donut_large</i>
+                        onclick={onDownloadChart}>
+                    <i class="material-icons notranslate" aria-hidden="true">donut_large</i>
                     {_("chart")}
-                </a>
+                </button>
             </div>
         </div>
         <div ref="chart" class="chart"></div>
@@ -138,7 +143,10 @@
                 show-line-nums={data.showLineNumbers}
                 items={data.showItems}
                 col-meta={colMeta}
-                start-index={data.showResultsFrom}></column-table>
+                start-index={data.showResultsFrom}
+                sort={sort}
+                order-by={orderBy}
+                on-sort={onSort}></column-table>
 
         <div class="row">
             <div class="inline-block right">
@@ -186,12 +194,17 @@
         this.docstructure = AppStore.get("corpus.docstructure")
         this.formats = ["csv", "xlsx", "xml"]
         this.wlsortOptions = [{
-            value: "frq",
-            labelId: "structureFrequency"
-        }, {
             value: "token:l",
             labelId: "tokenCoverage"
+        },{
+            value: "frq",
+            labelId: "structureFrequency",
+            disabled: true // #8696gtwzr #8694w13cr
         }]
+        this.showSorting = false
+        this.sort = "frq"
+        this.orderBy = "desc"
+        this.totalItems = 0
 
         updateAttributes(){
             this.options = []
@@ -224,7 +237,8 @@
                 label: "",
                 class: "listDivider"
             })
-        }
+
+        } 
         this.updateAttributes()
         if(!this.options.find(o => o.value == this.store.data.wlattr)){
             this.store.data.wlattr = AppStore.getFirstWlattr()
@@ -279,6 +293,15 @@
         }
 
         onSubcorpusChange(value){
+            // #8696gtwzr #8694w13cr
+            if (value === ""){
+                this.wlsortOptions[1].disabled = false
+            } else{
+                this.wlsortOptions[1].disabled = true
+                this.data.wlsort = "token:l"
+                this.update()
+            }
+
             this.store.searchAndAddToHistory({
                 usesubcorp: value,
                 page: 1
@@ -341,45 +364,81 @@
 
         getFeatureLinkParams(feature, item){
             let options = this.data
-            let cql = `<${this.data.wlattr.replace(".", " ")}=="${item.str}">[]`
+            let cql
+            let str = window.escapeCharacters(item.str, '"\\')
+            if(this.data.wlsort == "token:l"){
+                cql = `[] within <${this.data.wlattr.replace(".", " ")}=="${str}"/>`
+            } else {
+                cql = `<${this.data.wlattr.replace(".", " ")}=="${str}">[]`
+            }
             return {
                 tab: 'advanced',
                 queryselector: "cql",
                 default_attr: "word",
                 usesubcorp: options.usesubcorp,
-                selection: options.tts,
+                tts: options.tts,
                 cql: cql
             }
         }
 
         setColMeta(){
+            let oldValueSorting = this.showSorting    
+            this.showSorting = this.data.totalitems <= this.data.wllimit
             this.colMeta = []
             let countLabel = _(this.wlsortOptions.find(w => w.value == this.data.wlsort).labelId)
-            this.colMeta = [{
+            this.colMeta = []
+
+            this.colMeta.push({
                 id: "str",
                 label:  _("wl.attrValue"),
-                "class": "_t word"
-            }]
+                "class": "_t word",
+                word: true,
+                sort: {
+                    orderBy: "str",
+                    descAllowed: this.showSorting,
+                    ascAllowed: this.showSorting
+                }
+            }) 
             this.colMeta.push({
                 id: this.data.wlsort,
                 class: "frq",
                 label: countLabel,
                 num: true,
                 formatter: window.Formatter.num.bind(Formatter),
-                tooltip: "t_id:wl_r_" + this.data.wlsort.split(":")[0]
+                tooltip: "t_id:wl_r_" + this.data.wlsort.split(":")[0],
+                sort: {
+                    orderBy: "frq",
+                    descAllowed: this.showSorting,
+                    ascAllowed: this.showSorting
+                }
             })
-
             this.colMeta.push({
                 id: "menu",
                 "class": "menuColumn col-tab-menu",
                 label: "",
                 generator: () => {
-                    return "<a class=\"iconButton btn btn-flat btn-floating\"><i class=\"material-icons menuIcon\" >more_horiz</i></a>"
+                    return "<button type=\"button\" class=\"iconButton btn btn-flat btn-floating\"><i class=\"material-icons menuIcon\" >more_horiz</i></button>"
                 },
                 onclick: function(item, colMeta, evt){
                     this.refs.interfeatureMenu.onOpenMenuButtonClick(evt, item)
                 }.bind(this)
             })
+
+            if (this.data.totalitems !== this.totalItems && this.refs.table) {
+                this.totalItems = this.data.totalitems
+                this.sort = "frq"
+                this.orderBy = "desc"
+                this.refs.table.update({
+                    sort: this.sort,
+                    orderBy: this.orderBy
+                })
+            }
+
+            if (oldValueSorting != this.showSorting && this.refs.table) {
+                this.refs.table.update({
+                    colMeta: this.colMeta
+                })
+            }
         }
         this.setColMeta()
 
@@ -404,7 +463,14 @@
                 let otherValue = items.reduce((total, item) => {
                     return total -= item[attr]
                 }, total)
-                otherValue && inputData.push([capitalize(_("other")), otherValue])
+                if(otherValue){
+                    let otherLabel = _("other").toLowerCase()
+                    let hasAlreadyOtherValue = !!this.data.items.find(item => item.str.toLowerCase() == otherLabel)
+                    if(hasAlreadyOtherValue){
+                        otherLabel = _("otherValues")
+                    }
+                    inputData.push([capitalize(otherLabel), otherValue])
+                }
                 slices = {
                     [inputData.length - 2]: { // header and index shift
                         color: 'rgb(204, 204, 204)'
@@ -429,8 +495,18 @@
             let chart = new google.visualization.PieChart(node)
             chart.draw(data, options)
 
-            this.refs.downloadChart.href = chart.getImageURI()
+            this.chartImageUri = chart.getImageURI()
             return chart
+        }
+
+        onDownloadChart(){
+            if(!this.chartImageUri){
+                return
+            }
+            let a = document.createElement("a")
+            a.href = this.chartImageUri
+            a.download = "text_type_analysis.png"
+            a.click()
         }
 
         onResizeDebounced(){
@@ -439,6 +515,24 @@
                 clearTimeout(this.timer)
                 this.drawChart()
             }, 200)
+        }
+
+        onSort(sort){
+            if (sort){
+                this.orderBy = sort.orderBy
+                this.sort = sort.sort
+            }
+            if (sort.orderBy == 'str') {
+                this.data.items.sort((a, b) => (a.str || "").localeCompare(b.str || ""))
+            } else if (sort.orderBy == 'frq') {
+                let attr = this.data.wlsort
+                this.data.items.sort((a, b) => a[attr] - b[attr])
+            }
+            if (sort.sort == 'desc') {
+                this.data.items.reverse()
+            }
+            this.store.calculatePagination()
+            this.update()
         }
 
         this.on("update", this.updateAttributes)
@@ -452,6 +546,13 @@
             AppStore.loadGoogleCharts()
             AppStore.on("GOOGLE_CHARTS_LOADED", this.drawChart)
             window.addEventListener('resize', this.onResizeDebounced)
+
+            // #8696gtwzr #8694w13cr
+            this.wlsortOptions[1].disabled = (this.data.usesubcorp !== "")
+            if (this.wlsort === "frq" && this.data.usesubcorp !== ""){
+                this.data.wlsort = "token:l"
+            }
+            this.update()
         })
 
         this.on("unmount", () => {
@@ -459,4 +560,5 @@
             window.removeEventListener('resize', this.onResizeDebounced)
         })
     </script>
+    </main>
 </text-type-analysis-result-table>

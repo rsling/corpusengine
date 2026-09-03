@@ -36,7 +36,7 @@ window.getFeatureIcon = (feature) => {
         "concordance": "skeico_concordance",
         "biwordsketch": "skeico_bilingual_word_sketch",
         "ocd": "skeico_ocd",
-        "octerms": "skeico_biterms"
+        "biterms": "skeico_biterms"
     }[feature] || ""
 }
 
@@ -354,9 +354,6 @@ window.measure = (fun, label) => {
     let avg50 = countAverageInRange(values, 0, 0.5)
     let avg75 = countAverageInRange(values, 0, 0.75)
     let avgMid = countAverageInRange(values, 0.25, 0.75)
-
-    console.log((label || "") + ` ${diff}, min: ${min}, max: ${max}, avg: ${avg}, avgMid: ${avgMid}, avg25: ${avg25}, avg50: ${avg50}, avg75: ${avg75}, runs ${count}` )
-
 }
 
 window.addLinksToTheText = (text) => {
@@ -371,7 +368,7 @@ window.addLinksToTheText = (text) => {
     })
 
     for(let key in linkMap){
-        linkMap[key] = '<a href="' + linkMap[key] + '" target="_blank">%link%</a>'
+        linkMap[key] = '<a href="' + linkMap[key] + '">%link%</a>'
     }
 
     let reg = /%\[(.*?|.*?)\]%/g;
@@ -456,6 +453,8 @@ window.getFilterRegEx = (query, mode, returnString) => {
             reStr = ".*" + reStr + "$"
         } else if(mode == "containing"){
             reStr = ".*" + reStr + ".*"
+        }else if (mode == "notContaining"){
+            reStr = "^(?!.*" + reStr + ").*$"
         }
         if(returnString){
             return reStr

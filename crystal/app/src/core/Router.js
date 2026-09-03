@@ -108,7 +108,7 @@ class RouterClass{
                 page = "corpus"
             }
         }
-        if(isAnonymous){
+        if(isAnonymous || !Auth.hasSkeLicence()){
             if(page == "corpus"){
                 page = "open"
             }

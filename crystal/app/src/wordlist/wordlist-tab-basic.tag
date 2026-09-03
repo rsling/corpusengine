@@ -1,7 +1,8 @@
 <wordlist-tab-basic class="wordlist-tab-basic">
-    <a onclick={onResetClick} data-tooltip={_("resetOptionsTip")} class="tooltipped tabFormResetBtn btn btn-floating btn-flat">
-        <i class="material-icons color-blue-800">settings_backup_restore</i>
-    </a>
+    <button type="button" onclick={onResetClick} data-tooltip={_("resetOptionsTip")} class="tooltipped tabFormResetBtn btn btn-floating btn-flat">
+        <i class="material-icons notranslate color-blue-800" aria-hidden="true">settings_backup_restore</i>
+        <span class="visually-hidden">{_("resetOptionsTip")}</span>
+    </button>
     <div class="card-content">
         <div class="row">
             <div class="col">
@@ -41,14 +42,15 @@
         </div>
 
         <div class="primaryButtons searchBtn">
-            <a id="btnGoBasic" class="btn btn-primary" disabled={data.isLoading} onclick={onSearch}>{_("go")}</a>
+            <button type="button" id="btnGoBasic" class="btn btn-primary" disabled={data.isLoading} onclick={onSearch}>{_("go")}</button>
         </div>
     </div>
 
     <script>
         require("./wordlist-tab-basic.scss")
-        const Meta = require("./Wordlist.meta.js")
+        const Meta = require("./Wordlist.meta.js").default
         const {AppStore} = require("core/AppStore.js")
+        const RegexFilterMeta = require('core/Meta/RegexFilter.meta.js').default
 
         this.mixin("feature-child")
         this.mixin("tooltip-mixin")
@@ -108,7 +110,7 @@
         }
 
         onFilterChange(value){
-            this.options.filter = value || Meta.filters.all.value
+            this.options.filter = value || RegexFilterMeta.all.value
             if(value == "all"){
                 this.options.keyword = ""
             }
@@ -125,7 +127,7 @@
         refreshSearchButtonDisable(options){
             let filter = isDef(this.options.filter) ? this.options.filter : this.data.filter
             let keyword = isDef(this.options.keyword) ? this.options.keyword : this.data.keyword
-            $("#btnGoBasic").toggleClass("disabled", !!(Meta.filters[filter].keyword && keyword === ""))
+            $("#btnGoBasic").toggleClass("disabled", !!(RegexFilterMeta[filter].keyword && keyword === ""))
         }
 
         focusInput(){

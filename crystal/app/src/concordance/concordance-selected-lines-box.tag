@@ -1,34 +1,33 @@
 <concordance-selected-lines-box  class="concordance-selected-lines-box">
     <div class="z-depth-3">
         <span class="closeBtnWrapper">
-            <i class="material-icons material-clickable" onclick={onDeselectAllClick}>close</i>
+            <i class="material-icons notranslate material-clickable" onclick={onDeselectAllClick} role="button" tabindex="0" onkeydown={SkE.activateOnKey} aria-label={_("close")}>close</i>
         </span>
         <div class="columnsWrapper flex">
             <div>
-                <label>{_("selectOnPage")}:</label>
+                <span class="colTitle">{_("selectOnPage")}:</span>
                 <div>
-                    <button class="btn" onclick={onSelectPageClick}>{_("all")}</button>
-                    <button class="btn" onclick={onDeselectPageClick}>{_("none")}</button>
+                    <button type="button" class="btn" onclick={onSelectPageClick}>{_("all")}</button>
+                    <button type="button" class="btn" onclick={onDeselectPageClick}>{_("none")}</button>
                 </div>
             </div>
             <div if={data.checkboxes}>
-                <label>
+                <span class="colTitle">
                     {_("showOnly")}
-                </label>
+                </span>
                 <div>
-                    <a class="btn" href={urlSelectedLines}>
+                    <a class="btn" href={urlSelectedLines} role="button">
                         {_("selected")} ({store.selectedLines.length})
                     </a>
-                    <a class="btn" href={urlNotSelectedLines}>
+                    <a class="btn" href={urlNotSelectedLines} role="button">
                         {_("notSelected")}
                     </a>
                 </div>
             </div>
             <div>
-                <label>
-                </label>
+                <span class="colTitle">&nbsp;</span>
                 <div>
-                    <button class="btn" onclick={onCopyClick}>
+                    <button type="button" class="btn" onclick={onCopyClick}>
                         {_("copy")} ({store.selectedLines.length})
                     </button>
                 </div>

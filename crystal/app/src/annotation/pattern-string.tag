@@ -3,8 +3,8 @@
         upd () {
             this.root.innerHTML = opts.content
         }
-        this.upd()
 
+        this.on("mount", this.upd)
         this.on('update', this.upd)
     </script>
 </pattern-string>

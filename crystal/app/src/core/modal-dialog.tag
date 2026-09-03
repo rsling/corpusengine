@@ -2,32 +2,41 @@
     <div each={dialog, idx in dialogs}
             ref="dlg_{idx}"
             id={dialog.id}
-            class="modal-dialog {dialog.class} {small:dialog.small} {big:dialog.big} {large:dialog.large} {tall:dialog.tall} {fullScreen: dialog.fullScreen} type_{dialog.type}">
+            class="modal-dialog {dialog.class} {small:dialog.small} {big:dialog.big} {large:dialog.large} {tall:dialog.tall} {fullScreen: dialog.fullScreen} type_{dialog.type}"
+            role="dialog"
+            aria-label={dialog.title || dialog.id}>
         <span if={dialog.fullScreen && (isDef(dialog.dismissible) ? dialog.dismissible : true)} class="fullScreenClose">
-            <i class="material-icons material-clickable" onclick={onCloseClick}>close</i>
+            <i class="material-icons notranslate material-clickable" onclick={onCloseClick} role="button" tabindex="0" onkeydown={SkE.activateOnKey} aria-label={_("close")}>close</i>
         </span>
         <div id="dialog_{idx}"
                 ref="modal"
                 class="modal {modal-fixed-footer: dialog.fixedFooter} {bottom-sheet: dialog.bottom} {dialog.type} {autowidth: dialog.autowidth} {onTop: dialog.onTop}">
             <div class="{modal-center: dialog.autowidth}">
                 <div class="modal-content">
-                    <h4 if={dialog.title}
+                    <h2 if={dialog.title}
                             class={"red-text text-lighten-1": dialog.type=="error", "orange-text text-lighten-1": dialog.type=="warning"}>
                         <i if={dialog.icon} class="header-icon material-icons left">{dialog.icon}</i>
                         {dialog.title}
-                    </h4>
+                    </h2>
                     <div class="clearfix dialogContent">
                         <div></div>
                     </div>
                 </div>
 
                 <div class="modal-footer primaryButtons" if={!dialog.fullScreen && (dialog.showCloseButton || dialog.buttons.length)}>
-                    <a if={dialog.showCloseButton} class="btn modal-action modal-close btn-flat">{_("close")}</a>
+                    <button type="button" if={dialog.showCloseButton}
+                            class="btn modal-action modal-close btn-flat">{_("close")}</button>
                     <a each={button in dialog.buttons || []}
+                            if={button.href}
                             id={button.id}
                             href={button.href}
                             class="btn modal-action btn-flat {button.class}"
                             onclick={onButtonClick.bind(this, dialog)}>{button.label}</a>
+                    <button type="button" each={button in dialog.buttons || []}
+                            if={!button.href}
+                            id={button.id}
+                            class="btn modal-action btn-flat {button.class}"
+                            onclick={onButtonClick.bind(this, dialog)}>{button.label}</button>
                 </div>
             </div>
         </div>
@@ -83,8 +92,6 @@
                     outDuration: dialog.fullScreen ? 500 : 250
                 }).modal('open')
                 dialog.width && dialog.node.css("max-width", dialog.width) // after dialog is open -> avoid style override
-
-                dialog.contentNode.find('input:first').focus()
             }
         }
 
@@ -127,6 +134,11 @@
         }
 
         onDialogOpen(dialog){
+            // Add focus to first input or button
+            let input = dialog.contentNode.find('input:first')
+            if(dialog.contentNode){
+                dialog.contentNode.focus()
+            }
             if(isFun(dialog.onOpen)){
                 dialog.onOpen(dialog, this)
             }

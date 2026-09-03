@@ -4,10 +4,11 @@
             <span class="card-title truncate">{opts.data.label}</span>
         </div>
         <div class="col s2 m1 text-right">
-            <button class="btn btn-flat btn-floating tooltipped"
+            <button type="button" class="btn btn-flat btn-floating tooltipped"
                     onclick={close}
+                    aria-label={_("closeCard")}
                     data-tooltip={_("closeCard")}>
-                <i class="material-icons">close</i>
+                <i class="material-icons notranslate" aria-hidden="true">close</i>
             </button>
         </div>
     </div>
@@ -20,10 +21,11 @@
             </ui-input>
           </div>
           <div class="s2">
-            <button class="btn btn-floating tooltipped"
+            <button type="button" class="btn btn-floating tooltipped"
                     onclick={saveComment}
+                    aria-label={_("saveComment")}
                     data-tooltip={_("saveComment")}>
-                <i class="material-icons">save</i>
+                <i class="material-icons notranslate" aria-hidden="true">save</i>
             </button>
         </div>
     </div>
@@ -43,7 +45,7 @@
                   {_("attribute")}
                 </th>
                 <th>{_("value")}</th>
-                <th></th>
+                <th><span class="visually-hidden">{_("actions")}</span></th>
             </tr>
         </thead>
         <tbody>
@@ -52,17 +54,18 @@
                   <span data-name={at.name}
                           hide={editAttrLabel[at.name]}
                           onclick={showInput.bind(this, "label")}
-                          class="pointer">{at.label}
+                          class="pointer" role="button" tabindex="0" onkeydown={SkE.activateOnKey}>{at.label}
 
                   </span>
-                  <i class="material-icons tiny color-blue-800 pointer"
+                  <i class="material-icons notranslate tiny color-blue-800 pointer"
                           data-name={at.name}
                           hide={editAttrLabel[at.name]}
-                          onclick={showInput.bind(this, "label")}>edit
+                          onclick={showInput.bind(this, "label")} role="button" tabindex="0" onkeydown={SkE.activateOnKey} aria-label={_("edit")}>edit
                   </i>
                   <ui-input name={at.name}
                           show={editAttrLabel[at.name]}
                           riot-value={at.label}
+                          aria-label={_("attribute") + ": " + at.label}
                           on-blur={updateLabel.bind(this, "label")}
                           on-submit={updateLabel.bind(this, "label")}
                           class="newLabelInput">
@@ -72,26 +75,28 @@
                   <span data-name={at.name}
                           hide={editAttrValue[at.name]}
                           onclick={showInput.bind(this, "value")}
-                          class="pointer">{at.value}
+                          class="pointer" role="button" tabindex="0" onkeydown={SkE.activateOnKey}>{at.value}
                   </span>
-                  <i class="material-icons tiny color-blue-800 pointer"
+                  <i class="material-icons notranslate tiny color-blue-800 pointer"
                           data-name={at.name}
                           hide={editAttrValue[at.name]}
-                          onclick={showInput.bind(this, "value")}>edit
+                          onclick={showInput.bind(this, "value")} role="button" tabindex="0" onkeydown={SkE.activateOnKey} aria-label={_("edit")}>edit
                   </i>
                   <ui-input name={at.name}
                           show={editAttrValue[at.name]}
                           riot-value={at.value}
+                          aria-label={_("value") + ": " + at.value}
                           on-blur={updateLabel.bind(this, "value")}
                           on-submit={updateLabel.bind(this, "value")}
                           class="newLabelInput">
                   </ui-input>
                 </td>
                 <td class="actions">
-                    <button class="btn btn-flat btn-floating tooltipped"
+                    <button type="button" class="btn btn-flat btn-floating tooltipped"
                             onclick={removeAttr}
+                            aria-label={_("an.removeAttr")}
                             data-tooltip={_("an.removeAttr")}>
-                        <i class="material-icons">delete</i>
+                        <i class="material-icons notranslate" aria-hidden="true">delete</i>
                     </button>
                 </td>
             </tr>
@@ -118,10 +123,11 @@
         </tbody>
     </table>
     <div if={enable_attributes} class="row center-align mt-2">
-      <button class="btn btn-floating tooltipped {pulse: edited}"
+      <button type="button" class="btn btn-floating tooltipped {pulse: edited}"
               onclick={saveAttributes}
+              aria-label={_("saveAttributes")}
               data-tooltip={_("saveAttributes")}>
-          <i class="material-icons">save</i>
+          <i class="material-icons notranslate" aria-hidden="true">save</i>
       </button>
     </div>
     <div class="row mb-0 fs85">

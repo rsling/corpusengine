@@ -1,8 +1,9 @@
 @import 'app/styles/constants';
 
-.background-jobs {
+.background-jobs{
     position: relative;
     min-height: 50vh;
+    padding-top: 1rem;
     preloader-spinner{
         position: fixed;
         top: 40vh;
@@ -10,7 +11,22 @@
         margin-left: -25px;
     }
 
+    .bgInfo{
+        color: $blue-800;
+        font-size: 14px;
+        background-color: $blue-100;
+        display: flex;
+        padding: 0.75rem;
+        border-radius: 2px;
+    }
+
+    .bgInfoClose, .bgInfoOpen{
+        color: $blue-800;
+        overflow: initial;
+    }
+
     table{
+        margin-top: 1rem;
         tbody{
             transition: background-color .25s ease;
             &:nth-child(odd){
@@ -31,7 +47,7 @@
             .featureOptions{
                 font-size: 14px;
                 padding-top: 0;
-                color: $gray-400;
+                color: $gray-600;
                 padding-left: 30px;
             }
         }
@@ -43,15 +59,18 @@
             text-align: right;
         }
         tr.inactive {
-            opacity: 0.4;
+            color: $gray-600;
         }
         tr th {
             padding: .1em .5em;
         }
-        a.btn {
-            padding: .4rem .8rem;
-            height: 2.3rem;
-            line-height: 1.65rem;
+        .btn {
+            color: $blue-800;
+            height: 30px;
+            width: 30px;
+            i {
+                line-height: 30px;
+            }
         }
     }
     .status{
@@ -61,14 +80,16 @@
     .status_R,
     .status_D {
         color: $white;
-        background-color: $green-500;
+        background-color: $green-700;
+        margin-right: 6px;
     }
     .status_T{
         color: $white;
-        background-color: $red-200;
+        background-color: $red-400;
+        margin-right: 6px;
     }
     .empty{
-        opacity: 0.4;
+        color: $gray-600;
         text-align: center;
         padding: 50px;
         i{
@@ -78,5 +99,10 @@
     }
     .jobDetail{
         vertical-align: middle;
+    }
+    .statusColumn{
+        white-space: nowrap;
+        vertical-align: middle;
+        text-align: right;
     }
 }

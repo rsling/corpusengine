@@ -1,7 +1,7 @@
 <manage-macros-icon class="manage-macros-icon">
-    <i class="material-icons material-clickable tooltipped"
+    <i class="material-icons notranslate material-clickable tooltipped"
             data-tooltip={_("manageMacros")}
-            onclick={onClick}>
+            onclick={onClick} role="button" tabindex="0" onkeydown={SkE.activateOnKey} aria-label={_("manageMacros")}>
         flash_on
     </i>
 

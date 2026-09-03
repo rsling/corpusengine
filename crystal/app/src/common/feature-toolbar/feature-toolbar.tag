@@ -1,8 +1,7 @@
 <download class="download-tag">
-    <div if={opts.limit || opts.formats || opts.showLimit || showSVG}
+    <div if={opts.limit}
             class="row">
-        <div if={opts.limit}
-                class="col">
+        <div class="col">
             <raw-html content={_("downloadLimit", [window.Formatter.num(opts.limit), '<a href="' + window.config.links.accountLimitations + '" target="_blank">' + _('accountLimitations') + '</a>'])}>
             </raw-html>
             <br>
@@ -10,7 +9,7 @@
     </div>
     <div class="row">
         <div class="col"
-                style="display: flex; align-items: center;">
+                style="display: flex; align-items: start;">
             <span if={opts.showLimit}
                     id="downloadLimit"
                     class="inline-block mr-10">
@@ -44,70 +43,77 @@
             </span>
             <span if={!keywords}
                     class="inline-block mr-10">
-                <a class="btn tooltipped mr-4"
+                <button class="btn tooltipped btnDownload"
+                        type="button"
                         onclick={download.bind(this, 0, format)}
                         data-tooltip={_(format + "Warning")}
                         each={format in opts.formats}>
                     <i class="ske-icons skeico_{format}"></i>
                     {format.toUpperCase()}
-                </a>
-                <a class="btn tooltipped mr-4"
+                </button>
+                <button class="btn tooltipped btnDownload"
+                        type="button"
                         if={showSVG}
                         onclick={exportSVG}
                         data-tooltip={_("svgWarning")}>
                     <vis-icon class="download"></vis-icon> SVG
-                </a>
-                <a class="btn tooltipped mr-4"
+                </button>
+                <button class="btn tooltipped btnDownload"
+                        type="button"
                         if={showSVG}
                         onclick={exportPNG}
                         data-tooltip={_("downloadVizDesc")}>
                     <vis-icon class="download"></vis-icon> PNG
-                </a>
+                </button>
             </span>
             <virtual if={keywords}>
                 <span if={kwWithKeywords}
                         class="inline-block mr-10">
                     <h6 style="font-size: large; margin: 0 0 .5em 0;">{_("keywords")}</h6>
-                    <a class="btn tooltipped mr-4"
+                    <button class="btn tooltipped btnDownload"
+                            type="button"
                             onclick={download.bind(this, 0, format)}
                             data-tooltip={_(format + "Warning")}
                             each={format in opts.formats}>
                         <i class="ske-icons skeico_{format}"></i>
                         {format.toUpperCase()}
-                    </a>
+                    </button>
                 </span>
                 <span if={kwWithTerms}
                         class="inline-block mr-10">
                     <h6 style="font-size: large; margin: 0 0 .5em 0;">{_("terms")}</h6>
-                    <a class="btn tooltipped mr-4"
+                    <button class="btn tooltipped btnDownload"
+                            type="button"
                             onclick={download.bind(this, kwWithKeywords ? 1 : 0, format)}
                             data-tooltip={_(format + "Warning")}
                             each={format in opts.formats}>
                         <i class="ske-icons skeico_{format}"></i>
                         {format.toUpperCase()}
-                    </a>
+                    </button>
                 </span>
                 <span if={kwWithNgrams}
                         class="inline-block mr-10">
                     <h6 style="font-size: large; margin: 0 0 .5em 0;">{_("ngrams")}</h6>
-                    <a class="btn tooltipped mr-4"
+                    <button class="btn tooltipped btnDownload"
+                            type="button"
                             onclick={download.bind(this, (kwWithKeywords * 1) + (kwWithTerms * 1), format)}
                             data-tooltip={_(format + "Warning")}
                             each={format in opts.formats}>
                         <i class="ske-icons skeico_{format}"></i>
                         {format.toUpperCase()}
-                    </a>
+                    </button>
                 </span>
 
                 <span if={kwWithWipo}
                         class="inline-block mr-10">
                     <h6 style="font-size: large; margin: 0 0 .5em 0;">WIPO</h6>
-                    <a class="btn tooltipped mr-4"
+                    <button class="btn tooltipped btnDownload"
+                            type="button"
                             onclick={download.bind(this, (kwWithKeywords * 1) + (kwWithTerms * 1) + (kwWithNgrams * 1), "csv")}
                             data-tooltip={_("csvWarning")}>
                         <i class="ske-icons skeico_csv"></i>
                         CSV
-                    </a>
+                    </button>
                 </span>
             </virtual>
         </div>
@@ -116,17 +122,20 @@
         <div class="col s12 mt-4">
             <p>{_("pdfLabel")}
                 &nbsp;
-                <a class="btn tooltipped mr-4" onclick={pdf_print}
+                <button class="btn tooltipped btnDownload" onclick={pdf_print}
+                        type="button"
                         data-tooltip={_("pdfWarning")}>
                     <i class="ske-icons skeico_pdf"></i> PDF
-                </a>
+                </button>
             </p>
             <br>
-            <raw-html content={_("seeDownloadLimits", ['<a target="_blank" href="' + externalLink("accountLimitations") + '">' + _("downloadLimits") + '</a>'])}></raw-html>
+            <div if={!opts.limit} class="mb-4">   
+                <raw-html content={_("seeDownloadLimits", ['<a target="_blank" href="' + externalLink("accountLimitations") + '">' + _("downloadLimits") + '</a>'])}></raw-html>
+            </div>
         </div>
     </div>
     <div class="row">
-        <div class="col s12 center">{_("wOpenWarning")}</div>
+        <div class="col s12">{_("wOpenWarning")}</div>
     </div>
 
     <script>
@@ -140,7 +149,7 @@
         this.showSVG = !!jQuery('svg[id^=ske-viz]:visible').length
         this.isConcordance = this.store.feature == "concordance" || this.store.feature == "parconcordance"
         this.ctxMax = this.store.corpus.id ? 500 : 100
-        this.keywords = this.store.feature == "keywords"
+        this.keywords = this.store.feature == "keywords" && this.store.data.tab != "biterms"
         this.kwWithKeywords = this.keywords && this.store.data.tab != "wipo" && this.store.data.usekeywords
         this.kwWithTerms = this.keywords && this.store.data.tab != "wipo" && this.store.data.useterms
         this.kwWithNgrams = this.keywords && this.store.data.tab != "wipo" && this.store.data.usengrams
@@ -220,13 +229,14 @@
                 <raw-html if={typeof option.generator == "function"}
                         content={option.generator(option)}
                         onclick={option.onclick}></raw-html>
-                <a if={!option.generator && !option.itemTag}
+                <button type="button" if={!option.generator && !option.itemTag}
                     id="btn{option.id}"
                     class="btn btn-floating  {active: (activeOptions && activeOptions.id == option.id)} {option.id == parent.opts.pulseId ? 'pulse' : 'btn-flat'} {option.btnClass}"
                     disabled={isDef(option.disabled) ? option.disabled : parent.opts.disabled}
                     onclick={isFun(option.onclick) ? option.onclick : onOptionClick.bind(this, option.id)}>
-                    <i class="{option.iconClass}">{option.icon}</i>
-                </a>
+                    <i class="{option.iconClass}" aria-hidden="true">{option.icon}</i>
+                    <span class="visually-hidden">{getLabel(option)}</span>
+                </button>
                 <div if={option.itemTag}
                         style={"padding-top: 4px": option.isButton}
                         class="{'btn btn-floating btn-flat': option.isButton} {disabled:option.disabled}">
@@ -245,9 +255,10 @@
             <div class="optsHeader">
                 <i class={activeOptions.iconClass}>{activeOptions.icon}</i>
                 {getLabel(activeOptions)}
-                <a class="btn btn-floating btn-flat close" onclick={onCloseClick}>
-                    <i class="material-icons">close</i>
-                </a>
+                <button type="button" class="btn btn-floating btn-flat close" onclick={onCloseClick}>
+                    <i class="material-icons notranslate" aria-hidden="true">close</i>
+                    <span class="visually-hidden">{_("close")}</span>
+                </button>
             </div>
             <div class="optsContent">
                 <div data-is={activeOptions ? activeOptions.contentTag : ""} opts={activeOptions ? activeOptions.contentOpts : ""}></div>

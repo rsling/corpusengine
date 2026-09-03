@@ -4,7 +4,8 @@
         label={_("userEmailAddress")}
         size={opts.size}
         on-input={onInputChangedDebounced}
-        suffix-icon={isLoading ? "access_time" : "alternate_email"}></ui-input>
+        suffix-icon={isLoading ? "access_time" : "alternate_email"}
+        suffix-icon-label={isLoading ? _("checking") : _("enterUserEmail")}></ui-input>
     <div style="position: relative; top:-16px;">
         <span if={!isLoading && query}>
             <span if={found} class="green-text">{_("emailValid")}</span>

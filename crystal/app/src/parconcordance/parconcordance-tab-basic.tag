@@ -1,7 +1,8 @@
 <parconcordance-tab-basic>
-    <a onclick={onResetClick} data-tooltip={_("resetOptionsTip")} class="tooltipped tabFormResetBtn btn btn-floating btn-flat">
-        <i class="material-icons color-blue-800">settings_backup_restore</i>
-    </a>
+    <button type="button" onclick={onResetClick} data-tooltip={_("resetOptionsTip")} class="tooltipped tabFormResetBtn btn btn-floating btn-flat">
+        <i class="material-icons notranslate color-blue-800" aria-hidden="true">settings_backup_restore</i>
+        <span class="visually-hidden">{_("resetOptionsTip")}</span>
+    </button>
     <div class="parconcordance-tab-basic card-content">
         <div class="row sortContainer">
             <div class="col xl4 l6 m6 s12">
@@ -33,14 +34,16 @@
                     class="col xl4 l6 m6 s12 posrel dragItem">
                 <div  if={options.formparts.length > 1}
                             class="langButtons">
-                    <a>
-                        <i class="material-icons dragHandle"
-                                title={_("dragToChangeOrder")}>swap_horiz</i>
-                    </a>
-                    <a onclick={onRmClick}>
+                    <button type="button" class="button_reset">
+                        <i class="material-icons notranslate dragHandle"
+                                title={_("dragToChangeOrder")} aria-hidden="true">swap_horiz</i>
+                        <span class="visually-hidden">{_("dragToChangeOrder")}</span>
+                    </button>
+                    <button type="button" class="button_reset" onclick={onRmClick}>
                         <i class="close material-icons btnRemoveLanguage"
-                                title={_("pc.rmAlignCorp")}>close</i>
-                    </a>
+                                title={_("pc.rmAlignCorp")} aria-hidden="true">close</i>
+                        <span class="visually-hidden">{_("pc.rmAlignCorp")}</span>
+                    </button>
                 </div>
                 <div class="inline-block">
                     <ui-input placeholder={_("pc.anything")}
@@ -67,17 +70,19 @@
             </div>
             <div class="col s2"
                     if={options.formparts.length < data.aligned.length}>
-                <a id="btnAddLanguage"
+                <button type="button" 
+                        id="btnAddLanguage"
                         class="btn btn-floating tooltipped"
                         onclick={onAddClick}
                         data-tooltip="t_id:parc_a_add">
-                    <i class="material-icons">add</i>
-                </a>
+                    <i class="material-icons notranslate" aria-hidden="true">add</i>
+                    <span class="visually-hidden">{_("addLanguage")}</span>
+                </button>
             </div>
         </div>
         <div class="center-align row" id="ctb_searchButton">
             <div class="primaryButtons col m{4 * (options.formparts.length + 1)} l{3 * (options.formparts.length + 1)} s12">
-                <a id="btnGoBasic" class="btn btn-primary" disabled={isSearchDisabled} onclick={onSearch}>{_("search")}</a>
+                <button type="button" id="btnGoBasic" class="btn btn-primary" disabled={isSearchDisabled} onclick={onSearch}>{_("search")}</button>
             </div>
         </div>
         <floating-button disabled={isSearchDisabled}

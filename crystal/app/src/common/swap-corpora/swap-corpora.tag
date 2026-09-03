@@ -3,8 +3,8 @@
             class="refCorpus">
         <a href={opts.url}
                 class="btn btn-floating tooltipped btnSwap"
-                data-tooltip={_("switchRefCorp")}>
-            <i class="material-icons">swap_horiz</i>
+                data-tooltip={_("switchRefCorp")} role="button">
+            <i class="material-icons notranslate" aria-hidden="true">swap_horiz</i>
         </a>
         <span class="label">
             {_("refCorpus")}:

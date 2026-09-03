@@ -56,6 +56,10 @@ class AuthClass{
         return !!this._session.emulated_user
     }
 
+    hasSkeLicence(){
+        return this._session.has_ske_licence
+    }
+
     getSession(){
         return this._session
     }
@@ -101,9 +105,9 @@ class AuthClass{
                 contentType: "application/json"
             },
             done: function(payload, request){
-                if(payload.data && payload.data.user_type == "FULL_ACCOUNT"){
+                if(payload.data && payload.data.user_type == "FULL_ACCOUNT" && (window.config.NO_CA || payload.data.has_ske_licence)){
                     this._onLoginDone(payload)
-                } else { // ANONYMOUS os SITELICENCE_MEMBER
+                } else { // ANONYMOUS or SITELICENCE_MEMBER or user without licence
                     this._onAnonymousLogin(payload.data)
                 }
             }.bind(this),
@@ -180,27 +184,56 @@ class AuthClass{
     }
 
     reloadUserSpace(){
-        !window.config.NO_CA &&Connection.get({
-            query: "",
-            url: window.config.URL_CA + "users/me/get_used_space",
-            xhrParams: {
-                method: "post",
-                data: JSON.stringify({}),
-                contentType: "application/json"
-            },
-            done: (payload) => {
-                let s = payload.result
-                this._space = {
-                    total: s.space_total,
-                    total_str: window.Formatter.num(s.space_total),
-                    used: s.space_used,
-                    used_str: window.Formatter.num(s.space_used),
-                    percent: Math.floor(s.space_used / s.space_total * 100),
-                    has_space: !s.space_total || (s.space_total > s.space_used)
+        if (window.config.NO_CA) return
+
+        Promise.all([
+            new Promise((resolve, reject) => {
+                Connection.get({
+                    query: "",
+                    url: window.config.URL_CA + "users/me/get_used_space",
+                    xhrParams: {
+                        method: "post",
+                        data: JSON.stringify({}),
+                        contentType: "application/json"
+                    },
+                    done: (payload) => resolve(payload.result),
+                    fail: reject
+                })
+            }),
+            new Promise((resolve, reject) => {
+                Connection.get({
+                    query: "",
+                    url: window.config.URL_CA + "users/me/get_upload_usage",
+                    xhrParams: {
+                        method: "post",
+                        data: JSON.stringify({}),
+                        contentType: "application/json"
+                    },
+                    done: (payload) => resolve(payload.result),
+                    fail: reject
+                })
+            })
+        ]).then(([spaceData, uploadLimitData]) => {
+            let s = spaceData;
+            this._space = {
+                total: s.space_total,
+                total_str: window.Formatter.num(s.space_total),
+                used: s.space_used,
+                used_str: window.Formatter.num(s.space_used),
+                percent: Math.floor(s.space_used / s.space_total * 100),
+                has_space: !s.space_total || (s.space_total > s.space_used),
+                upload_limit: {
+                    end_date: uploadLimitData.end_date,
+                    start_date: uploadLimitData.start_date,
+                    limit: window.Formatter.num(uploadLimitData.limit),
+                    used: window.Formatter.num(uploadLimitData.used),
+                    percent: Math.floor(uploadLimitData.used / uploadLimitData.limit * 100)
                 }
-                Dispatcher.trigger("USER_SPACE_RELOADED", this._space)
             }
-       })
+            Dispatcher.trigger("USER_SPACE_RELOADED", this._space)
+        }).catch(error => {
+            SkE.showError("Limits not loaded. ", error)
+        })
     }
 
     onNoActiveRequest(){
@@ -247,7 +280,11 @@ class AuthClass{
 
     _onAnonymousLogin(session){
         this._isLogged = true
-        this._user = {}
+        // Handle users without a licence
+        if (session.user && session.user.hasOwnProperty('id'))
+            this._user = session.user
+        else
+            this._user = {}
         this._session = session
         Dispatcher.trigger("AUTH_ANONYMOUS_LOGIN")
     }

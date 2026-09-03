@@ -7,9 +7,9 @@
             white=1
             riot-value={query}
             suffix-icon={!showList || query === "" ? "search" : "close"}
-            placeholder={_("ui.typeToSearch")}
             on-suffix-icon-click={onSuffixIconClick}
-            on-input={onInput}></ui-input>
+            on-input={onInput}
+            aria-label={_("searchCorpora")}></ui-input>
     <input type="hidden" id="actualCorpname" value="{actualCorpname}"> <!--for testing purposes-->
     <div if={showList} ref="wrapper" class="wrapper">
         <ul ref="list" onscroll={onScrollDebounced}>
@@ -19,7 +19,7 @@
                     class={notAvailable: !corpus.user_can_read, actual: corpus.corpname == actualCorpname, old: corpus.new_version}
                     onclick={onRowClick}>
                 <div>
-                    <i class="material-icons left">
+                    <i class="material-icons notranslate left">
                         {corpus.icon}
                     </i>
                     <span class="cLang" ref="{idx}_l">{corpus.language_name}</span>
@@ -50,17 +50,17 @@
                 <raw-html content={_("notCorporaSearch", ["<b>" + window.htmlEscape(query) + "</b>"])}></raw-html>
             </div>
             <a if={window.permissions.wordsketch}
-                href={getUrlToResultPage("wordsketch")} class="btn" onclick={closeList}>
+                href={getUrlToResultPage("wordsketch")} class="btn" onclick={closeList} role="button">
                 <i class="ske-icons skeico_word_sketch left"></i>
                 Word Sketch
             </a>
             <a if={window.permissions.concordance}
-                href={getUrlToResultPage("concordance")} class="btn" onclick={closeList}>
+                href={getUrlToResultPage("concordance")} class="btn" onclick={closeList} role="button">
                 <i class="ske-icons skeico_concordance left"></i>
                 {_("concordance")}
             </a>
             <a if={window.permissions.thesaurus}
-                href={getUrlToResultPage("thesaurus")} class="btn" if={query.indexOf(" ") == -1} onclick={closeList}>
+                href={getUrlToResultPage("thesaurus")} class="btn" if={query.indexOf(" ") == -1} onclick={closeList} role="button">
                 <i class="ske-icons skeico_thesaurus left"></i>
                 {_("thesaurus")}
             </a>
@@ -81,12 +81,14 @@
                             on-change={onShowTagsChange}></ui-checkbox>
                 </span>
                 <a href="#corpus?tab=advanced"
+                        role="button"
                         id="btnManageCorpora"
                         class="btn btn-flat teal-text"
                         style="margin-left: auto;"
                         onclick={closeList}>{_("advancedSearch")}</a>
                 <a if={window.permissions["ca-create"]}
                         href="#ca-create"
+                        role="button"
                         id="btnCreateCorpus"
                         class="btn btn-flat teal-text"
                         onclick={closeList}>{_("createCorpus")}</a>
@@ -95,29 +97,26 @@
         </div>
     </div>
 
-    <a if={ready}
+    <button type="button" 
+            if={ready}
             id="btnShowCorpusInfo"
             class="btn btn-floating btn-flat color-blue-200 corpusInfoBtn"
             onclick={onShowCorpusInfoClick}>
-        <i class="material-icons">info_outline</i>
-    </a>
-    <a href="#ca-compile" if={window.permissions["ca-compile"] && corpus.hasDocuments && corpus.needs_recompiling}>
-        <i class="material-icons tooltipped orange-text hide-on-small-only corpusFlagIcon"}
+        <i class="material-icons notranslate accessibility-color" aria-hidden="true">info_outline</i>
+        <span class="visually-hidden">{_("corpusInfo")}</span>
+    </button>
+    <a href="#ca-compile" if={window.permissions["ca-compile"] && corpus.hasDocuments && corpus.needs_recompiling} role="button">
+        <i class="material-icons notranslate tooltipped orange-text hide-on-small-only corpusFlagIcon"
                 data-tooltip={_("msg.corpusNeedsCompile")}>warning</i>
     </a>
-    <i if={loggedAs}
-            class="material-icons tooltipped orange hide-on-small-only corpusFlagIcon loggedAsIcon link"
-            data-tooltip={getLoggedAsTooltip()}
-            onclick={onLoggedAsClick}>supervisor_account</i>
-
     <a if={window.permissions["ca-share"] && corpus && corpus.is_shared && userId == corpus.owner_id}
-            href="#ca-share" class="btn btn-floating btn-flat">
-        <i class="material-icons tooltipped grey-text hide-on-small-only corpusFlagIcon"
-                data-tooltip={_("iShareCorpus")}>share</i>
+            href="#ca-share" class="btn btn-floating btn-flat" aria-label={_("iShareCorpus")}>
+        <i class="material-icons notranslate tooltipped grey-text hide-on-small-only corpusFlagIcon"
+                data-tooltip={_("iShareCorpus")} aria-hidden="true">share</i>
     </a>
     <i if={corpus && corpus.is_shared && userId != corpus.owner_id}
             class="material-icons tooltipped grey-text hide-on-small-only corpusFlagIcon"
-            data-tooltip={_("corpusIsSharedWithMe", [this.corpus.owner_name])}>share</i>
+            data-tooltip={_("corpusIsSharedWithMe", [this.corpus.owner_name])} aria-hidden="true">share</i>
 
     <script>
         require('./header-corpus.scss')
@@ -194,6 +193,7 @@
                 this.showList = true
                 this.filterCorpora()
                 this.updateCursor()
+                this.focusInput()
             }
         }
 

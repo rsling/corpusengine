@@ -9,7 +9,7 @@
                 {subcorpus.label}
             </span>
         <i class="dd_arrow material-icons">arrow_drop_down</i>
-        <i class="close material-icons" onclick={onCloseClick}>close</i>
+        <i class="close material-icons" onclick={onCloseClick} role="button" tabindex="0" onkeydown={SkE.activateOnKey} aria-label={_("close")}>close</i>
     </span>
     <ul id="subcorpChipList" class="dropdown-content">
         <li each={subcorp in subcorpora} onclick={onSubcorpChange} class={selected: subcorp.value == usesubcorp} data-value={subcorp.value}>

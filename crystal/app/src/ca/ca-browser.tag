@@ -1,5 +1,5 @@
 <ca-browser class="ca-browser">
-    <h5>{_("ca.corpusContent")}</h5>
+    <div class="h5-styles">{_("ca.corpusContent")}</div>
     <div class="card-panel">
         <preloader-spinner if={!filesetsLoaded} overlay=1></preloader-spinner>
 
@@ -26,7 +26,7 @@
                                 on-sort={onFilesetsSort}>
                             </table-label>
                         </th>
-                        <th></th>
+                        <td></td>
                         <th>
                             <table-label
                                 align-right=1
@@ -39,23 +39,26 @@
                                 on-sort={onFilesetsSort}>
                             </table-label>
                         </th>
-                        <th style="width:1%; min-width: 63px;"></th>
+                        <th style="width:1%; min-width: 63px;"><span class="visually-hidden">{_("delete")}</span></th>
                     </thead>
                     <tbody>
                         <tr each={fileset in filesets}
                                 key={fileset.id}
                                 id="t_{window.idEscape(fileset.name)}"
-                                class="link {deleteInProgress: fileset.deleteInProgress, active: fileset.id === data.activeFilesetId}"
-                                onclick={onFilesetClick}>
+                                onclick={onFilesetRowClick}
+                                class="{deleteInProgress: fileset.deleteInProgress, active: fileset.id === data.activeFilesetId}">
                             <td class="filesetCell">
-                                <span>
-                                    <i class="folder material-icons {fileset.id === data.activeFilesetId ? 'blue-text' : 'grey-text'}">folder</i>
+                                <button type="button"
+                                        class="button_reset filesetButton"
+                                        onclick={onFilesetClick}
+                                        aria-pressed={fileset.id === data.activeFilesetId ? "true" : "false"}>
+                                    <i class="folder material-icons {fileset.id === data.activeFilesetId ? 'blue-text' : 'grey-text'}" aria-hidden="true">folder</i>
                                     <span class="filesetName inline-block truncate">
                                         {fileset.name}
                                     </span>
-                                </span>
+                                </button>
                             </td>
-                            <td class="progressCell" class="right-align">
+                            <td class="progressCell rowActionExcluded">
                                 <virtual if={fileset.progress < 100 && fileset.progress != -1}>
                                     <span class="t_progress" style="text-align: center;">
                                         <div class="progressTop">
@@ -66,11 +69,12 @@
                                             <div class="indeterminate"></div>
                                         </div>
                                     </span>
-                                    <a if={!fileset.cancelling}
-                                            class="btnIco"
-                                            onclick={onStopWebSearchClick} >
-                                        <i class="material-icons grey-text">close</i>
-                                    </a>
+                                    <button type="button" if={!fileset.cancelling}
+                                            class="button_reset btnIco"
+                                            onclick={onStopWebSearchClick}
+                                            aria-label={_("cancel")} title={_("cancel")}>
+                                        <i class="material-icons notranslate grey-text" aria-hidden="true">close</i>
+                                    </button>
                                 </virtual>
                                 <span if={(fileset.progress == -1 || fileset.progress == 100) && fileset.verticalInProgress} class="grey-text t_processing">
                                     {_("processing")}
@@ -88,18 +92,24 @@
                                     ~{window.Formatter.num(fileset.word_count)}
                                 </div>
                             </td>
-                            <td>
-                                <a if={(fileset.progress == -1 || fileset.progress == 100) && !fileset.deleteInProgress} class="btnIco" onclick={onFilesetDeleteClick}>
-                                    <i class="material-icons grey-text">delete</i>
-                                </a>
+                            <td class="rowActionExcluded">
+                                <button type="button"
+                                        if={(fileset.progress == -1 || fileset.progress == 100) && !fileset.deleteInProgress}
+                                        class="button_reset btnIco"
+                                        onclick={onFilesetDeleteClick}
+                                        aria-label={_("delete")} title={_("delete")}>
+                                    <i class="material-icons notranslate grey-text" aria-hidden="true">delete</i>
+                                    <span class="visually-hidden">{_("delete")}</span>
+                                </button>
                                 <span if={fileset.deleteInProgress} class="dotsAnimation">
                                     <span>...</span>
                                 </span>
-                                <a if={fileset.web_crawl}
-                                        class="btnIco"
+                                <button type="button" if={fileset.web_crawl}
+                                        class="button_reset btnIco"
                                         onclick={onWebcrawlInfoClick}>
-                                    <i class="webcrawlInfo material-icons grey-text">info</i>
-                                </a>
+                                    <i class="webcrawlInfo material-icons grey-text" aria-hidden="true">info</i>
+                                    <span class="visually-hidden">{_("corpusInfo")}</span>
+                                </button>
                             </td>
                         </tr>
                         <tr if={filesets.length > 1}>
@@ -117,7 +127,7 @@
                     <virtual if={allFiles}>
                         <span if={data.filesLoaded}
                                 class="blue-text link fileFilterToggle"
-                                onclick={onFileFilterToggleClick}>
+                                onclick={onFileFilterToggleClick} role="button" tabindex="0" onkeydown={SkE.activateOnKey}>
                             <span>
                                 {_("filesFilter")}
                             </span>
@@ -152,10 +162,10 @@
                                     riot-value={filesFilterQuery}
                                     on-input={onFilesFilterQueryChange}
                                     on-submit={filterFiles}></ui-input>
-                            <button class="btn btn-flat" onclick={filterFiles}>
+                            <button type="button" class="button_reset btn btn-flat" onclick={filterFiles}>
                                 {_("filter")}
                             </button>
-                            <button class="btn btn-flat" onclick={clearFilter}>
+                            <button type="button" class="button_reset btn btn-flat" onclick={clearFilter}>
                                 {_("cancelFilter")}
                             </button>
                         </div>
@@ -163,22 +173,25 @@
                             <thead>
                                 <tr>
                                     <th class="selectColumn">
-                                        <button id="selectionBtn"
+                                        <button type="button" id="selectionBtn"
                                                 class="dropdown-trigger btn btn-flat"
+                                                aria-label={_("selectAllToggle")}
                                                 data-target="selectionMenu">
                                             <span class="ui ui-checkbox">
                                                 <label>
-                                                    <input type="checkbox"/>
+                                                    <input type="checkbox"
+                                                            aria-label={_("selectAllToggle")}/>
                                                     <span></span>
+                                                    <span class="visually-hidden">{_("selectAllToggle")}</span>
                                                 </label>
                                             </span>
-                                            <i class="material-icons right" style="margin: 0">arrow_drop_down</i>
+                                            <i class="material-icons notranslate right" style="margin: 0">arrow_drop_down</i>
                                         </button>
                                         <ul id="selectionMenu" class="dropdown-content">
                                             <li each={option in selectionOptions}>
-                                                <a href="javascript:void(0);" onclick={onSelectionMenuItemClick.bind(option)}>
+                                                <button type="button" class="button_reset" onclick={onSelectionMenuItemClick.bind(option)}>
                                                     {_(option.labelId)}
-                                                </a>
+                                                </button>
                                             </li>
                                         </ul>
                                     </th>
@@ -216,22 +229,30 @@
                                             on-sort={onFilesSort}>
                                         </table-label>
                                     </th>
-                                    <th style="width: 1%;"></th>
+                                    <th style="width: 1%;"><span class="visually-hidden">{_("actions")}</span></th>
                                 </tr>
                             </thead>
                             <tbody each={file, idx in files} key={file.id} id="t_{window.idEscape(file.filename_display)}">
-                                <tr class="{deleteInProgress: file.deleteInProgress} {selectedRow: file.showDetails}">
-                                    <td class="chbCell">
+                                <tr class="{deleteInProgress: file.deleteInProgress} {selectedRow: file.showDetails}"
+                                        onclick={onFileRowClick}>
+                                    <td class="chbCell rowActionExcluded">
                                         <label if={!file.inProgress}>
                                             <input type="checkbox"
                                                     id="chb_{idx}"
+                                                    aria-label={file.filename_display}
                                                     checked={file.selected}
                                                     onclick={onFileSelectChange} />
                                             <span></span>
+                                            <span class="visually-hidden">{file.filename_display}</span>
                                         </label>
                                     </td>
-                                    <td class="link" onclick={onFileClick}>
-                                        {file.filename_display}
+                                    <td class="link">
+                                        <button type="button"
+                                                class="button_reset fileNameButton"
+                                                onclick={onFileClick}
+                                                aria-expanded={file.showDetails ? "true" : "false"}>
+                                            {file.filename_display}
+                                        </button>
                                         <virtual if={file.inProgress}>
                                             <span class="fileProgress inline-block center-align">
                                                 <virtual if={!file.cancelling}>
@@ -241,11 +262,13 @@
                                                     <span class="progress inline-block">
                                                         <div class="indeterminate"></div>
                                                     </span>
-                                                    <a class="btnIco inline-block tooltipped"
+                                                    <button type="button"
+                                                            class="button_reset btnIco inline-block tooltipped"
                                                             onclick={onCancelFileJobClick}
-                                                            data-tooltip={_("cancelFileProcessing")}>
-                                                        <i class="material-icons grey-text">close</i>
-                                                    </a>
+                                                            data-tooltip={_("cancelFileProcessing")}
+                                                            aria-label={_("cancelFileProcessing")}>
+                                                        <i class="material-icons notranslate grey-text" aria-hidden="true">close</i>
+                                                    </button>
                                                 </virtual>
                                                 <span if={file.cancelling} class="grey-text">
                                                     {_("cancelling")}
@@ -261,12 +284,13 @@
                                         </span>
                                         ~{window.Formatter.num(file.word_count)}
                                     </td>
-                                    <td class="btnCell">
-                                        <a if={!file.deleteInProgress && !file.inProgress}
+                                    <td class="btnCell rowActionExcluded">
+                                        <button type="button" if={!file.deleteInProgress && !file.inProgress}
                                                 class="caBrowserDropdownButton iconButton btn btn-flat btn-floating"
-                                                onclick={onOpenFileMenuClick}>
-                                            <i class="material-icons grey-text">more_horiz</i>
-                                        </a>
+                                                onclick={onOpenFileMenuClick}
+                                                aria-label={_("more")}>
+                                            <i class="material-icons notranslate grey-text" aria-hidden="true">more_horiz</i>
+                                        </button>
                                         <span if={file.deleteInProgress} class="dotsAnimation">
                                             <span>...</span>
                                         </span>
@@ -278,27 +302,33 @@
                                             <preloader-spinner></preloader-spinner>
                                         </div>
                                         <div if={!file.isArchive && !file.isPreviewLoading}>
-                                            <a href="javascript:void(0)"
-                                                    class="btn btn-floating left"
-                                                    onclick={onFileSettingsClick.bind(this, file)}>
-                                                <i class="material-icons">settings</i>
-                                            </a>
-                                            <div class="filePreview" style="max-height: 100px;">
+                                            <button type="button" class="btn btn-floating left"
+                                                    onclick={onFileSettingsClick.bind(this, file)}
+                                                    aria-label={_("settings")}>
+                                                <i class="material-icons notranslate" aria-hidden="true">settings</i>
+                                            </button>
+                                            <div class="filePreview {expanded: file.previewExpanded}"
+                                                    id="filePreview_{file.id}">
                                                 <b>{_("filePreview")}:</b>
                                                 <div>{file.preview ? file.preview.trim() : _("filePreviewEmpty")}</div>
                                             </div>
                                             <div class="center-align expandArrow" if={file.preview}>
-                                                <a href="javascript:void(0);" onclick={onPreviewExpandToggle}>
-                                                    <i class="material-icons">{previewExpanded ? "keyboard_arrow_up" : "keyboard_arrow_down"}</i>
-                                                </a>
+                                                <button type="button"
+                                                        class="button_reset link"
+                                                        onclick={onPreviewExpandToggle}
+                                                        aria-controls="filePreview_{file.id}"
+                                                        aria-expanded={file.previewExpanded ? "true" : "false"}
+                                                        aria-label={file.previewExpanded ? _("collapse") : _("expand")}>
+                                                    <i class="material-icons notranslate">{file.previewExpanded ? "keyboard_arrow_up" : "keyboard_arrow_down"}</i>
+                                                </button>
                                             </div>
                                         </div>
                                         <div if={file.isArchive}>
-                                            <a href="javascript:void(0)"
-                                                class="btn btn-floating left t_expandArchive"
-                                                onclick={onExpandArchiveClick}>
-                                                <i class="material-icons">zoom_out_map</i>
-                                            </a>
+                                            <button type="button" class="btn btn-floating left t_expandArchive"
+                                                onclick={onExpandArchiveClick}
+                                                aria-label={_("expandArchive")}>
+                                                <i class="material-icons notranslate" aria-hidden="true">zoom_out_map</i>
+                                            </button>
                                             <div class="lineDetailText">
                                                 {_("expandArchive")}
                                             </div>
@@ -308,11 +338,11 @@
                             </tbody>
                         </table>
                         <div if={files.length} class="inline-block left bulkBtns">
-                            <button id="bulkActionBtn"
+                            <button type="button" id="bulkActionBtn"
                                     class="dropdown-trigger btn {disabled: !selectedCountAll}"
                                     data-target="bulkMenu">
                                 {_("bulkActions", [selectedCountAll ? (' (' + selectedCountAll + ')') : ''])}
-                                <i class="material-icons right">arrow_drop_down</i>
+                                <i class="material-icons notranslate right">arrow_drop_down</i>
                             </button>
                         </div>
                         <div class="inline-block right">
@@ -341,27 +371,27 @@
         </div>
 
         <div if={filesetsLoaded && !hasFilesets} class="emptyCorpus">
-            <i class="material-icons">input</i>
-            <h4>{_("nothingHere")}</h4>
+            <i class="material-icons notranslate">input</i>
+            <div class="h4-styles">{_("nothingHere")}</div>
             <div if={opts.emptyDesc}>{opts.emptyDesc}</div>
             <div if={!opts.emptyDesc} class="primaryButtons">
-                <a href="#ca-add-content" class="btn btn-primary">{_("addTexts")}</a>
+                <a href="#ca-add-content" class="btn btn-primary" role="button">{_("addTexts")}</a>
             </div>
         </div>
     </div>
     <div id="bulkMenuContainer"></div>
     <ul id="bulkMenu" class="dropdown-content">
         <li class="t_bulk_metadata">
-            <a href="javascript:void(0);" onclick={onBulkEditMetadataClick}>
-                <i class="material-icons">edit</i>
+            <button type="button" class="button_reset" onclick={onBulkEditMetadataClick}>
+                <i class="material-icons notranslate" aria-hidden="true">edit</i>
                 {_("editMetadata")}
-            </a>
+            </button>
         </li>
         <li class="t_bulk_delete">
-            <a href="javascript:void(0);" onclick={onBulkDeleteClick}>
-                <i class="material-icons">delete</i>
+            <button type="button" class="button_reset" onclick={onBulkDeleteClick}>
+                <i class="material-icons notranslate" aria-hidden="true">delete</i>
                 {_("delete")}
-            </a>
+            </button>
         </li>
         <li class="divider" tabindex="-1"></li>
         <li class="docCountItem">{_("selectedDocuments", [selectedCountAll])}</span></li>
@@ -371,31 +401,31 @@
     <ul id="caBrowserMenuDropdownList" class="dropdown-content">
         <li if={isViewFileEnabled} class="t_menu_item_view">
             <a data-callback="onFileViewClick">
-                <i class="material-icons">search</i>
+                <i class="material-icons notranslate" aria-hidden="true">search</i>
                 {_("viewFile")}
             </a>
         </li>
         <li class="t_menu_item_settings">
             <a data-callback="onMenuFileSettingsClick">
-                <i class="material-icons">settings</i>
+                <i class="material-icons notranslate" aria-hidden="true">settings</i>
                 {_("documentSettings")}
             </a>
         </li>
         <li class="t_menu_item_metadata">
             <a data-callback="onFileEditMetadata">
-                <i class="material-icons">edit</i>
+                <i class="material-icons notranslate" aria-hidden="true">edit</i>
                 {_("editMetadata")}
             </a>
         </li>
         <li class="t_menu_item_download">
             <a data-callback="onFileDownloadClick">
-                <i class="material-icons">cloud_download</i>
+                <i class="material-icons notranslate" aria-hidden="true">cloud_download</i>
                 {_("downloadFile")}
             </a>
         </li>
         <li class="t_menu_item_delete">
             <a data-callback="onFileDeleteClick">
-                <i class="material-icons">delete</i>
+                <i class="material-icons notranslate" aria-hidden="true">delete</i>
                 {_("delete")}
             </a>
         </li>
@@ -411,7 +441,7 @@
             {_("of")}
             {space.total_str}
             {_("wordP")}
-            (<span class={red-text: !space.has_space}>{space.percent}%</span>)
+            (<span class={red-text: !space.has_space}>{space.percent}%</span>).
 
             <br>
             <span if={!space.has_space}>
@@ -420,6 +450,12 @@
             </span>
         </span>
     </virtual>
+    <div if={(space.upload_limit.end_date !== space.upload_limit.start_date)}>     
+        <span class="grey-text">
+            {_("ca.uploadLimit",[space.upload_limit.used, space.upload_limit.limit, space.upload_limit.percent])} 
+            {_("ca.limitExpires", [space.upload_limit.end_date])}
+        </span>
+    </div>
 
     <script>
         require("./ca-browser.scss")
@@ -430,6 +466,7 @@
         require("./ca-file-metadata-dialog.tag")
         const {Auth} = require("core/Auth.js")
         const {CAStore} = require("./castore.js")
+        const {AppStore} = require("core/AppStore.js")
 
         this.mixin("tooltip-mixin")
 
@@ -579,6 +616,12 @@
             CAStore.setActiveFilesetId(this.opts.corpus.id, evt.item.fileset.id)
         }
 
+        onFilesetRowClick(evt){
+            if(!this.isRowActionExcluded(evt)){
+                this.onFilesetClick(evt)
+            }
+        }
+
         onFileSelectChange(evt){
             evt.stopPropagation()
             let idx = evt.item.idx
@@ -621,21 +664,36 @@
         }
 
         onFilesetDeleteClick(evt){
-            Dispatcher.trigger("openDialog", {
-                title: _("ca.deleteFolder"),
-                content: _("ca.reallyDeleteFolder", [evt.item.fileset.name]),
-                small: 1,
-                buttons: [{
-                    label: _("delete"),
-                    class: "btn-primary",
-                    onClick: () => {
-                        evt.item.fileset.deleteInProgress = true
-                        this.update()
-                        CAStore.deleteFileset(this.opts.corpus.id, evt.item.fileset.id)
-                        Dispatcher.trigger("closeDialog")
-                    }
-                }]
-            })
+            let hasAnnotations = !!(AppStore.data.corpus && AppStore.data.corpus.hasAnnotations)
+            if (hasAnnotations) {
+                Dispatcher.trigger("openDialog", {
+                    content: _("ca.removeAnnotations"),
+                    small: 1,
+                    buttons: [{
+                        label: _("ca.showAnnotations"),
+                        class: "btn-primary",
+                        onClick: () => {
+                            Dispatcher.trigger("ROUTER_GO_TO", "annotation", { corpname: this.opts.corpus.corpname })
+                        }
+                    }]
+                })
+            } else {
+                Dispatcher.trigger("openDialog", {
+                    title: _("ca.deleteFolder"),
+                    content: _("ca.reallyDeleteFolder", [evt.item.fileset.name]),
+                    small: 1,
+                    buttons: [{
+                        label: _("delete"),
+                        class: "btn-primary",
+                        onClick: () => {
+                            evt.item.fileset.deleteInProgress = true
+                            this.update()
+                            CAStore.deleteFileset(this.opts.corpus.id, evt.item.fileset.id)
+                            Dispatcher.trigger("closeDialog")
+                        }
+                    }]
+                })
+            }
             evt.stopPropagation()
             evt.preventUpdate = true
         }
@@ -662,21 +720,36 @@
         onFileDeleteClick(evt){
             evt.stopPropagation()
             let file = this.dropdownMenuFile
-            Dispatcher.trigger("openDialog", {
-                title: _("deleteFile"),
-                content: _("reallyDeleteFile", [file.filename_display]),
-                small: 1,
-                buttons: [{
-                    label: _("delete"),
-                    class: "btn-primary",
-                    onClick: () => {
-                        file.deleteInProgress = true
-                        this.update()
-                        CAStore.deleteFiles(this.opts.corpus.id, file.id, this.data.activeFilesetId)
-                        Dispatcher.trigger("closeDialog")
-                    }
-                }]
-            })
+            let hasAnnotations = !!(AppStore.data.corpus && AppStore.data.corpus.hasAnnotations)
+            if (hasAnnotations) {
+                Dispatcher.trigger("openDialog", {
+                    content: _("ca.removeAnnotations"),
+                    small: 1,
+                    buttons: [{
+                        label: _("ca.showAnnotations"),
+                        class: "btn-primary",
+                        onClick: () => {
+                            Dispatcher.trigger("ROUTER_GO_TO", "annotation", { corpname: this.opts.corpus.corpname })
+                        }
+                    }]
+                })
+            } else {
+                Dispatcher.trigger("openDialog", {
+                    title: _("deleteFile"),
+                    content: _("reallyDeleteFile", [file.filename_display]),
+                    small: 1,
+                    buttons: [{
+                        label: _("delete"),
+                        class: "btn-primary",
+                        onClick: () => {
+                            file.deleteInProgress = true
+                            this.update()
+                            CAStore.deleteFiles(this.opts.corpus.id, file.id, this.data.activeFilesetId)
+                            Dispatcher.trigger("closeDialog")
+                        }
+                    }]
+                })
+            }
         }
 
         onStopWebSearchClick(evt){
@@ -722,6 +795,16 @@
                     file.preview = null
                 }
             }
+        }
+
+        onFileRowClick(evt){
+            if(!this.isRowActionExcluded(evt)){
+                this.onFileClick(evt)
+            }
+        }
+
+        isRowActionExcluded(evt){
+            return $(evt.target).closest(".rowActionExcluded, button, a, input, select, textarea").length > 0
         }
 
         onExpandArchiveClick(evt){
@@ -825,25 +908,40 @@
         }
 
         onBulkDeleteClick(){
-            Dispatcher.trigger("openDialog", {
-                title: _("deleteFiles"),
-                small: true,
-                content: _("confirmFilesDelete", [this.selectedCountAll]),
-                buttons: [{
-                    label: _("delete"),
-                    class: "btn-primary",
-                    onClick: function(dialog, modal){
-                        let file_ids = [];
-                        this.getSelectedFiles().forEach(file => {
-                            file.deleteInProgress = true
-                            file_ids.push(file.id)
-                        })
-                        CAStore.deleteFiles(this.opts.corpus.id, file_ids, this.data.activeFilesetId)
-                        modal.close()
-                        this.update()
-                    }.bind(this)
-                }]
-            })
+            let hasAnnotations = !!(AppStore.data.corpus && AppStore.data.corpus.hasAnnotations)
+            if (hasAnnotations) {
+                Dispatcher.trigger("openDialog", {
+                    small: true,
+                    content: _("ca.removeAnnotations"),
+                    buttons: [{
+                        label: _("ca.showAnnotations"),
+                        class: "btn-primary",
+                        onClick: () => {
+                            Dispatcher.trigger("ROUTER_GO_TO", "annotation", { corpname: this.opts.corpus.corpname })
+                        }
+                    }]
+                })
+            } else {
+                Dispatcher.trigger("openDialog", {
+                    title: _("deleteFiles"),
+                    small: true,
+                    content: _("confirmFilesDelete", [this.selectedCountAll]),
+                    buttons: [{
+                        label: _("delete"),
+                        class: "btn-primary",
+                        onClick: function(dialog, modal){
+                            let file_ids = [];
+                            this.getSelectedFiles().forEach(file => {
+                                file.deleteInProgress = true
+                                file_ids.push(file.id)
+                            })
+                            CAStore.deleteFiles(this.opts.corpus.id, file_ids, this.data.activeFilesetId)
+                            modal.close()
+                            this.update()
+                        }.bind(this)
+                    }]
+                })
+            }
         }
 
         onSelectionMenuItemClick(evt){
@@ -858,9 +956,8 @@
         }
 
         onPreviewExpandToggle(evt){
-            this.previewExpanded = !this.previewExpanded
-            let td = $(evt.target).closest("td")
-            td.find("div").css("max-height", this.previewExpanded ? "1500px" : "100px")
+            let file = evt.item.file
+            file.previewExpanded = !file.previewExpanded
         }
 
         onToggleAllSelect(selected){

@@ -19,6 +19,16 @@
             @media screen and (max-width: 1350px){
                 max-width: 450px;
             }
+            .headerSelect{
+                max-width: 100%;
+                .ui-list-list{
+                    li{
+                        overflow: hidden;
+                        text-overflow: ellipsis;
+                        white-space: nowrap;
+                    }
+                }
+            }
             .input-field{
                 margin-top: 0;
             }
@@ -42,8 +52,11 @@
             height: 30vw;
             max-height: 600px;
             max-width: 900px;
-            g[column-id="Other"] {
-                transform: translateY(20px);
+            svg > g {
+                & > g[column-id="Other"]:not(:has(+ g[column-id])),
+                & > g[column-id="Other values"]:not(:has(+ g[column-id])){
+                    transform: translateY(20px);
+                }
             }
             @media screen and (max-width: 1700px){
                 max-height: 500px;
@@ -74,7 +87,7 @@
     }
     .totalItems{
         font-size: 0.8em;
-        color: $gray-500;
+        color: $gray-600;
     }
     .resultBlock{
         flex: 100%

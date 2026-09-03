@@ -32,6 +32,7 @@
         </div>
         <div class="col m7 s12">
                 <ui-switch
+                    aria-label={_("opts.highContrast")}
                     riot-value={settings.highcontrast}
                     name="highcontrast"
                     on-change={parent.onOptionChange}></ui-switch>
@@ -73,8 +74,9 @@
                 {_("opts.cookies")}
             </div>
             <div class="col m7 s12 input-label">
-                <a onclick={onCookieSettingsClick}
-                        class="link">{_("open")}</a>
+                <button type="button" 
+                        onclick={onCookieSettingsClick}
+                        class="link">{_("open")}</button>
             </div>
         </div>
 
@@ -83,7 +85,13 @@
                 {_("reset")}
             </div>
             <div class="col m7 s12 input-label">
-                <a id="btnResetSettings" class="link" disabled={isResetDisabled} onclick={onReset}>{_("opts.resetLabel")}</a>
+                <button type="button" 
+                        id="btnResetSettings" 
+                        class="link" 
+                        disabled={isResetDisabled} 
+                        onclick={onReset}>
+                    {_("opts.resetLabel")}
+                </button>
             </div>
         </div>
     </virtual>
@@ -166,7 +174,7 @@
 
 
 <settings-dialog class="settings-dialog">
-    <h4>{_('settings')}</h4>
+    <div class="h4-styles">{_('settings')}</div>
     <small style="opacity: 0.6; position: relative; top:-10px;">{savingMsg}&nbsp;</small>
     <div class="content">
         <div class="row dense relative">

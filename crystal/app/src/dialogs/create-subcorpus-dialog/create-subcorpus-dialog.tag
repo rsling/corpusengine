@@ -1,10 +1,11 @@
 <add-subcorpus-dialog>
     <h4 class="inline-block">{_("createSubcorpus")}</h4>
-    <a if={opts.showManageBtn}
-            href="#ca-subcorpora"
+    <button type="button" 
+            if={opts.showManageBtn}
             class="btn right"
-            onclick={onClick}
-            style="margin-right: 60px;">{_("manageMySubcorpora")}</a>
+            onclick={onManageClick}
+            style="margin-right: 60px;"
+            role="button">{_("manageMySubcorpora")}</button>
     <div>
         <ui-input
                 size="15"
@@ -26,7 +27,7 @@
         <div if={inputType == 'concordance'}>
             <div class="center-align">
                 <a href="#concordance?tab=advanced&queryselector=cql"
-                        class="btn btn-primary">
+                        class="btn btn-primary" role="button">
                     {_("ca.goToConcordance")}
                 </a>
             </div>
@@ -43,12 +44,14 @@
                 ref="createBtnWrapper"
                 class="fixed-action-btn {hidden: isDetailOpen}"
                 style="z-index: 1200;">
-            <a ref="createBtn" href="javascript:void(0);"
+            <button type="button" 
+                    ref="createBtn" 
                     class="btn btn-primary btn-large btn-floating disabled tooltipped"
                     data-tooltip={_("createSubcorpus")}
-                    onclick={onCreateClick}>
-                <i class="material-icons">save</i>
-            </a>
+                    onclick={onCreateClick}
+                    aria-label={_("createSubcorpus")}>
+                <i class="material-icons notranslate" aria-hidden="true">save</i>
+            </button>
         </span>
     </div>
 
@@ -87,6 +90,11 @@
 
         onClick(){
             Dispatcher.trigger("closeDialog")
+        }
+
+        onManageClick(){
+            this.onClick()
+            window.location.href = "#ca-subcorpora"
         }
 
         onCreateClick(){

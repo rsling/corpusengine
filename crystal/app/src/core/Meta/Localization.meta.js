@@ -26,6 +26,11 @@ const LocalizationMeta = {
         labelEn: 'Arabic',
         dir: 'rtl'
     }, {
+        id: 'fa',
+        label: 'فارسی',
+        labelEn: 'Persian',
+        dir: 'rtl'
+    }, {
         id: 'de',
         label: 'Deutsch',
         labelEn: 'German'

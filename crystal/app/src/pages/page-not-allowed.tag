@@ -7,10 +7,10 @@
             </div>
             <br>
             <div class="primaryButtons">
-                <a href="{window.config.URL_RASPI}" if={notLogged} class="btn btn-primary">
+                <a href="{window.config.URL_RASPI}" if={notLogged} class="btn btn-primary" role="button">
                     {_("login")}
                 </a>
-                <a href="#dashboard" class="btn btn-primary">
+                <a href="#dashboard" class="btn btn-primary" role="button">
                     {_("goToDashboard")}
                 </a>
             </div>

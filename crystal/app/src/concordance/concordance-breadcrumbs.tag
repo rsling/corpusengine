@@ -1,5 +1,5 @@
 <breadcrumb-info class="breadcrumb-info">
-    <h5>{_("resultDetails")}</h5>
+    <div class="h5-styles">{_("resultDetails")}</div>
     <b>
 
     <span each={operation, opIdx in data.operations}
@@ -19,51 +19,59 @@
     </b>
     <div class="flex flexWrapper">
         <table class="material-table mt-4 mb-4">
-            <tr>
-                <td>{_("numOfHits")}</td>
-                <td>{window.Formatter.num(desc.size)}</td>
-            </tr>
-            <tr>
-                <td>{_("relNumOfHits")}</td>
-                <td>{window.Formatter.num(desc.rel)}</td>
-            </tr>
-            <tr>
-                <td>{_("percentOfCorpus")}</td>
-                <td>{percentOfCorpus.toPrecision(4)}%</td>
-            </tr>
-            <tr if={idx != 0}>
-                <td>{_("percentOfFirst")}</td>
-                <td>{Number(percentOfFirst).toPrecision(4)}%</td>
-            </tr>
-            <tr if={idx >= 2}>
-                <td>{_("percentOfPrevious")}</td>
-                <td>{Number(percentOfPrevious).toPrecision(4)}%</td>
-            </tr>
-            <tr if={data.raw.star}>
-                <td>{_("averageRating")}</td>
-                <td>
-                    {Math.round(data.raw.star * 10) / 10}
-                    <i class="breadcrumbIcon material-icons amber-text">star</i>
-                </td>
-            </tr>
-            <tr if={data.raw.docf}>
-                <td>{_(parent.corpus.hasStarAttr ? "mr" : "wl.docf")}</td>
-                <td>
-                    {window.Formatter.num(data.raw.docf)}
-                    <i class="breadcrumbIcon material-icons grey-text">description</i>
-                </td>
-            </tr>
-            <tr if={data.raw.reldocf}>
-                <td>{_(parent.corpus.hasStarAttr ? "relmr" : "reldocf")}</td>
-                <td>
-                    {window.Formatter.num(data.raw.reldocf)}%
-                    <i class="breadcrumbIcon material-icons grey-text">description</i>
-                </td>
-            </tr>
-            <tr>
-                <td>{_("corpusSize")} ({_("tokens").toLowerCase()})</td>
-                <td>{window.Formatter.num(parent.corpus.sizes.tokencount)}</td>
-            </tr>
+            <thead>
+                <tr>
+                    <th scope="col"><span class="visually-hidden">{_("description")}</span></th>
+                    <th scope="col"><span class="visually-hidden">{_("value")}</span></th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>{_("numOfHits")}</td>
+                    <td>{window.Formatter.num(desc.size)}</td>
+                </tr>
+                <tr>
+                    <td>{_("relNumOfHits")}</td>
+                    <td>{window.Formatter.num(desc.rel)}</td>
+                </tr>
+                <tr>
+                    <td>{_("percentOfCorpus")}</td>
+                    <td>{percentOfCorpus.toPrecision(4)}%</td>
+                </tr>
+                <tr if={idx != 0}>
+                    <td>{_("percentOfFirst")}</td>
+                    <td>{Number(percentOfFirst).toPrecision(4)}%</td>
+                </tr>
+                <tr if={idx >= 2}>
+                    <td>{_("percentOfPrevious")}</td>
+                    <td>{Number(percentOfPrevious).toPrecision(4)}%</td>
+                </tr>
+                <tr if={data.raw.star}>
+                    <td>{_("averageRating")}</td>
+                    <td>
+                        {Math.round(data.raw.star * 10) / 10}
+                        <i class="breadcrumbIcon material-icons amber-text">star</i>
+                    </td>
+                </tr>
+                <tr if={data.raw.docf}>
+                    <td>{_(parent.corpus.hasStarAttr ? "mr" : "wl.docf")}</td>
+                    <td>
+                        {window.Formatter.num(data.raw.docf)}
+                        <i class="breadcrumbIcon material-icons grey-text">description</i>
+                    </td>
+                </tr>
+                <tr if={data.raw.reldocf}>
+                    <td>{_(parent.corpus.hasStarAttr ? "relmr" : "reldocf")}</td>
+                    <td>
+                        {window.Formatter.num(data.raw.reldocf)}%
+                        <i class="breadcrumbIcon material-icons grey-text">description</i>
+                    </td>
+                </tr>
+                <tr>
+                    <td>{_("corpusSize")} ({_("tokens").toLowerCase()})</td>
+                    <td>{window.Formatter.num(parent.corpus.sizes.tokencount)}</td>
+                </tr>
+            </tbody>
         </table>
         <div ref="chartContainer"
                 class="concDist">
@@ -117,7 +125,7 @@
             data-tooltip="{_(data.random ? 'breadcrumbsFilterRandom10MTip' : 'breadcrumbsFilterFirst10MTip')}">
             ({_(data.random ? "breadcrumbsFilterRandom10M" : "breadcrumbsFilterFirst10M")})
         </span>
-        <span class="params truncate" if={opts.arg} onmouseover={showTooltip}>{opts.arg}</span>
+        <span class="params truncate {corpus.righttoleft ? 'mixed-direction' : ''}" if={opts.arg} onmouseover={showTooltip}>{opts.arg}</span>
         <!--span if={opts.contextStr}>
             |
             <span>{_(data.showcontext == "pos" ? "posContext" : "lemmaContext")}</span>
@@ -252,16 +260,17 @@
 
 
 <concordance-breadcrumbs class="concordance-breadcrumbs">
-    <a href="javascript:void(0);"
+    <button type="button" 
             if={showSizeWarning}
             id="breadcrumbsWarning"
             class="cbttp warningBtn btn btn-floating {red: !data.random}"
             data-tooltip={_(data.random ? "concRandom10M" : "concFirst10M", [Formatter.num(data.total)])}
-            onclick={onRandomClick}>
-        <i class="material-icons">
+            onclick={onRandomClick}
+            aria-label={_(data.random ? "concRandom10M" : "concFirst10M", [Formatter.num(data.total)])}>
+        <i class="material-icons notranslate" aria-hidden="true">
             priority_high
         </i>
-    </a>
+    </button>
 
     <i if={showSlowWarning}
         class="slowWarning cbttp material-icons red-text flipHorizontal"
@@ -305,9 +314,14 @@
                     <span class="params">{sort}</span>
                     <i class="close material-icons" onclick={onSortRemoveClick}>close</i>
                 </span>
-                <a if={!isDef(opts.showJumpTo) || opts.showJumpTo} id="btnJumpTo" class="btn btn-floating btn-small orange lighten-2" onclick={onJumpToClick}>
-                    <i class="material-icons white-text text-darken-1">redo</i>
-                </a>
+                <button type="button" 
+                        if={!isDef(opts.showJumpTo) || opts.showJumpTo} 
+                        id="btnJumpTo" 
+                        class="btn btn-floating btn-small orange lighten-2" 
+                        onclick={onJumpToClick} 
+                        aria-label={_("jumpTo")} >
+                    <i class="material-icons notranslate white-text text-darken-1" aria-hidden="true">redo</i>
+                </button>
             </virtual>
         </virtual>
     </virtual>

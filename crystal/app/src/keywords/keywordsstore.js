@@ -9,10 +9,10 @@ class KeywordsStoreClass extends FeatureStoreMixin {
         this.feature = "keywords"
         this.data = $.extend(this.data, {
             alnum: true,
+            attributes: [],
             do_wipo: false,
             exclude: false,
             fromList: false,
-            icase: true,
             include_nonwords: false,
             k_activeRequest: null,
             k_attr: "lemma",
@@ -23,7 +23,9 @@ class KeywordsStoreClass extends FeatureStoreMixin {
             k_page: 1,
             k_showItems: [],
             k_wlpat: '.*',
+            k_icase: true,
             ktab: "keywords",
+            keywords_limit: 1000,
             max_items: 1000,
             maxfreq: 0,
             minfreq: 1,
@@ -38,6 +40,7 @@ class KeywordsStoreClass extends FeatureStoreMixin {
             n_page: 1,
             n_showItems: [],
             n_wlpat: ".*",
+            n_icase: true,
             onealpha: true,
             onlywipo: false,
             ref_corpname: '',
@@ -54,6 +57,9 @@ class KeywordsStoreClass extends FeatureStoreMixin {
             showscores: false,
             showwikisearch: false,
             showrefvalues: true,
+            showlogdice: false,
+            showkeyness: false,
+            showfrq: false,
             simple_n: 1,
             t_activeRequest: null,
             t_isLoading: false,
@@ -64,6 +70,7 @@ class KeywordsStoreClass extends FeatureStoreMixin {
             t_page: 1,
             t_showItems: [],
             t_wlpat: '.*',
+            t_icase: true,
             tab: "basic",
             usekeywords: true,
             usengrams: false,
@@ -78,11 +85,23 @@ class KeywordsStoreClass extends FeatureStoreMixin {
             w_showItems: [],
             w_single: false,
             wlblacklist: "",
-            wlfile: ""
+            wlfile: "",
+            b_alignedCorpora: [],
+            b_wlpat: '.*',
+            b_wlpat2: '.*',
+            b_l2_corpname: '',
+            b_activeRequest: null,
+            b_isLoading: false,
+            b_items: [],
+            b_allItems: [],
+            b_itemsPerPage: 50,
+            b_page: 1,
+            b_showItems: [],
+            b_max_items: 1000
         })
         this.defaults = window.copy(this.data)
 
-        this.urlOptions = ["alnum", "do_wipo", "exclude", "fromList", "icase",
+        this.urlOptions = ["alnum", "do_wipo", "exclude", "fromList",
             "k_attr", "k_itemsPerPage", "k_page", "k_wlpat", "ktab", "max_items",
             "maxfreq", "minfreq", "n_itemsPerPage", "n_wlpat",
             "onealpha", "orderBy", "page", "ref_corpname", "ref_usesubcorp",
@@ -92,9 +111,10 @@ class KeywordsStoreClass extends FeatureStoreMixin {
             "usengrams", "usesubcorp", "useterms", "w_itemsPerPage", "w_single",
             "wlblacklist", "wlfile", "include_nonwords", "n_ngrams_max_n",
             "n_ngrams_n", 'search_query', 'search_mode', 'search_matchCase', 'n_attr',
-            "onlywipo"]
+            "onlywipo", "k_icase", "t_icase", "n_icase", "b_l2_corpname", "b_wlpat", "b_max_items", "b_wlpat2",
+            "showfrq", "showlogdice", "showkeyness"]
 
-        this.xhrOptions = ["alnum", "icase",
+        this.xhrOptions = ["alnum",
             "maxfreq", "minfreq", "onealpha", "ref_usesubcorp", "reldocf",
             "simple_n", "usesubcorp", "wlblacklist", "wlfile", "include_nonwords",
             "ref_corpname"]
@@ -102,9 +122,11 @@ class KeywordsStoreClass extends FeatureStoreMixin {
         this.userOptionsToSave = ["k_itemsPerPage", "ktab", "n_itemsPerPage",
             "showavgstar", "showcounts", "showdocf", "showarf", "showaldf", "showreldocf", "showrelfrq", "showscores",
             "showwikisearch", "t_itemsPerPage", "tab", "usekeywords", "usengrams",
-            "useterms", "w_itemsPerPage", "include_nonwords"]
+            "useterms", "w_itemsPerPage", "include_nonwords", "b_l2_corpname", "showLineNumbers", "showrefvalues",
+            "showfrq", "showlogdice", "showkeyness"]
 
         this.searchOptions = [
+            ["b_l2_corpname", "bt.historyAlignedCorpus"],
             ["alnum", "kw.alnum"],
             ["k_attr", "k_attr"],
             ["k_wlpat", "k_wlpat"],
@@ -116,11 +138,16 @@ class KeywordsStoreClass extends FeatureStoreMixin {
             ["simple_n", "kw.simple_n"],
             ["t_wlpat", "t_wlpat"],
             ["usesubcorp", "subcorpus"],
-            ["icase", "icase"],
-            ["include_nonwords", "includeNonwords"]
+            ["k_icase", "k_icase"],
+            ["t_icase", "t_icase"],
+            ["n_icase", "n_icase"],
+            ["include_nonwords", "includeNonwords"],
+            ["b_wlpat", "b_wlpat"],
+            ["b_wlpat2", "b_wlpat2"]
         ]
 
         AppStore.on("corpusListChanged", this._onCorpusListChanged.bind(this))
+        AppStore.on("compatibleCorporaListChanged", this._onCompatibleCorporaListChanged.bind(this))
     }
 
     search(params={}) {
@@ -128,49 +155,66 @@ class KeywordsStoreClass extends FeatureStoreMixin {
         this.data.showresults = true
         this.request = []
 
-        if (this.data.tab != "wipo") { // only WIPO form changed, do not run key/terms
-            this.k_search()
-            this.t_search()
-            this.n_search()
-        }
-        this.w_search()
-        if(this.data.ktab != "wipo" && !this.data["use" + this.data.ktab]){ //active tab is now not selected, choose new one
-            if(this.data.usekeywords){
-                this.data.ktab = "keywords"
-            } else if(this.data.useterms){
-                this.data.ktab = "terms"
-            } else if(this.data.usengrams){
-                this.data.ktab = "ngrams"
+        if (this.data.tab == "biterms") {
+            this.data.ktab = "biterms"
+            this.b_search()
+            this.pageTag && this.pageTag.refs.btoptions && this.pageTag.refs.btoptions.update()
+        } else{
+            if (this.data.tab != "wipo") { // only WIPO form changed, do not run key/terms
+                this.k_search()
+                this.t_search()
+                this.n_search()
             }
-            this.pageTag && this.pageTag.refs.results && this.pageTag.refs.results.refs.tabs.setTab(this.data.ktab)
+            this.w_search()
+            if(this.data.ktab != "wipo" && !this.data["use" + this.data.ktab]){ //active tab is now not selected, choose new one
+                if(this.data.usekeywords){
+                    this.data.ktab = "keywords"
+                } else if(this.data.useterms){
+                    this.data.ktab = "terms"
+                } else if(this.data.usengrams){
+                    this.data.ktab = "ngrams"
+                } else if(this.data.usebiterms){
+                    this.data.ktab = "biterms"
+                }
+                this.pageTag && this.pageTag.refs.results && this.pageTag.refs.results.refs.tabs.setTab(this.data.ktab)
+            }
+            this.pageTag && this.pageTag.refs.options && this.pageTag.refs.options.update()
         }
-        this.pageTag && this.pageTag.refs.options && this.pageTag.refs.options.update()
+
         this.updatePageTag()
     }
 
     updateAllResultTags(){
-        ["k", "t", "n", "w"].forEach(this.updateResultTag, this)
+        ["k", "t", "n", "w", "b"].forEach(this.updateResultTag, this)
     }
 
     updateResultTag(prefix){
         prefix = prefix || this.data.ktab.substring(0, 1)
-        let resultTag = this.pageTag ? this.pageTag.refs.results : null
-        if(resultTag){
-            let tabsTag = resultTag.refs.tabs
-            let feature = {
-                "k": "keywords",
-                "t": "terms",
-                "n": "ngrams",
-                "w": "wipo"
-            }[prefix];
-            resultTag.refreshIcons()
-            if(tabsTag.tab == feature){
-                let contentTag = tabsTag.refs["content-" + feature]
-                contentTag && contentTag.update()
-            } else {
-                resultTag[feature + "_needUpdate"] = true
+        if (prefix != "b") {
+            let resultTag = this.pageTag ? this.pageTag.refs.results : null
+            if(resultTag){
+                let tabsTag = resultTag.refs.tabs
+                let feature = {
+                    "k": "keywords",
+                    "t": "terms",
+                    "n": "ngrams",
+                    "w": "wipo"
+                }[prefix];
+                resultTag.refreshIcons()
+                if(tabsTag.tab == feature){
+                    let contentTag = tabsTag.refs["content-" + feature]
+                    contentTag && contentTag.update()
+                } else {
+                    resultTag[feature + "_needUpdate"] = true
+                }
             }
+        } else {
+            this.updateResultBitermTag()
         }
+    }
+
+    updateResultBitermTag(){
+        this.pageTag && this.pageTag.refs.bitermsResults && this.pageTag.refs.bitermsResults.update()
     }
 
     k_search(){
@@ -198,6 +242,20 @@ class KeywordsStoreClass extends FeatureStoreMixin {
                 always: this.onDataLoadAlways.bind(this, "t")
             })
             this.request.push(this.data.t_activeRequest)
+        }
+    }
+
+    b_search(){
+        if(!window.config.NO_SKE){
+            this.data.b_isLoading = true
+            this.data.b_activeRequest = Connection.get({
+                url: this.getRequestUrl(),
+                data: this.getBitermsRequestData(),
+                done: this.onDataLoadDone.bind(this),
+                fail: this.onDataLoadFail.bind(this),
+                always: this.onDataLoadAlways.bind(this, "b")
+            })
+            this.request.push(this.data.b_activeRequest)
         }
     }
 
@@ -235,38 +293,49 @@ class KeywordsStoreClass extends FeatureStoreMixin {
         }
     }
 
-    getRequestUrl(){
-        return window.config.URL_BONITO + "extract_keywords"
+    getRequestUrl(prependBaseUrl = true){
+        let method = this.data.tab == "biterms" ? "biterms" : "extract_keywords"
+        if (prependBaseUrl)
+            return window.config.URL_BONITO + method
+        return method
     }
 
     getKeywordsRequestData(){
         return Object.assign(this.getRequestData(), {
             keywords: 1,
-            ref_corpname: this.data.ref_corpname,
             attr: this.data.k_attr,
             wlpat: this.data.k_wlpat,
             max_keywords: this.data.max_items,
             addfreqs: this.getAddfreqs(),
-            reldocf: this.data.showreldocf
+            reldocf: this.data.showreldocf,
+            icase: this.data.k_icase
         })
     }
 
     getTermsRequestData(){
         return Object.assign(this.getRequestData(), {
             terms: 1,
-            ref_corpname: this.data.ref_corpname,
             attr: "TERM",
             wlpat: this.data.t_wlpat,
             max_keywords: this.data.max_items,
             addfreqs: this.getAddfreqs(),
-            reldocf: this.data.showreldocf
+            reldocf: this.data.showreldocf,
+            icase: this.data.t_icase
+        })
+    }
+
+    getBitermsRequestData(){
+        return Object.assign(this.getRequestData(), {
+            l2_corpname: AppStore.addPrefixToCorpname(this.data.b_l2_corpname),
+            wlpat: this.data.b_wlpat,
+            wlpat_l2: this.data.b_wlpat2,
+            limit: this.data.b_max_items
         })
     }
 
     getNgramsRequestData(){
         return Object.assign(this.getRequestData(), {
             ngrams: true,
-            ref_corpname: this.data.ref_corpname,
             usengrams: true,
             attr: this.data.n_attr,
             ngrams_n: this.data.n_ngrams_n,
@@ -276,10 +345,10 @@ class KeywordsStoreClass extends FeatureStoreMixin {
             addfreqs: this.getAddfreqs(),
             wlfile: this.data.wlfile.replaceAll(" ", "\t"),
             wlblacklist: this.data.wlblacklist.replaceAll(" ", "\t"),
-            reldocf: this.data.showreldocf
+            reldocf: this.data.showreldocf,
+            icase: this.data.n_icase
         })
     }
-
 
     getSwapUrl(corpname, usesubcorp){
         return this.getUrlToResultPage(Object.assign(this._getQueryObject(), {
@@ -301,23 +370,13 @@ class KeywordsStoreClass extends FeatureStoreMixin {
     }
 
     getValueLabel(value, option){ // overrides default
-        if(["k_attr", "n_attr"].includes(option)){
+        if(["k", "n"].includes(option)){
             return this.corpus.attributes.find(a => a.name == value).label
         }
-        return super.getValueLabel(value, option)
-    }
-
-    getLimit(){
-        if(Auth.isSuperUser()){
-            return 10000000
-        } else if(Auth.isFullAccount() && Auth.getUser().licence_type != "trial"){
-            if(this.corpus.id){
-                return 100000
-            } else{
-                return 1000
-            }
+        if(["t", "w"].includes(option)){
+            return _("term")
         }
-        return 100
+        return super.getValueLabel(value, option)
     }
 
     onDataLoaded(payload){
@@ -327,6 +386,7 @@ class KeywordsStoreClass extends FeatureStoreMixin {
                     || payload.request.terms && "t"
                     || payload.request.ngrams && "n"
                     || payload.request.single && "w"
+                    || payload.Biterms && "b"
             this._onDataLoaded(prefix, payload)
             if(prefix == "t"){
                 if(payload.error && payload.error.indexOf('Terms are not compiled') == 0) {
@@ -337,8 +397,12 @@ class KeywordsStoreClass extends FeatureStoreMixin {
             if(payload.jobid){
                 this.onDataLoadedProcessBGJob(prefix, payload, this[prefix + "_search"].bind(this))
             }
-            this.filterResults()
-            if(!this.data.k_isEmpty || !this.data.t_isEmpty || !this.data.n_isEmpty || !this.data.w_isEmpty) {
+            if (prefix == "b") {
+                this.filterResultsBiterms()
+            } else {
+                this.filterResults()
+            }
+            if(!this.data.k_isEmpty || !this.data.t_isEmpty || !this.data.n_isEmpty || !this.data.w_isEmpty || !this.data.b_isEmpty) {
                 if(!wasLoaded){
                     this.hasBeenLoaded = true
                     this.addResultToHistory()
@@ -356,41 +420,74 @@ class KeywordsStoreClass extends FeatureStoreMixin {
         this.data[prefix + "_isEmptySearch"] = false
         this.data[prefix + "_isError"] = false
         this.data[prefix + "_raw"] = payload
-        this.data[prefix + "_totalcnt"] = payload.total
-        this.data[prefix + "_totalfrq1"] = payload.totalfrq1
-        this.data[prefix + "_totalfrq2"] = payload.totalfrq2
+        if (prefix != "b") {
+            this.data[prefix + "_totalcnt"] = payload.total
+            this.data[prefix + "_totalfrq1"] = payload.totalfrq1
+            this.data[prefix + "_totalfrq2"] = payload.totalfrq2
+        }
         if(payload.error){
             this.data[prefix + "_error"] = payload.error
             this.data[prefix + "_isError"] = true
             this.showError(getPayloadError(payload))
-        } else if (payload.request.corpname == payload.request.ref_corpname
+        } else if (prefix != "b"
+                && payload.request.corpname == payload.request.ref_corpname
                 && payload.request.ref_usesubcorp == payload.request.usesubcorp) {
             this.data[prefix + "_error"] = _("kw.refIsEqual")
         } else if (payload.jobid) {
             this.data[prefix + "_jobid"] = payload.jobid
         } else{
-            this.data[prefix + "_items"] = payload.keywords
+            this.data[prefix + "_items"] = payload.keywords || this.getBitermsResponseData(payload.BitermsDict)
             this.data[prefix + "_isEmpty"] = this.data[prefix + "_items"].length == 0
             this.calculatePagination(prefix)
         }
+    }
+
+    getBitermsResponseData(data) {
+        return Object.keys(data).map(key => {
+            let rows = data[key];
+
+            return {
+                l1: key,
+                l2: rows.map(r => r[1]),
+                cofreq: rows.map(r => r[2]),
+                l1freq: rows[0][3],
+                l2freq: rows.map(r => r[4]),
+                score: rows[0][5],
+                biterm_score: rows.map(r => r[7])
+            }
+        })
     }
 
     onDataLoadAlways(prefix, payload){
         this.data[prefix + "_activeRequest"] = null
         this.data[prefix + "_isLoading"] = false
         this.saveState()
-        this.updateResultTag(prefix)
-        if(this.pageTag){
-            this.pageTag.refs.results && this.pageTag.refs.results.refreshIcons()
-            this.pageTag.refs.options && this.pageTag.refs.options.update()
+        if (this.data.ktab != "biterms"){
+            this.updateResultTag(prefix)
+            if(this.pageTag){
+                this.pageTag.refs.results && this.pageTag.refs.results.refreshIcons()
+                this.pageTag.refs.options && this.pageTag.refs.options.update()
+            }
+        } else{
+            this.pageTag.refs.bitermsResults && this.pageTag.refs.bitermsResults.update()
+            this.pageTag.refs.btoptions && this.pageTag.refs.btoptions.update()
         }
     }
 
     setCorpusDefaults(){
         super.setCorpusDefaults()
-        this.data.ref_corpname = this.corpus.refKeywordsCorpname || ""
         this.data.t_notAvailable = !this.corpus.termdef
-        this.data.max_items = Math.min(1000, this.getLimit())
+        this.data.keywords_limit = this.corpus.limits._keyword_max_size || 10000000 // Trials and preloaded corpora have limit, for others we set very high limit
+        this.data.max_items = Math.min(this.data.keywords_limit, 1000)
+        this.data.b_max_items = Math.min(this.data.keywords_limit, 1000)
+        this.data.ref_corpname = AppStore.data.corpus ? AppStore.data.corpus.refKeywordsCorpname : ""
+        this.data.alignedCorpora = this.corpus.aligned_with_biterms.length ? this.corpus.aligned_with_biterms.map((corpname) => {
+            const alignedIndex = this.corpus.aligned.indexOf(corpname)
+            return {
+                value: corpname,
+                label: this.corpus.aligned_details[alignedIndex].language_name
+            }
+        }) : []
     }
 
     prevPage(){
@@ -439,12 +536,18 @@ class KeywordsStoreClass extends FeatureStoreMixin {
             this.data.search_query = search_query
             this.data.search_mode = search_mode
             this.data.search_matchCase = search_matchCase
-            this.data.k_page = 1
-            this.data.t_page = 1
-            this.data.n_page = 1
-            this.data.w_page = 1
-            this.filterResults()
-            this.updateAllResultTags()
+            if (this.data.ktab == "biterms") {
+                this.data.b_page = 1
+                this.filterResultsBiterms()
+                this.updateResultBitermTag()
+            } else {
+                this.data.k_page = 1
+                this.data.t_page = 1
+                this.data.n_page = 1
+                this.data.w_page = 1
+                this.filterResults()
+                this.updateAllResultTags()
+            }
             this.updateUrl()
         }
     }
@@ -465,8 +568,24 @@ class KeywordsStoreClass extends FeatureStoreMixin {
         }
     }
 
+    filterResultsBiterms(){
+        if(this.data.search_query !== ""){
+            if(!this.data.b_allItems.length){
+                this.data.b_allItems = copy(this.data.b_items)
+            }
+            let re = this.getFilterRegEx()
+            this.data.b_items = this.data.b_allItems.filter(item => this.filterTestBiterm(re, item))
+            this.data.b_isEmptySearch = !this.data.b_items.length
+            this.calculatePagination("b")
+        }
+    }
+
     filterTestItem(re, item){
         return re.test(item.item)
+    }
+
+    filterTestBiterm(re, item){
+        return re.test(item.l1) || item.l2.some(l2t => re.test(l2t))
     }
 
     cancelFilter(){
@@ -474,7 +593,7 @@ class KeywordsStoreClass extends FeatureStoreMixin {
             let p = this.data.ktab.substring(0, 1)
             this.data.search_query = ""
             this.data.search_mode = this.defaults.search_mode
-            ;["k", "t", "n", "w"].forEach(p => {
+            ;["k", "t", "n", "w", "b"].forEach(p => {
                 if(this.data[p + "_allItems"].length){
                     this.data[p + "_items"] = copy(this.data[p + "_allItems"])
                 }
@@ -487,7 +606,7 @@ class KeywordsStoreClass extends FeatureStoreMixin {
     }
 
     calculatePagination(p){
-        p = p || this.data.ktab.substring(0, 1) // -> k, t, w, n
+        p = p || this.data.ktab.substring(0, 1) // -> k, t, w, n, b
         this.data[p + "_showResultsFrom"] = (this.data[p + "_page"] - 1) * this.data[p + "_itemsPerPage"]
         this.data[p + "_pageCount"] = Math.ceil(this.data[p + "_items"].length / this.data[p + "_itemsPerPage"])
         let sliceFrom = (this.data[p + "_page"] - 1) * this.data[p + "_itemsPerPage"]
@@ -531,6 +650,19 @@ class KeywordsStoreClass extends FeatureStoreMixin {
         }
     }
 
+    getDownloadRequest(idx){
+        let request = super.getDownloadRequest(idx)
+        if (this.data.tab == "biterms") {
+            let data = {
+                showfrq: this.data.showfrq,
+                showlogdice: this.data.showlogdice,
+                showkeyness: this.data.showkeyness
+            }
+            Object.assign(request.data, data)
+        }
+        return request
+    }
+
     onDataLoadedProcessBGJob(prefix, payload, searchMethod){
         this.data[prefix + "_jobid"] = null
         if(payload.jobid){
@@ -551,10 +683,19 @@ class KeywordsStoreClass extends FeatureStoreMixin {
         if(this.corpus && this.corpus.sizes && this.corpus.sizes.wordcount >= 1000000000){
             this.minimumFrequency = Math.floor(this.corpus.sizes.wordcount / 1000000000)
         }
+        if(!this.data.showresults){
+            this.data.ref_corpname = AppStore.data.corpus ? AppStore.data.corpus.refKeywordsCorpname : ""
+        }
     }
 
     _onCorpusListChanged(){
         this._refreshWarnings()
+    }
+
+    _onCompatibleCorporaListChanged(){
+        if(!this.data.showresults){
+            this.data.ref_corpname = AppStore.data.corpus ? AppStore.data.corpus.refKeywordsCorpname : ""
+        }
     }
 
     _refreshWarnings(){
@@ -589,7 +730,13 @@ class KeywordsStoreClass extends FeatureStoreMixin {
             delete query.max_keywords
         }
         if(query.max_items){
-            query.max_items = Math.min(query.max_items, this.getLimit())
+            query.max_items = Math.min(query.max_items, this.data.keywords_limit)
+        }
+        if(query.icase){
+            // just for backward compatibility, can be deleted in the future (late 2026)
+            // icase was split into three separate icases
+            query.k_icase = query.t_icase = query.n_icase = query.icase
+            delete query.icase
         }
         super._setDataFromUrl(query)
     }
@@ -634,7 +781,6 @@ class KeywordsStoreClass extends FeatureStoreMixin {
         })
         this.updateResultTag(prefix)
     }
-
 
     _stopBgJobInterval(prefix){ // overrides default
         let prefixes = prefix ? [prefix] : ["k", "t", "n", "w"]

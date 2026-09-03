@@ -2,6 +2,7 @@ const {AppStore} = require('core/AppStore.js')
 const {StoreMixin} = require("core/StoreMixin.js")
 const {UserDataStore} = require("core/UserDataStore.js")
 const {Url} = require("core/url.js")
+const {AnnotationStore} = require('annotation/annotstore.js')
 
 class CorpusStoreClass extends StoreMixin {
 
@@ -104,14 +105,15 @@ class CorpusStoreClass extends StoreMixin {
 
         let noSkeNoCa = window.config.NO_CA || window.config.NO_SKE
         let canManage = corpus.user_can_manage;
+
         [
-            // id        is active                              onclick function
-            ["delete",   canManage && !noSkeNoCa,               AppStore.deleteCorpus.bind(AppStore, corpus.id)],
-            ["share",    window.permissions["ca-share"],        this.changeCorpusAndGoToPage.bind(this, corpus, "ca-share")],
-            ["enlarge",  window.permissions["ca-add-content"],  this.changeCorpusAndGoToPage.bind(this, corpus, "ca-add-content")],
-            ["manage",   window.permissions.ca,                 this.changeCorpusAndGoToPage.bind(this, corpus, "ca")],
-            ["info",     true,                                  SkE.showCorpusInfo.bind(null, corpus.corpname)],
-            ["download", !noSkeNoCa && corpus.user_can_manage,  this.openDownloadCorpusDialog.bind(this, corpus)]
+            // id        is active                                              onclick function
+            ["delete",   !window.config.READ_ONLY && canManage && !noSkeNoCa,   AppStore.deleteCorpus.bind(AppStore, corpus.id)],
+            ["share",    !window.config.READ_ONLY && !noSkeNoCa && canManage,   this.changeCorpusAndGoToPage.bind(this, corpus, "ca-share")],
+            ["enlarge",  !window.config.READ_ONLY && !noSkeNoCa && canManage,   this.onEnlargeCorpusClick.bind(this, corpus)],
+            ["manage",   !noSkeNoCa && canManage,                               this.changeCorpusAndGoToPage.bind(this, corpus, "ca")],
+            ["info",     true,                                                  SkE.showCorpusInfo.bind(null, corpus.corpname)],
+            ["download", !noSkeNoCa && canManage,                               this.openDownloadCorpusDialog.bind(this, corpus)]
         ].forEach(item => {
             let node = menu.find('[data-item="' + item[0] + '"]')
             if(item[1]){
@@ -137,6 +139,30 @@ class CorpusStoreClass extends StoreMixin {
             AppStore.one("corpusChanged", () => {
                 Dispatcher.trigger("ROUTER_GO_TO", pageId)
             })
+        }
+    }
+
+    onEnlargeCorpusClick(corpus){
+        AnnotationStore.getAnnotationsForCorpus(corpus, () => this._handleEnlargeProceed(corpus))
+    }
+
+    _handleEnlargeProceed(corpus){
+        let hasAnnotations = !!(corpus && corpus.hasAnnotations)
+        if (hasAnnotations) {
+            Dispatcher.trigger("openDialog", {
+                title: _("enlargeCorpus"),
+                content: _("ca.removeAnnotations"),
+                small: true,
+                buttons: [{
+                    label: _("ca.showAnnotations"),
+                    class: "btn-primary",
+                    onClick: () => {
+                        Dispatcher.trigger("ROUTER_GO_TO", "annotation", { corpname: corpus.corpname })
+                    }
+                }]
+            })
+        } else {
+            this.changeCorpusAndGoToPage(corpus, "ca-add-content")
         }
     }
 

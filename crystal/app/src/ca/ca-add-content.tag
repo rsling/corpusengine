@@ -1,38 +1,38 @@
 <ca-add-content class="ca-add-content">
     <screen-overlay event-name="BOOTCAT_STARTING"></screen-overlay>
     <div if={!section} class="dataSource">
-        <a id="btnWeb"
-                class="cardBtn card-panel {disabled: isDisabled || !data.tagset || !data.tagset.has_pipeline}"
+        <button type="button" id="btnWeb"
+                class="button_reset create_ca_icons cardBtn card-panel {disabled: isDisabled || !data.tagset || !data.tagset.has_pipeline}"
                 onclick={showSection.bind(this, "webbootcat")}>
-            <i class="material-icons">language</i>
+            <i class="material-icons notranslate" aria-hidden="true">language</i>
             <div class="title">{_("ca.dataFromWeb")}</div>
             <div class="desc">{_("ca.dataFromWebDesc")}</div>
-        </a>
-         <a id="btnFiles"
-                class="cardBtn card-panel {disabled: isDisabled}"
+        </button>
+         <button type="button" id="btnFiles"
+                class="button_reset create_ca_icons cardBtn card-panel {disabled: isDisabled}"
                 onclick={showSection.bind(this, "ownTexts")}>
-            <i class="material-icons">cloud_upload</i>
+            <i class="material-icons notranslate" aria-hidden="true">cloud_upload</i>
             <div class="title">{_("ca.ownData")}</div>
             <div class="desc">{_("ca.ownDataDesc")}</div>
-        </a>
+        </button>
     </div>
 
     <div style="max-width: 800px; margin: auto;">
         <div if={section == "webbootcat" || section == "ownTexts"}>
 
-            <a if={section == "ownTexts"} class="plainTextToggle link right" onclick={onPlainTextToggleClick}>
+            <button type="button" if={section == "ownTexts"} class="button_reset plainTextToggle link right" onclick={onPlainTextToggleClick}>
                 {_(showPlainText ? "ca.orUploadFiles" : "ca.orPasteText")}
-            </a>
-            <h5 class="backTitle">
-                <a onclick={showSection.bind(this, null)}>
+            </button>
+            <div class="h5-styles backTitle">
+                <button type="button" class="button_reset" onclick={showSection.bind(this, null)}>
                     <span class="btn btn-floating btn-flat">
-                        <i class="material-icons grey-text">arrow_back</i>
+                        <i class="material-icons notranslate grey-text" aria-hidden="true">arrow_back</i>
                     </span>
                     <span class="title">
                         {_(section == "webbootcat" ? "ca.fromWeb" : (showPlainText ? "ca.pasteText" : "ca.fromFiles"))}
                     </span>
-                </a>
-            </h5>
+                </button>
+            </div>
             <ca-web-bootcat if={section == "webbootcat"}
                     corpus={corpus}
                     on-cancel={showSection.bind(this, null)}></ca-web-bootcat>
@@ -49,10 +49,10 @@
                         .csv, .doc, .docx, .htm, .html, .ods, .pdf, .tar.bz2, .tar.gz, .tei, .tgz, .tmx, .txt, .vert, .xlf, .xliff, {corpus.aligned.length ? ".xls," : ""} .xml, .zip
                     </div>
                     <div class="left">
-                        <a onclick={showLegalDialog} class="link">
-                            <i class="material-icons" style="position: relative; top: 5px;">help</i>
+                        <button type="button" onclick={showLegalDialog} class="button_reset link">
+                            <i class="material-icons notranslate" style="position: relative; top: 5px;" aria-hidden="true">help</i>
                             {_("ca.dataPrivacy")}
-                        </a>
+                        </button>
                     </div>
                 </virtual>
                 <div if={showPlainText} class="plainText card-panel">
@@ -61,15 +61,15 @@
                         name="plaintext"
                         placeholder={_("ca.pasteTextHere")}></ui-textarea>
                     <div class="center-align">
-                        <a id="btnUpload" class="btn" onclick={onPlainTextUploadClick}>{_("upload")}</a>
+                        <button type="button" id="btnUpload" class="btn" onclick={onPlainTextUploadClick}>{_("upload")}</button>
                     </div>
                 </div>
                 <div class="clearfix"></div>
                 <div class="center-align">
                     <br>
-                    <a id="btnWebBootCaTCancel" class="btn btn-flat" onclick={showSection.bind(this, null)}>
+                    <button type="button" id="btnWebBootCaTCancel" class="btn btn-flat" onclick={showSection.bind(this, null)}>
                         {_("cancel")}
-                    </a>
+                    </button>
                 </div>
             <virtual>
         </div>

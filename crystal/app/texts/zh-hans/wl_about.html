@@ -1,63 +1,64 @@
 <div class="row">
    <div class="col m12 l7">
-       The wordlist tool generates frequency lists of various kinds:
+       词汇列表此工具生成各种类型的频率列表：
      <ul class="browser-default">
-<li>nouns, verbs, adjectives and other parts of speech</li>
-<li>words beginning, ending, containing certain characters</li>
-<li>%[wordForm|word forms]%, %[tag|tags]%, %[lemma|lemmas]% and other %[attribute|attributes]%</li>
+<li>名词、动词、形容词和其他词性</li>
+<li>以特定字符开头、结尾或包含的单词</li>
+<li>%[wordForm|词形]%、%[tag|标注]%、%[lemma|词目]%和其他%[attribute|属性]%</li>
 </ul>
-<div>or a combination of the three options above.</div>
-<div>Three different frequency measures can be displayed in the wordlist: %[frequency]%, %[relfreq|frequency per million]% and <a href="https://www.sketchengine.eu/my_keywords/arf/" target="_blank" rel="noopener">ARF</a>.</div>
+<div>或是以上三种选项的组合。</div>
+<div>词汇列表中可以显示三种不同的频率指标：%
+[frequency|频率]%、%[relfreq|每百万词频率]%和<a href="https://www.sketchengine.eu/my_keywords/arf/" target="_blank" rel="noopener">ARF</a>。</div>
    </div>
    <div class="col m12 l5">
-       <iframe style="/* float: right; */" src="https://www.youtube.com/embed/nqpCIICCEdw" width="400" height="225" frameborder="0" allowfullscreen="allowfullscreen" loading="lazy"></iframe>
+       <iframe src="https://www.youtube.com/embed/nqpCIICCEdw" width="400" height="225" frameborder="0" allowfullscreen="allowfullscreen" loading="lazy" title="Click to play video"></iframe>
    </div>
 </div>
 
 <ul class="collapsible">
 <li>
-<div class="collapsible-header">How does the wordlist work?</div>
+<div class="collapsible-header">词汇列表是如何操作的？</div>
 <div class="collapsible-body">
-<div>The wordlist works on %[token]% level. The default settings will produce a list of words because <a href="https://www.sketchengine.eu/my_keywords/non-word/" target="_blank" rel="noopener">non-words</a> are excluded automatically.</div>
+<div>词汇列表此工具在%[token|标记]%层次上运作。默认设置会生成单词列表，因为<a href="https://www.sketchengine.eu/my_keywords/non-word/" target="_blank" rel="noopener">非单词</a>会自动被排除。</div>
 <br />
-<div>The wordlist can be limited by the frequency with the minimum and maximum frequency setting.</div>
+<div>词汇列表可以通过设置最小和最大词频来限制频率范围。</div>
 <br />
-<div>Frequencies can be obtained for a list of concrete words. Use the <strong>from this list:</strong> option on the advanced tab and input the items for which frequencies should be calculated from the selected corpus.</div>
+<div>能为具体的单词列表提供词频。使用进阶选项卡上的<strong>从此列表中：</strong>选项，并输入应从选定语料库中计算词频的词条。</div>
 <br />
-<div>%[regex|Regular expressions]% can be used to define complex criteria for the words that should be included in the frequency list.</div>
+<div>%[regex|正则表达式]%可用来定义，应包含在词频列表中单词的复杂条件。</div>
 </div>
 </li>
 <li>
-<div class="collapsible-header">Including more information in the result</div>
+<div class="collapsible-header">结果包含更多信息</div>
 <div class="collapsible-body">
-<div>The <strong>Display as</strong> option allows including more attributes into the result. For example, a frequency list of word forms can be generated with lemmas displayed alongside the word forms. Up to 3 attributes are allowed.</div>
+<div><strong>显示为</strong>选项允许结果中包含更多属性。例如，可以生成词形的频率列表，并在词形旁边显示词目。最多允许包含 3 个属性。</div>
 <br />
-<div><strong>Limitation</strong> <br />When the <strong>Display as</strong> option is used, first a <a href="https://www.sketchengine.eu/my_keywords/concordance/" target="_blank" rel="noopener">concordance</a> of all %[token|tokens]% matching the criteria is generated and the frequencies are computed from this concordance. The size of this concordance has a technical limitation of 10 million concordance lines. As a result, if the corpus is very large, the frequency data may not be computed from the whole corpus.</div>
+<div>使用<strong>显示为</strong>选项时的<strong>限制</strong> <br>，首先会生成所有符合条件的%[token|标记]%的<a href="https://www.sketchengine.eu/my_keywords/concordance/" target="_blank" rel="noopener">对照</a>，并从该对照中计算频率。此对照的大小有技术限制，最多为 1000 万行对照行。因此，如果语料库较大，频率数据可能不会计算整个语料库。</div>
 <br />
-<div>This limitation cannot be removed. To obtain frequencies from the whole corpus, Sketch Engine can generate the list for a fee. <a href="https://www.sketchengine.eu/contact-us/" target="_blank" rel="noopener">Contact us</a>.</div>
+<div>此限制无法移除。如需从整个语料库中获取频率，Sketch Engine 能收费生成列表。<a href="https://www.sketchengine.eu/contact-us/" target="_blank" rel="noopener">联系我们</a>。</div>
 </div>
 </li>
 <li>
 <div class="collapsible-header">速度与语料库大小</div>
 <div class="collapsible-body">
-<div>Sketch Engine is specifically designed to handle large corpora with speed. Any search will only take a few seconds two to complete if the corpus size is under a billion words. It might take a bit of extra time for corpora over 1 billion words. Complex regular expressions criteria used on large corpora might require a several-minute wait.</div>
+<div>Sketch Engine 专门设计来快速处理大型语料库。如果语料库规模小于十亿词，任何搜索都只需几秒钟即可完成。超过十亿词的语料库，可能需要稍长一些时间。对于大型语料库使用复杂的正则表达式条件，则可能需要等待几分钟。</div>
 </div>
 </li>
 <li>
-<div class="collapsible-header">Requirements for wordlist to work well</div>
+<div class="collapsible-header">发挥词汇列表功能的条件</div>
 <div class="collapsible-body">
-<div>The only requirement is a %[token|tokenized]% corpus. The results will be more representative if they are generated from a large corpus. There is, however, no minimum corpus size required for the wordlist to work.</div>
+<div>唯一的条件是%[token|分词化]%的语料库。如果结果是从大型语料库中生成的，就会更具代表性。然而，词汇列表没有最低语料库大小的要求。</div>
 </div>
 </li>
 <li>
-<div class="collapsible-header">Example results</div>
+<div class="collapsible-header">结果示例</div>
 <div class="collapsible-body">
-<div>A simple frequency list of nouns.</div>
+<div>简易的名词频率列表。</div>
 <br />
-<div class="center"><img src="https://www.sketchengine.eu/wp-content/uploads/WL1.png" loading="lazy"> <br /><br /></div>
-<div>Frequency list of word forms together with lemmas and tags.</div>
+<div class="center"><img src="https://www.sketchengine.eu/wp-content/uploads/WL1.png" alt="Wordlist Example 1" loading="lazy"> <br /><br /></div>
+<div>词形包含词目和标注的频率列表。</div>
 <br />
-<div class="center"><img src="https://www.sketchengine.eu/wp-content/uploads/WL2.png" loading="lazy"></div>
+<div class="center"><img src="https://www.sketchengine.eu/wp-content/uploads/WL2.png" alt="Wordlist Example 2" loading="lazy"></div>
 </div>
 </li>
 </ul>

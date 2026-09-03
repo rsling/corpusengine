@@ -14,15 +14,27 @@
         margin: 0;
         vertical-align: middle;
     }
+    .wordlistTitle{
+        display: inline-block;
+        margin: 0.5rem 0;
+        font-size: 2.28rem;
+        line-height: 110%;
+    }
     .wordlist-result-options-view{
         .ui-radio label span:first-letter{
             text-transform: uppercase;
         }
-        .col{
+        .col1{
             max-width: 350px;
+            @media only screen and (max-width: 800px){
+              max-width: 400px;
+            }
+        }
+        .col2{
+            max-width: 400px;
         }
         .dividerRight{
-            @media only screen and (max-width: 600px){
+            @media only screen and (max-width: 800px){
               border: none;
             }
         }

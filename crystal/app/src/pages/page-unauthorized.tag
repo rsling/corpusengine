@@ -3,7 +3,7 @@
     <div class="contentWrapper">
         <div class="flex">
             <img class="logo"
-                    src="images/logo_white_300_uk.png" alt="Sketch engine">
+                    src="{window.config.CDN_URL_PREFIX}images/logo_white_300_uk.png" alt="Sketch engine">
 
             <span id="languageMenu"
                     class="dropdown-trigger white-text material-clickable"
@@ -24,14 +24,15 @@
                     </h4>
                     <br>
                     <div class="center">
-                        <button class="btnLogIn btn btn-primary"
+                        <button type="button" 
+                                class="btnLogIn btn btn-primary"
                                 onclick={onLoginClick}>
                             {_("logIn")}
                         </button>
                         <br><br>
                         <div if={window.config.URL_REGISTER_NEW_USER}>
                             <span class="grey-text">{_("noAccount")}</span>
-                            <a class="blue-text cursor-pointer" onclick={onShowRegistrationClick}>{_("signUpNow")}</a>
+                            <button type="button" class="button_reset link blue-text cursor-pointer" onclick={onShowRegistrationClick}>{_("signUpNow")}</button>
                         </div>
                     </div>
                 </div>
@@ -147,12 +148,14 @@
                             <div if={showCaptcha}
                                     ref="turnstile"
                                     class="center-align mb-6"></div>
-                            <button class="btn"
+                            <button type="button" 
+                                    class="btn"
                                     onclick={onHideRegistrationClick}>
                                 {_("back")}
                             </button>
 
-                            <button ref="btnRegister"
+                            <button type="button" 
+                                    ref="btnRegister"
                                     class="btn btn-primary disabled"
                                     onclick={onRegisterClick}>
                                 {_("register")}
@@ -167,7 +170,8 @@
                         <raw-html content={sentMessage || _("requestSent")}></raw-html>
                         <div if={showLoginAfterRegistration}
                                 class="center-align mt-8">
-                            <button class="btnLogIn btn btn-primary"
+                            <button type="button" 
+                                    class="btnLogIn btn btn-primary"
                                     onclick={onLoginAfterRegistrationClick}>
                                 {_("logIn")}
                             </button>

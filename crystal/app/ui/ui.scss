@@ -131,6 +131,7 @@ label.tooltipped{
     .result-error .material-icons {
         color: $white;
     }
+    @include labelColor;
 }
 
 .ui-textarea{
@@ -148,8 +149,7 @@ label.tooltipped{
         border-radius: 2px;
         border-bottom: 1px solid rgba(3, 75, 104, 0.3);
         background-color: initial;
-        a{
-            opacity: 0.6;
+        button{
             &.active{
                 border-bottom: 2px solid #f6b2b5;
                 opacity: 1;
@@ -179,7 +179,7 @@ label.tooltipped{
             height: 100%;
         }
         .tab {
-            a {
+            button {
                 color: $blue-800;
                 font-size: 1.1em;
                 line-height: 2.2em;
@@ -235,10 +235,10 @@ label.tooltipped{
             background-color: $blue-800;
             box-shadow: 1px 1px 1px #440c0d, 0px 0px 1px #440c0d;
         }
-        label.llabel {
+        .llabel {
             float: left;
         }
-        label.rlabel {
+        .rlabel {
             float: right;
         }
         .customLabel{
@@ -251,6 +251,11 @@ label.tooltipped{
         input[type="range"]{
             direction: rtl;
         }
+    }
+    .valLabel {
+        color: $blue-800;
+        font-size: 0.8rem;
+        line-height: 1.2em;
     }
     &:not([disabled]){
         .valLabel {
@@ -442,7 +447,7 @@ label.tooltipped{
             }
             &.ui-list-empty{
                 font-style: italic;
-                color: rgba(0,0,0,0.5);
+                color: $gray-600;
                 font-size: 1.1em;
                 line-height: 1em;
                 background-color: initial!important;
@@ -477,7 +482,7 @@ label.tooltipped{
     li[disabled]{
         cursor: not-allowed;
         background-color: initial!important;
-        color: rgba(0,0,0,.5);
+        color: #737373;
     }
     .disabled li.checkbox,
     li[disabled].checkbox{
@@ -528,14 +533,14 @@ label.tooltipped{
         }
     }
     .selectedCount{
-        a{
+        .btn{
             margin-left: 15px;
             i{
                 color: $gray-600;
             }
         }
         &.active{
-            a{
+            .btn{
                 background-color: #2196F3;
                 i{
                     color: $white;
@@ -590,7 +595,7 @@ label.tooltipped{
     .totalPages{
         display: none;
         font-size: 12px;
-        color: #afafaf;
+        color: #6e6e6e;
         margin-right: 20px;
     }
     .showTotalPages {
@@ -608,6 +613,13 @@ label.tooltipped{
     .pagination{
         display: flex;
         width: auto;
+        li button {
+            color: #444;
+            display: inline-block;
+            font-size: 1.2rem;
+            padding: 0 10px;
+            line-height: 30px;
+        }
         li i {
             font-size: 1.5rem;
         }
@@ -620,7 +632,7 @@ label.tooltipped{
         line-height: 1.5rem!important;
     }
     .disabled{
-        a{
+        button{
             pointer-events: none;
             opacity: 0.5;
         }
@@ -711,7 +723,7 @@ body.SkE .ui-pagination > *{
     .icon {
         width: 100%;
         text-align: center;
-        color: rgb(227, 227, 227);
+        color: #8c8c8c;
         margin-bottom: 40px;
         font-size: 130px;
     }
@@ -815,7 +827,7 @@ body.SkE .ui-pagination > *{
     }
     .maxFiles{
         font-size: 0.7em;
-        color: $gray-500;
+        // color: $gray-500;
     }
 }
 
@@ -839,14 +851,28 @@ body.SkE .ui-pagination > *{
     .btn-flat{
         background-color: initial;
         border-radius: 0;
+        // dark ring for the light unselected chips; keep it before
+        // .rangeSelected/.highlighted so those still win on fill and text
+        &:hover,
+        &:focus{
+            color: $blue-800;
+            box-shadow: inset 0 0 0 2px $blue-800;
+        }
         &.rangeSelected{
             background-color: $blue-800;
             color: $white;
         }
         &.highlighted{
-            background-color: #5b8da4;
+            background-color: $blue-750;
             color: $white;
             box-shadow: none;
+        }
+        // the filled chips are too dark for the ring above to show
+        &.rangeSelected:hover,
+        &.rangeSelected:focus,
+        &.highlighted:hover,
+        &.highlighted:focus{
+            box-shadow: inset 0 0 0 2px $white;
         }
     }
     .btn-flat{
@@ -944,8 +970,8 @@ body.SkE .ui-pagination > *{
     textarea.materialize-textarea {
         &:not(.browser-default){
             &[disabled]{
-                color: rgba(0,0,0,0.26);
-                border-bottom: 1px dotted rgba(0,0,0,0.26);
+                color: #6E6868;
+                border-bottom: 1px dotted #6E6868;
                 box-shadow: none;
                 + label:after{
                     content: none;
@@ -1011,4 +1037,13 @@ body.SkE .ui-pagination > *{
     textarea.materialize-textarea + span:after{
         bottom: -8px;
     }
+}
+
+// materialize.css styles for .tabs .tab a
+.tabs .tab button {
+    display: block; 
+    width: 100%; 
+    height: 100%;
+    padding: 0 24px; 
+    text-overflow: ellipsis;
 }

@@ -140,8 +140,9 @@
                 <span class="cb-part-content">
                     <div data-is="cql-builder-condition-{part.type}" condition={part} builder={builder}></div>
                     <button class="cb-part-remove-btn btn btn-floating btn-small"
+                            type="button"
                             onclick={onRemoveConditionClick}>
-                        <i class="material-icons">close</i>
+                        <i class="material-icons notranslate">close</i>
                     </button>
                 </span>
             </span>

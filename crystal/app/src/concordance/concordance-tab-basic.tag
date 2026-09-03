@@ -19,7 +19,7 @@
                                 target="_blank"
                                 class="youtubePlaceholder"
                                 style="max-width: 300px;">
-                            <img src="images/youtube-placeholder.jpg"
+                            <img src="{window.config.CDN_URL_PREFIX}images/youtube-placeholder.jpg"
                                     loading="lazy"
                                     alt="Sketch Engine Basics">
                         </a>
@@ -30,25 +30,30 @@
                                 frameborder="0"
                                 allow="autoplay; encrypted-media"
                                 allowfullscreen
-                                loading="lazy"></iframe>
+                                loading="lazy"
+                                title={_("clickToOpenVideo")}></iframe>
                     </div>
                 </div>
                 <div class="hide-on-med-and-up text-left">
                     <a href={externalLink("concordanceBasicVideo")}
                             target="_blank"
-                            class="youtubeLink">
+                            class="youtubeLink"
+                            aria-label={_("openInNewTab")}
+                            role="button">
                         {_("concordanceBasicsYT")}
-                        <i class="material-icons">open_in_new</i>
+                        <i class="material-icons notranslate" aria-hidden="true">open_in_new</i>
                     </a>
                 </div>
             </div>
         </div>
         <text-types collapsible=1
+                show-structures=1
                 selection={options.tts}
                 on-change={onTtsChange}></text-types>
         <div class="primaryButtons">
-            <a id="btnSearchBasic" class="btn btn-primary"
-                    onclick={onSearch}>{_("search")}</a>
+            <button type="button" 
+                    id="btnSearchBasic" class="btn btn-primary"
+                    onclick={onSearch}>{_("search")}</button>
         </div>
         <floating-button id="btnBasicGoFloat"
                 on-click={onSearch}

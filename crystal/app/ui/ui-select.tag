@@ -1,8 +1,10 @@
 <ui-select class="ui ui-select input-field {opts.classes}" style={style}>
     <select if={opts.options || opts.optgroups}
+        id={id}
         name={opts.name || ""}
         ref="select"
         class="form-control"
+        aria-label={getAriaLabel()}
         disabled={opts.disabled}
         multiple={opts.multiple}>
         <optgroup each={optgroup, ogIdx in opts.optgroups || []}
@@ -29,6 +31,7 @@
         </option>
     </select>
     <label if={opts.label || opts.labelId}
+            for={id}
             class="{tooltipped: opts.tooltip}"
             data-tooltip={ui_getDataTooltip()}>
         {getLabel(opts)}
@@ -110,6 +113,11 @@
             return option ? option.label : ""
         }
 
+
+        getAriaLabel(){
+            return this.opts.ariaLabel || this.getLabel(this.opts)
+        }
+
         _startupSelect(){
             if(this.refs.select && $.contains(document.documentElement, this.refs.select)){ // fix riot vs materialize bug
                 $(this.refs.select).off("change")
@@ -119,6 +127,7 @@
                             }, this.opts.dropdownOptions || {})
                         })
                         .on("change", this.onChange)
+
                 this.ui_refreshWidth()
             }
             if(this.opts.width){

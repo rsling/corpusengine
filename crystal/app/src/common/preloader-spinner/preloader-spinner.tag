@@ -16,9 +16,9 @@
         <div if={opts.message} class="message">
             {opts.message}
         </div>
-        <div if={opts.onCancel} ref="cancel" class="cancel hideCancel" onclick={opts.onCancel}>
+        <div if={opts.onCancel} ref="cancel" class="cancel hideCancel" onclick={opts.onCancel} role="button" tabindex="0" onkeydown={SkE.activateOnKey}>
             {_("cancel")}
-            <i class="material-icons">close</i>
+            <i class="material-icons notranslate">close</i>
         </div>
         <div if={showAcademicWarning} class="academicWarning text-center mt-6">
             <a href={externalLink("academicSubscription")}
@@ -26,7 +26,7 @@
                     class="inlineBlock">
                 <span class="">
                     {_("academicUseOnly")}
-                    <i class="material-icons material-clickable pl-2 vertical-middle">open_in_new</i>
+                    <i class="material-icons notranslate material-clickable pl-2 vertical-middle">open_in_new</i>
                 </span>
             </a>
         </div>

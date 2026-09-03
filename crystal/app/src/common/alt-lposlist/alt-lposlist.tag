@@ -1,12 +1,12 @@
 <alt-lposlist>
-    <a class="chip al-dropdown" href="javascript:void(0);" data-target="alt_lposes">
+    <button type="button" class="button_reset chip al-dropdown" data-target="alt_lposes">
         <span if={opts.lemma}>
             <span class="red-text">{opts.lemma}</span>
             {_("as")}&nbsp;
         </span>
         {getLpos(opts.lpos)} {format(opts.freq)}&times;
         <i if={opts.alt_lposes.length != 0} class="material-icons">arrow_drop_down</i>
-    </a>
+    </button>
     <ul id="alt_lposes" class="dropdown-content">
         <li each={a in opts.alt_lposes}
                 class="{disabled: a.ws_status == 'not_in_wsposlist'} {tooltipped: a.ws_status == 'not_in_wsposlist'}"

@@ -3,7 +3,7 @@
     <ol>
         <li each={wl in opts.items}>
             <a href={"https://" + opts.language_id + '.wikipedia.org/wiki/' + wl.title.replace(' ', '_')}
-                    target="_blank">{wl.title} <i class="material-icons tiny">open_in_new</i></a>
+                    target="_blank">{wl.title} <i class="material-icons notranslate tiny" aria-hidden="true">open_in_new</i></a>
         </li>
     </ol>
 </wiki-dialog>
@@ -49,7 +49,9 @@
     <bgjob-card if={data.w_jobid}
             is-loading={data.w_isBgJobLoading}
             desc={data.w_raw.desc}
-            progress={data.w_raw.processing}></bgjob-card>
+            progress={data.w_raw.processing}
+            jobid={data.w_jobid}
+            notify={data.w_raw.notifyme}></bgjob-card>
     <div class="center-align pt-32">
         <preloader-spinner if={data.w_isLoading} big={1} show-academic-warning=1></preloader-spinner>
     </div>
@@ -92,19 +94,22 @@
 
 
 <keywords-tab class="keywords-tab">
-    <span class="tooltipped warn"
-            data-tooltip={_("kw.wrongKeywordsRef")}
-            if={data.ref_corpname == store.corpus.corpname && data.ref_usesubcorp == store.data.usesubcorp}>
-        <i class="material-icons orange-text">warning</i>
-    </span>
-    <div if={!data.k_isLoading && !data.k_isError && data.k_showItems.length && !data.k_jobid}>
+    <div if={isWrongTermsRef}>
+        <div class="warn">
+            <i class="material-icons notranslate orange-text">warning</i>  {_("kw.wrongTermsRef")}
+        </div>
+        <div class="center-align newSearch">
+            <a href="#keywords" class="btn btn-large">
+                <i class="material-icons notranslate right">youtube_searched_for</i>
+                {_("newSearch")}
+            </a>
+        </div>
+    </div>
+    <div if={(!isWrongTermsRef && !data.k_isLoading && !data.k_isError && data.k_showItems.length && !data.k_jobid)}>
         <div class="resultOptions">
             <swap-corpora url={store.getSwapUrl(data.ref_corpname, data.ref_usesubcorp)}
                     corpus-name={data.k_raw.reference_corpus_name}
                     subcorpus-name={data.ref_usesubcorp}></swap-corpora>
-            <span class="totalItems color-blue-200">
-                ({_("wl.items")}:&nbsp;<b>{window.Formatter.num(data.k_totalcnt)}</b>)
-            </span>
             <result-filter-chip></result-filter-chip>
         </div>
         <column-table ref="table-keywords"
@@ -126,19 +131,21 @@
         </ui-pagination>
     </div>
     <result-error
-            if={data.k_error && !data.k_isLoading}
+            if={!isWrongTermsRef && data.k_error && !data.k_isLoading}
             error={data.k_error}
             page="keywords">
     </result-error>
-    <div if={!data.k_isLoading && (data.k_isEmpty || data.k_isEmptySearch) && !data.k_isError && !data.k_jobid} class="resultsDataNA">
+    <div if={!isWrongTermsRef && !data.k_isLoading && (data.k_isEmpty || data.k_isEmptySearch) && !data.k_isError && !data.k_jobid} class="resultsDataNA">
         {_("kw.emptyResult")}
     </div>
-    <bgjob-card if={data.k_jobid}
+    <bgjob-card if={!isWrongTermsRef && data.k_jobid}
             is-loading={data.k_isBgJobLoading}
             desc={data.k_raw.desc}
-            progress={data.k_raw.processing}></bgjob-card>
+            progress={data.k_raw.processing}
+            jobid={data.k_jobid}
+            notify={data.k_raw.notifyme}></bgjob-card>
     <div class="center-align pt-32">
-        <preloader-spinner if={data.k_isLoading} big={1} show-academic-warning=1></preloader-spinner>
+        <preloader-spinner if={!isWrongTermsRef && data.k_isLoading} big={1} show-academic-warning=1></preloader-spinner>
     </div>
 
     <script>
@@ -150,6 +157,7 @@
             this.data = this.parent.parent.data
             this.colMeta = this.parent.parent.getColMeta("k")
             this.theadMeta = this.parent.parent.getTheadMeta("k")
+            this.isWrongTermsRef = this.parent.parent.isWrongTermsRef
         }
         this.updateAttributes()
 
@@ -162,19 +170,22 @@
 
 
 <terms-tab class="terms-tab">
-    <span class="tooltipped warn"
-            data-tooltip={_("kw.wrongTermsRef")}
-            if={data.ref_corpname == store.corpus.corpname && data.ref_usesubcorp == store.data.usesubcorp}>
-        <i class="material-icons orange-text">warning</i>
-    </span>
-    <div if={!data.t_isLoading && !data.t_isError && data.t_showItems.length && !data.t_jobid}>
+    <div if={isWrongTermsRef}>
+        <div class="warn">
+            <i class="material-icons notranslate orange-text">warning</i>  {_("kw.wrongTermsRef")}
+        </div>
+        <div class="center-align newSearch">
+            <a href="#keywords" class="btn btn-large">
+                <i class="material-icons notranslate right">youtube_searched_for</i>
+                {_("newSearch")}
+            </a>
+        </div>
+    </div>
+    <div if={!isWrongTermsRef && !data.t_isLoading && !data.t_isError && data.t_showItems.length && !data.t_jobid}>
         <div class="resultOptions">
             <swap-corpora url={store.getSwapUrl(data.ref_corpname, data.ref_usesubcorp)}
                     corpus-name={data.t_raw.reference_corpus_name}
                     subcorpus-name={data.ref_usesubcorp}></swap-corpora>
-            <span class="totalItems color-blue-200">
-                ({_("wl.items")}:&nbsp;<b>{window.Formatter.num(data.t_totalcnt)}</b>)
-            </span>
             <result-filter-chip></result-filter-chip>
         </div>
         <column-table ref="table-terms"
@@ -196,22 +207,24 @@
         </ui-pagination>
     </div>
     <result-error
-            if={data.t_error && !data.t_isLoading && !data.t_notAvailable && data.ref_corpname}
+            if={!isWrongTermsRef && data.t_error && !data.t_isLoading && !data.t_notAvailable && data.ref_corpname}
             error={data.t_error}
             page="keywords">
     </result-error>
-    <div if={!data.t_isLoading && !data.t_jobid && (data.t_notAvailable || !data.ref_corpname)} class="resultsDataNA">
+    <div if={!isWrongTermsRef && !data.t_isLoading && !data.t_jobid && (data.t_notAvailable || !data.ref_corpname)} class="resultsDataNA">
         {_("kw.termsNA")}
     </div>
-    <div if={!data.t_isLoading && (data.t_isEmpty || data.t_isEmptySearch) && !data.t_notAvailable && data.ref_corpname && !data.t_error && !data.t_jobid} class="resultsDataNA">
+    <div if={!isWrongTermsRef && !data.t_isLoading && (data.t_isEmpty || data.t_isEmptySearch) && !data.t_notAvailable && data.ref_corpname && !data.t_error && !data.t_jobid} class="resultsDataNA">
         {_("kw.emptyResult")}
     </div>
-    <bgjob-card if={data.t_jobid}
+    <bgjob-card if={!isWrongTermsRef && data.t_jobid}
             is-loading={data.t_isBgJobLoading}
             desc={data.t_raw.desc}
-            progress={data.t_raw.processing}></bgjob-card>
+            progress={data.t_raw.processing}
+            jobid={data.t_jobid}
+            notify={data.t_raw.notifyme}></bgjob-card>
     <div class="center-align pt-32">
-        <preloader-spinner if={data.t_isLoading} big={1} show-academic-warning=1></preloader-spinner>
+        <preloader-spinner if={!isWrongTermsRef && data.t_isLoading} big={1} show-academic-warning=1></preloader-spinner>
     </div>
 
     <script>
@@ -223,6 +236,7 @@
             this.data = this.parent.parent.data
             this.colMeta = this.parent.parent.getColMeta("t")
             this.theadMeta = this.parent.parent.getTheadMeta("t")
+            this.isWrongTermsRef = this.parent.parent.isWrongTermsRef
         }
         this.updateAttributes()
 
@@ -235,22 +249,30 @@
 
 
 <ngrams-tab class="ngrams-tab">
-    <div if={!data.n_isLoading && !data.n_isError && data.n_showItems.length && !data.n_jobid}>
+    <div if={isWrongTermsRef}>
+        <div class="warn">
+            <i class="material-icons notranslate orange-text">warning</i>  {_("kw.wrongTermsRef")}
+        </div>
+        <div class="center-align newSearch">
+            <a href="#keywords" class="btn btn-large">
+                <i class="material-icons notranslate right">youtube_searched_for</i>
+                {_("newSearch")}
+            </a>
+        </div>
+    </div>
+    <div if={!isWrongTermsRef && !data.n_isLoading && !data.n_isError && data.n_showItems.length && !data.n_jobid}>
         <div class="resultOptions">
             <span class="tooltipped"
                     if={tokencount > 1000000000 || refTokencount > 1000000000}
                     data-tooltip={_("ng.warn2G")}
                     style="vertical-align: middle;">
-                <i class="material-icons red-text" style="font-size: 45px;">
+                <i class="material-icons notranslate red-text" style="font-size: 45px;">
                     error
                 </i>
-            </span>
+            </span>            
             <swap-corpora url={store.getSwapUrl(data.ref_corpname, data.ref_usesubcorp)}
                     corpus-name={data.n_raw.reference_corpus_name}
                     subcorpus-name={data.ref_usesubcorp}></swap-corpora>
-            <span class="totalItems color-blue-200">
-                ({_("wl.items")}:&nbsp;<b>{window.Formatter.num(data.n_totalcnt)}</b>)
-            </span>
             <result-filter-chip></result-filter-chip>
         </div>
         <column-table ref="table-terms"
@@ -272,19 +294,21 @@
         </ui-pagination>
     </div>
     <result-error
-            if={data.n_error && !data.n_isLoading && data.ref_corpname}
+            if={!isWrongTermsRef && data.n_error && !data.n_isLoading && data.ref_corpname}
             error={data.n_error}
             page="keywords">
     </result-error>
-    <div if={!data.n_isLoading && (data.n_isEmpty || data.n_isEmptySearch) && data.ref_corpname && !data.n_error && !data.n_jobid} class="resultsDataNA">
+    <div if={!isWrongTermsRef && !data.n_isLoading && (data.n_isEmpty || data.n_isEmptySearch) && data.ref_corpname && !data.n_error && !data.n_jobid} class="resultsDataNA">
         {_("kw.emptyResult")}
     </div>
-    <bgjob-card if={data.n_jobid}
+    <bgjob-card if={!isWrongTermsRef && data.n_jobid}
             is-loading={data.n_isBgJobLoading}
             desc={data.n_raw.desc}
-            progress={data.n_raw.processing}></bgjob-card>
+            progress={data.n_raw.processing}
+            jobid={data.n_jobid}
+            notify={data.n_raw.notifyme}></bgjob-card>
     <div class="center-align pt-32">
-        <preloader-spinner if={data.n_isLoading} big={1} show-academic-warning=1></preloader-spinner>
+        <preloader-spinner if={!isWrongTermsRef && data.n_isLoading} big={1} show-academic-warning=1></preloader-spinner>
     </div>
 
     <script>
@@ -300,6 +324,7 @@
             this.focusTokencount = AppStore.data.corpus.sizes.tokencount
             let refCorpus = stores.app.getCorpusByCorpname(this.data.ref_corpname)
             this.refTokencount = refCorpus ? refCorpus.sizes.tokencount : null
+            this.isWrongTermsRef = this.parent.parent.isWrongTermsRef
         }
         this.updateAttributes()
 
@@ -375,7 +400,7 @@
         getColMeta(prefix){
             let colMeta = [{
                 id: "item",
-                label: prefix == "t" ? _("term") : this.store.getValueLabel(this.data[prefix + "_attr"], prefix + "_attr"),
+                label: this.store.getValueLabel(this.data[prefix + "_attr"], prefix),
                 word: true,
                 class: "_t"
             }]
@@ -527,7 +552,7 @@
                 class: 'col-tab-menu',
                 menu: 1,
                 generator: (item, colMeta) => {
-                    return "<a class=\"iconButton btn btn-flat btn-floating\"><i class=\"material-icons menuIcon\" >more_horiz</i></a>"
+                    return "<button type=\"button\" class=\"iconButton btn btn-flat btn-floating\"><i class=\"material-icons menuIcon\" >more_horiz</i></button>"
                 },
                 onclick: function(item, colMeta, evt){
                     this.refs[prefix == "k" ? "interfeatureMenu_k" : "interfeatureMenu"].onOpenMenuButtonClick(evt, {
@@ -718,10 +743,19 @@
             }
         }
 
+        updateWrongTermsRef(){
+            if(!this.data || !this.store || !this.store.corpus){
+                return
+            }
+            this.isWrongTermsRef = (this.data.ref_corpname == this.store.corpus.corpname
+                && this.data.ref_usesubcorp == this.store.data.usesubcorp)
+        }
+
         getTabIcon(prefix){
             if (this.data[prefix + "isError"]
                     || this.data[prefix + "isEmpty"]
-                    || ((prefix == "t_" || prefix == "w_") && this.data.t_notAvailable)){
+                    || ((prefix == "t_" || prefix == "w_") && this.data.t_notAvailable)
+                    || this.isWrongTermsRef) {
                 return "clear"
             } else if(this.data[prefix + "isLoading"] || this.data[prefix + "jobid"]){
                 return "timelapse"
@@ -735,6 +769,8 @@
             })
         }
 
+        this.updateWrongTermsRef()
+        this.on('update', this.updateWrongTermsRef)
         this.on('update', this.refreshTabs)
         this.on('updated', this.refreshIcons)
     </script>

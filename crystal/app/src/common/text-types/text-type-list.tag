@@ -15,7 +15,7 @@
             on-scroll-to-bottom={opts.textType.dynamic ? onScrolledToBottom: null}></ui-filtering-list>
     <div if={optionList.length == (hasRegexOption ? 1 : 0) && query !== "" && !opts.textType.isLoading}
             class="emptyContent white">
-        <i class="material-icons">space_bar</i>
+        <i class="material-icons notranslate">space_bar</i>
         <div class="title">{_("nothingFound")}</div>
     </div>
 
@@ -30,7 +30,9 @@
                 return true
             }
             let query = this.matchCase ? this.query : this.query.toLowerCase()
-            let regex = getFilterRegEx(query, this.mode)
+            // notContaining: show values that DO contain the query so the user can pick which to exclude
+            let filterMode = this.mode === "notContaining" ? "containing" : this.mode
+            let regex = getFilterRegEx(query, filterMode)
             let label = this.matchCase ? option.label : option.label.toLowerCase()
             return label.match(regex)
         }
@@ -40,7 +42,8 @@
                 'startingWith': 'useAllValuesStartingWith',
                 'endingWith': 'useAllValuesEndingWith',
                 'containing': 'useAllValuesContaining',
-                'matchingRegex': 'useAllMatchingValues'
+                'matchingRegex': 'useAllMatchingValues',
+                'notContaining': 'useAllValuesNotContaining',
             }[this.mode];
             this.isEmpty = !this.textTypesTag.getSelection(this.textTypeName).length
             this.optionList = []
@@ -68,6 +71,12 @@
         }
 
         onListChange(value){
+            // notContaining: convert the selected value into a NOT-regex so the search
+            // excludes texts where this text type contains the chosen value
+            if(this.mode === "notContaining" && !value.startsWith("%RE%")){
+                let caseFlag = this.matchCase ? "" : "(?i)"
+                value = "%RE%" + caseFlag + "^(?!.*" + window.escapeRE(value) + ").*$"
+            }
             this.textTypesTag.addTextType(this.textTypeName, value)
             this.update()
         }
@@ -84,17 +93,23 @@
 
         changeTextType(){
             let query = this.matchCase ? this.query : this.query.toLowerCase()
+            // notContaining: load/display values that DO contain the query so the user
+            // can see which values they are about to exclude; the NOT logic is applied
+            // in onListChange when the user actually selects a value
+            let filterMode = this.mode === "notContaining" ? "containing" : this.mode
             let valueObj = {
                 query: this.query,
                 mode: this.mode,
                 matchCase: this.matchCase,
-                filter: getFilterRegEx(query, this.mode, true)
+                filter: getFilterRegEx(query, filterMode, true)
             }
             if(["filter", "mode", "matchCase"].some(key => {
                 return valueObj[key] !== this.opts.textType[key]
             })){
                 this.textTypesTag.changeTextType(this.textTypeName, valueObj)
-                this.textTypesTag.loadTextType(this.textTypeName)
+                if(this.opts.textType.dynamic){
+                    this.textTypesTag.loadTextType(this.textTypeName)
+                }
             }
         }
 
@@ -116,6 +131,10 @@
             if(this.opts.textType.dynamic) {
                 this.onInputDebounced()
             } else {
+                // Persist mode/query/filter to the model so the filter-input dropdown
+                // does not visually revert on the next render (dynamic types do this
+                // via the debounced changeTextType path)
+                this.changeTextType()
                 this.update()
             }
         }

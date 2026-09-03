@@ -141,6 +141,7 @@ class ConcordanceStoreClass extends FeatureStoreMixin {
                 "usesubcorp", "showresults", "tab", "showcontext", "cup_err",
                 "cup_hl", "cup_corr", "cup_err_code", "errcorr_switch", "results_screen", "act_opts",
                 "tts", "showTBL", "tbl_template", "gdexconf", "checkboxes", "cb", "fullcontext", "macro",
+                "act_opts",
                 //frequency
                 "f_freqml", "f_tab", "f_showrelfrq", "f_mode", "f_itemsPerPage",
                 "f_page", "f_sort", "f_texttypes", "f_group", "f_showperc", "f_showreldens",
@@ -200,12 +201,14 @@ class ConcordanceStoreClass extends FeatureStoreMixin {
                 "c_customrange", "f_tab", "c_tab", "show_gdex_scores", "gdexcnt",
                 "gdexconf", "downloadcontext", "f_showrelfrq", "f_showperc",
                 "f_showreldens", "f_showreltt", "t_attr", "t_absfrq", "t_threshold",
-                "t_trimempty"]
+                "t_trimempty", "fullcontext", "checkboxes", "showcopy", "linenumbers",
+                "c_itemsPerPage"]
 
         this.linkIcons = {
             audio: "play_circle_outline",
             video: "ondemand_video",
             image: "image",
+            URL: "open_in_new",
             unknown: "open_in_new"
         }
     }
@@ -228,7 +231,7 @@ class ConcordanceStoreClass extends FeatureStoreMixin {
         super.search(params)
         this._initPreloadedDataIfNeeded()
         Object.assign(this.request[0].data, {
-            pagesize: this.corpus.preloaded ? 10000 : 10000000,
+            pagesize: this.corpus.limits._conc_max_size || 10000000,
             fromp: 1
         })
     }
@@ -246,7 +249,7 @@ class ConcordanceStoreClass extends FeatureStoreMixin {
         data.kwicrightctx = "100#"
         data.structs = this.getStructs()
         data = Object.assign(data, dataIn || {})
-        if(Auth.isAnonymous()){
+        if(Auth.isAnonymous() || !Auth.hasSkeLicence()){
             delete data.instantSubCorp
         }
         this._addErrorAnalysisOptions(data)
@@ -807,7 +810,7 @@ class ConcordanceStoreClass extends FeatureStoreMixin {
             if (arrStruct.indexOf('corr') >= 0) structures.push('corr')
         }
         if(this.corpus.defaultstructs && this.corpus.defaultstructs.length){
-            structures = [...new Set(structures.concat(this.corpus.defaultstructs))]
+            structures = structures.filter(x => !this.corpus.defaultstructs.includes(x)).concat([...this.corpus.defaultstructs])
         }
 
         this.data.structs = structures.join(',')
@@ -1081,14 +1084,15 @@ class ConcordanceStoreClass extends FeatureStoreMixin {
 
         function append_filter (filters, attrname, items, ctxtype, position, size){
             if (items.length){
-                let cql = `[${attrname}="${items.join("|")}"]`
+                let esc = item => window.escapeCharacters(item, "\"\\")
+                let cql = `[${attrname}="${items.map(esc).join("|")}"]`
                 if(ctxtype == 'any'){
                     addContextFilter(filters, "p", cql, position, size)
                 } else if(ctxtype == 'none'){
                     addContextFilter(filters, "n", cql, position, size)
                 } else if(ctxtype == 'all'){
                     items.forEach(item => {
-                        addContextFilter(filters, "p", `[${attrname}="${item}"]`, position, size)
+                        addContextFilter(filters, "p", `[${attrname}="${esc(item)}"]`, position, size)
                     })
                 }
             }
@@ -1183,10 +1187,31 @@ class ConcordanceStoreClass extends FeatureStoreMixin {
                 arr.push(token)
             } else{
                 let lastToken = arr[arr.length - 1]
-                if(!token.strc && !lastToken.strc && token.coll === lastToken.coll && token.color === lastToken.color){
-                    arr[arr.length-1].str += " " + token.str
+                if(!token.strc && !lastToken.strc && 
+                token.coll === lastToken.coll && 
+                token.color === lastToken.color &&
+                token.coll_label === lastToken.coll_label){
+                    // Check if both tokens do NOT have coll_label
+                    let bothDontHaveCollLabel = (token.coll_label === undefined || token.coll_label === null) && 
+                                            (lastToken.coll_label === undefined || lastToken.coll_label === null)
+                    
+                    // Check if both DO have coll_label
+                    let bothHaveCollLabel = (token.coll_label !== undefined && token.coll_label !== null) && 
+                                        (lastToken.coll_label !== undefined && lastToken.coll_label !== null)
+                    
+                    if(bothDontHaveCollLabel || bothHaveCollLabel) {
+                        // Add space when both don't have coll_label OR both have coll_label
+                        arr[arr.length-1].str += " " + token.str
+                    } else {
+                        // Don't add space when mixing coll_label and non-coll_label tokens
+                        arr[arr.length-1].str += token.str
+                    }
                 } else {
-                    if(token.str && lastToken.str){
+                    // Check if we need to add a leading space for non-combined tokens
+                    let hasCollLabel = token.coll_label !== undefined && token.coll_label !== null
+                    let lastHasCollLabel = lastToken.coll_label !== undefined && lastToken.coll_label !== null
+                    
+                    if(token.str && lastToken.str && !hasCollLabel && !lastHasCollLabel) {
                         token.str = " " + token.str
                     }
                     arr.push(token)
@@ -1266,7 +1291,6 @@ class ConcordanceStoreClass extends FeatureStoreMixin {
         window.stores.macro.reset()
         super._onCorpusChange()
         if(this.corpus){
-            window.config.ENABLE_ANNOTATION && AnnotationStore.getAnnotations()
             if(this.corpus.is_error_corpus){
                 this.errCodeList = null
                 this.corrCodeList = null
@@ -1372,7 +1396,7 @@ class ConcordanceStoreClass extends FeatureStoreMixin {
             showreltt: 1,
             showrel: 1,
             wpos: this.data.wpos,
-            results_url: window.location.href + "&showresults=1"
+            results_url: this.getUrlToResultPage(this._getQueryObject())
         }
         this._addErrorAnalysisOptions(data)
         if(this.data.f_mode == "texttypes"){
@@ -1567,7 +1591,7 @@ class ConcordanceStoreClass extends FeatureStoreMixin {
             cmaxitems: cmaxitems,
             collpage: page,
             wpos: this.data.wpos,
-            results_url: window.location.href + "&showresults=1"
+            results_url: this.getUrlToResultPage(this._getQueryObject())
         }
         this._addErrorAnalysisOptions(data)
         this.data.c_loadedFrom = (page - 1) * cmaxitems
@@ -1582,7 +1606,7 @@ class ConcordanceStoreClass extends FeatureStoreMixin {
     c_onDataLoadDone(payload){
         if(this.isColl){
             this.data.raw = payload
-            this.request[0].data = this.c_getRequestData(payload.wllimit || 10000000, 1)
+            this.request[0].data = this.c_getRequestData(this.corpus.limits._wordlist_max_size || 10000000, 1)
             this.c_hasBeenLoaded = false
             this.data.c_items = []
             this.data.c_error = ''

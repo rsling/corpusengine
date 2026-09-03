@@ -6,8 +6,32 @@
     overflow-y: auto;
 
     .modal{
+        opacity: 0;
+        transition: opacity 0.1s ease-in;
+        margin: auto;
         &.onTop{
             z-index: 999999!important;
+        }
+
+        &.open{
+            opacity: 1;
+        }
+    }
+
+    .modal-overlay{
+        opacity: 0;
+        transition: opacity 0.1s ease-in;
+    }
+
+    &:not(.large):not(.fullScreen):not(.tall){
+        .modal:not(.bottom-sheet){
+            position: fixed !important;
+            top: 10% !important;
+            left: 50% !important;
+            right: auto !important;
+            bottom: auto !important;
+            transform: translateX(-50%) !important;
+            margin: 0 !important;
         }
     }
 
@@ -24,6 +48,11 @@
         i{
             font-size: 45px;
         }
+    }
+    .modal-footer.primaryButtons{
+        display: flex;
+        gap: 10px;
+        justify-content: right;
     }
 
     &.small{

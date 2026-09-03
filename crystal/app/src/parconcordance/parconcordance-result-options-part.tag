@@ -14,6 +14,7 @@
         require("./parconcordance-result-options-freq.tag")
         require("concordance/collocations/collocations-tabs.tag")
         require("concordance/concordance-subcorpus-dialog.tag")
+        const {AppStore} = require('core/AppStore.js')
 
         const {Auth} = require("core/Auth.js")
 
@@ -104,7 +105,7 @@
                     labelId: "cc.freqDistrib",
                     contentTag: "parconcordance-result-options-distribution",
                     contentOpts: {
-                        corpname: this.opts.corpname ? this.store.addPrefixToCorpname(this.opts.corpname) : ""
+                        corpname: this.opts.corpname ? AppStore.addPrefixToCorpname(this.opts.corpname) : ""
                     }
                 })
             }
@@ -116,7 +117,7 @@
                     labelId: "createSubcorpus",
                     contentTag: "concordance-subcorpus-dialog",
                     contentOpts: {
-                        corpname: this.opts.corpname ? this.store.addPrefixToCorpname(this.opts.corpname) : ""
+                        corpname: this.opts.corpname ? AppStore.addPrefixToCorpname(this.opts.corpname) : ""
                     }
                 })
             }

@@ -1,9 +1,6 @@
 @import 'app/styles/constants';
 
 .feature-toolbar{
-    a:not(.btn){
-        color: $blue-710;
-    }
     .bar{
         display: inline-block;
         min-height: 42px;
@@ -20,7 +17,7 @@
         li{
             display: inline-block;
             vertical-align: top;
-            a{
+            button{
                 &.active{
                     background-color: $blue-100;
                 }
@@ -66,5 +63,8 @@
     }
     .download-tag #downloadLimit .ui-input{
         margin-bottom: 0
+    }
+    .btnDownload{
+        margin: 0.5rem 1rem 0 0;
     }
 }

@@ -7,7 +7,7 @@
             </div>
             <br>
             <div class="primaryButtons">
-                <a href="#dashboard" class="btn btn-primary">
+                <a href="#dashboard" class="btn btn-primary" role="button">
                     {_("goToDashboard")}
                 </a>
             </div>

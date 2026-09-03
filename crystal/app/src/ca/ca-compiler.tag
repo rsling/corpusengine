@@ -5,73 +5,76 @@
             <virtual if={corpus.can_be_compiled || corpus.isCompiling || corpus.isTagging}>
                 <span class="statusText">
                     {_(corpus.status.toLowerCase())}
-                    <a if={corpus.isCompiling}
+                    <button type="button" if={corpus.isCompiling}
                             id="btnCancelCompilation"
                             class="btn btn-floating btn-flat"
-                            onclick={onCancelCompilation}>
-                        <i class="material-icons grey-text">close</i>
-                    </a>
+                            onclick={onCancelCompilation}
+                            aria-label={_("cancel")}>
+                        <i class="material-icons notranslate grey-text" aria-hidden="true">close</i>
+                    </button>
                 </span>
-                <div ref="progressBar" class="progress {visibilityHidden: !corpus.isCompiling && !corpus.isTagging}">
+                <div if={corpus.isCompiling || corpus.isTagging} ref="progressBar" class="progress">
                     <div class="indeterminate"></div>
                 </div>
-                <div class="statusDesc">
+                <div class="statusDesc mt-2">
                     {_("ca." + corpus.status.toLowerCase() + "Desc")}
-                    <div if={corpus.isCompiling}>
+                    <div if={corpus.isCompiling} class="isCompilingInfo">
                         <br>
-                        {_("ca.compilingTime1")} <br> {_("ca.compilingTime2")}
+                        {_("ca.compilingTime1")} <br> {_("ca.compilingTime2")} <br> {_("ca.compilingTime3")}
                     </div>
                 </div>
             </virtual>
             <virtual if={canBeCompiledLoaded && !corpus.can_be_compiled && !corpus.isCompiling && !corpus.isTagging}>
-                <h4>{_("compilationNotAvailable")}</h4>
+                <div class="h4-styles">{_("compilationNotAvailable")}</div>
                 <div if={corpus.compilationNotAllowedReason}>{_("reason." + corpus.compilationNotAllowedReason.toLowerCase())}</div>
             </virtual>
 
             <br>
-            <div class="buttons primaryButtons">
+            <div class="buttons primaryButtons mt-4">
                 <a href="#ca-create-content"
                         if={opts.showAddMoreFilesBtn}
                         id="btnMoreFiles"
-                        class="btn {btn-flat: corpus.hasDocuments, disabled: corpus.isCompiling}">
+                        class="btn {btn-flat: corpus.hasDocuments, disabled: corpus.isCompiling}"
+                        role="button">
                     {_("ca.addTexts")}
                 </a>
-                <a id="btnCompile"
+                <button type="button" id="btnCompile"
                         ref="btnCompile"
                         onclick={onCompileCorpus}
                         class="btn {btn-primary: !corpus.isCompiled}
                                 {btn-flat: corpus.isCompiled}
                                 {disabled: !corpus.can_be_compiled || !corpus.hasDocuments || corpus.isCompiling || corpus.isCancelling || (showSettings  && (invalidDocStructure || invalidFileStructure))}">
                     {_(corpus.isCompiled ? "ca.recompile" : "ca.compile")}
-                </a>
+                </button>
                 <a href="#dashboard"
                         if={corpus.isCompiled}
                         id="btnDashboard"
-                        class="btn {btn-primary: corpus.isCompiled}">
+                        class="btn {btn-primary: corpus.isCompiled}"
+                        role="button">
                     {_("ca.corpusDashboard")}
                 </a>
             </div>
         </div>
 
         <div if={corpus.can_be_compiled || corpus.isCompiling}
-                class="center-align">
-            <a class="btn btn-flat noCapitalization {disabled: !corpus.hasDocuments || corpus.isCompiling}  t_btnExpertSettings"
+                class="center-align mb-4">
+            <button type="button" class="btn btn-flat noCapitalization {disabled: !corpus.hasDocuments || corpus.isCompiling}  t_btnExpertSettings"
                     onclick={onSettingsToggle}>
                 {_("expertSettings")}
-                <i class="material-icons right">{showSettings ? "arrow_drop_up" : "arrow_drop_down"}</i>
-            </a>
-            <a class="btn btn-flat noCapitalization {disabled: !corpus.hasDocuments} t_btnLog"
+                <i class="material-icons notranslate right">{showSettings ? "arrow_drop_up" : "arrow_drop_down"}</i>
+            </button>
+            <button type="button" if={isSuperUser} class="btn btn-flat noCapitalization {disabled: !corpus.hasDocuments} t_btnLog"
                     onclick={onShowLogClick}>
                 {_("log")}
-                <i class="material-icons right">{showLog ? "arrow_drop_up" : "arrow_drop_down"}</i>
-            </a>
+                <i class="material-icons notranslate right">{showLog ? "arrow_drop_up" : "arrow_drop_down"}</i>
+            </button>
             <br><br>
         </div>
     </virtual>
 
     <div if={!space.has_space} class="spaceLimitReached">
         <br>
-        <h5>{_("compilationDisabled")}</h5>
+        <div class="h5-styles">{_("compilationDisabled")}</div>
         <ca-space-dialog message={_("compilationDisabledMsg")}></ca-space-dialog>
         <br>
         <div class="center-align grey-text" style="font-size: 14px;">
@@ -88,25 +91,15 @@
         <br>
     </div>
 
-    <div if={showSettings} class="compilerSettings">
+    <div if={showSettings} class="compilerSettings mb-8">
         <div class="cardtitle">{_("expertSettings")}</div>
         <div class="card-panel columnForm">
             <div if={isCompilerSettingsLoading} class="centerSpinner">
                 <preloader-spinner></preloader-spinner>
             </div>
-            <div if={expertMode}
-                    class="center-align background-color-blue-100 p-2">
-                {_("compilerExpertModeInfo")}
-                <div class="pb-2 pt-5">
-                    <a href="#ca-config" class="btn">{_("configPage")}</a>
-                    <a href="javascript:void(0);"
-                            class="btn"
-                            onclick={onTurnExpertModeOffClick}>{_("expertModeOff")}</a>
-                </div>
-            </div>
             <virtual if={!isCompilerSettingsLoading}>
-                <div class="row {hidden: expertMode}">
-                    <label for="onion_structure" class="col m5 s12">
+                <div class="row">
+                    <label for="deduplicate" class="col m5 s12">
                         {_("ca.duplicatedContent")}
                         <i class="help tooltipped material-icons" data-tooltip={_("ca.onion_structureHelp")}>help_outline</i>
                     </label>
@@ -116,10 +109,9 @@
                             checked={options.deduplicate}
                             on-change={onDeduplicateChange}
                             name="deduplicate"></ui-checkbox>
-                        <div if={options.lang_filter}
+                        <div if={options.deduplicate}
                             class="pl-8">
-                            <ui-select if={options.deduplicate}
-                                label-id="ca.onion_structure"
+                            <ui-select label-id="ca.onion_structure"
                                 name="onion_structure"
                                 value={options.onion_structure}
                                 on-change={onOnionStructureChange}
@@ -127,7 +119,7 @@
                         </div>
                     </span>
                 </div>
-                 <div class="row {hidden: expertMode}">
+                 <div class="row">
                     <label class="col m5 s12">
                         {_("ca.lang_filter")}
                         <i class="help tooltipped material-icons" data-tooltip={_("ca.lang_filterHelp")}>help_outline</i>
@@ -135,18 +127,19 @@
                     <span class="col m7 s12">
                         <ui-checkbox
                             checked={options.lang_filter}
+                            aria-label={_("ca.lang_filter")}
                             on-change={onLangFilterChange}
                             name="lang_filter"></ui-checkbox>
                     </span>
                 </div>
-                <div class="row {hidden: expertMode}">
+                <div class="row">
                     <label class="col m5 s12">
                         {_("ca.struct_attrs")}&nbsp;<i class="help tooltipped material-icons" data-tooltip={_("ca.struct_attrsHelp")}>help_outline</i>
                     </label>
                     <span id="structAttrs" class="col m7 s12 input-field">
-                        <a onclick={onAttrAllChangeChecked.bind(this, true)} class="link">{_("all")}</a>
+                        <button type="button" onclick={onAttrAllChangeChecked.bind(this, true)} class="button_reset link">{_("all")}</button>
                         |
-                        <a onclick={onAttrAllChangeChecked.bind(this, false)} class="link">{_("none")}</a>
+                        <button type="button" onclick={onAttrAllChangeChecked.bind(this, false)} class="button_reset link">{_("none")}</button>
                         <div class="t_structs">
                             <div each={struct, sIdx in available_structures} class="ui-checkbox">
                                 <label for={"attr" + sIdx} class="strAttrLabel">
@@ -161,9 +154,12 @@
                                         {(struct.label || struct.name) + " (" + window.Formatter.num(struct.freq) + ")"}
                                     </span>
                                 </label>
-                                <a if={options.structures[struct.name].attributes.length} class="btn btn-floating btn-flat btn-small" onclick={onToggleAttributes}>
-                                    <i class="material-icons grey-text">add</i>
-                                </a>
+                                <button type="button" if={options.structures[struct.name].attributes.length} 
+                                        class="btn btn-floating btn-flat btn-small" 
+                                        onclick={onToggleAttributes} 
+                                        aria-label={_("add")}>
+                                    <i class="material-icons notranslate grey-text" aria-hidden="true">add</i>
+                                </button>
                                 <div if={options.structures[struct.name].attributes.length} class="attributes {hidden: !options.structures[struct.name].showAttributes}">
                                     <div each={attr in options.structures[struct.name].attributes} class="attr">
                                         <label for={attr.id} class="strAttrLabel">
@@ -207,14 +203,19 @@
                                                     class="grey-text">({_("recommended")})</span>
                                         </span>
                                 </label>
-                                <a if={option.value} class="btn btn-floating btn-flat btn-small" onclick={onShowGrammDetail.bind(this, option.value)}>
-                                    <i class="material-icons grey-text">info_outline</i>
-                                </a>
+                                <button type="button" if={option.value} 
+                                        class="btn btn-floating btn-flat btn-small" 
+                                        onclick={onShowGrammDetail.bind(this, option.value)} 
+                                        aria-label={_("info")}>
+                                    <i class="material-icons notranslate grey-text" aria-hidden="true">info_outline</i>
+                                </button>
                             </div>
                         </div>
-                        <a class="addGrammarBtn btn btn-floating" onclick={onAddGrammarClick.bind(this, false)}>
-                            <i class="material-icons">add</i>
-                        </a>
+                        <button type="button" class="addGrammarBtn btn btn-floating" 
+                                onclick={onAddGrammarClick.bind(this, false)}
+                                aria-label={_("add")} >
+                            <i class="material-icons notranslate notranslate" aria-hidden="true">add</i>
+                        </button>
                     </span>
                 </div>
                 <div class="row t_termGrammars">
@@ -239,17 +240,21 @@
                                                 class="grey-text">({_("recommended")})</span>
                                     </span>
                                 </label>
-                                <a if={option.value} class="btn btn-floating btn-flat btn-small" onclick={onShowGrammDetail.bind(this, option.value)}>
-                                    <i class="material-icons grey-text">info_outline</i>
-                                </a>
+                                <button type="button" if={option.value} 
+                                        class="btn btn-floating btn-flat btn-small" 
+                                        onclick={onShowGrammDetail.bind(this, option.value)}
+                                        aria-label={_("info")}>
+                                    <i class="material-icons notranslate grey-text" aria-hidden="true">info_outline</i>
+                                </button>
                            </div>
                         </div>
-                        <a class="addGrammarBtn btn btn-floating" onclick={onAddGrammarClick.bind(this, true)}>
-                            <i class="material-icons">add</i>
-                        </a>
+                        <button type="button" class="addGrammarBtn btn btn-floating" 
+                        onclick={onAddGrammarClick.bind(this, true)} aria-label={_("add")}>
+                            <i class="material-icons notranslate" aria-hidden="true">add</i>
+                        </button>
                     </span>
                 </div>
-                <div class="row {hidden: expertMode}">
+                <div class="row">
                     <label for="file_structure" class="col m5 s12">
                         {_("ca.file_structure")}
                         <i class="help tooltipped material-icons" data-tooltip={_("ca.file_structureHelp")}>help_outline</i>
@@ -263,11 +268,11 @@
                             riot-value={options.file_structure}
                             inline=1></ui-input>
                         <span if={invalidFileStructure} id="file_structure_err" class="red-text">
-                            <i class="material-icons orange-text tooltipped" data-tooltip={_("ca.invalidFileStructure")}>warning</i>
+                            <i class="material-icons notranslate orange-text tooltipped" data-tooltip={_("ca.invalidFileStructure")}>warning</i>
                         </span>
                     </span>
                 </div>
-                <div class="row {hidden: expertMode}">
+                <div class="row">
                     <label for="docstructure" class="col m5 s12">
                         {_("ca.docstructure")}
                         <i class="help tooltipped material-icons" data-tooltip={_("ca.docstructureHelp")}>help_outline</i>
@@ -287,8 +292,8 @@
 
                 <div class="center-align dividerTop">
                     <br>
-                    <a id="btnCompilerOptionsCancel" onclick={onSettingsCancelClick} class="btn btn-flat">{_("cancel")}</a>
-                    <a id="btnCompilerOptionsSave" onclick={onSettingsSaveClick} class="btn btn-primary {disabled: invalidDocStructure || invalidFileStructure}">{_("ca.saveAndCompile")}</a>
+                    <button type="button" id="btnCompilerOptionsCancel" onclick={onSettingsCancelClick} class="btn btn-flat">{_("cancel")}</button>
+                    <button type="button" id="btnCompilerOptionsSave" onclick={onSettingsSaveClick} class="btn btn-primary {disabled: invalidDocStructure || invalidFileStructure}">{_("ca.saveAndCompile")}</button>
                 </div>
             </virtual>
         </div>
@@ -296,18 +301,17 @@
 
     <ca-compiler-log if={showLog}></ca-compiler-log>
 
-    <br>
     <div class="quickInfo card-panel" if={canBeCompiledLoaded && corpus.isCompiled && space.has_space}>
-        <h5>{_("ca.getToKnowYourCorpus")}</h5>
+        <div class="h5-styles getToKnowYourCorpus">{_("ca.getToKnowYourCorpus")}</div>
         <div class="center-align">
-            <a href="#keywords" class="btn tooltipped" data-tooltip={_("ca.keywordsAndTermsDesc")}>
+            <a href="#keywords" class="btn tooltipped mt-3 mr-4" data-tooltip={_("ca.keywordsAndTermsDesc")} role="button">
                 {_("ca.keywordsAndTerms")}
                 <i class="ske-icons skeico_keywords left"></i>
             </a>
-            <a class="btn tooltipped" data-tooltip={_("ca.corpusDetailsDesc")} onclick={onShowCorpusInfoClick}>
+            <button type="button" class="btn tooltipped mt-3" data-tooltip={_("ca.corpusDetailsDesc")} onclick={onShowCorpusInfoClick}>
                 {_("ca.corpusDetails")}
-                <i class="material-icons left">info</i>
-            </a>
+                <i class="material-icons notranslate left" aria-hidden="true">info</i>
+            </button>
         </div>
     </div>
 
@@ -333,6 +337,7 @@
         this.invalidDocStructure = false
         this.log = "empty"
         this.space = Auth.getSpace()
+        this.isSuperUser = Auth.isSuperUser()
         this.options = {
             deduplicate: this.corpus.onion_structure !== null,
             lang_filter: this.corpus.lang_filter,
@@ -437,7 +442,6 @@
             this.sketchGrammars = this.data.sketchGrammars
             this.canBeCompiledLoaded = AppStore.get("canBeCompiledLoaded")
             this.isCompilerSettingsLoading = this.data.tagset === null || this.sketchGrammars === null || this.data.terms === null
-            this.expertMode = this.corpus.expert_mode
 
             if(this.isCompilerSettingsLoading){
                 this.sketch_grammarsOptions = []
@@ -602,11 +606,6 @@
             })
         }
 
-        onTurnExpertModeOffClick(evt){
-            evt.preventUpdate = true
-            CAStore.turnOffExpertMode()
-        }
-
         saveSettings(){
             let structures = []
             for(let structName in this.options.structures){
@@ -630,15 +629,14 @@
                 sketch_grammar_id: this.options.sketch_grammar_id,
                 term_grammar_id: this.options.term_grammar_id
             }
-            if(!this.expertMode){
-                settings = Object.assign(settings, {
-                    file_structure: this.options.file_structure,
-                    lang_filter: this.options.lang_filter,
-                    onion_structure: this.options.onion_structure == "@file@" ? this.options.file_structure : this.options.onion_structure,
-                    structures: structures,
-                    docstructure: this.options.docstructure == "$filestructure$" ? this.options.file_structure : this.options.docstructure
-                })
-            }
+
+            settings = Object.assign(settings, {
+                file_structure: this.options.file_structure,
+                lang_filter: this.options.lang_filter,
+                onion_structure: this.options.onion_structure == "@file@" ? this.options.file_structure : this.options.onion_structure,
+                structures: structures,
+                docstructure: this.options.docstructure == "$filestructure$" ? this.options.file_structure : this.options.docstructure
+            })
 
             CAStore.updateCompilerSettings(this.corpus.id, settings, (payload) => {
                 SkE.showToast(_("saved"))
@@ -690,7 +688,7 @@
         }
 
         onShowGrammDetail(grammar_id){
-            Dialogs.showGrammarDetailDialog({id: grammar_id})
+            Dialogs.showGrammarDetailDialog({id: grammar_id, language: this.corpus.lang})
         }
 
         onShowCorpusInfoClick(){
@@ -759,7 +757,6 @@
             CAStore.on("change", this.refreshStructuresAndUpdate)
             CAStore.on("actualTagsetLoaded", this.refreshStructuresAndUpdate)
             AppStore.on("corpusChanged", this.onCorpusChange)
-            CAStore.on("expertModeOff", this.update)
         })
 
         this.on("unmount", () => {
@@ -767,7 +764,6 @@
             CAStore.off("change", this.refreshStructuresAndUpdate)
             CAStore.off("actualTagsetLoaded", this.refreshStructuresAndUpdate)
             AppStore.off("corpusChanged", this.onCorpusChange)
-            CAStore.off("expertModeOff", this.update)
         })
     </script>
 </ca-compiler>

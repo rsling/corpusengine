@@ -8,7 +8,7 @@
                 <label if={idx == 0} class="sortLabel">{_("cc.sortFirstBy")} </label>
                 <label if={idx > 0} class="sortLabel">{_("cc.andThenBy")} </label>
                 <span class="chip">
-                    <i class="close material-icons" onclick={onRemoveClick}>close</i>
+                    <i class="close material-icons" onclick={onRemoveClick} role="button" tabindex="0" onkeydown={SkE.activateOnKey} aria-label={_("close")}>close</i>
                     <span class="context">
                         <span each={i, idx in Array(7)} class={active: ((sort.ctx * 1 * (corpus.righttoleft ? -1 : 1) + 3) == idx)}></span>
                     </span>
@@ -20,9 +20,9 @@
             </div>
         </div>
         <div if={!showForm} class="center-align">
-            <a id="btnAddSortShow" class="btn btn-smalltext" onclick={onAddClick}>
+            <button type="button" id="btnAddSortShow" class="btn btn-smalltext" onclick={onAddClick}>
                 {_("cc.addNextCriterion")}
-            </a>
+            </button>
         </div>
 
         <div if={showForm} class="sortForm white">
@@ -58,18 +58,19 @@
             </div>
 
             <div class="center-align">
-                <a id="btnAddSortSubmit" class="btn btn-smalltext tooltipped"
-                    disabled={!isValid}
-                    onclick={onAddSubmitClick}
-                    data-tooltip="t_id:conc_r_sort_addcrit">
+                <button type="button" 
+                        id="btnAddSortSubmit" class="btn btn-smalltext tooltipped"
+                        disabled={!isValid}
+                        onclick={onAddSubmitClick}
+                        data-tooltip="t_id:conc_r_sort_addcrit">
                     {_("cc.addMultipleSorting")}
-                </a>
+                </button>
             </div>
         </div>
     </div>
 
     <div class="primaryButtons buttonGo">
-        <a id="btnGoSort" class="{disabled: !data.sort.length && !isValid} btn btn-primary" onclick={onSortClick}>{_("go")}</a>
+        <button type="button" id="btnGoSort" class="{disabled: !data.sort.length && !isValid} btn btn-primary" onclick={onSortClick}>{_("go")}</button>
     </div>
 
     <script>

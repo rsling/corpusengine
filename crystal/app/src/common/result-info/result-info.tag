@@ -4,7 +4,7 @@
             <div class="chip" each={option in userOptions} if={userOptions.length}>
                 {getLabel(option)}&nbsp;
                 <span class="ro-value">{option.value}</span>
-                <i if={showCloseButton(option.name)} class="close material-icons" onclick={onUserValueClick}>close</i>
+                <i if={showCloseButton(option.name)} class="close material-icons" onclick={onUserValueClick} role="button" tabindex="0" onkeydown={SkE.activateOnKey} aria-label={_("close")}>close</i>
             </div>
         </div>
         <div if={defaultOptions.length}>

@@ -1,5 +1,5 @@
 <lazy-dialog class="lazy-dialog">
-    <i class="material-icons material-clickable" onclick={inIconClick}>{opts.icon || "help_outline"}</i>
+    <i class="material-icons notranslate material-clickable" onclick={inIconClick} role="button" tabindex="0" onkeydown={SkE.activateOnKey}>{opts.icon || "help_outline"}</i>
 
     <script>
         require("./lazy-dialog.scss")

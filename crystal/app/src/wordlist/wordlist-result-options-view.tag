@@ -1,6 +1,6 @@
 <wordlist-result-options-view class="wordlist-result-options-view">
     <div class="row">
-      <div class="col l4 m6 s12 dividerRight">
+      <div class="col col1 l4 m12 s12 dividerRight">
         <ui-switch label-id="singleColumn"
                 name="onecolumn"
                 disabled={!store.hasBeenLoaded || data.isLoading || store.areTimelinesDisplayed()}
@@ -19,7 +19,7 @@
                 name="bars"
                 label-id="wl.bars"
                 disabled={!store.hasBeenLoaded || data.isLoading || data.wlstruct_attr1 === ""}
-                riot-value={data.bars}
+                riot-value={data.bars && data.wlstruct_attr1 != ""}
                 tooltip="t_id:wl_r_view_bars"
                 on-change={onBarsChange}
                 class="lever-right"></ui-switch>
@@ -36,11 +36,10 @@
                 on-change={onOptionChange}
                 class="lever-right"></ui-switch>
     </div>
-    <div if={!data.histid} class="col l4 m6 s12">
+    <div if={!data.histid} class="col col2 l6 m12 s12">
         <ui-switch each={attr in attrsList}
                 name={attr.value}
-                label={attr.label}
-                label-id={attr.labelId}
+                label-id={attr.label_fullId || attr.labelId}
                 tooltip={attr.tooltip}
                 disabled={isAttrDisabled(attr)}
                 riot-value={data.cols.includes(attr.value)}
@@ -51,7 +50,7 @@
 
     <script>
         require("./wordlist-result-options.scss")
-        const Meta = require("./Wordlist.meta.js")
+        const Meta = require("./Wordlist.meta.js").default
 
         this.mixin("feature-child")
 

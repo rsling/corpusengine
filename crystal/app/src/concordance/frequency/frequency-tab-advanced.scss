@@ -34,6 +34,29 @@
     .ui-filtering-list{
         margin: auto;
     }
+    .attrSelect{
+        li.attr-divider{
+            position: relative;
+            color: $gray-500;
+            font-size: 11px;
+            margin-bottom: 2px;
+            padding: 6px 3px 0;
+            line-height: 11px;
+            cursor: default;
+        }
+        li.attr-divider::before{
+            content: "";
+            position: absolute;
+            left: 0;
+            right: 0;
+            top: 0;
+            border-bottom: 1px solid $gray-300;
+        }
+        li.attr-divider .attr-divider-label{
+            display: inline-block;
+            padding-top: 4px;
+        }
+    }
     .context-selector{
         display: inline-block;
         margin-top: 10px;

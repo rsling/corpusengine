@@ -1,9 +1,10 @@
 <cql-builder class="cql-builder">
     <button class="btn teal tooltipped"
+            type="button"
             data-tooltip={_("cqlBuilderTip")}
             onclick={openDialog}>
         CQL Builder
-        <i class="material-icons right">fullscreen</i>
+        <i class="material-icons notranslate right">fullscreen</i>
     </button>
 
     <script>

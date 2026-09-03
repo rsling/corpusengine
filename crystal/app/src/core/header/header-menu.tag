@@ -1,37 +1,49 @@
-<header-menu-item>
-    <li id={"header-menu-" + opts.data.id}>
-        <a id="btn{opts.data.id}"
-                onclick={opts.data.onClick ? opts.data.onClick : null}
-                href={opts.data.href}
-                class="relative {header_tt: opts.showTooltip}"
-                data-tooltip={opts.showTooltip ? _(opts.data.labelId) : ""}>
-            <i class='material-icons'>{opts.data.icon}</i>
-            <span if={opts.data.active} class="activeIcon"></span>
-            <label>{getLabel(opts.data)}</label>
-        </a>
-    </li>
+<header-menu-item role="presentation">
+    <button type="button" 
+            id="btn{opts.data.id}"
+            onclick={onItemClick}
+            class="button_reset relative {header_tt: opts.showTooltip}"
+            data-tooltip={opts.showTooltip ? _(opts.data.labelId) : ""} >
+        <i class='material-icons notranslate' aria-hidden="true">{opts.data.icon}</i>
+        <span if={opts.data.active} class="activeIcon"></span>
+        <label>{getLabel(opts.data)}</label>
+    </button>
+    <div if={opts.data.href} id={opts.data.href.replace('#','')} class="sr-only" aria-hidden="true"></div>
+
+    <script>
+        onItemClick(){
+            isFun(this.opts.data.onClick) && this.opts.data.onClick()
+            if(this.opts.data.href){
+                window.location.href = this.opts.data.href
+            }
+        }
+    </script>
 </header-menu-item>
 
 
 <header-menu class="header-menu">
     <ul id="menuList" class='right'>
-        <header-menu-item if={!showMobileMenu && item.inMenu && !item.hide}
-                each={item in items}
-                data={item}
-                show-tooltip=1></header-menu-item>
-        <li><a id='menuDropdownButton'
+        <li id={"header-menu-" + item.id} if={!showMobileMenu && item.inMenu && !item.hide} each={item in items}>
+            <header-menu-item
+                    data={item}
+                    show-tooltip=1></header-menu-item>
+        </li>
+        <li><button type="button" 
+                    id='menuDropdownButton'
                     data-target='menuDropdownList'
-                    class='header_tt'
-                    data-tooltip={_("moreOptions")}>
-                <i class='material-icons'>person_outline</i>
-            </a>
+                    class='button_reset header_tt'
+                    data-tooltip={_("moreOptions")}
+                    aria-label={_("moreOptions")}>
+                <i class='material-icons notranslate' aria-hidden="true">person_outline</i>
+            </button>
         </li>
     </ul>
 
-    <ul id='menuDropdownList' class='dropdown-content'>
-        <header-menu-item if={(showMobileMenu || !item.inMenu) && !item.hide}
-                each={item in items}
-                data={item}></header-menu-item>
+    <ul id='menuDropdownList' class='dropdown-content' aria-hidden="true">
+        <li id={"header-menu-" + item.id} if={(showMobileMenu || !item.inMenu) && !item.hide} each={item in items}>
+            <header-menu-item
+                    data={item}></header-menu-item>
+        </li>
     </ul>
 
     <script>
@@ -125,8 +137,9 @@
 
         refreshMenu(){
             let isFullAccount = Auth.isFullAccount()
+            let hasSkeLicence = Auth.hasSkeLicence()
             this.items = [{
-                hide: !isFullAccount || (!AppStore.data.bgJobs.length && !Auth.isSuperUser()),
+                hide: !isFullAccount || (!AppStore.data.bgJobs.length && !Auth.isSuperUser()) || !hasSkeLicence,
                 id: "bgjobs",
                 labelId: "bgjobs",
                 icon: "timelapse",
@@ -134,7 +147,7 @@
                 active: AppStore.data.bgJobsNotify,
                 href: "#bgjobs"
             }, {
-                hide: !isFullAccount || !window.config.URL_SKE_LI,
+                hide: !isFullAccount || !window.config.URL_SKE_LI || !hasSkeLicence,
                 id: "link",
                 labelId: "shortlink",
                 icon: "link",
@@ -224,10 +237,10 @@
 
         resize(){
             const vieportWidth = $(window).width()
-            if(vieportWidth < 992 && !this.showMobileMenu){
+            if(vieportWidth < 1050 && !this.showMobileMenu){
                 this.showMobileMenu = true
                 this.update()
-            } if(vieportWidth >= 993 && this.showMobileMenu){
+            } if(vieportWidth >= 1051 && this.showMobileMenu){
                 this.showMobileMenu = false
                 this.update()
             }
@@ -239,23 +252,71 @@
         this.on("update", this.refreshMenu)
 
         this.on('mount', () => {
-            $(document).ready(function(){
-               $('#menuDropdownButton', this.root).dropdown({
-                alignment: 'right',
-                constrainWidth: false,
-                coverTrigger: false
-               });
-               self.resize()
-            })
-            Dispatcher.on("AUTH_LOGIN", this.update)
-            Dispatcher.on("BGJOBS_UPDATED", this.update)
-            Dispatcher.on("LOGIN_AS", this.onLoginAsHotkey)
-        })
+            $(document).ready(() => {
+                const dropdown = $('#menuDropdownButton', this.root);
+
+                dropdown.dropdown({
+                    alignment: 'right',
+                    constrainWidth: false,
+                    coverTrigger: false,
+                    container: this.root,
+
+                    onOpenEnd: () => {
+                        const menu = document.getElementById('menuDropdownList');
+                        if (menu) {
+                        menu.removeAttribute('tabindex');
+                        menu.querySelectorAll('[tabindex="-1"]').forEach(el => el.removeAttribute('tabindex'));
+                        menu.addEventListener('keydown', handleMenuKeys);
+                        }
+                    },
+
+                    onCloseEnd: () => {
+                        const menu = document.getElementById('menuDropdownList');
+                        if (menu) {
+                        menu.setAttribute('aria-hidden', 'true');
+                        menu.removeEventListener('keydown', handleMenuKeys);
+                        }
+                        dropdown[0].setAttribute('aria-expanded', 'false');
+                        dropdown[0].focus();
+                    },
+                    });
+                self.resize();
+            });
+
+            Dispatcher.on('AUTH_LOGIN', this.update);
+            Dispatcher.on('BGJOBS_UPDATED', this.update);
+            Dispatcher.on('LOGIN_AS', this.onLoginAsHotkey);
+            });
 
         this.on("unmount", () => {
             Dispatcher.off("AUTH_LOGIN", this.update)
             Dispatcher.off("BGJOBS_UPDATED", this.update)
             Dispatcher.off("LOGIN_AS", this.onLoginAsHotkey)
         })
+
+        function handleMenuKeys(e) {
+            const menu = document.getElementById('menuDropdownList');
+            const focusable = menu.querySelectorAll('button, a, [href], [tabindex]:not([tabindex="-1"])');
+            const items = Array.from(focusable);
+            const index = items.indexOf(document.activeElement);
+
+            if (e.key === 'ArrowDown') {
+                e.preventDefault();
+                const next = items[(index + 1) % items.length];
+                if (next) next.focus();
+            }
+            if (e.key === 'ArrowUp') {
+                e.preventDefault();
+                const prev = items[(index - 1 + items.length) % items.length];
+                if (prev) prev.focus();
+            }
+
+            if (e.key === 'Escape') {
+                const dropdownBtn = document.getElementById('menuDropdownButton');
+                const instance = M.Dropdown.getInstance(dropdownBtn);
+                instance.close();
+                dropdownBtn.focus();
+            }
+        }
     </script>
 </header-menu>

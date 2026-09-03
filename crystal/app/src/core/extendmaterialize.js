@@ -81,6 +81,9 @@ let tooltipExtension = {
 }
 
 let dropdownExtension = {
+    old_open: M.Dropdown.prototype.open,
+    old_close: M.Dropdown.prototype.close,
+
     // removed touchend event listener which caused problems with selecting items on mobil devices
     _setupTemporaryEventHandlers: function() {
         document.body.addEventListener('click', this._handleDocumentClickBound, true)
@@ -92,6 +95,76 @@ let dropdownExtension = {
         document.body.removeEventListener('click', this._handleDocumentClickBound, true)
         document.body.removeEventListener('touchmove', this._handleDocumentTouchmoveBound)
         this.dropdownEl.removeEventListener('keydown', this._handleDropdownKeydownBound)
+    },
+
+    open: function(){
+        this.old_open()
+        this._setAriaExpanded(true)
+    },
+
+    close: function(){
+        this.old_close()
+        this._setAriaExpanded(false)
+    },
+
+    // only triggers that declare a popup take part, so this does not invent ARIA for
+    // dropdowns which have not opted in by setting aria-haspopup themselves
+    _setAriaExpanded: function(isExpanded){
+        if(this.el && this.el.hasAttribute("aria-haspopup")){
+            this.el.setAttribute("aria-expanded", isExpanded ? "true" : "false")
+        }
+    }
+}
+
+// Materialize hides the native <select> and builds an input + <ul> widget that carry
+// no ARIA at all, so describe it as a combobox owning a listbox. The accessible name
+// is taken from an aria-label on the native <select>.
+let formSelectExtension = {
+    old_setupDropdown: M.FormSelect.prototype._setupDropdown,
+    old_setSelectedStates: M.FormSelect.prototype._setSelectedStates,
+    old_handleOptionClick: M.FormSelect.prototype._handleOptionClick,
+
+    _setupDropdown: function(){
+        this.old_setupDropdown()
+        let label = this.el.getAttribute("aria-label") || "Select option"
+        $(this.input).attr({
+            "role": "combobox",
+            "aria-haspopup": "listbox",
+            "aria-controls": this.dropdownOptions.id,
+            "aria-expanded": "false",
+            "aria-label": label
+        })
+        $(this.dropdownOptions).attr({
+            "role": "listbox",
+            "aria-label": label,
+            "aria-multiselectable": this.isMultiple ? "true" : null
+        })
+        $(this.dropdownOptions).children("li").each((idx, item) => {
+            if(item.classList.contains("optgroup")){ // a group label, not an option
+                item.setAttribute("role", "presentation")
+                return
+            }
+            item.setAttribute("role", "option")
+            item.classList.contains("disabled") && item.setAttribute("aria-disabled", "true")
+            $('input[type="checkbox"]', item).attr({"tabindex": "-1", "aria-hidden": "true"})
+        })
+        this._setAriaSelected()
+    },
+
+    _setSelectedStates: function(){
+        this.old_setSelectedStates()
+        this._setAriaSelected()
+    },
+
+    _handleOptionClick: function(evt){
+        this.old_handleOptionClick(evt)
+        this._setAriaSelected()
+    },
+
+    _setAriaSelected: function(){
+        this.dropdownOptions && $(this.dropdownOptions).children("li:not(.optgroup)").each((idx, item) => {
+            item.setAttribute("aria-selected", item.classList.contains("selected") ? "true" : "false")
+        })
     }
 }
 
@@ -204,3 +277,4 @@ M.textareaAutoResize = function($textarea){
 
 $.extend(M.Tooltip.prototype, tooltipExtension)
 $.extend(M.Dropdown.prototype, dropdownExtension)
+$.extend(M.FormSelect.prototype, formSelectExtension)

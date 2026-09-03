@@ -1,4 +1,10 @@
 <result-filter class="result-filter">
+    <p class="result-filter-info">
+        <i class="material-icons notranslate mr-1">info_outline</i>
+        <span>
+            {opts.filterVisibleOnly ? _("resultFilterInfoVisibleOnly") : _("resultFilterInfo")}
+        </span>
+    </p>
     <filter-input ref="filter"
             class="mainFormField"
             disabled={store.isLoading || store.data.jobid}
@@ -14,12 +20,14 @@
             on-submit={filter}
             on-suffix-icon-click={onCancel}>
     </filter-input>
-    <button class="btn {disabled: store.isLoading || store.data.jobid}"
+    <button type="button" 
+            class="btn {disabled: store.isLoading || store.data.jobid}"
             onclick={filter}>
-        <i class="material-icons">filter_list</i>
+        <i class="material-icons notranslate">filter_list</i>
     </button>
 
     <script>
+        require("./result-filter.scss")
         this.mixin("feature-child")
 
         updateAttributes(){

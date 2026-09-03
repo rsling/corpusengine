@@ -8,7 +8,7 @@
             download-disabled={false}
             show-limit={data.tab != "wipo"}
             limit-name="max_keywords"
-            download-limit={downloadLimit}
+            download-limit={data.keywords_limit}
             formats={data.tab != "wipo" ? ["csv", "xlsx", "xml"] : []}
             settings-tag="keywords-tabs"
             hide-on-load={false}>
@@ -21,7 +21,6 @@
 
 
         updateAttributes(){
-            this.downloadLimit = this.store.getLimit()
             this.optionsList = [ {
                 id: 'view',
                 contentTag: 'keywords-result-view',

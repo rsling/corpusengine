@@ -1,5 +1,5 @@
 <concordance-jump-to-dialog class="concordance-jump-to-dialog monospace">
-    <span each={letter in data} onclick={onLetterClick}>{letter.label}</span>
+    <span each={letter in data} onclick={onLetterClick} role="button" tabindex="0" onkeydown={SkE.activateOnKey}>{letter.label}</span>
 
     <script>
         const {ConcordanceStore} = require("concordance/ConcordanceStore.js")
@@ -19,10 +19,10 @@
 
 
 <concordance-jump-to class="concordance-jump-to">
-    <a class="btn" onclick={onJumpToClick}>
+    <button type="button" class="btn" onclick={onJumpToClick}>
         {_("cc.jumpTo")}
-        <i class="material-icons right">redo</i>
-    </a>
+        <i class="material-icons notranslate right" aria-hidden="true">redo</i>
+    </button>
 
     <script>
         require("./concordance-jump-to.scss")

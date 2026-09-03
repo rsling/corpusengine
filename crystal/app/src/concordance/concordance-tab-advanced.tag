@@ -1,11 +1,13 @@
 <concordance-tab-advanced>
     <div class="concordance-tab-advanced card-content">
-        <a onclick={onResetClick}
+        <button type="button" 
+                onclick={onResetClick}
                 data-tooltip={_("resetOptionsTip")}
                 class="cffTooltip resetOptions btn btn-floating btn-flat">
-            <i class="material-icons color-blue-800">settings_backup_restore</i>
-        </a>
-        <div class="dividerBottomDotted" style="display: flex; flex-wrap: wrap;">
+            <i class="material-icons notranslate color-blue-800" aria-hidden="true">settings_backup_restore</i>
+            <span class="visually-hidden">{_("resetOptionsTip")}</span>
+        </button>
+        <div class="dividerBottom" style="display: flex; flex-wrap: wrap;">
             <query-types ref="queryTypes"
                 riot-value={options}
                 on-change={onQueryTypesChange}
@@ -34,11 +36,12 @@
 
         <text-types ref="texttypes"
                 collapsible=1
+                show-structures=1
                 selection={options.tts}
                 on-change={onTtsChange}></text-types>
 
         <div class="primaryButtons">
-            <a id="btnGoAdv" class="btn btn-primary leftPad" disabled={isSearchDisabled} onclick={onSubmit}>{_("go")}</a>
+            <button type="button" id="btnGoAdv" class="btn btn-primary leftPad" disabled={isSearchDisabled} onclick={onSubmit}>{_("go")}</button>
         </div>
 
         <floating-button disabled={isSearchDisabled}

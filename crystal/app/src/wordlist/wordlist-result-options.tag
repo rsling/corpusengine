@@ -1,19 +1,20 @@
 <wordlist-result-options class="wordlist-result-options">
     <span class="inline-block">
-        <a href="javascript:void(0);"
+        <button type="button" 
                 if={data.raw.concsize && data.raw.concsize < data.raw.fullsize}
                 id="wlRandomToggleBtn"
                 class="randomBtn"
-                onclick={onRandomClick}>
-            <i class="material-icons tooltipped inlineBlock {red-text: !data.random}"
-                    data-tooltip={_(data.random ? "usingRandom10M" : "usingFirst10M")}>
+                onclick={onRandomClick}
+                aria-label={_(data.random ? "usingRandom10M" : "usingFirst10M")}>
+            <i class="material-icons notranslate tooltipped inlineBlock {red-text: !data.random}"
+                    data-tooltip={_(data.random ? "usingRandom10M" : "usingFirst10M")} aria-hidden="true">
                 error
             </i>
-        </a>
+        </button>
         <subcorpus-chip></subcorpus-chip>
         <text-types-chip></text-types-chip>
-        <h4 class="ro-title text-primary pull-left">{resultsFor}</h4>
-        <span class="totalItems color-blue-200" if={totalitems || data.totalfrq}>
+        <span class="wordlistTitle ro-title text-primary pull-left">{resultsFor}</span>
+        <span class="totalItems color-blue-600" if={totalitems || data.totalfrq}>
             (<span if={totalitems}>{totalitems}&nbsp;{_("wl.items")}</span>
             <span if={totalitems && data.totalfrq}>| </span>
             <span if={data.totalfrq}>{window.Formatter.num(data.totalfrq)}&nbsp;{_("totalFrq")}</span>)

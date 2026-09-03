@@ -2,7 +2,8 @@
     <div class="card-content" style="padding-top: 1em;">
         <div class="row">
             <div class="mt-4 mb-4 col s12 primaryButtons">
-                <button class="btn btn-primary"
+                <button type="button" 
+                        class="btn btn-primary"
                         onclick={onWipoSearch}>{_("kw.wipoExtraction")}</button>
             </div>
         </div>
@@ -39,6 +40,7 @@
     <script>
         require('./keywords-tab-basic.tag')
         require('./keywords-tab-advanced.tag')
+        require('./keywords-tab-biterms.tag')
         const {Auth} = require('core/Auth.js')
         const {AppStore} = require('core/AppStore.js')
 
@@ -53,19 +55,23 @@
             labelId: "advanced",
             tag: "keywords-tab-advanced"
         }, {
+            tabId: "biterms",
+            labelId: "biterms",
+            tag: "keywords-tab-biterms"
+        }, {
             tabId: "about",
             labelId: "learn",
             tag: "keywords-tab-about",
             icon: "school"
         }]
         if (Auth.isWIPO()) {
-            this.tabs.splice(2, 0, {
+            this.tabs.splice(3, 0, {
                 tabId: "wipo",
                 labelId: "kw.wipo",
                 tag: "keywords-tab-wipo"
             })
-        }
-        let corpus = AppStore.getActualCorpus()
+        }    
+        let corpus = AppStore.getActualCorpus()      
         if (window.config.NO_CA || AppStore.data.compRefCorpList.length == 1) {
             this.tabs.splice(0, 1)
             this.store.data.tab = "advanced"

@@ -152,7 +152,7 @@ class UserDataStoreClass extends StoreMixin {
             },
             prefix: "user_data_",
             done: (payload, request) => {
-                this._onDataLoaded({
+                this._onDataLoaded([what], {
                     "user": {
                         [request.what]: []
                     }
@@ -245,7 +245,7 @@ class UserDataStoreClass extends StoreMixin {
         OptionsConnector.get({
             options: options,
             prefix: "user_data_",
-            done: this._onDataLoaded.bind(this),
+            done: this._onDataLoaded.bind(this, options),
             fail: (payload) => {
                 SkE.showToast(_("err.userDataLoad"))
             }
@@ -266,14 +266,21 @@ class UserDataStoreClass extends StoreMixin {
         })
     }
 
-    _onDataLoaded(payload){
+    _onDataLoaded(sections, payload){
         let data = payload.user
-        for(let section in data){
+        sections.forEach(section => {
             if(data[section]){
                 this.data[section] = data[section]
-                this.data[section + "Loaded"] = true
-                this.trigger(section + "Change")
+                // HOTFIX  If backend returns empty object, change it to empty array.
+                if(["corpora", "pages_history", "pages_favourites", "cqls"].includes(section) && !Object.keys(data[section]).length){
+                    this.data[section] = []
+                }
             }
+            this.data[section + "Loaded"] = true
+            this.trigger(section + "Change")
+        })
+        if(sections.includes("global")){
+            AppStore.setIgnoredSharedCorpora(this.getGlobalData("ignoredSharedCorpora") || [])
         }
     }
 
@@ -407,7 +414,7 @@ class UserDataStoreClass extends StoreMixin {
 
     _reset(){
         this.data = {
-            globalDataLoaded: false,
+            globalLoaded: false,
             global: {},
             corporaData: {},
             corpora: [],

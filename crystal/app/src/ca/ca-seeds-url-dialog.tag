@@ -1,9 +1,9 @@
 <ca-seeds-url-dialog class="ca-seeds-url-dialog">
     <div class="grey-text">
         {_("selectUrlsHelp")}
-        <a href="javascript:void(0)"
-                class="link"
-                onclick={onShowSettingsClick}>{_("checkSettingsNow")}</a>
+        <button type="button"
+                class="button_reset link"
+                onclick={onShowSettingsClick}>{_("checkSettingsNow")}</button>
         {_("selectionWillBeLost")}
     </div>
     <preloader-spinner if={isLoading}
@@ -18,22 +18,23 @@
                 inline=1
                 on-input={onFilterChange}
                 suffix-icon={filter !== "" ? "close" : ""}
+                suffix-icon-label={filter !== "" ? _("cancel") : ""}
                 on-suffix-icon-click={onCancelFilterClick}></ui-input>
         &nbsp;&nbsp;
         <span style="white-space: nowrap;">
-            <button class="btn" onclick={visibleSelectToggle.bind(this, true)}>
+            <button type="button" class="btn" onclick={visibleSelectToggle.bind(this, true)}>
                 {_("selectVisible")}
             </button>
-            <button class="btn" onclick={visibleSelectToggle.bind(this, false)}>
+            <button type="button" class="btn" onclick={visibleSelectToggle.bind(this, false)}>
                 {_("deselectVisible")}
             </button>
             &nbsp;&nbsp;
         </span>
         <span style="white-space: nowrap;">
-            <button class="btn" onclick={onExpandAllToggleClick.bind(this, true)}>
+            <button type="button" class="btn" onclick={onExpandAllToggleClick.bind(this, true)}>
                 {_("cc.expandAll")}
             </button>
-            <button class="btn" onclick={onExpandAllToggleClick.bind(this, false)}>
+            <button type="button" class="btn" onclick={onExpandAllToggleClick.bind(this, false)}>
                 {_("cc.collapseAll")}
             </button>
         </span>
@@ -44,15 +45,16 @@
     </div>
 
     <div if={tuple.show} each={tuple, tupleIdx in data} class="tuple">
-        <div class="header" onclick={onTupleExpandToggleClick.bind(this, tuple)}>
+        <div class="header" onclick={onTupleExpandToggleClick.bind(this, tuple)} role="button" tabindex="0" onkeydown={SkE.activateOnKey}>
             <ui-checkbox checked={tuple.checked}
+                    aria-label={tuple.seeds.join(", ")}
                     indeterminate={tuple.selectedCnt != tuple.urls.length && tuple.selectedCnt != 0}
                     inline=1
                     on-change={onTupleCheckboxChange.bind(this, tuple)}></ui-checkbox>
             <span>{tuple.seeds.join(" ● ")}</span>
             <span class="count">({tuple.selectedCnt}/{tuple.urls.length} {_("selected")})</span>
-            <button class="btn btn-flat btn-floating">
-                <i class="material-icons">
+            <button type="button" class="button_reset btn btn-flat btn-floating">
+                <i class="material-icons notranslate">
                     {tuple.expanded ? "keyboard_arrow_up" : "keyboard_arrow_down"}
                 </i>
             </button>
@@ -68,19 +70,19 @@
                 <span></span>
                 <b>{url.domain}</b>{url.path}
             </label>
-            <a href={url.url} target="_blank" class="urlLink">
-                <i class="material-icons">open_in_new</i>
+            <a href={url.url} target="_blank" class="urlLink" aria-label={_("openInNewTab")}>
+                <i class="material-icons notranslate" aria-hidden="true">open_in_new</i>
             </a>
         </div>
     </div>
     <span ref="goBtnWrapper" id="goBtnWrapper" class="fixed-action-btn">
-        <a href="javascript:void(0)"
+        <button type="button"
                 id="btnCaSeedsUrlGo"
                 ref="btnGo"
                 class="btn btn-primary btn-floating btn-large disabled"
                 onclick={onGoClick}>
             {_("go")}
-        </a>
+        </button>
     </span>
 
     <script>

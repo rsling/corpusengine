@@ -1,35 +1,40 @@
 <page-annotation class="page-annotation g{annotation_group} pt-2">
     <div class="helper-box z-depth-5" if={model.ontology || model.browse_labels || model.browse_values || opened_label >= 0 || opened_query >= 0}>
         <div>
-            <button class="btn btn-flat" if={model.ontology}
+            <button type="button" class="btn btn-flat" if={model.ontology}
                     onclick={toggle_ontology}>
                 {show_ontology ? _("hide") : _("show")} {ontology_label}
             </button>
-            <button class="btn btn-flat" if={model.browse_labels}
+            <button type="button" class="btn btn-flat" if={model.browse_labels}
                     onclick={toggle_search}>
                 {_("an.browseLabels")}
             </button>
-            <button class="btn btn-flat" if={model.browse_values}
+            <button type="button" class="btn btn-flat" if={model.browse_values}
                     onclick={toggle_listing}>
                 {_("an.browseValues")}
             </button>
             <a class="tooltipped btn btn-flat" href={query_annot_url()}
                     data-position="top"
+                    role="button"
                     data-tooltip={_("an.goToConcordance")}
                     if={opened_query >= 0}>
                 {_("annotate")}&nbsp;<q>{truncateWithEllipses(query.conc, 10)}</q>
             </a>
             <a class="tooltipped btn btn-flat" href={query && label_annot_url()}
                     data-position="top"
+                    role="button"
+                    aria-label={_("an.annotateLabel")}
                     data-tooltip={_("an.annotateLabel")}
                     if={opened_label >= 0}>
-                <i class="ske-icons skeico_concordance"></i>
+                <i class="ske-icons skeico_concordance" aria-hidden="true"></i>
             </a>
             <a class="tooltipped btn btn-flat" href={query2wsurl(query)}
                     data-tooltip={_("an.goToWordSketch")}
+                    role="button"
+                    aria-label={_("an.goToWordSketch")}
                     data-position="top"
                     if={opened_query >= 0 && query2wsurl(query)}>
-                <i class="ske-icons skeico_word_sketch"></i>
+                <i class="ske-icons skeico_word_sketch" aria-hidden="true"></i>
             </a>
         </div>
     </div>
@@ -38,23 +43,38 @@
             <preloader-spinner center={1}></preloader-spinner>
         </div>
     </div>
+    <div class="annotDesc mb-4">
+        {_("an.annotationsDesc")}   
+        <a class="link"
+                href="https://www.sketchengine.eu/guide/manual-annotation-skema/"
+                target="_blank"
+                rel="noopener noreferrer">
+                {_("moreInformation")}<i class="helpIcon material-icons notranslate mr-6 ml-1">help_outline</i>
+        </a>
+    </div>
     <div class="queries card mt-0">
         <div class="card-title">
             <ui-input placeholder={_("an.filterQueries")}
                     class="inline"
                     suffix-icon="search"
+                    suffix-icon-label={_("an.filterQueries")}
                     on-input={filterQueries}>
             </ui-input>
-            <a class="btn btn-flat right {disabled: !queries.length}"
+            <a class="btn btn-flat right"
+                    if={queries.length}
                     href={download_url}
                     target="_blank">{_("an.download")}
             </a>
             <a class="btn btn-flat right"
-                    href={concordanceFormUrl}>{_("concordanceSearch")}
+                    href={concordanceFormUrl}>{_("an.goToConcordanceBtn")}
             </a>
         </div>
         <div class="row" if={!show_queries.length} style="margin-bottom: 1em;">
-            <div class="col s12">{_("an.noQueries")}</div>
+            <div class="col s12 mb-6"><i>{_("an.noQueries")}</i></div>
+                <div class="col s12 annotDesc p-0">
+                    {_("an.newAnnotationDesc")} 
+            <i class="material-icons notranslate">toc</i>
+            </div>
         </div>
         <table class="table material-table striped highlight queriesTable" id="rtable"
                 if={show_queries.length}>
@@ -70,23 +90,28 @@
                                 actual-order-by={sortQVal.orderBy}>
                       </table-label>
                     </th>
-                    <th></th>
+                    <th><span class="visually-hidden">{_("actions")}</span></th>
                 </tr>
             </thead>
             <tbody>
                 <tr each={q, i in show_queries}
                     class={pointer: 1, opened: opened_query == q.id}
-                    onclick={open_query}>
+                    role="button"
+                    tabindex="0"
+                    aria-expanded={opened_query == q.id ? "true" : "false"}
+                    onclick={onQueryRowClick}
+                    onkeydown={SkE.activateOnKey}>
                     <td  each={c in schema}>{this.parentNode}{q[c.id]}</td>
                     <td class="actions">
                         <a class="tooltipped btn-floating btn-flat"
                                   href={query_annot_url(q.conc)}
                                   onclick={stopClick}
+                                  aria-label={_("an.goToConcordance")}
                                   data-tooltip={_("an.goToConcordance")}>
-                              <i class="ske-icons skeico_concordance"></i>
+                              <i class="ske-icons skeico_concordance" aria-hidden="true"></i>
                         </a>
-                        <button class="btn-flat btn-floating" onclick={remove_query}>
-                              <i class="material-icons">delete</i>
+                        <button type="button" class="btn-flat btn-floating" onclick={remove_query} aria-label={_("delete")}>
+                              <i class="material-icons notranslate" aria-hidden="true">delete</i>
                         </button>
                     </td>
                 </tr>
@@ -100,11 +125,25 @@
                 on-items-per-page-change={changeItemsPerPage}
                 show-prev-next={true}>
         </ui-pagination>
+        <button type="button" class="button_reset link right mr-8 mt-2"
+                if={queries.length}
+                onclick={removeAll}>{_("an.removeAll")}
+        </button>
     </div>
     <div class="labels card" if={query && query.id>=0} id="labels">
-        <div class="row">
+        <div class="row flex alignCenter mb-1" style="min-height: 45px;">
             <div class="col {model.status_codes ? 's3 m2' : 's6 m4'}">
-                <span class="card-title">{query.query}</span>
+                <span if={!editQuery}
+                        class="card-title">{query.query}</span>
+                <i if={!editQuery}
+                        class="material-icons notranslate material-clickable tiny"
+                        aria-label={_("edit")}
+                        onclick={onEditQueryClick} role="button" tabindex="0" onkeydown={SkE.activateOnKey}>edit</i>
+                <ui-input if={editQuery}
+                        name="queryName"
+                        riot-value={query.query}
+                        aria-label={_("an.annotconcLabel")}
+                        on-submit={onQuerySubmit}/>
             </div>
             <div class="col s3 m2 text-right tooltipped"
                     data-tooltip={_("an.status")}
@@ -112,6 +151,7 @@
                 <input name="status" ref="status" id="status"
                         class="tooltipped"
                         data-tooltip={_("an.status")}
+                        aria-label={_("an.status")}
                         onchange={onStatusChange}
                         value={query.status} list="statuses" />
             </div>
@@ -120,6 +160,7 @@
                     class="col s3 m2 text-right tooltipped">
                 <select name="status" ref="status" id="status"
                         oninput={onStatusChange}
+                        aria-label={_("an.status")}
                         class="browser-default tiny">
                     <option value="">{_("an.status")}</option>
                     <option selected={sc == query.status} value={sc}
@@ -127,24 +168,26 @@
                 </select>
             </div>
             <div class="col s6 m8 text-right">
-                <button class="btn mt-1"
+                <button type="button" class="btn"
                         onclick={renLabels}
                         hide={renaming}>
                     {_("an.renameLabels")}
                 </button>
-                <button class="btn btn-floating pulse tooltipped"
+                <button type="button" class="btn btn-floating pulse tooltipped"
                         onclick={renLabels}
+                        aria-label={_("an.saveRenaming")}
                         show={renaming}
                         data-tooltip={_("an.saveRenaming")}>
-                    <i class="material-icons">save</i>
+                    <i class="material-icons notranslate" aria-hidden="true">save</i>
                 </button>
-                <button class="btn btn-flat btn-floating tooltipped"
+                <button type="button" class="btn btn-flat btn-floating tooltipped"
                         onclick={cancel_rename}
+                        aria-label={_("an.cancelRename")}
                         show={renaming}
                         data-tooltip={_("an.cancelRename")}>
-                    <i class="material-icons">close</i>
+                    <i class="material-icons notranslate" aria-hidden="true">close</i>
                 </button>
-                <button class="btn btn-flat" onclick={toggle_all_labels}
+                <button type="button" class="btn btn-flat" onclick={toggle_all_labels}
                         if={annotation_group != "pdev" && num_of_sublabels > 0}>
                     {show_all_labels ? _("an.hideSublabels") : _("an.showSublabels")}
                 </button>
@@ -160,18 +203,24 @@
                 <tbody>
                     <tr each={l, i in labels}
                             class="{opened: opened_label == i, sub: l.label.indexOf('.') > 0}"
-                            if={(renaming || show_all_labels || l.label.indexOf('.') < 0) && l.id != 0}>
-                        <td class={label_head: model.detail_under_label}
-                                    onclick={open_label}>
-                            <span class="label" hide={editLabel[l.id]}>{l.label}</span>
-                            <i class="material-icons tiny color-blue-800 editIcon"
+                            if={(renaming || show_all_labels || l.label.indexOf('.') < 0) && l.id != 0}
+                            onclick={onLabelRowClick}>
+                        <td class={label_head: model.detail_under_label}>
+                            <button type="button"
+                                    class="button_reset labelToggle"
+                                    hide={editLabel[l.id]}
+                                    onclick={open_label}
+                                    aria-expanded={opened_label == i ? "true" : "false"}>
+                                <span class="label">{l.label}</span>
+                            </button>
+                            <i class="material-icons notranslate tiny color-blue-800 editIcon"
                                     onclick={showInput}
-                                    hide={editLabel[l.id]}>edit
+                                    hide={editLabel[l.id]} role="button" tabindex="0" onkeydown={SkE.activateOnKey} aria-label={_("edit")}>edit
                             </i>
                             <ui-input name={l.id}
                                     show={editLabel[l.id]}
                                     riot-value={l.label}
-                                    on-blur={updateLabelName}
+                                    aria-label={_("an.annotLabel") + ": " + l.label}
                                     on-submit={updateLabelName}
                                     class="newLabelInput">
                             </ui-input>
@@ -183,13 +232,14 @@
                                     value={l.label}
                                     data-lid={l.id}
                                     size="5"
+                                    aria-label={_("an.annotLabel") + ": " + l.label}
                                     onkeypress={checkSymbols}
                                     class="browser-default" />
                             <div class="red-text" style="font-size: 70%;"
                                     if={showWarning == i}>{_("an.labelNameSymbols")}
                             </div>
                         </td>
-                        <td onclick={open_label}>
+                        <td>
                             <pattern-string content={l.pattern_string}
                                     if={l.label.indexOf('.') == -1 || l.label.indexOf('.m')}
                                     class="pattern-string {anclass}">
@@ -204,26 +254,27 @@
                                 {(l.data && l.data.examples && l.data.examples.length) ? l.data.examples[0].text : ""}
                             </div>
                         </td>
-                        <td onclick={open_label} if={model.show_percents} class="perc">
+                        <td if={model.show_percents} class="perc">
                             {Math.round(l.ratio * 100) / 100}%
                         </td>
-                        <td onclick={open_label} if={model.show_raw} class="perc">
+                        <td if={model.show_raw} class="perc">
                             {l.freq}&times;
                         </td>
                         <td class="actions">
-                            <button class="btn-flat btn-floating" onclick={confirm_del_label}>
-                                <i class="material-icons">delete</i>
+                            <button type="button" class="btn-flat btn-floating" onclick={confirm_del_label} aria-label={_("delete")}>
+                                <i class="material-icons notranslate" aria-hidden="true">delete</i>
                             </button>
                         </td>
                     </tr>
                 </tbody>
             </table>
             <div class="center-align mt-2">
-                <button onclick={onshow_new_label_form}
+                <button type="button" onclick={onshow_new_label_form}
                         class="btn btn-floating tooltipped"
+                        aria-label={_("an.addLabel")}
                         data-tooltip={_("an.addLabel")}>
-                    <i class="material-icons">add</i>
-                </a>
+                    <i class="material-icons notranslate" aria-hidden="true">add</i>
+                </button>
             </div>
         </div>
         <div if={labels.length < 1 && !loadingLabels} class="row">
@@ -234,29 +285,33 @@
     </div> <!-- end of labels -->
     <div id="skematag"></div>
     <div class="browse-labels card fullscreen" if={show_search}>
-        <button class="btn btn-flat right"
-              onclick={toggle_search}>
-              <i class="material-icons">close</i>
+        <button type="button" class="btn btn-flat right"
+              onclick={toggle_search}
+              aria-label={_("close")}>
+              <i class="material-icons notranslate" aria-hidden="true">close</i>
         </button>
         <div class="card-content">
             <div class="card-title">{_("an.searchLabels")}</div>
             <div class="row" each={idx in search_rows}>
                 <div class="col s1">
-                    <button class="btn btn-flat" onclick={idx>0 ? del_row : add_row}>
-                        <i class="material-icons">{idx>0 ? "remove" : "add"}</i>
+                    <button type="button" class="btn btn-flat" onclick={idx>0 ? del_row : add_row}>
+                        <i class="material-icons notranslate" aria-hidden="true">{idx>0 ? "remove" : "add"}</i>
+                        <span class="visually-hidden">{idx>0 ? _("delete") : _("an.addLabel")}</span>
                     </button>
                 </div>
                 <div class="col s4 m3 l2 input-field">
                     <input id="semtype_{idx}" placeholder={_("an.semtype")}
+                            aria-label={_("an.semtype")}
                             list="semtypes" />
                 </div>
                 <div class="col s4 m3 l2 input-field">
                     <input placeholder={_("an.position")} id="position_{idx}"
+                            aria-label={_("an.position")}
                             list="positions" />
                 </div>
                 <div class="col s3 input-field" if={idx == 0}>
-                    <button class="btn btn-flat" onclick={browse_labels}>
-                        <i class="material-icons">search</i>
+                    <button type="button" class="btn btn-flat" onclick={browse_labels} aria-label={_("an.searchLabels")}>
+                        <i class="material-icons notranslate" aria-hidden="true">search</i>
                     </button>
                 </div>
             </div>
@@ -276,9 +331,10 @@
         </div>
     </div>
     <div class="ontology card fullscreen {hidden: !show_ontology}">
-        <button class="btn btn-flat right"
-            onclick={hide_ontology}>
-            <i class="material-icons">close</i>
+        <button type="button" class="btn btn-flat right"
+            onclick={hide_ontology}
+            aria-label={_("close")}>
+            <i class="material-icons notranslate" aria-hidden="true">close</i>
         </button>
         <div class="card-content">
             <div if={!loadingOntology && model.ontology && !noonto}>
@@ -300,6 +356,7 @@
                 <div class="col s4">
                     <label for="search-st" class="active">{_("an.semtype")}</label>
                     <input onkeyup={listing_search.bind(this, "semtype")}
+                            aria-label={_("an.searchST")}
                             id="search-st" placeholder={_("an.searchST")} />
                     <table class="listing_result">
                         <tbody>
@@ -307,7 +364,7 @@
                                 <td>{st[0]}</td>
                                 <td>
                                     <span each={s in st[1]}>
-                                        <button onclick={open_query}>{s[0]}</button>:{s[1]}
+                                        <button type="button" onclick={open_query} aria-label={s[0]}>{s[0]}</button>:{s[1]}
                                     </span>
                                 </td>
                             </tr>
@@ -317,6 +374,7 @@
                 <div class="col s4">
                     <label for="search-ls" class="active">{_("an.lexitem")}</label>
                     <input onkeyup={listing_search.bind(this, "lexset")} type="text"
+                            aria-label={_("an.lexitem")}
                             id="search-ls" />
                     <table class="listing_result">
                         <tbody>
@@ -324,7 +382,7 @@
                                 <td>{ls[0]}</td>
                                 <td>
                                     <span each={li in ls[1]}>
-                                        <button onclick={open_query}>{li[0]}</button>:{li[1]}
+                                        <button type="button" onclick={open_query} aria-label={li[0]}>{li[0]}</button>:{li[1]}
                                     </span>
                                 </td>
                             </tr>
@@ -334,6 +392,7 @@
                 <div class="col s4">
                     <label for="search-r" class="active">{_("an.role")}</label>
                     <input onkeyup={listing_search.bind(this, "role")} type="text"
+                            aria-label={_("an.role")}
                             id="search-r" />
                     <table class="listing_result">
                         <tbody>
@@ -341,7 +400,7 @@
                                 <td>{r[0]}</td>
                                 <td>
                                     <span each={ri in r[1]}>
-                                        <button onclick={open_query}>{ri[0]}</button>:{ri[1]}
+                                        <button type="button" onclick={open_query} aria-label={ri[0]}>{ri[0]}</button>:{ri[1]}
                                     </span>
                                 </td>
                             </tr>
@@ -388,10 +447,12 @@
             sort: 'desc',
             orderBy: 'edited'
         }
+        this.editQuery = false
 
         // from queries
         this.queries = AnnotationStore.queries || []
         this.matched_queries = []
+        this.show_queries = []
         this.search_query = ""
         this.page = 1
         this.last_page = -1
@@ -415,6 +476,29 @@
         this.search_rows = [0]
         this.loadingOntology = false
         this.noonto = false
+
+        reset() {
+            this.query = null
+            this.label = null
+            this.opened_query = -1
+            this.opened_label = -1
+            this.editQuery = false
+            this.renaming = false
+            this.show_all_labels = false
+            this.editLabel = []
+            this.queries = []
+            this.matched_queries = []
+            this.show_queries = []
+            this.search_query = ""
+            this.page = 1
+            this.last_page = -1
+            this.labels = []
+            this.query_edited = false
+            this.showWarning = -1
+            this.loadingLabels = false
+            this.loadingQueries = false
+            this.itemsPerPage = 10
+        }
 
         truncateWithEllipses(text, max) {
             return text.length>max ? text.substr(0,max-1) + '...' : text
@@ -457,6 +541,31 @@
             this.paginate()
         }
 
+        onEditQueryClick(evt){
+            evt.preventUpdate = true
+            this.editQuery = !this.editQuery
+            this.update()
+            this.editQuery && document.querySelector('input[name="queryName"]').focus()
+        }
+
+        onQuerySubmit(new_query_name){
+            if(new_query_name != this.query.query){
+                AnnotationStore.changeQueryName(this.query.id, new_query_name).xhr
+                        .always(payload => {
+                            if(!payload.error){
+                                this.query.conc = new_query_name
+                                this.query.query = new_query_name
+                                this.editQuery = false
+                                this.update()
+                                Url.setQuery({
+                                    corpname: this.corpname,
+                                    annotconc: new_query_name
+                                }, false)
+                            }
+                        })
+            }
+        }
+
         toggle_all_labels() {
             this.show_all_labels = !this.show_all_labels
         }
@@ -497,6 +606,7 @@
                     }
                 })
             }
+            this.update()
         }
 
         checkSymbols(ev) {
@@ -719,6 +829,7 @@
                 this.opened_label = -1
             }
             this.query = query
+            this.editQuery = false
             this.update()
         }
 
@@ -784,6 +895,15 @@
             this.update()
         }
 
+        onLabelRowClick(evt) {
+            // the label name button, the edit affordances and the action cell
+            // handle their own clicks
+            if(evt.target.closest(".actions, a, button, input, label, select, textarea, ui-input")){
+                return
+            }
+            this.open_label(evt)
+        }
+
         open_label(row) {
             this.opened_label = row.item.i
             AnnotationStore.labelidx = row.item.i
@@ -801,6 +921,9 @@
         initialize() {
             this.page = 1
             this.matched_queries = this.queries
+            this.labels = []
+            this.show_search = false
+            this.close_query()
             this.paginate()
             AnnotationStore.annotconc && this.external_open_query(AnnotationStore.annotconc)
         }
@@ -812,7 +935,7 @@
                 small: 1,
                 buttons: [
                     {
-                        label: _("an.remove"),
+                        label: _("remove"),
                         class: "btn-primary",
                         onClick: function () {
                             $.ajax({
@@ -884,24 +1007,23 @@
         }
 
         label_annot_url() {
-            let query = encodeURIComponent(this.query.conc)
             return Url.create("concordance", {
                 corpname: this.corpname,
                 showresults: 1,
-                annotconc: query,
+                annotconc: this.query.conc,
                 gdex_enabled: ConcordanceStore.data.gdex_enabled,
                 gdexconf: ConcordanceStore.data.gdexconf,
                 operations_annotconc: JSON.stringify([{
                         name: "",
-                        arg: query,
+                        arg: this.query.conc,
                         active: true,
-                        query: {q: 's' + query}
+                        query: {q: 's' + this.query.conc}
                     },
                     {
                         name: _("an.posFilter"),
-                        arg: encodeURIComponent(this.label.label),
+                        arg: this.label.label,
                         active: true,
-                        query: {q: 'L' + query + ' -' + this.label.id}
+                        query: {q: 'L' + this.query.conc + ' -' + this.label.id}
                     }
                 ])
 
@@ -911,11 +1033,20 @@
         query_annot_url(conc) {
             return Url.create("concordance", {
                 corpname: this.corpname,
-                annotconc: encodeURIComponent(conc ? conc : this.query.conc),
+                annotconc: conc ? conc : this.query.conc,
                 showresults: 1,
                 gdex_enabled: ConcordanceStore.data.gdex_enabled,
                 gdexconf: ConcordanceStore.data.gdexconf
             })
+        }
+
+        onQueryRowClick(evt) {
+            // the concordance/word-sketch/delete controls in the action cell
+            // handle their own clicks
+            if(evt.target.closest(".actions, a, button, input, label, select, textarea")){
+                return
+            }
+            this.open_query(evt)
         }
 
         open_query(row) {
@@ -1074,14 +1205,49 @@
             })
         }
 
+        _handleDocumentClickBound(evt){
+            if(this.editQuery && evt.target.name != "queryName"){
+                this.editQuery = false
+                this.update()
+            } else if(this.editLabel.length && !evt.target.classList.contains("newLabelInput")){
+                this.editLabel = []
+                this.update()
+            }
+        }
+
+        removeAll(){
+            Dispatcher.trigger("openDialog", {
+                title: _("an.confirmDelete"),
+                content: _("an.permDelAllQueries"),
+                small: 1,
+                buttons: [
+                    {
+                        label: _("an.removeAll"),
+                        class: "btn-primary",
+                        onClick: () => {
+                            AnnotationStore.removeAllQueries()
+                            this.reset()
+                            this.update()
+                            Dispatcher.trigger("closeDialog")
+                        }
+                    }
+                ]
+            })
+        }
+
         this.on("update", this.updateAttributes)
 
         this.on("mount", function () {
             AnnotationStore.on("ANNOTATIONS_UPDATED", this.updateQueries)
             AnnotationStore.on("ANNOTATION_LABELS_UPDATED", this.updateLabels)
             AnnotationStore.on("ANNOTATION_LABEL_SAVED", this.updatePatStr)
-            this.initialize()
             this.skematag = document.getElementById("skematag")
+            this.initialize()
+            document.body.addEventListener('click', this._handleDocumentClickBound, true)
+        })
+
+        this.on("before-unmount", function() {
+             document.body.removeEventListener('click', this._handleDocumentClickBound, true)
         })
 
         this.on("unmount", function () {

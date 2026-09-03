@@ -14,44 +14,38 @@
                 font-size: 12px;
                 color: #afafaf;
                 display: block;
-                margin-top: -5px;
                 text-align: center;
                 padding: 0 2px;
-                top: 20px;
+                unicode-bidi: plaintext; // Ensure correct display of mixed RTL and LTR text in attributes
+            }
+            &[class*="coll-label-"] {
+                display: inline-grid !important;  
+                grid-template-columns: auto auto;  // Two columns for sub and word
+                grid-template-rows: auto auto;     // Two rows for content and ::after
+                align-items: baseline;
+                
+                sub {
+                    grid-column: 1;
+                    grid-row: 1;
+                }
+                
+                .underline {
+                    grid-column: 2;
+                    grid-row: 1;
+                }
             }
         }
     }
-    &.hasAttributes .kwicWrapper .itm{
+    &.hasAttributes .kwicWrapper .itm:not([class*="coll-label-"]){
         padding: 0 2px;
         &:first-child{
             white-space: nowrap;
         }
-    }
+    } 
     &.hasAttributes{
-        .tr:hover{
+        .tr{
             .itm::after{
                 color: grey;
-            }
-            /* hack to show kwic underline on hover but not on kwic attribute. Style "text-decoration"
-            is applied on pseudo elements ::after,::before, unless they are positioned absolute*/
-            .kwicWrapper .itm{
-                &::after{
-                    /* to make span.itm wider, if needed (if attributes are wider than kwic) */
-                    visibility: hidden;
-                }
-                &::before{
-                    content: attr(attr);
-                    font-weight: normal;
-                    font-size: 12px;
-                    color: #afafaf;
-                    display: block;
-                    text-align: center;
-                    padding: 0 2px;
-                    top: 19px;
-                    left: 0;
-                    right: 0;
-                    position: absolute;
-                }
             }
         }
     }
@@ -121,7 +115,7 @@
                 background-color: $gray-100;
             }
             &:hover{
-                .kwicWrapper .itm{
+                .kwicWrapper .itm:not([class*="coll-label-"]){
                     text-decoration: underline;
                 }
                 .copyCell i{
@@ -157,7 +151,7 @@
             font-size: 12px;
             line-height: 26px;
             padding-right: 0;
-            color: #898989;
+            color: $gray-800;
         }
         .ref{
             position: relative;
@@ -171,7 +165,6 @@
             span{
                 display: flex;
                 overflow: hidden;
-                color: $gray-600;
                 i{
                     display: inline-block;
                     font-size: 21px;
@@ -181,44 +174,45 @@
             .ref-label{
                 display: inline-block;
                 white-space: nowrap;
+                color: $gray-600;
                 &:hover{
                   text-decoration: underline;
                 }
             }
         }
-        .mediaCell i{
-            color: $red-200;
-            cursor: pointer;
-        }
-        .copyCell{
+        .iconCell{
+            white-space: nowrap;
+            text-align: right;
             i{
-                opacity: 0.2;
                 cursor: pointer;
-                vertical-align: middle;
+                opacity: 0.7;
                 &:hover{
                     opacity: 1!important;
                 }
             }
             @media only screen and (max-width: 650px){
                 padding: 0;
-                i{
+                button{
                     display: none
                 }
             }
         }
     }
+
     .itm{
         white-space: pre;
         text-align: center;
         position: relative;
         &.coll,
         &.kwic{
-            color: $red-200;
+            color: $red-900;
             font-weight: bold;
-        }
+        }    
     }
     .strc{
         color: blue;
+        unicode-bidi: isolate;
+        white-space: nowrap;
         & + .strc{
             margin-left: 4px
         }
@@ -230,7 +224,7 @@
         cursor: pointer;
         position: relative!important;
         .itm{
-            color: $red-200;
+            color: $red-900;
             font-weight: bold;
         }
     }
@@ -240,8 +234,7 @@
         position: relative;
         width: 50%;
     }
-    a.lineDetail{
-        opacity: 0.5;
+    .lineDetail{
         height: 21px;
         width: 21px;
         line-height: 21px;
@@ -282,7 +275,7 @@
         overflow: hidden;
         text-overflow: ellipsis;
         .refsUpValues{
-            color: #898989;
+            color: $gray-600;
             font-size: 0.8em;
         }
     }
@@ -336,6 +329,158 @@
         }
         .rtlNode{
             direction: ltr;
+        }
+    }
+
+    /* Base styling for elements with coll-label classes */
+    .itm[class*="coll-label-"] {
+        position: relative;
+        margin: 0 4px;
+        display: inline-grid !important;
+        grid-template-columns: auto auto;
+        grid-template-rows: auto auto;
+        align-items: baseline;
+        
+        .content-wrapper {
+            grid-column: 1 / 3;
+            grid-row: 1;
+            display: inline-flex;
+            align-items: baseline;
+            background-color: rgba(75, 0, 130, 0.15);
+            border-radius: 16px;
+            padding: 0 4px;
+            justify-self: center;
+        }     
+        sub {
+            text-decoration: none !important;
+            font-size: 60%;
+            margin-left: 1px;
+            color: #4B0082;
+        }    
+        .underline {
+            text-decoration-color: #4B0082;
+            text-decoration-skip-ink: auto;
+        }
+    }
+    /* Do not apply coll-label styles to content after */
+    .itm[class*="coll-label-"]::after {
+        text-decoration: none !important;
+        display: block !important;
+        margin-top: 2px !important;
+        text-align: center !important;
+        grid-column: 1 / -1;  // Span both columns
+        grid-row: 2;          // Second row
+    }
+
+    /* Color variations for numbers 1-10 */
+    .itm.coll-label-1 {
+        .content-wrapper{
+            background-color: rgba(220, 38, 38, 0.2);
+        }
+        .underline{
+            text-decoration-color: $red-900;
+        }
+        sub {
+            color: $red-900;
+        }
+    }
+    .itm.coll-label-2 {
+        .content-wrapper{
+            background-color: rgba(59, 130, 246, 0.2);
+        }
+        .underline{
+            text-decoration-color: #3B82F6;
+        }
+        sub {
+            color: #3B82F6;
+        }
+    }
+    .itm.coll-label-3 {
+        .content-wrapper{
+            background-color: rgba(34, 197, 94, 0.2);
+        }
+        .underline{
+            text-decoration-color: #22C55E;
+        }
+        sub {
+            color: #22C55E;
+        }
+    }
+    .itm.coll-label-4 {
+        .content-wrapper{
+            background-color: rgba(245, 158, 11, 0.2);
+        }
+        .underline{
+            text-decoration-color: #F59E0B;
+        }
+        sub {
+            color: #F59E0B;
+        }
+    }
+    .itm.coll-label-5 {
+        .content-wrapper{
+            background-color: rgba(168, 85, 247, 0.2);
+        }
+        .underline{
+            text-decoration-color: #A855F7;
+        }
+        sub {
+            color: #A855F7;
+        }
+    }
+    .itm.coll-label-6 {
+        .content-wrapper{
+            background-color: rgba(236, 72, 153, 0.2);
+        }
+        .underline{
+            text-decoration-color: #EC4899;
+        }
+        sub {
+            color: #EC4899;
+        }
+    }
+    .itm.coll-label-7 {
+        .content-wrapper{
+            background-color: rgba(6, 182, 212, 0.2);
+        }
+        .underline{
+            text-decoration-color: #06B6D4;
+        }
+        sub {
+            color: #06B6D4;
+        }
+    }
+    .itm.coll-label-8 {
+        .content-wrapper{
+            background-color: rgba(139, 69, 19, 0.2);
+        }
+        .underline{
+            text-decoration-color: #8B4513;
+        }
+        sub {
+            color: #8B4513;
+        }
+    }
+    .itm.coll-label-9 {
+        .content-wrapper{
+            background-color: rgba(75, 85, 99, 0.2);
+        }
+        .underline{
+            text-decoration-color: #4B5563;
+        }
+        sub {
+            color: #4B5563;
+        }
+    }
+    .itm.coll-label-10 {
+        .content-wrapper{
+            background-color: rgba(20, 184, 166, 0.2);
+        }
+        .underline{
+            text-decoration-color: #14B8A6;
+        }
+        sub {
+            color: #14B8A6;
         }
     }
 }

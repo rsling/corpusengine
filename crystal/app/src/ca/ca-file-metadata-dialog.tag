@@ -41,19 +41,19 @@
                             value={item.value}></ui-input>
                 </td>
                 <td>
-                    <i class="material-icons material-clickable t_removeAttribute" onclick={onRemoveRowClick}>delete_forever</i>
+                    <i class="material-icons notranslate material-clickable t_removeAttribute" onclick={onRemoveRowClick} role="button" tabindex="0" onkeydown={SkE.activateOnKey} aria-label={_("delete")}>delete_forever</i>
                 </td>
             </tr>
         </tbody>
     </table>
     <br>
     <div class="center">
-        <a href="javascript:void(0);"
-                id="btnAddAttribute"
+        <button type="button" id="btnAddAttribute"
                 class="btn btn-floating"
-                onclick={onAddRow}>
-            <i class="material-icons">add</i>
-        </a>
+                onclick={onAddRow}
+                aria-label={_("add")}>
+            <i class="material-icons notranslate" aria-hidden="true">add</i>
+        </button>
     </div>
 
     <script>

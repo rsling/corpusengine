@@ -1,6 +1,6 @@
 <ui-chips class="ui ui-chips {opts.class} {empty: !opts.data || !opts.data.length }">
     <div ref="chips" class="chips">
-        <input ref="input" onkeydown={onChipKeyDown} oninput={onInput}>
+        <input ref="input" onkeydown={onChipKeyDown} oninput={onInput} aria-label={opts.name || opts.label}>
     </div>
 
     <script>

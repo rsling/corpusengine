@@ -23,10 +23,11 @@
             options={options}>
         </ui-filtering-list>
         <div class="right hide-on-small-only">
-            <a if={list.length}
-                class="link clear"
-                onclick={onClearListClick}>{_("deleteAll")}
-            </a>
+            <button type="button" 
+                    if={list.length}
+                    class="link clear"
+                    onclick={onClearListClick}>{_("deleteAll")}
+            </button>
         </div>
     </div>
     <span if={!list.length}>
@@ -37,6 +38,7 @@
         require("./result-list.scss")
         const {UserDataStore} = require("core/UserDataStore.js")
         this.LABEL_SIZE = UserDataStore.PAGES_LABEL_SIZE
+        this.mixin("tooltip-mixin")
 
         getTime(page){
             return window.Formatter.dateTime(new Date(page.timestamp * 1))
@@ -44,20 +46,30 @@
 
         getFeatureOptions(page){
             let ret = ""
-            let opt
+            let store = window.stores && window.stores[page.feature]
             for(let key in page.userOptions){
                 let opt = page.userOptions[key]
                 let label = opt.label || ""
-                if(!label){
-                    // TODO: just for some time - removing "xx." prefix after changing keys in resources
-                    if(opt.labelId){
-                        let labelId = (opt.labelId.indexOf(".") == "-1") ? opt.labelId : opt.labelId.split(".")[1]
-                        label = _(labelId, {_: ""}) || _(opt.labelId)
-                    }
+                if(!label && opt.labelId){
+                    // Remove prefix (e.g. "kw.") from labelId if exists, to get better translation key, otherwise fallback to full labelId
+                    let labelId = (opt.labelId.indexOf(".") == "-1") ? opt.labelId : opt.labelId.split(".")[1]
+                    label = _(labelId, {_: ""}) || _(opt.labelId)
                 }
+
                 ret += "<span>" + label.toLocaleLowerCase()
                 if (isDef(opt.value) && opt.value !== "") {
-                    ret +=  " &quot;<b>" + htmlEscape(riotEscape(opt.value)) + "</b>&quot;"
+                        let displayValue = opt.value
+                        if(store && store.corpus && typeof store.getValueLabel === "function"){
+                            try{
+                                displayValue = store.getValueLabel(opt.value, key)
+                            } catch(e){
+                                displayValue = opt.value
+                            }
+                        }
+                        ret += " &quot;" +
+                            ((page.righttoleft && (key.startsWith("lemma") || key.startsWith("iquery"))) ? "<b class='mixed-direction'>" : "<b>") +
+                            htmlEscape(riotEscape(displayValue)) +
+                            "</b>&quot;"
                 }
                 ret += "</span>"
             }
@@ -70,13 +82,13 @@
 
         itemGenerator(option){
             return `<div class='result-row'>
-                      <a class='favourite btn btn-flat btn-floating tooltipped' data-tooltip="` +
+                      <button type="button" tabindex="-1" class='favourite btn btn-flat btn-floating tooltipped' data-tooltip="` +
                       (option.page.favourite ? _("removeFromFavourite") + '"> <i class=\'material-icons favourited\'>star</i>' : _("addToFavourite") + '"> <i class=\'material-icons\'>star_border</i>')
-                      + `</a>
-                      <a href="${this.getResultUrl(option.page)}" class='result-data'>
+                      + `</button>
+                      <a tabindex="-1" href="${this.getResultUrl(option.page)}" class='result-data'>
                           <span class='line'>
                               <span class='corpus'>${option.page.corpus}</span>
-                              <span class='chip ${!option.page.label?'hidden':''}'><i class='material-icons tiny'>label</i> ${option.page.label}</span>
+                              <span class='chip ${!option.page.label?'hidden':''}'><i class='material-icons notranslate tiny'>label</i> ${option.page.label}</span>
                           </span>
                           <span class='featureIco'><i class='ske-icons ${getFeatureIcon(option.page.feature)} small'></i></span>
                           <span class='feature hide-on-small-only'>${getFeatureLabel(option.page.feature)}</span>
@@ -85,22 +97,22 @@
                       <div class='date hide-on-med-and-down'>
                         ${this.getTime(option.page)}
                       </div>
-                      <button class='btn btn-flat btn-floating hide-on-small-only dropdown-trigger tooltipped' data-target=${option.value} data-tooltip="` +
+                      <button type="button" tabindex="-1" class='btn btn-flat btn-floating hide-on-small-only dropdown-trigger tooltipped' data-target=${option.value} data-tooltip="` +
                       _("labelActions") +`" data-position="top">
-                          <i class="material-icons menuIcon">label${!option.page.label?'_outline': ''}</i>
+                          <i class="material-icons notranslate menuIcon">label${!option.page.label?'_outline': ''}</i>
                       </button>
-                      <button class='delete btn btn-flat btn-floating hide-on-small-only tooltipped' data-tooltip="` +
+                      <button type="button" tabindex="-1" class='delete btn btn-flat btn-floating hide-on-small-only tooltipped' data-tooltip="` +
                               (option.page.favourite ? _("removeFromFavourite") : _("removeFromHistory"))
                               + `">
-                          <i class='material-icons'>delete</i>
+                          <i class='material-icons notranslate'>delete</i>
                       </button>
                       <ul id='${option.value}' class='dropdown-content' data-value='${option.value}'>
-                          <li class="serviceNode"><a class="labelAdd ${option.page.label?'disabled': ''}" href="javascript:void(0);"><i class="material-icons">add_circle</i>`
-                          +_("addLabel")+`</a></li>
-                          <li class="serviceNode"><a class="labelEdit ${!option.page.favourite||!option.page.label?'disabled': ''}" href="javascript:void(0);"><i class="material-icons">edit</i>`
-                          +_("editLabel")+`</a></li>
-                          <li class="serviceNode"><a class="labelDelete ${!option.page.favourite||!option.page.label?'disabled': ''}" href="javascript:void(0);"><i class="material-icons">delete</i>`
-                          +_("removeLabel")+`</a></li>
+                          <li class="serviceNode"><button type="button" class="button_reset labelAdd ${option.page.label?'disabled': ''}" ${option.page.label ? 'disabled' : ''}><i class="material-icons notranslate">add_circle</i>`
+                          +_("addLabel")+`</button></li>
+                          <li class="serviceNode"><button type="button" class="button_reset labelEdit ${!option.page.favourite||!option.page.label?'disabled': ''}" ${!option.page.favourite || !option.page.label ? 'disabled' : ''}><i class="material-icons">edit</i>`
+                          +_("editLabel")+`</button></li>
+                          <li class="serviceNode"><button type="button" class="button_reset labelDelete ${!option.page.favourite||!option.page.label?'disabled': ''}" ${!option.page.favourite || !option.page.label ? 'disabled' : ''}><i class="material-icons notranslate">delete</i>`
+                          +_("removeLabel")+`</button></li>
                       </ul>
                     </div>`
         }
@@ -164,7 +176,7 @@
               showCloseButton: true,
               content: this.favouritesChecked ? _("removeAllFavouriteConfirmation") : _("removeAllHistoryConfirmation"),
               buttons: [{
-                  label: _("an.remove"),
+                  label: _("remove"),
                   class: "btn-primary",
                   onClick: function(dialog, modal){
                       !this.favouritesChecked && UserDataStore.clearData('pages_history')
@@ -181,18 +193,27 @@
             }, page.data))
         }
 
+        getPageByNode(node){
+            let idx = $(node).closest("li[data-value]").data("value")
+            return this.list[idx]
+        }
+
         bindDeleteClick(){
-            $("li .delete", this.root).click(function(evt){
+            $(this.root).off("click.resultListDelete", ".delete")
+                .on("click.resultListDelete", ".delete", function(evt){
+                evt.preventDefault()
                 evt.stopPropagation()
-                let idx = $(evt.target).closest("li").data("value")
-                let page = this.list[idx]
+                let page = this.getPageByNode(evt.target)
+                if(!page){
+                    return
+                }
                 if (page.favourite){
                   Dispatcher.trigger("openDialog", {
                       small: true,
                       showCloseButton: true,
                       content: _("removeFromFavouriteConfirmation"),
                       buttons: [{
-                          label: _("an.remove"),
+                          label: _("remove"),
                           class: "btn-primary",
                           onClick: function(dialog, modal){
                               UserDataStore.togglePageFavourites(false, page)
@@ -207,7 +228,7 @@
                       showCloseButton: true,
                       content: _("removeFromHistoryConfirmation"),
                       buttons: [{
-                          label: _("an.remove"),
+                          label: _("remove"),
                           class: "btn-primary",
                           onClick: function(dialog, modal){
                               UserDataStore.removePageFromHistory(page)
@@ -220,10 +241,11 @@
         }
 
         bindFavouriteToggle(){
-            $(".favourite", this.root).off().click(function(evt){
+            $(this.root).off("click.resultListFavourite", ".favourite")
+                .on("click.resultListFavourite", ".favourite", function(evt){
+                evt.preventDefault()
                 evt.stopPropagation()
-                let idx = $(evt.target).closest("li").data("value")
-                let page = this.list[idx]
+                let page = this.getPageByNode(evt.target)
                 if(page){
                     if(page.favourite){
                         UserDataStore.togglePageFavourites(false, page)
@@ -249,20 +271,41 @@
         }
 
         initDropdown(){
-            $('.dropdown-trigger').click(function(evt){
-               evt.stopPropagation()
-               let elem = $(evt.currentTarget).dropdown({
-                  constrainWidth: false,
-                  alignment: "right",
-                  coverTrigger: false
-               })
-               M.Dropdown.getInstance(elem).open()
+            $(".dropdown-trigger", this.root).each((idx, elem) => {
+               let instance = M.Dropdown.getInstance(elem)
+               instance && instance.destroy()
+               this.initDropdownElement(elem)
             })
         }
 
+        initDropdownElement(elem){
+            $(elem).dropdown({
+                constrainWidth: false,
+                alignment: "right",
+                coverTrigger: false
+            })
+        }
+
+        bindLabelMenuToggle(){
+            $(this.root).off("click.resultListLabelMenu", ".dropdown-trigger")
+                .on("click.resultListLabelMenu", ".dropdown-trigger", evt => {
+                    evt.preventDefault()
+                    evt.stopPropagation()
+                    if(!M.Dropdown.getInstance(evt.currentTarget)){
+                        this.initDropdownElement(evt.currentTarget)
+                        $(evt.currentTarget).dropdown("open")
+                    }
+                })
+        }
+
         bindLabelActions(){
-            $(".dropdown-content .labelAdd", this.root).off().click(function(evt){
+            $(this.root).off("click.resultListLabelAdd", ".dropdown-content .labelAdd")
+                .on("click.resultListLabelAdd", ".dropdown-content .labelAdd", function(evt){
+                evt.preventDefault()
                 evt.stopPropagation()
+                if($(evt.currentTarget).hasClass("disabled")){
+                    return
+                }
                 let idx = $(evt.target).closest(".dropdown-content").data("value")
                 let page = this.list[idx]
                 Dispatcher.trigger("openDialog", {
@@ -286,8 +329,13 @@
                 })
             }.bind(this))
 
-            $(".dropdown-content .labelEdit", this.root).off().click(function(evt){
+            $(this.root).off("click.resultListLabelEdit", ".dropdown-content .labelEdit")
+                .on("click.resultListLabelEdit", ".dropdown-content .labelEdit", function(evt){
+                evt.preventDefault()
                 evt.stopPropagation()
+                if($(evt.currentTarget).hasClass("disabled")){
+                    return
+                }
                 let idx = $(evt.target).closest(".dropdown-content").data("value")
                 let page = this.list[idx]
                 Dispatcher.trigger("openDialog", {
@@ -311,8 +359,13 @@
                 })
             }.bind(this))
 
-            $(".dropdown-content .labelDelete", this.root).off().click(function(evt){
+            $(this.root).off("click.resultListLabelDelete", ".dropdown-content .labelDelete")
+                .on("click.resultListLabelDelete", ".dropdown-content .labelDelete", function(evt){
+                evt.preventDefault()
                 evt.stopPropagation()
+                if($(evt.currentTarget).hasClass("disabled")){
+                    return
+                }
                 let idx = $(evt.target).closest(".dropdown-content").data("value")
                 let page = this.list[idx]
                 Dispatcher.trigger("openDialog", {
@@ -320,7 +373,7 @@
                     showCloseButton: true,
                     content: _("removeLabelConfirmation"),
                     buttons: [{
-                        label: _("an.remove"),
+                        label: _("remove"),
                         class: "btn-primary",
                         onClick: function(dialog, modal){
                             this.setLabel(null, page)
@@ -339,34 +392,53 @@
             this.update()
         }
 
-        initBindings(){
+        bindActions(){
             this.bindDeleteClick()
             this.bindFavouriteToggle()
-            this.initDropdown()
+            this.bindLabelMenuToggle()
             this.bindLabelActions()
         }
 
+        initGeneratedControls(){
+            this.removeTooltips()
+            this.initializeTooltips()
+            this.initDropdown()
+        }
+
+        scheduleGeneratedControlsInit(){
+            clearTimeout(this.initBindingsTimeout)
+            this.initBindingsTimeout = setTimeout(() => this.initGeneratedControls(), 0)
+        }
+
         listOnShowMore(){
-            this.initBindings()
+            this.bindActions()
+            this.scheduleGeneratedControlsInit()
         }
 
         this.on("update", this.refreshAttributes)
 
         this.on("updated", () => {
-            this.initBindings()
+            this.bindActions()
+            this.scheduleGeneratedControlsInit()
         })
 
         this.on("mount", () => {
-            this.initBindings()
+            this.bindActions()
+            this.scheduleGeneratedControlsInit()
             UserDataStore.on("pages_historyChange", this.update)
             UserDataStore.on("pages_favouritesChange", this.update)
-            this.refs.resultList && this.refs.resultList.on("updated", this.initBindings)
         })
 
         this.on("before-unmount", () => {
+            clearTimeout(this.initBindingsTimeout)
+            $(this.root).off(".resultListDelete")
+            $(this.root).off(".resultListFavourite")
+            $(this.root).off(".resultListLabelMenu")
+            $(this.root).off(".resultListLabelAdd")
+            $(this.root).off(".resultListLabelEdit")
+            $(this.root).off(".resultListLabelDelete")
             UserDataStore.off("pages_historyChange", this.update)
             UserDataStore.off("pages_favouritesChange", this.update)
-            this.refs.resultList && this.refs.resultList.off("updated", this.initBindings)
         })
     </script>
 </result-list>

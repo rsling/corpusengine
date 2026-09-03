@@ -20,7 +20,13 @@
         const {AppStore} = require('core/AppStore.js')
 
         this.mixin("feature-child")
-        this.tabs = [{
+        this.tabs = []
+
+        updateAttributes(){
+            // Keep this.tabs object, just update it when needed.
+            // Assigning array this.tabs=[...] creates new array object and even
+            // if the content did not change, it makes riot update the component each time.
+            let allTabs = [{
                 tabId: "basic",
                 labelId: "basic",
                 tag: "concordance-tab-basic"
@@ -28,26 +34,22 @@
                 tabId: "advanced",
                 labelId: "advanced",
                 tag: "concordance-tab-advanced"
+            },
+            {
+                tabId: "error",
+                labelId: "errorAnalysis",
+                tag: "concordance-tab-error"
             }, {
                 tabId: "about",
                 labelId: "learn",
                 tag: "concordance-tab-about",
                 icon: "school"
             }]
-
-        updateAttributes(){
-            // Keep this.tabs object, just update it when needed.
-            // Assigning array this.tabs=[...] creates new array object and even
-            // if the content did not change, it makes riot update the component each time.
-            if(this.tabs.length == 3 && this.store.corpus.is_error_corpus){
-                this.tabs.splice(3, 0, {
-                    tabId: "error",
-                    labelId: "errorAnalysis",
-                    tag: "concordance-tab-error"
-                });
-            } else if(this.tabs.length == 4 && !this.store.corpus.is_error_corpus){
-                this.tabs.splice(3, 1)
+            if(!this.store.corpus.is_error_corpus){
+                allTabs = allTabs.filter(tab => tab.tabId != "error")
             }
+            this.tabs.length = 0 //empty, but keep the reference
+            this.tabs.push(...allTabs)
         }
         this.updateAttributes()
 

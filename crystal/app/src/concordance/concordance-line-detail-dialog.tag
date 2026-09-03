@@ -1,7 +1,7 @@
 <concordance-line-detail-dialog class="concordance-line-detail-dialog {directionRTL: corpus.righttoleft}">
     <h4>{_("lineDetailTitle")}</h4>
     <div class="grey-text">
-        <raw-html content={_("lineDetailDesc", ['<i class="material-icons rotate90CW color-blue-800" style="opacity:0.6; vertical-align: text-bottom;">insert_chart</i>'])}></raw-html>
+        <raw-html content={_("lineDetailDesc", ['<i class="material-icons notranslate rotate90CW color-blue-800" style="opacity:0.6; vertical-align: text-bottom;">insert_chart</i>'])}></raw-html>
     </div>
     <span class="inline-block options">
         <ui-checkbox
@@ -26,6 +26,7 @@
                 min="1"
                 name="ref_size"
                 size=3
+                aria-label={_("cc.shortenBeg")}
                 on-change={onOptionChange}
                 riot-value={data.shorten_refs ? data.ref_size: ""}></ui-input>
             <span class="color-blue-800">
@@ -40,16 +41,20 @@
         <div class="card concordance-result">
             <div class="card-content">
                 <span class="right arrows">
-                    <a class="iconButton btn btn-flat btn-floating ldtt {disabled: !prevLine}"
+                    <button type="button" 
+                            class="iconButton btn btn-flat btn-floating ldtt {disabled: !prevLine}"
                             data-tooltip={_("showPrevLine")}
-                            onclick={prevLine ? showLine.bind(this, prevLine.toknum) : null}>
-                        <i class="material-icons grey-text">arrow_upward</i>
-                    </a>
-                    <a class="iconButton btn btn-flat btn-floating ldtt {disabled: !nextLine}"
+                            onclick={prevLine ? showLine.bind(this, prevLine.toknum) : null}
+                            aria-label={_("showPrevLine")}>
+                        <i class="material-icons notranslate" aria-hidden="true">arrow_upward</i>
+                    </button>
+                    <button type="button" 
+                            class="iconButton btn btn-flat btn-floating ldtt {disabled: !nextLine}"
                             data-tooltip={_("showNextLine")}
-                            onclick={nextLine ? showLine.bind(this, nextLine.toknum) : null}>
-                        <i class="material-icons grey-text">arrow_downward</i>
-                    </a>
+                            onclick={nextLine ? showLine.bind(this, nextLine.toknum) : null}
+                            aria-label={_("showNextLine")}>
+                        <i class="material-icons notranslate" aria-hidden="true">arrow_downward</i>
+                    </button>
                 </span>
                 <div class="result-table">
                     <div class="leftCol _t rtlNode">
@@ -78,7 +83,7 @@
             riot-value={references}
             on-show-selected-change={onShowSelectedChange}></ui-filtering-list>
             <div class="center-align">
-                <a if={!showAll} id="btnShowAll" class="btn" onclick={onShowAllClick}>{_("showAll")}</a>
+                <button type="button" if={!showAll} id="btnShowAll" class="btn" onclick={onShowAllClick}>{_("showAll")}</button>
             </div>
     </div>
 

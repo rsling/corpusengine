@@ -1,17 +1,17 @@
 <profile-dialog class="profile-dialog {isAcademic: isAcademic}">
     <div if={isAcademic}
             class="academicWarning">
-        <a href={externalLink("academicSubscription")}
-                target="_blank"
-                class="inlineBlock white-text">
+        <button type="button" onclick={openAcademicSubscription}
+                class="inlineBlock button_reset"
+                aria-label={_("openInNewTab")}>
             {_("academicUseOnly")}
-            <i class="material-icons material-clickable">open_in_new</i>
-        </a>
+            <i class="material-icons notranslate material-clickable" aria-hidden="true">open_in_new</i>
+        </button>
     </div>
     <br>
-    <h4>{user.full_name} <span class="headerId"style="">(ID: {user.id})</span></h4>
-    <a href="{window.config.URL_RASPI}#account/overview" class="btn t_btn_subscripion">{_("subscriptionInvoicing")}</a>
-    <a href="javascript:void(0);" class="btn t_btn_password" onclick={onChangePasswordClick}>{_("changePassword")}</a>
+    <div class="h4-styles">{user.full_name} <span class="headerId"style="">(ID: {user.id})</span></div>
+    <button type="button" onclick={goTo.bind(this, window.config.URL_RASPI + "#account/overview")} class="btn t_btn_subscripion">{_("subscriptionInvoicing")}</button>
+    <button type="button" class="btn t_btn_password" onclick={onChangePasswordClick}>{_("changePassword")}</button>
     <br><br>
 
     <div class="row">
@@ -34,12 +34,19 @@
         <div class="col m5 s12">{_("spaceUsage")}</div>
         <div class="col m7 s12">
             {space.used_str} <virtual if={space.total}>{_("of")} {space.total_str} ({space.percent}%)
-            <a href="javascript:void(0);"
+            <button type="button" 
                     if={isSiteLicence}
                     class="btn btn-small btn-floating requestMoreSpaceBtn"
                     onclick={onRequestMoreSpaceClick}>
-                <i class="material-icons">add</i>
-            </a></virtual>
+                <i class="material-icons notranslate" aria-hidden="true">add</i>
+                <span class="visually-hidden">{_("requestMoreSpace")}</span>
+            </button></virtual>
+        </div>
+    </div>
+    <div class="row" if={(space.upload_limit.end_date !== space.upload_limit.start_date)}>
+        <div class="col m5 s12">{_("uploadLimitLabel")}</div>
+        <div class="col m7 s12">
+            {space.upload_limit.used} {_("of")} {space.upload_limit.limit} ({space.upload_limit.percent}%)
         </div>
     </div>
     <div class="row" if={user.academic}>
@@ -48,11 +55,39 @@
     </div>
     <div class="row">
         <div class="col m5 s12">{_("skeApiKey")}</div>
-        <div class="col m7 s12 key"> {user.api_key}</div>
+        <div class="col m7 s12">
+            <div>
+                <span class="monospace t_key">{user.api_key}</span><button 
+                        type="button"
+                        class="iconButton btn-flat btn-floating btn-small tooltipped ml-1"
+                        data-tooltip="{_("copyAPI")}"
+                        onclick={onCopyAPIClick}>
+                    <i class="material-icons notranslate">content_copy</i>
+                </button>
+            </div>
+            <button type="button"
+                    onclick={onGenNewApiKey}
+                    class="button_reset generateNewApiKeyBtn">{_("genNewSkEApiKey")}</button>
+        </div>
     </div>
     <div class="row">
         <div class="col offset-m5 offset-s12 m7 s12">
-            <a href="javascript:void(0);" onclick={onGenNewApiKey}>{_("genNewSkEApiKey")}</a>
+
+        </div>
+    </div>
+    <div class="row">
+        <div class="col m5 s12">{_("skeApiUrl")}</div>
+        <div class="col m7 s12"> {config.URL_API || config.URL_BONITO}</div>
+    </div>
+    <div class="row">
+        <div class="col m5 s12">{_("skeApiDoc")}</div>
+        <div class="col m7 s12">
+            <a href="{config.links.skeApiDoc}"
+                    target="_blank"
+                    class="apiDocLink">
+                {_("open")}
+                <i class="material-icons tiny">open_in_new</i>
+            </a>
         </div>
     </div>
     <div if={isSiteLicence}
@@ -84,6 +119,7 @@
         const {Connection} = require("core/Connection.js")
         const {Auth} = require("core/Auth.js")
         const Dialogs = require("dialogs/dialogs.js")
+        this.mixin("tooltip-mixin")
 
         this.user = Auth.getUser()
         this.space = Auth.getSpace()
@@ -116,6 +152,14 @@
             Dialogs.showChangePasswordDialog()
         }
 
+        goTo(url){
+            window.location.href = url
+        }
+
+        openAcademicSubscription(){
+            window.open(externalLink("academicSubscription"), "_blank")
+        }
+
         onGenNewApiKey(){
             Connection.get({
                 query: "",
@@ -138,6 +182,10 @@
 
         onRequestMoreSpaceClick(evt){
             Dialogs.showRequestMoreSpaceDialog()
+        }
+
+        onCopyAPIClick(){
+            window.copyToClipboard(this.user.api_key, SkE.showToast.bind(null, _("copied")))
         }
 
         Dispatcher.trigger("RELOAD_USER_SPACE")

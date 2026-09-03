@@ -13,9 +13,8 @@
                             <td>{corpus.name}</td>
                             <td class="num grey-text">{window.Formatter.num(corpus.sizes.wordcount)}&nbsp;{_("wordP")}</td>
                             <td class="buttons">
-                                <a href="javascript:void(0);"
-                                        class="btn white-text"
-                                        onclick={onCorpusClick}>
+                                <a href="#dashboard?corpname={encodeURIComponent(corpus.corpname)}"
+                                        class="btn white-text">
                                     {_("open")}
                                 </a>
                             </td>
@@ -29,7 +28,7 @@
                     {_("cp.openCorporaNote")}
                     <br><br>
                     <div class="center-align">
-                        <a href={window.config.URL_RASPI + "#register"} class="btn btn-primary">
+                        <a href={window.config.URL_RASPI + "#register"} class="btn btn-primary" role="button">
                             {_("getAccess")}
                         </a>
                     </div>
@@ -59,12 +58,6 @@
             }
         }
         this.updateAttributes()
-
-        onCorpusClick(evt){
-            let corpname =evt.item.corpus.corpname
-            AppStore.checkAndChangeCorpus(corpname)
-            Dispatcher.trigger("ROUTER_GO_TO", "dashboard", {corpname: corpname})
-        }
 
         updateOpenCorporaList(){
             this.updateAttributes()

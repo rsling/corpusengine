@@ -1,12 +1,23 @@
 @import 'constants.scss';
 
+.btn{
+    white-space: nowrap;
+}
+button.btn,
+button.btn-large,
+button.btn-small,
+button.btn-flat,
+button.btn-floating{
+    font-family: inherit;
+}
 .btn,
 .btn-small {
     &:not(.btn-flat){
         background-color: $blue-800;
         color: $textOnDark;
-        &:hover {
-            background-color: $blue-750;
+        &:hover,
+        &:focus {
+            background-color: $blue-600;
         }
     }
 }
@@ -27,27 +38,23 @@
     }
     background-color: $red-400;
     color: $white;
-    &:hover {
+    &:hover, &:focus {
         background-color: $red-300;
+        box-shadow: 0 6px 10px 0 rgba(0,0,0,.14), 0 1px 18px 0 rgba(0,0,0,.12), 0 3px 5px -1px rgba(0,0,0,.3);
     }
-}
-
-.sortContainer .btn-small{
-    background-color: transparent;
-    color: $blue-800;
-    &.active {
-        background-color: $blue-200;
-        color: $blue-800;
+    &:focus{
+        outline: 2px solid $red-400;
     }
-    &:hover{
-        color: $white;
+    // keyboard only; browsers without :focus-visible keep the rule above
+    &:focus:not(:focus-visible){
+        outline: none;
     }
 }
 
 .btn-flat {
-    &.color-blue-200 {
+    &.color-blue-600 {
         i {
-            color: $blue-200;
+            color: $blue-600;
         }
         &:hover,&:focus {
             background-color: $blue-100;
@@ -63,9 +70,6 @@
     &.btn-flat {
         color: $blue-800;
         background-color: $blue-200;
-        &:hover {
-            color: $white;
-        }
     }
     &.btn {
         background-color: $blue-800;
@@ -78,7 +82,6 @@
 
 
 .cardBtn{
-    cursor: pointer;
     display: inline-block;
     min-width: 200px;
     text-align: center;
@@ -89,7 +92,7 @@
         vertical-align: top;
         margin-bottom: 20px;
     }
-    i{
+    & > i{
         font-size: 40px;
     }
     .title{
@@ -98,20 +101,39 @@
     }
     .desc{
         font-size: 0.8em;
-        color: $gray-500;
+        color: #212121;
         &::first-letter{
             text-transform: capitalize;
         }
     }
-    &:hover{
-        -webkit-box-shadow: 0 8px 17px 0 rgba(0,0,0,0.2), 0 6px 20px 0 rgba(0,0,0,0.19);
-        box-shadow: 0 8px 17px 0 rgba(0,0,0,0.2), 0 6px 20px 0 rgba(0,0,0,0.19);
+    &:not(.disabled){
+        cursor: pointer;
+        &:hover{
+            -webkit-box-shadow: 0 8px 17px 0 rgba(0,0,0,0.2), 0 6px 20px 0 rgba(0,0,0,0.19);
+            box-shadow: 0 8px 17px 0 rgba(0,0,0,0.2), 0 6px 20px 0 rgba(0,0,0,0.19);
+        }
     }
     &.disabled{
         background-color: $gray-100;
         .title,
         .desc{
-            opacity: 0.5;
+            opacity: 0.9;
         }
+    }
+}
+
+.linkButton{
+    background: none;
+    border: none;
+    padding: 0;
+    margin: 0;
+    color: inherit;
+    cursor: pointer;
+    line-height: inherit;
+    &:focus,
+    &:active{
+        outline: none;
+        background: none;
+        box-shadow: none;
     }
 }

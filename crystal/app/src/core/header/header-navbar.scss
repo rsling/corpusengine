@@ -1,9 +1,6 @@
 @import 'app/styles/constants';
 
 .header-navbar{
-    .logo {
-        background-image: url('images/logo_blue.png');
-    }
     nav{
         box-shadow: none;
         padding-left: 48px;
@@ -17,7 +14,7 @@
         .input-field input{
             padding-left: 0;
         }
-        ul a{
+        ul button{
             color: $blue-600;
         }
     }
@@ -70,18 +67,18 @@
         .subscribeBtn{
             margin-right: 10px;
         }
-        .daysLeft{
+        .infoMessage{
             color: $gray-500;
             vertical-align: middle;
             line-height: 40px;
-            margin-right: 20px;
+            margin-right: 10px;
         }
         .anonymousUser{
             padding-top: 4px;
         }
 
         .requestMoreSpace{
-            a{
+            button{
                 color: $blue-710;
                 i{
                     height: 10px;

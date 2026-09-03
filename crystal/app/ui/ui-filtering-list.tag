@@ -2,6 +2,7 @@
     <div class="{floatingDropdown: opts.floatingDropdown, disabled:opts.disabled}">
         <label if={opts.label || opts.labelId}
                 ref="label"
+                for={!opts.showFilterOptions ? opts.id : null}
                 class="label">
             <span class="label {tooltipped: opts.tooltip}"
                 data-tooltip={ui_getDataTooltip()}>
@@ -10,12 +11,14 @@
             </span>
             <lazy-dialog if={opts.helpDialog} file={opts.helpDialog}></lazy-dialog>
             <span class="selectedCount" ref="selectedCount">
-                <a if={opts.multiple}
+                <button type="button" 
+                        if={opts.multiple}
                         class="btn btn-floating btn-flat btn-small tooltipped"
                         onclick={onSelectedCountClick}
                         data-tooltip={_("showOnlySelected")}>
-                    <i class="material-icons">filter_list</i>
-                </a>
+                    <i class="material-icons notranslate" aria-hidden="true">filter_list</i>
+                    <span class="visually-hidden">{_("showOnlySelected")}</span>
+                </button>
                 <span ref="count"></span>
             </span>
         </label>
@@ -31,6 +34,7 @@
                 on-change={onFilterChange}></filter-input>
         <ui-input if={!opts.showFilterOptions}
                 ref="input"
+                id={opts.id}
                 inline={opts.inline}
                 dynamic-width={opts.dynamicWidth}
                 min-width={opts.minWidth}
@@ -48,8 +52,10 @@
                 pattern={opts.pattern}
                 pattern-mismatch-message={opts.patternMismatchMessage}
                 suffix-icon={opts.suffixIcon || "search"}
+                suffix-icon-label={opts.suffixIconLabel || _("search")}
                 on-suffix-icon-click={opts.onSuffixIconClick}
                 placeholder={_(opts.placeholder || "ui.typeToSearch")}
+                aria-label={_(opts.placeholder || "ui.typeToSearch")}
                 size={opts.size}></ui-input>
         <span ref="listContainer" class={hidden: opts.floatingDropdown}>
             <div class="listWrapper">

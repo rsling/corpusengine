@@ -1,16 +1,18 @@
 <interfeature-menu-macro-dialog class="interfeature-menu-macro-dialog">
     <div each={macro in macros}
             class="doubleLinks pt-1 pb-1">
-        <a class="currentTabLink"
-                href="{macro.link}">
+        <button type="button" 
+                class="currentTabLink"
+                onclick={onCurrentTabClick}>
             <i class="ske-icons skeico_concordance mr-4 vertical-middle" style="font-size: 24px;"></i>
             {truncate(macro.name, 80)}
-        </a>
-        <a target="_blank"
-                href={macro.link}
-                class="newTabLink menu-tooltip">
-            <i class="material-icons">open_in_new</i>
-        </a>
+        </button>
+        <button type="button" 
+                class="newTabLink menu-tooltip"
+                onclick={onNewTabClick}>
+            <i class="material-icons notranslate" aria-hidden="true">open_in_new</i>
+            <span class="visually-hidden">{_("openInNewTab")}</span>
+        </button>
     </div>
 
     <script>
@@ -30,5 +32,13 @@
                 link: this.getLink(macro)
             }
         })
+
+        onCurrentTabClick(evt){
+            window.location.href = evt.item.macro.link
+        }
+
+        onNewTabClick(evt){
+            window.open(evt.item.macro.link, "_blank")
+        }
     </script>
 </interfeature-menu-macro-dialog>

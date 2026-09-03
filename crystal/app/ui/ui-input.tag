@@ -1,7 +1,7 @@
 <ui-input class="ui ui-input {opts.class} {whiteField: opts.white}">
     <div class="input-field {hasSuffixIcon: opts.suffixIcon} {hasPrefixIcon: opts.prefixIcon}" style={style}>
         <i if={opts.prefixIcon} class="material-icons prefix-icon">{opts.prefixIcon}</i>
-        <input ref="input" class="truncate {invalid: opts.error} {monospace: opts.monospace}"
+        <input ref="input" class="truncate placeholder-accessibility {invalid: opts.error} {monospace: opts.monospace}"
             disabled={opts.disabled}
             id={id}
             type={opts.type || "text"}
@@ -18,6 +18,7 @@
             maxlength={opts.maxlength}
             pattern={opts.pattern}
             step={opts.step}
+            aria-label={opts.ariaLabel || opts.placeholder || ""}
             onclick={onClick}
             onkeypress={opts.onKeyPress}
             onkeydown={opts.onKeyDown}
@@ -27,16 +28,18 @@
             onblur={onBlur}
             onchange={onChange}>
         <span ref="errorLabel" data-error="{opts.error}" class="errorLabel"></span>
-        <label for={id}
-            class="{tooltipped: opts.tooltip}"
+        <label
+            if={getLabel(opts)}
+            for={id}
+            class="{tooltipped: opts.tooltip} {labelClass}"
             data-tooltip={ui_getDataTooltip()}
             ref="label">
-            {getLabel(opts) || "&nbsp;"}{opts.required && opts.label ? " *" : ""}
+            {getLabel(opts)}{opts.required && opts.label ? " *" : ""}
             <sup if={opts.tooltip}>?</sup>
             <lazy-dialog if={opts.helpDialog} file={opts.helpDialog}></lazy-dialog>
         </label>
         <i if={opts.suffixIcon} onclick={onSuffixIconClick}
-                class="material-icons suffix">{opts.suffixIcon}</i>
+                class="material-icons suffix accessibility-color" role="button" tabindex="0" onkeydown={SkE.activateOnKey} aria-label={opts.suffixIconLabel || opts.suffixIcon}>{opts.suffixIcon}</i>
     </div>
     <span class="helper-text">{opts.helpertext}</span>
 

@@ -1,15 +1,16 @@
 <ui-switch class="ui ui-switch switch {opts.class} {opts.disabled?'disabled':''}">
     <label>
-        <span if={getLabel(opts)}
+        <span if={getLabel(opts) || opts.ariaLabel}
               data-tooltip={ui_getDataTooltip()}
-              class="switch-label {tooltipped: opts.tooltip}">
-            {getLabel(opts)}&nbsp;<sup if={opts.tooltip}>?</sup>
+              class="switch-label {tooltipped: opts.tooltip} {visually-hidden: !getLabel(opts) && opts.ariaLabel}">
+            {getLabel(opts) || opts.ariaLabel}&nbsp;<sup if={opts.tooltip}>?</sup>
         </span>
         <input type="checkbox"
               ref="cb"
               name={opts.name}
               checked={opts.riotValue}
               disabled={opts.disabled}
+              aria-label={opts.ariaLabel || getLabel(opts) || opts.name || "Switch"}
               onchange={toggle}
               class="switch-input">
         <span class="lever"></span>

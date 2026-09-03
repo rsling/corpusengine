@@ -23,7 +23,9 @@
                 data-value={option.value}
                 class="{checkbox: parent.opts.multiple} {option.class}"
                 onclick={this.parent.onOptionClick}
-                disabled={option.disabled}>
+                onkeydown={this.parent.onOptionKey}
+                disabled={option.disabled}
+                tabindex="0">
                 <raw-html if={typeof option.generator == "function"} content={option.generator(option)}></raw-html>
                 {getOptionContent(option)}
             </li>
@@ -55,8 +57,23 @@
         }
 
         onOptionClick(evt){
+            if(this.isInteractiveTarget(evt)){
+                evt.preventUpdate = true
+                return
+            }
             this.cursorPosition = evt.item.idx
             this.processItemSelect(evt)
+        }
+
+        isInteractiveTarget(evt){
+            // Only skip selection when the click/key landed on a nested control
+            // inside this option. Do not walk past the <li> — ancestors such as
+            // a wrapping card with role="button" must not swallow the click.
+            let item = $(evt.target).closest("li", this.refs.list)[0]
+            if(!item){
+                return false
+            }
+            return $(evt.target).closest("a, button, input, select, textarea, [role='button']", item).length > 0
         }
 
         onKeyDown(evt){
@@ -69,6 +86,9 @@
 
         onKeyUp(evt){
             evt.preventUpdate = true
+            if(this.isInteractiveTarget(evt)){
+                return
+            }
             if(evt.keyCode == 38){
                 this.moveCursorUp(1)
             } else if(evt.keyCode == 40){
@@ -80,6 +100,10 @@
             } else if(evt.keyCode == 27){ //esc
 
             } else if(evt.keyCode == 13){ // enter
+                if(this.enterHandledOnOption){ // already handled by the focused option's keydown
+                    this.enterHandledOnOption = false
+                    return
+                }
                 if(this.cursorPosition !== null){
                     this.processItemSelect(evt)
                 }
@@ -369,5 +393,19 @@
             this.fixListHeight()
         })
         this.on("before-unmount", this.removeTooltips)
+
+        onOptionKey(e) {
+            if(this.isInteractiveTarget(e)){
+                e.preventUpdate = true
+                return
+            }
+            if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                // Enter's keyup bubbles to the <ul> onKeyUp; flag it so selection isn't toggled twice
+                this.enterHandledOnOption = e.key === 'Enter'
+                this.onOptionClick(e);
+            }
+        }
+
     </script>
 </ui-list>

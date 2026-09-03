@@ -15,11 +15,11 @@
         </div>
         <div class="posWrapper center-align">
             <div class="left">
-                <a each={item in leftList} class={getClasses(item)} onclick={onPositionClick.bind(this, item.value)}>{item.label}</a>
+                <button type="button" each={item in leftList} class={getClasses(item)} onclick={onPositionClick.bind(this, item.value)}>{item.label}</button>
             </div>
-            <a class={getClasses(kwic)} onclick={onPositionClick.bind(this, kwic.value)}>{kwic.label}</a>
+            <button type="button" class={getClasses(kwic)} onclick={onPositionClick.bind(this, kwic.value)}>{kwic.label}</button>
             <div class="right">
-                <a each={item in rightList} class={getClasses(item)} onclick={onPositionClick.bind(this, item.value)} >{item.label}</a>
+                <button type="button" each={item in rightList} class={getClasses(item)} onclick={onPositionClick.bind(this, item.value)} >{item.label}</button>
             </div>
         </div>
     </div>

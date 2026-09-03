@@ -1,7 +1,7 @@
 <text-type-detail class="text-type-detail">
-    <a class="btnCloseDetail btn btn-large btn-floating btn-flat" onclick={onCloseDetail}>
+    <button type="button" class="btnCloseDetail btn btn-large btn-floating btn-flat" onclick={onCloseDetail}>
         <i class="material-icons grey-text text-darken-1">close</i>
-    </a>
+    </button>
     <h5>
         {opts.textType.label}
     </h5>
@@ -14,16 +14,16 @@
         <div class="buttons col s12 m2 center">
             <div class="hide-on-small-only" style="min-height: 80px;"></div>
             <div>
-                <a id="btnSelectAll" class="btn btn-large btn-floating btn-flat" onclick={onSelectAll}>
-                    <i class="hide-on-med-and-up material-icons grey-text text-darken-1">keyboard_arrow_down<br>keyboard_arrow_down</i>
-                    <i class="hide-on-small-only material-icons grey-text text-darken-1">keyboard_arrow_right keyboard_arrow_right</i>
-                </a>
+                <button type="button" id="btnSelectAll" class="btn btn-large btn-floating btn-flat" onclick={onSelectAll}>
+                    <i class="hide-on-med-and-up material-icons grey-text text-darken-1" aria-hidden="true">keyboard_arrow_down<br>keyboard_arrow_down</i>
+                    <i class="hide-on-small-only material-icons grey-text text-darken-1" aria-hidden="true">keyboard_arrow_right keyboard_arrow_right</i>
+                </button>
             </div>
             <div>
-                <a id="btnDeselectAll" class="btn btn-large btn-floating btn-flat" onclick={onDeselectAll}>
-                    <i class="hide-on-med-and-up material-icons grey-text text-darken-1">keyboard_arrow_up<br>keyboard_arrow_up</i>
-                    <i class="hide-on-small-only material-icons grey-text text-darken-1">keyboard_arrow_left keyboard_arrow_left</i>
-                </a>
+                <button type="button" id="btnDeselectAll" class="btn btn-large btn-floating btn-flat" onclick={onDeselectAll}>
+                    <i class="hide-on-med-and-up material-icons grey-text text-darken-1" aria-hidden="true">keyboard_arrow_up<br>keyboard_arrow_up</i>
+                    <i class="hide-on-small-only material-icons grey-text text-darken-1" aria-hidden="true">keyboard_arrow_left keyboard_arrow_left</i>
+                </button>
             </div>
         </div>
 
@@ -33,12 +33,12 @@
                     class="chip {tooltipped: textType.length > 17 }"
                     data-tooltip={textType}>
                 <i class="close material-icons"
-                        onclick={onRemoveTextType}>close</i>
+                        onclick={onRemoveTextType} role="button" tabindex="0" onkeydown={SkE.activateOnKey} aria-label={_("close")}>close</i>
                 {textType.startsWith("%RE%") ? (_("valuesMatching", [textType.substr(4)])) : truncate(textType, 17)}
             </div>
             <div if={!selection.length}
                     class="emptyContent">
-                <i class="material-icons">space_bar</i>
+                <i class="material-icons notranslate">space_bar</i>
                 <div class="title">
                     {_("nothingHere")}
                 </div>
@@ -46,9 +46,9 @@
         </div>
     </div>
     <div class="center mt-10">
-        <a id="btnCloseDetail" class="btn" onclick={onCloseDetail}>
+        <button type="button" id="btnCloseDetail" class="btn" onclick={onCloseDetail}>
             {_("close")}
-        </a>
+        </button>
     </div>
     <script>
         require("./text-type-detail.scss")

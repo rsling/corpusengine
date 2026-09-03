@@ -14,7 +14,7 @@
             ref="lock"
             onclick={onLockToggleClick}
             class="material-icons material-clickable tooltipped {disabled: opts.disabled || !macro} {locked: locked}"
-            data-tooltip={_("keepMacroTip")}>
+            data-tooltip={_("keepMacroTip")} role="button" tabindex="0" onkeydown={SkE.activateOnKey}>
         {locked ? "lock" : "lock_open"}
     </i>
     <manage-macros-icon on-change={update}></manage-macros-icon>

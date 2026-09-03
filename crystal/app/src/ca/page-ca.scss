@@ -23,9 +23,16 @@
     }
     .busy{
         margin: 40px 0;
-        .progres{
+        .compilationProgress{
             max-width: 500px;
             margin: auto;
+            .progress{
+                margin-bottom: 6px;
+            }
+            .progressLabel{
+                font-size: .9em;
+                opacity: .7;
+            }
         }
         .busyDesc{
             margin-top: 10px;

@@ -1,11 +1,12 @@
 <concordance-result-items class="rtlNode {opts.class}">
-    <span each={item, idxI in opts.data} no-reorder
-        if={item.str || item.strc}
-        class="itm {item.class} {coll: item.coll} {strc: item.strc}"
-        onclick={opts.onClick}
-        data-tooltip={item.attr && opts.show_as_tooltips ? item.attr.substr(1) : ""}
-        attr={item.attr && !opts.show_as_tooltips && item.attr.substr(1)}
-        style="{item.color ? 'color: '  + item.color : ''}">{isDef(item.str) ? (item.str.match(/\S/) ? item.str : "&nbsp;") : null}{item.strc}</span>
+<!-- Ugly code to prevent whitespaces -->
+<span each={item, idxI in opts.data} no-reorder
+    if={(item.str && item.str.match(/\S/)) || item.strc}
+    class="itm {item.class} {coll: item.coll} {strc: item.strc} {item.coll_label ? "coll-label-" + item.coll_label : ""}"
+    onclick={opts.onClick}
+    data-tooltip={(item.attr  && !!opts.show_as_tooltips) ? item.attr.substr(1) : ""}
+    attr={item.attr && !opts.show_as_tooltips && item.attr.substr(1)} 
+    style="{item.color ? 'color: '  + item.color : ''}" role="button" tabindex="0" onkeydown={SkE.activateOnKey}>{item.strc ? item.strc : ''}<span if={item.str && item.coll_label} class="content-wrapper"><sub if={item.coll_label}>{item.coll_label}</sub><span class="{underline: item.coll_label}">{item.str}</span></span><span if={item.str && !item.coll_label}>{item.str}</span>
 </concordance-result-items>
 
 <concordance-result-head class="thead">
@@ -13,6 +14,7 @@
         <div class="th" if={parent.v.showLineNumbers}></div>
         <div class="th checkboxTh" if={parent.v.showCheckboxes}>
             <ui-checkbox checked={isAllChecked}
+                    aria-label={_("selectAllToggle")}
                     tooltip="selectAllToggle"
                     indeterminate={isAnyChecked && !isAllChecked}
                     on-change={onToggleSelectedAll}></ui-checkbox>
@@ -74,7 +76,9 @@
         </virtual>
         <div if={parent.data.viewmode == "sen"} class="th center-align">{_("sentence")}</div>
         <div if={parent.data.gdex_enabled && parent.data.show_gdex_scores} class="th right-align gdexTh">{_("cc.gdexScore")}</div>
-        <div if={parent.v.showCopyButton} class="th copyTh"></div>
+        <div if={parent.v.showCopyButton} class="th copyTh">
+            <span class="visually-hidden">{_("copyLine")}</span>
+        </div>
     </div>
 
     <script>
@@ -169,9 +173,9 @@
     <div if={!parent.v.showLineNumbers && parent.v.showCheckboxes} class="td"></div>
     <div class="td td_refs">
         <span class="refsUp">
-            <a class="btn btn-flat btn-floating lineDetail t_lineDetail">
-                <i class="material-icons color-blue-200" data-tooltip={_("lineDetailsTip")}>info_outline</i>
-            </a>
+            <button type="button" class="btn btn-flat btn-floating lineDetail t_lineDetail color-blue-800" aria-label={_("lineDetailsTip")}>
+                <i class="material-icons notranslate" data-tooltip={_("lineDetailsTip")} aria-hidden="true">info_outline</i>
+            </button>
             <span if={parent.data.refs !== ""}
                     class="refsUpValues"
                     onmouseover={showTooltip}>{opts.item.ref}</span>
@@ -182,7 +186,7 @@
         <div class="td"></div>
         <div class="td"></div>
     </virtual>
-    <div if={parent.v.showCopyButton} class="td copyCell"></div>
+    <div if={parent.v.showCopyButton} class="td iconCell no-print"></div>
 
     <script>
         showTooltip(evt){
@@ -212,14 +216,14 @@
             class="table material-table highlight result-table"
             onmouseover={onMouseOver}>
         <concordance-result-head ref="head"></concordance-result-head>
-        <div class="tbody {data.annotconc ? "noselect" : ""}">
+        <div class="tbody {data.annotconc ? "noselect" : ""}" lang="{corpus.language_id}">
             <virtual each={item, idx in items} no-reorder key={item.toknum}>
                 <concordance-result-refs-row if={v.showRefsUp}
                     item={item}
                     num={(data.itemsPerPage * (data.page - 1)) + idx + 1}
                     onclick={onRefClick}></concordance-result-refs-row>
-                <div class="tr tn-{item.toknum} r-{idx + 1} {selected: store.isLineSelected(item.toknum)}">
-                    <div if={v.showLineNumbersLeft} class="td num color-blue-200">
+                <div tabindex="0" class="tr tn-{item.toknum} r-{idx + 1} {selected: store.isLineSelected(item.toknum)}">
+                    <div if={v.showLineNumbersLeft} class="td num color-blue-600">
                         {(data.itemsPerPage * (data.page - 1)) + idx + 1}
                     </div>
                     <div if={v.showLineNumbersUp && v.showCheckboxes} class="td">
@@ -233,6 +237,7 @@
                                     checked={store.isLineSelected(item.toknum)}
                                     onclick={onLineCheckboxClick}>
                                 <span></span>
+                                <span class="visually-hidden">{_("selectLine")} {(data.itemsPerPage * (data.page - 1)) + idx + 1}</span>
                             </input>
                         </label>
                     </div>
@@ -240,8 +245,11 @@
                     </div>
                     <div if={v.showRefsLeft}
                             class="td ref {hasRef: item.ref !== ''}"
-                            onclick={onRefClick}>
-                        <span><i class="material-icons material-clickable t_lineDetail"
+                            onclick={onRefClick}
+                            tabindex="0"
+                            role="button"
+                            onkeydown={onRefKey}>
+                        <span><i class="material-icons material-clickable t_lineDetail color-blue-800" aria-hidden="true"
                                     data-tooltip={_("lineDetailsTip")}>
                             info_outline</i>&nbsp;
                             <span if={data.refs !== ""}
@@ -261,12 +269,13 @@
                         <div class="td center-align middle _t rtlNode">
                             <concordance-result-items data={item.Kwic}
                                     class="kwicWrapper"
-                                    on-click={onKwicClick.bind(this, item)}></concordance-result-items>
+                                    on-click={onKwicClick.bind(this, item)}
+                                    show_as_tooltips={data.show_as_tooltips}></concordance-result-items>
                         </div>
                         <div class="td left-align middle annotconc" if={data.annotconc}>
-                            <a href="javascript:void(0);"
+                            <button type="button"
                                     onclick={onLabelMenuClick.bind(this, item)}
-                                    class="annot annotbox dropdown-trigger">{lngroup2label[item.linegroup_id] || "_"}</a>
+                                    class="button_reset annot annotbox dropdown-trigger">{lngroup2label[item.linegroup_id] || "_"}</button>
                         </div>
                         <div class="td rightCol _t" style="text-align: left;"
                                 onclick={annotSelectLine.bind(this, item.toknum)}>
@@ -286,10 +295,10 @@
                             <concordance-result-items data={item.Kwic}
                                     class="kwicWrapper _t"
                                     on-click={onKwicClick.bind(this, item)}></concordance-result-items>
-                            <a href="javascript:void(0);"
-                                    class="annot annotbox dropdown-trigger"
+                            <button type="button"
+                                    class="button_reset annot annotbox dropdown-trigger"
                                     onclick={onLabelMenuClick.bind(this, item)}
-                                    if={data.annotconc}>{lngroup2label[item.linegroup_id] || "_"}</a>
+                                    if={data.annotconc}>{lngroup2label[item.linegroup_id] || "_"}</button>
                             <concordance-result-items data={item.Right}
                                     onclick={annotSelectLine.bind(this, item.toknum)}
                                     class="rightCtx _t"
@@ -301,19 +310,37 @@
                             {getGDEXScore(item)}
                         </span>
                     </div>
-                    <div class="td mediaCell" if={v.showMediaIcon}>
-                        <i each={link in item.Links} no-reorder
-                                class="material-icons tooltipped red-text"
-                                data-tooltip={getIconTooltip(link)}
-                                data-position="left"
-                                onclick={onOpenMediaClick}>{link.icon}</i>
-                    </div>
-                    <div  if={v.showCopyButton}
-                            class="td copyCell">
-                        <i class="material-icons"
-                                data-position="left"
-                                data-tooltip={_("copyLine")}
-                                onclick={onCopyIconClick}>file_copy</i>
+                    <div class="td iconCell no-print" if={v.showMediaIcon || v.showCopyButton}>
+                        <button type="button"
+                                each={link in item.Links} no-reorder
+                                if={v.showMediaIcon && link.mediatype != "URL"}
+                                class="button_reset"
+                                aria-label={getIconLabel(link)}
+                                onclick={onOpenMediaClick}>
+                            <i class="material-icons tooltipped red-text"
+                                    data-tooltip={getIconTooltip(link)}
+                                    data-position="left"
+                                    aria-hidden="true">{link.icon}</i>
+                        </button>
+                        <button type="button"
+                                each={link in item.Links}
+                                if={v.showMediaIcon && link.mediatype == "URL"}
+                                class="button_reset"
+                                onclick={openMediaLink.bind(this, link.url)}
+                                aria-label={_("clickToOpenURL")}>
+                            <i class="material-icons notranslate tooltipped"
+                                    data-position="left"
+                                    data-tooltip={_("clickToOpenURL")} aria-hidden="true">{link.icon}</i></button>
+                        <button type="button"
+                                if={v.showCopyButton}
+                                class="button_reset"
+                                aria-label={_("copyLine")}
+                                onclick={onCopyIconClick}>
+                            <i class="material-icons"
+                                    data-position="left"
+                                    data-tooltip={_("copyLine")}
+                                    aria-hidden="true">file_copy</i>
+                        </button>
                     </div>
                 </div>
             </virtual>
@@ -410,6 +437,7 @@
                 }],
                 corpname: this.store.corpus.corpname,
                 structs: this.store.getStructs(),
+                itemRef: item.ref,
                 onClose: this.toggleRowHighlight.bind(this, toknum, false)
             }, evt)
         }
@@ -501,6 +529,10 @@
             Dispatcher.trigger("concordanceOpenMedia", {...evt.item.link})
         }
 
+        openMediaLink(url){
+            window.open(url, "_blank")
+        }
+
         onMouseOver(evt){
             evt.preventUpdate = true
             let tooltip = jQuery(evt.target).data().tooltip
@@ -570,9 +602,12 @@
         }
 
         getIconTooltip(line){
-            let source = line.mediatype || "unknown"
             let fileName = line.url.substring(line.url.lastIndexOf('/') + 1).split("?")[0]
-            return _("clickToOpen" + capitalize(source)) + "<br><br><small style=\"white-space: nowrap\">" + fileName + "</small>"
+            return this.getIconLabel(line) + "<br><br><small style=\"white-space: nowrap\">" + fileName + "</small>"
+        }
+
+        getIconLabel(line){
+            return _("clickToOpen" + capitalize(line.mediatype || "unknown"))
         }
 
         this.on('updated', () => {
@@ -606,5 +641,13 @@
             this.store.off("countChange", this.update)
             AnnotationStore.off("ANNOTATION_SUCCESSFUL", this.onLabelSaved)
         })
+
+        onRefKey(e) {
+            if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                this.onRefClick(e);
+            }
+        }
+
     </script>
 </concordance-result>

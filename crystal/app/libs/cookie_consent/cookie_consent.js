@@ -1,5 +1,5 @@
 /*
-   version 1.3
+   version 1.4
    usage:
    var cookieConsent = new SkE_CookieConsent()
    cookieConsent.run()
@@ -51,12 +51,11 @@ function SkE_CookieConsent(){
 
    this.run = function (language) {
       this._addStyles()
-      document.addEventListener("DOMContentLoaded", function(event) {
-         document.getElementsByTagName("body")[0].insertAdjacentHTML("beforeEnd", "<div id=\"SkE_CC\"></div>")
-         if(this._getCookie("ske_cookieSettingsSaved") != "yes") {
-            this._showCookieBar()
-         }
-      }.bind(this))
+      if (document.readyState === "complete" || document.readyState === "loaded") {
+         this._init()
+      } else {
+         document.addEventListener("DOMContentLoaded", this._init.bind(this))
+      }
    }
 
    this.openSettings = function(){
@@ -73,6 +72,15 @@ function SkE_CookieConsent(){
 
    this.onCookieSettingsSaved = function(saved){
       // to be overriden
+   }
+
+   this._init = function(){
+      document.getElementsByTagName("body")[0].insertAdjacentHTML("beforeEnd", "<div id=\"SkE_CC\"></div>")
+      if(this._getCookie("ske_cookieSettingsSaved") == "yes") {
+         this._refreshSavedCookies()
+      } else {
+         this._showCookieBar()
+      }
    }
 
    this._overrideDefaultCookies = function() {
@@ -109,11 +117,13 @@ function SkE_CookieConsent(){
      return ""
    }
 
-   this._saveCookie = function(name, value) {
-      var date = new Date()
-      date.setTime(date.getTime() + (this.cookieExpiredInDays * 24 * 60 * 60 * 1000))
-      var expires = "expires=" + date.toUTCString()
-      document.cookie = name + "=" + value + ";" + expires + ";path=/"
+   this._saveCookies = function(cookies) {
+      Object.entries(cookies).forEach(([name, value]) => {
+         var date = new Date()
+         date.setTime(date.getTime() + (this.cookieExpiredInDays * 24 * 60 * 60 * 1000))
+         var expires = "expires=" + date.toUTCString()
+         document.cookie = name + "=" + value + ";" + expires + ";path=/"
+      })
    }
 
    this._deleteCookie = function(name) {
@@ -168,6 +178,21 @@ function SkE_CookieConsent(){
          return false
       } else {
          return allowed_types[cookie_type]
+      }
+   }
+
+   this._refreshSavedCookies = function(){
+      // browsers may limit the maximum cookie expiration (i.e. for chrome it is 400 days) so
+      // we re-save cookies after each visit of the website to extend its expiration
+      let cookiesToSave = {};
+      ["ske_cookieSettingsSaved", "ske_cookieSetting_analytics", "ske_cookieSetting_marketing"].forEach(cookieName => {
+         let cookieValue = this._getCookie(cookieName)
+         if(cookieValue !== ""){
+            cookiesToSave[cookieName] = cookieValue
+         }
+      })
+      if(Object.keys(cookiesToSave).length){
+         this._saveCookies(cookiesToSave)
       }
    }
 
@@ -293,11 +318,12 @@ function SkE_CookieConsent(){
    this._onCookieSettingSaveClick = function(evt){
       evt.stopPropagation()
       evt.preventDefault()
+      let cookiesToSave = {"ske_cookieSettingsSaved": "yes"}
       this.optionalCookieTypes.forEach(type => {
          var value = document.getElementById("SkE_CC_popup_toggle_" + type).checked ? "yes" : "no"
-         this._saveCookie("ske_cookieSetting_" + type, value);
+         cookiesToSave["ske_cookieSetting_" + type] = value
       })
-      this._saveCookie("ske_cookieSettingsSaved", "yes");
+      this._saveCookies(cookiesToSave);
       this._hideCookieBar()
       this._hideCookieSettings()
       this._deleteDisabledCookies()
@@ -305,10 +331,11 @@ function SkE_CookieConsent(){
    }
 
    this._saveCookieSettings = function(value){
+      let cookiesToSave = {"ske_cookieSettingsSaved": "yes"}
       this.optionalCookieTypes.forEach(type => {
-         this._saveCookie("ske_cookieSetting_" + type, value);
+         cookiesToSave["ske_cookieSetting_" + type] = value
       })
-      this._saveCookie("ske_cookieSettingsSaved", "yes");
+      this._saveCookies(cookiesToSave);
       this._hideCookieBar()
       this._hideCookieSettings()
       this._deleteDisabledCookies()
@@ -648,4 +675,3 @@ function SkE_CookieConsent(){
    this._overrideDefaultCookies()
 }
 window.SkE_CookieConsent = new SkE_CookieConsent()
-window.SkE_CookieConsent.run()

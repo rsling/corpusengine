@@ -2,7 +2,7 @@
     <div class="corpus-tab-basic card-content">
         <div class="tab-content card-content" style="display: flex; flex-wrap: wrap">
             <div class="corpusLeftCol" id="intro_lang_overview">
-                <h5 class="cardtitle">{_("cp.languages")}</h5>
+                <h2 class="cardtitle">{_("cp.languages")}</h2>
                 {_("cp.languagesDesc")}
                 <br><br>
                 <div if={loading} class="center-align">
@@ -10,10 +10,10 @@
                     <preloader-spinner loading={loading}></preloader-spinner>
                 </div>
                 <div if={!loading}>
-                    <a href="javascript:void(0);"
-                            class="btn white-text langBtn"
-                            each={corpus in quickCorpList}
-                            onclick={onLangClick}>{corpus.language_name.split(" ")[0]}</a>
+                    <virtual each={corpus in quickCorpList}>
+                        <a href="#dashboard?corpname={encodeURIComponent(corpus.corpname)}"
+                                class="btn white-text langBtn">{corpus.language_name.split(" ")[0]}</a>
+                    </virtual>
                     <br><br>
                     {_("moreLanguages")}
                     <br>
@@ -23,14 +23,14 @@
                 </div>
             </div>
             <div class="corpusRightCol" id="intro_tutorial">
-                <h5 class="cardtitle">{_("cp.quickStartTutorial")}</h5>
+                <h2 class="cardtitle">{_("cp.quickStartTutorial")}</h2>
                 <div class="youtubeVideoContainer">
                     <a if={window.config.DISABLE_EMBEDDED_YOUTUBE}
                             href={externalLink("sketchEngineIntro")}
                             target="_blank"
                             class="youtubePlaceholder"
                             style="width:560px;height:315px;">
-                        <img src="images/youtube-placeholder.jpg"
+                        <img src="{window.config.CDN_URL_PREFIX}images/youtube-placeholder.jpg"
                                 loading="lazy"
                                 alt="Sketch Engine Intro">
                     </a>
@@ -41,7 +41,8 @@
                             frameborder="0"
                             allow="autoplay; encrypted-media"
                             allowfullscreen
-                            loading="lazy"></iframe>
+                            loading="lazy"
+                            title={_("clickToOpenVideo")}></iframe>
                 </div>
             </div>
         </div>
@@ -54,14 +55,6 @@
         this.tab = "basic"
         this.loading = !AppStore.get("corpusListLoaded")
         this.languageList = ["arabic", "chinese", "english", "french", "german", "hindi", "italian", "japanese", "portuguese", "spanish"]
-
-        onLangClick(evt){
-            let corpus = evt.item.corpus
-            AppStore.changeCorpus(AppStore.getLatestCorpusVersion(corpus).corpname)
-            AppStore.one("corpusChanged", () => {
-                Dispatcher.trigger("ROUTER_GO_TO", "dashboard", {corpname: corpus.corpname})
-            })
-        }
 
         onCorpusListLoad(){
             this.loading = false

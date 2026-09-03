@@ -1,7 +1,7 @@
 <wordlist-option-display-item class="wordlist-option-display-item">
     <div class="card-panel hover">
-        <i class="material-icons material-clickable pull-right"
-                onclick={opts.onRemove}>clear</i>
+        <i class="material-icons notranslate material-clickable pull-right"
+                onclick={opts.onRemove} role="button" tabindex="0" onkeydown={SkE.activateOnKey} aria-label={_("remove")}>clear</i>
         <span>
             {opts.name}
         </span>

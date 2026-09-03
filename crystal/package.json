@@ -2,7 +2,7 @@
   "name": "riot-webpack",
   "version": "0.0.1",
   "main": "app/main.js",
-  "bonito": ">=3.102.7",
+  "bonito": ">=5.81",
   "ca": ">=20170802",
   "engines": {
     "node": "^16.16.0"

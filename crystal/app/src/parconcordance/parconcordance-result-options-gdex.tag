@@ -28,7 +28,7 @@
             tooltip="t_id:conc_r_gdex_gdex_score"></ui-checkbox>
         <div class="primaryButtons">
             <br>
-            <a id="btnGoGdex" class="btn btn-primary" onclick={onSaveClick}>{_("go")}</a>
+            <button type="button" id="btnGoGdex" class="btn btn-primary" onclick={onSaveClick}>{_("go")}</button>
         </div>
     </div>
 
@@ -57,7 +57,7 @@
             this.update()
         }
 
-        if(Auth.isAnonymous()){
+        if(Auth.isAnonymous() || !Auth.hasSkeLicence()){
             this.gdexconfs = [{'label': _("cc.gdexDefault"), 'value': '__default__'}]
         } else{
             AppStore.loadGDEXConfs()

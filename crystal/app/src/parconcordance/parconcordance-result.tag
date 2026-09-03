@@ -32,12 +32,12 @@
                         onclick={onRefClick}>
                 </parconcordance-result-refs-row>
                 <div class="tr r-{idx + 1} tn-{item.toknum}">
-                    <div if={lineNumbersLeft} class="td num color-blue-200">
+                    <div if={lineNumbersLeft} class="td num color-blue-800">
                         {(data.itemsPerPage * (data.page-1)) + idx + 1}
                     </div>
                     <div if={lineNumbersUp} class="td"></div>
-                    <div if={refsLeft} class="td ref {hasRef: item.ref !== ''}" onclick={onRefClick}>
-                        <span><i class="material-icons material-clickable t_lineDetail"
+                    <div if={refsLeft} class="td ref {hasRef: item.ref !== ''}" onclick={onRefClick} role="button" tabindex="0" onkeydown={SkE.activateOnKey}>
+                        <span><i class="material-icons notranslate material-clickable t_lineDetail color-blue-800" aria-label={_("lineDetailsTip")}
                                     data-tooltip={_("lineDetailsTip")}>
                             info_outline</i>&nbsp;
                             <span if={data.refs !== ""}

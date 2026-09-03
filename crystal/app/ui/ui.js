@@ -30,13 +30,12 @@ riot.mixin('ui-mixin', {
     getLabel: window.getLabel,
 
     init: function(){
-        this.id = generator.get()
+        this.id = this.opts.id || generator.get()
 
         this.opts.tooltip && this.on("updated", this.ui_initTooltip)
 
         this.on("mount", () => {
             this.opts.tooltip && this.ui_initTooltip()
-            this.root.id = this.id
             debouncedUppdateTextFields()
         })
 

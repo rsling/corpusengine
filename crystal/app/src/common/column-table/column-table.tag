@@ -5,15 +5,22 @@
                 <table class="table material-table" style={style}>
                     <thead if={opts.theadMeta} class="theadMeta">
                         <tr>
-                            <th each={th in opts.theadMeta} colspan={th.colspan} class={th.class}>
+                            <th each={th in opts.theadMeta} colspan={th.colspan} class={th.class}
+                                    scope={th.content && th.colspan > 1 ? "colgroup" : null}
+                                    role={th.content ? null : "presentation"}>
                                 <raw-html if={th.content} content={th.content}></raw-html>
                             </th>
                         </tr>
                     </thead>
                     <thead>
                         <tr>
-                            <th if={showLineNums()}></th>
+                            <th if={showLineNums()}>
+                                <span class="visually-hidden">{_("order")}</span>
+                            </th>
                             <th each={cm in colMeta} class="{num: cm.num} {cm.class}">
+                                <span if={!getLabel(cm)} class="visually-hidden">
+                                    {cm.placeholderLabel || "more option"}
+                                </span>
                                 <table-label
                                     align-right={cm.alignRight}
                                     label={getLabel(cm)}
@@ -29,7 +36,7 @@
                         </tr>
                     </thead>
                     <tbody>
-                        <tr each={item, i in getColData(colNumber)}
+                        <tr tabindex="0" each={item, i in getColData(colNumber)}
                                 class="{last: item.lastinner, inner: item.inner} itm_{(itemsInColumn * colNumber) + i + 1 + startIndex}">
                             <td if={showLineNums()} class="col-tab-num {item.numCellClass}">
                                 {window.Formatter.num((itemsInColumn * colNumber) + i + 1 + startIndex)}
@@ -93,7 +100,12 @@
             if(!this.refs.container || this.opts.noResize){
                 return
             }
-            let containerWidth = $(this.refs.container).width()
+            let containerWidth = $(this.refs.container).width() - 15 // account for 15px width to allow space for a possible scrollbar
+            if(this.columnCount != 1 && containerWidth == this.lastContainerWidth){
+                this.setItemsInColumn()
+                return
+            }
+            this.lastContainerWidth = containerWidth
             this.maxColWidth = 0
             $("table", this.root).removeAttr('style')
             $("thead", this.root).each(function(idx, elem){
@@ -174,7 +186,7 @@
 
         this.on("updated", () => {
             this.refresh()
-            let containerWidth = $(this.refs.container).width()
+            let containerWidth = $(this.refs.container).width() - 15 // account for 15px width to allow space for a possible scrollbar
             let colWidth = this.maxColWidth - 14
             if(this.columnCount == 1){
                 colWidth = Math.max(colWidth, containerWidth / 5) // at leas 20% of all space

@@ -2,7 +2,7 @@
 $small: 58px;
 
 .page-dashboard{
-    margin: 0 -0.75rem;
+    margin: 0 -20px;
     .isAnonymous.row{
         max-width: 1000px;
         >.col{
@@ -32,10 +32,21 @@ $small: 58px;
                     display:block;
                 }
                 i, h4{
-                    opacity: .4;
+                    opacity: .7;
                 }
                 .note{
-                    opacity: .5;
+                    opacity: .7;
+                }
+                .compilationProgress{
+                    max-width: 320px;
+                    margin: 16px auto 0;
+                    .progress{
+                        margin-bottom: 6px;
+                    }
+                    .progressLabel{
+                        opacity: .7;
+                        font-size: .9em;
+                    }
                 }
             }
         }
@@ -73,7 +84,7 @@ $small: 58px;
                 line-height: 1;
             }
             .card{
-                i{
+                i:not(.helpIcon) {
                     margin: 0 0.25em;
                     font-size: 2.25em;
                     line-height: $small;
@@ -84,6 +95,10 @@ $small: 58px;
                     font-size: 2.2em;
                     color: $blue-800;;
                 }
+            }
+            .helpIcon{
+                font-size: 1em;
+                vertical-align: text-bottom;
             }
         }
         &.recentCorpora {
@@ -118,6 +133,7 @@ $small: 58px;
         }
         .bannerHeadline{
             font-size: 19px;
+            margin:0;
         }
         .bannerNote{
             opacity: 0.8;
@@ -144,6 +160,11 @@ $small: 58px;
     }
     .history i {
       color: $blue-800;
+    }
+    .annotDesc {
+        i {
+            vertical-align: bottom;
+        }
     }
 }
 .langSelect{

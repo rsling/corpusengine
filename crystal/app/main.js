@@ -32,6 +32,21 @@ require('core/crystal-app.tag')
 require('core/App.js');
 require("core/OptionsConnector.js")
 require("core/SettingsStore.js")
+
+const { SettingsStore } = require("core/SettingsStore.js");
+
+SettingsStore.on("loaded", () => {
+    const lang = SettingsStore.get("language") || "en";
+    document.documentElement.lang = lang;
+});
+
+SettingsStore.on("change", () => {
+    const lang = SettingsStore.get("language");
+    if (lang) {
+        document.documentElement.lang = lang;
+    }
+});
+
 require('core/Hotkeys.js')
 require('core/AppStyle.js')
 window.stores.user = require('core/UserDataStore.js').UserDataStore
@@ -63,6 +78,7 @@ require('misc/gdpr/gdpr.js')
 require('misc/updater.js')
 require('misc/browserchecker.js')
 require('core/extendmaterialize.js')
+require('misc/cookieconsent.js')
 require('misc/whats-new/whatsnew.js')
 require('libs/cookie_consent/cookie_consent.js')
 

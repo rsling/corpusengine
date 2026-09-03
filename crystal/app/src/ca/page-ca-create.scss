@@ -1,7 +1,22 @@
+@import 'app/styles/constants';
+
 .page-ca-create{
     .columnWrapper{
         max-width: 600px;
         margin: auto;
+    }
+    .radioGroupLabel{
+        color: $blue-800;
+        text-align: right;
+        line-height: 1rem;
+
+        &::first-letter{
+            text-transform: capitalize;
+        }
+
+        @media only screen and (max-width: 600px){
+            text-align: left;
+        }
     }
     .learnToBuildBtn{
         position: relative;
@@ -24,5 +39,10 @@
     }
     .caSupportedFormats{
         text-align: right;
+    }
+    .limit{
+        font-size: 14px;
+        text-align: center;
+        color: $gray-600;
     }
 }

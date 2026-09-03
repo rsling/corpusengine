@@ -3,19 +3,22 @@
             get-data-length={getSelectedLinesBoxDataLength}
             on-close-click={onSelectedLinesBoxClose}
             get-url-to-result-page={getSelectedLinesBoxUrl}></collfreq-selected-lines-box>
-    <h4 class="header">{_("collocations")}</h4>
-    <a id="btnNewSearch"
+    <h2 class="h4-styles header">{_("collocations")}</h2>
+    <button type="button" 
+            id="btnNewSearch"
             class="btn btn-primary"
             onclick={onToggleShowFormClick}>
         {_("newSearch")}
-    </a>
-    <a id="btnBackToConcordance" class="btn btn-primary" onclick={store.goBackToTheConcordance.bind(store)}>
+    </button>
+    <button type="button" id="btnBackToConcordance" class="btn btn-primary" onclick={store.goBackToTheConcordance.bind(store)}>
         {_("backToConcordance")}
-    </a>
+    </button>
     <bgjob-card if={data.jobid}
             is-loading={data.isBgJobLoading}
             desc={data.raw.desc}
-            progress={data.raw.processing}></bgjob-card>
+            progress={data.raw.processing}
+            jobid={data.jobid}
+            notify={data.raw.notifyme}></bgjob-card>
     <div if={!data.c_error && !data.isLoading && store.c_hasBeenLoaded && data.c_showItems}>
         <div if={!data.c_isEmpty} class="hasItemsContent">
             <br>
@@ -48,7 +51,7 @@
         <div if={data.c_error}>
             <h3>{_("somethingWentWrong")}</h3>
             <div>
-                <a if={!showErrorDetails && data.c_error} onclick={onShowErrorDetailsClick} class="link">{_("moreDetails")}</a>
+                <button type="button" if={!showErrorDetails && data.c_error} onclick={onShowErrorDetailsClick} class="link">{_("moreDetails")}</button>
                 <br><br>
             </div>
             <div if={showErrorDetails} class="errorDetails">{data.c_error}</div>
@@ -85,8 +88,10 @@
             rowData = Array.isArray(rowData) ? rowData : [rowData]
             let cql = []
             let arg = []
+            let esc = window.escapeCharacters
+            let specChars = '"\\'
             rowData.forEach(item => {
-                cql.push(`[${this.data.c_cattr}="${escapeRE(item.str)}"]`)
+                cql.push(`[${this.data.c_cattr}="${esc(item.str, specChars)}"]`)
                 arg.push(item.str)
             })
             let operations = copy(this.data.operations)
@@ -195,7 +200,7 @@
                 id: "menu",
                 "class": "menuColumn",
                 generator: () => {
-                    return "<a class=\"iconButton btn btn-flat btn-floating\"><i class=\"material-icons menuIcon\" >more_horiz</i></a>"
+                    return "<button type=\"button\" class=\"iconButton btn btn-flat btn-floating\"><i class=\"material-icons menuIcon\" >more_horiz</i></button>"
                 },
                 onclick: function(item, colMeta, evt) {
                     this.refs.interfeatureMenu.onOpenMenuButtonClick(evt, item)

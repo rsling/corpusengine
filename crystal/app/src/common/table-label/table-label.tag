@@ -2,7 +2,7 @@
     <span class="{selected: selected, tl_tooltipped: !!opts.tooltip}"
             onclick={onSortClick}
             data-tooltip={window.getTooltip(opts.tooltip)}
-            style="display:flex; {opts.alignRight ? 'flex-direction:row-reverse;' : ''}">
+            style="display:flex; {opts.alignRight ? 'flex-direction:row-reverse;' : ''}" role="button" tabindex="0" onkeydown={SkE.activateOnKey}>
         <span>
             {opts.label}
             <sup if={opts.tooltip}>?</sup>

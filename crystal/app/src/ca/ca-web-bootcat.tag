@@ -2,55 +2,57 @@
     <div>
         <div class="card-panel columnForm">
             <div class="row">
-                <label for="input_type" class="col m3 s12">
+                <span id="bootcat-input-type-label" class="col m3 s12 fieldCell inputTypeLabel">
                     {_("ca.input_type")}
-                </label>
+                </span>
                 <span class="col m9 s12 inputTypeOptions">
-                    <div each={option, idx in inputTypeList}>
-                        <label for={"ito_" + idx}
-                                class="rb_{(option.value + "").replace(/\W/g,'_')}">
-                            <input type="radio"
-                                id={"ito_" + idx}
-                                name="input_type"
-                                value={option.value}
-                                checked={option.value == parent.inputType}
-                                onchange={parent.onInputTypeChange}>
-                            <span>
-                                {getLabel(option)}
-                            </span>
-                        </label>
-                        <i class="material-icons tooltipped help small-help" data-tooltip="t_id:ca_{option.value}_help">help_outline</i>
-                   </div>
+                    <div role="radiogroup" aria-labelledby="bootcat-input-type-label">
+                        <div each={option, idx in inputTypeList}>
+                            <label for={"ito_" + idx}
+                                    class="rb_{(option.value + "").replace(/\W/g,'_')}">
+                                <input type="radio"
+                                    id={"ito_" + idx}
+                                    name="input_type"
+                                    value={option.value}
+                                    checked={option.value == parent.inputType}
+                                    onchange={parent.onInputTypeChange}>
+                                <span>
+                                    {getLabel(option)}
+                                </span>
+                            </label>
+                            <i class="material-icons notranslate tooltipped help small-help" data-tooltip="t_id:ca_{option.value}_help">help_outline</i>
+                       </div>
+                    </div>
 
                      <span if={inputType == "seeds"}>
                         <div class="flex">
-                            <div class="nowrap seedsContainer">
-                                <ui-chips name="seeds"
-                                        riot-value={seedChips}
-                                        class="mb-0"
-                                        on-add={onSeedsChange}
-                                        on-delete={onSeedsChange}
-                                        on-input={onSeedsChange}
-                                        placeholder={_("ca.seedsPlaceholder")}
-                                        secondary-placeholder=" "
-                                        ref="seeds"></ui-chips>
+                            <div>
+                                <ui-textarea name="seeds"
+                                    id="bootcat-seeds"
+                                    aria-label={_("ca.seeds")}
+                                    class="seedsInput"
+                                    riot-value={seedWords.join(", ")}
+                                    placeholder={_("ca.seedsPlaceholder")}
+                                    on-input={onSeedsChange}
+                                    ref="seeds"></ui-textarea>
                                 <div class="hint seedsHint">
                                     <span ref="seedsHint"></span>
-                                    {_("ca.seedsHintEnter")}
                                 </div>
                             </div>
                             <div if={!opts.corpus.isEmpty && hasKeywords}>
-                                <a href="javascript:void(0);"
+                                <button type="button"
                                         id="btnUseKeywords"
                                         class="btn kwBtn"
                                         onclick={onUseKeywordsClick}>
                                     {_("suggestions")}
-                                </a>
+                                </button>
                             </div>
                         </div>
                     </span>
                     <span if={inputType == "urls"}>
                         <ui-textarea name="urls"
+                            id="bootcat-urls"
+                            aria-label={_("ca.urls")}
                             inline=1
                             placeholder={_("ca.urlsPlaceholder")}
                             rows=1
@@ -60,7 +62,9 @@
                             ref="urls"></ui-textarea>
                     </span>
                     <span if={inputType == "site"}>
-                        <ui-input name="site"
+                        <ui-input id="bootcat-site"
+                            name="site"
+                            aria-label={_("ca.site")}
                             inline=1
                             placeholder={_("ca.sitePlaceholder")}
                             on-input={refreshGoDisabled}
@@ -74,10 +78,11 @@
             <div class="row">
                 <label for="fileset_name" class="col m3 s12 withHelp">
                     {_("ca.fileset_name")}
-                    <i class="material-icons tooltipped help" data-tooltip={_("ca.fileset_nameHelp")}>help_outline</i>
+                    <i class="material-icons notranslate tooltipped help" data-tooltip={_("ca.fileset_nameHelp")}>help_outline</i>
                 </label>
                 <span class="col m9 s12" style="max-width: 250px;">
                     <ui-input ref="fileset_name"
+                        id="fileset_name"
                         placeholder={_("ca.fileset_namePlaceholder")}
                         riot-value={fileset_name}
                         required={true}
@@ -89,24 +94,26 @@
 
             <virtual if={inputType == "seeds"}>
                 <div class="center-align">
-                    <a id="btnToggleWebSearch"
+                    <button type="button" id="btnToggleWebSearch"
                             class="btn btn-flat noCapitalization"
                             onclick={onSettingsToggle.bind(this, "showWebSearchSettings")}>
                         {_("ca.webSearchSettings")}
-                        <i class="material-icons right">{showWebSearchSettings ? "arrow_drop_up" : "arrow_drop_down"}</i>
-                    </a>
+                        <i class="material-icons notranslate notranslate right" aria-hidden="true">{showWebSearchSettings ? "arrow_drop_up" : "arrow_drop_down"}</i>
+                    </button>
                 </div>
                 <div ref="showWebSearchSettings" class="columnForm bootcat-settings t_webSearch" style="display: none;">
                     <div class="row">
-                        <label for="max_urls_per_query" class="col m3 s12 withHelp">
+                        <label for="bootcat-size-relevance" class="col m3 s12 withHelp">
                             {_("sizeAndRelevance")}
-                            <i class="material-icons tooltipped help" data-tooltip="t_id:ca_size_and_relevance">help_outline</i>
+                            <i class="material-icons notranslate tooltipped help" data-tooltip="t_id:ca_size_and_relevance" aria-hidden="true">help_outline</i>
                         </label>
                         <span class="col m9 s12" style="max-width: 100%;">
-                            <ui-slider min=0
+                            <ui-slider id="bootcat-size-relevance"
+                                    min=0
                                     max=2
                                     step=1
                                     name=""
+                                    aria-label={_("sizeAndRelevance")}
                                     disabled={customSettings}
                                     label=""
                                     left-label={_("preferRelevant")}
@@ -117,7 +124,7 @@
                             <div>
                                 <ui-switch label-id="customSettings"
                                     riot-value={customSettings}
-                                    on-change={onCustomSettingsChange}></ui-checkbox>
+                                    on-change={onCustomSettingsChange}></ui-switch>
                             </div>
                         </span>
                     </div>
@@ -128,6 +135,7 @@
                         </label>
                         <span class="col m9 s12" style="max-width: 100px;">
                             <ui-input ref="max_urls_per_query"
+                                id="max_urls_per_query"
                                 name="max_urls_per_query"
                                 type="number"
                                 disabled={!customSettings}
@@ -144,10 +152,11 @@
                     <div class="row">
                         <label for="tuple_size" class="col m3 s12 withHelp">
                             {_("seedsInSearch")}
-                            <i class="material-icons tooltipped help" data-tooltip={_("ca.tuple_sizeHelp")}>help_outline</i>
+                            <i class="material-icons notranslate tooltipped help" data-tooltip={_("ca.tuple_sizeHelp")}>help_outline</i>
                         </label>
                         <span class="col m9 s12" style="max-width: 100px;">
                             <ui-input ref="tuple_size"
+                                id="tuple_size"
                                 name="tuple_size"
                                 type="number"
                                 disabled={!customSettings}
@@ -164,10 +173,11 @@
                     <div class="row">
                         <label for="sites_list" class="col m3 s12 withHelp">
                             {_("ca.sites_list")}
-                            <i class="material-icons tooltipped help" data-tooltip={_("ca.sites_listHelp")}>help_outline</i>
+                            <i class="material-icons notranslate tooltipped help" data-tooltip={_("ca.sites_listHelp")}>help_outline</i>
                         </label>
                         <span class="col m9 s12">
                             <ui-textarea ref="sites_list"
+                                id="sites_list"
                                 name="sites_list"
                                 on-change={onOptionChange}
                                 riot-value={options.sites_list}></ui-textarea>
@@ -177,12 +187,12 @@
             </virtual>
 
             <div  class="center-align">
-                <a btnToggleBlackList
+                <button type="button" btnToggleBlackList
                         class="btn btn-flat noCapitalization t_blacklist"
                         onclick={onSettingsToggle.bind(this, "showBlacklistSettings")}>
                     {_("ca.blackList")}
-                    <i class="material-icons right">{showBlacklistSettings ? "arrow_drop_up" : "arrow_drop_down"}</i>
-                </a>
+                    <i class="material-icons notranslate right" aria-hidden="true">{showBlacklistSettings ? "arrow_drop_up" : "arrow_drop_down"}</i>
+                </button>
             </div>
             <div ref="showBlacklistSettings"
                     class="columnForm bootcat-settings t_blackList"
@@ -190,10 +200,11 @@
                 <div class="row">
                     <label for="bl_max_total_kw" class="col m3 s12 withHelp">
                         {_("ca.bl_max_total_kw")}
-                        <i class="material-icons tooltipped help" data-tooltip={_("ca.bl_max_total_kwHelp")}>help_outline</i>
+                        <i class="material-icons notranslate tooltipped help" data-tooltip={_("ca.bl_max_total_kwHelp")}>help_outline</i>
                     </label>
                     <span class="col m9 s12">
                         <ui-input ref="bl_max_total_kw"
+                            id="bl_max_total_kw"
                             name="bl_max_total_kw"
                             inline=1
                             riot-value={settings.bl_max_total_kw}
@@ -206,10 +217,11 @@
                 <div class="row">
                     <label for="bl_max_unique_kw" class="col m3 s12 withHelp">
                         {_("ca.bl_max_unique_kw")}
-                        <i class="material-icons tooltipped help" data-tooltip={_("ca.bl_max_unique_kwHelp")}>help_outline</i>
+                        <i class="material-icons notranslate tooltipped help" data-tooltip={_("ca.bl_max_unique_kwHelp")}>help_outline</i>
                     </label>
                     <span class="col m9 s12">
                         <ui-input ref="bl_max_unique_kw"
+                            id="bl_max_unique_kw"
                             name="bl_max_unique_kw"
                             inline=1
                             riot-value={settings.bl_max_unique_kw}
@@ -222,10 +234,11 @@
                 <div class="row">
                     <label for="black_list" class="col m3 s12 withHelp">
                         {_("blacklist")}
-                        <i class="material-icons tooltipped help" data-tooltip={_("blWlListHelp")}>help_outline</i>
+                        <i class="material-icons notranslate tooltipped help" data-tooltip={_("blWlListHelp")}>help_outline</i>
                     </label>
                     <span class="col m9 s12">
                         <ui-textarea ref="black_list"
+                            id="black_list"
                             name="black_list"
                             inline=1
                             riot-value={settings.black_list}></ui-textarea>
@@ -235,12 +248,12 @@
 
 
             <div  class="center-align">
-                <a id="btnToggleWhiteList"
+                <button type="button" id="btnToggleWhiteList"
                         class="btn btn-flat noCapitalization"
                         onclick={onSettingsToggle.bind(this, "whitelistSettings")}>
                     {_("ca.whiteList")}
-                    <i class="material-icons right">{whitelistSettings ? "arrow_drop_up" : "arrow_drop_down"}</i>
-                </a>
+                    <i class="material-icons notranslate right" aria-hidden="true">{whitelistSettings ? "arrow_drop_up" : "arrow_drop_down"}</i>
+                </button>
             </div>
             <div ref="whitelistSettings"
                     class="columnForm bootcat-settings t_whiteList"
@@ -248,10 +261,11 @@
                 <div class="row">
                     <label for="wl_min_total_kw" class="col m3 s12 withHelp">
                         {_("ca.wl_min_total_kw")}
-                        <i class="material-icons tooltipped help" data-tooltip={_("ca.wl_min_total_kwHelp")}>help_outline</i>
+                        <i class="material-icons notranslate tooltipped help" data-tooltip={_("ca.wl_min_total_kwHelp")}>help_outline</i>
                     </label>
                     <span class="col m9 s12">
                         <ui-input ref="wl_min_total_kw"
+                            id="wl_min_total_kw"
                             name="wl_min_total_kw"
                             inline=1
                             riot-value={settings.wl_min_total_kw}
@@ -264,10 +278,11 @@
                 <div class="row">
                     <label for="wl_min_unique_kw" class="col m3 s12 withHelp">
                         {_("ca.wl_min_unique_kw")}
-                        <i class="material-icons tooltipped help" data-tooltip={_("ca.wl_min_unique_kwHelp")}>help_outline</i>
+                        <i class="material-icons notranslate tooltipped help" data-tooltip={_("ca.wl_min_unique_kwHelp")}>help_outline</i>
                     </label>
                     <span class="col m9 s12">
                         <ui-input ref="wl_min_unique_kw"
+                            id="wl_min_unique_kw"
                             name="wl_min_unique_kw"
                             inline=1
                             riot-value={settings.wl_min_unique_kw}
@@ -280,10 +295,11 @@
                 <div class="row">
                     <label for="wl_min_kw_ratio" class="col m3 s12 withHelp">
                         {_("ca.wl_min_kw_ratio")}
-                        <i class="material-icons tooltipped help" data-tooltip={_("ca.wl_min_kw_ratioHelp")}>help_outline</i>
+                        <i class="material-icons notranslate tooltipped help" data-tooltip={_("ca.wl_min_kw_ratioHelp")}>help_outline</i>
                     </label>
                     <span class="col m9 s12">
                         <ui-input ref="wl_min_kw_ratio"
+                            id="wl_min_kw_ratio"
                             name="wl_min_kw_ratio"
                             inline=1
                             riot-value={settings.wl_min_kw_ratio*100}
@@ -298,10 +314,11 @@
                 <div class="row">
                     <label for="white_list" class="col m3 s12 withHelp">
                         {_("whitelist")}
-                        <i class="material-icons tooltipped help" data-tooltip={_("blWlListHelp")}>help_outline</i>
+                        <i class="material-icons notranslate tooltipped help" data-tooltip={_("blWlListHelp")}>help_outline</i>
                     </label>
                     <span class="col m9 s12">
                         <ui-textarea ref="white_list"
+                            id="white_list"
                             name="white_list"
                             inline=1
                             riot-value={settings.white_list}></ui-textarea>
@@ -310,12 +327,12 @@
             </div>
 
             <div  class="center-align">
-                <a id="btnToggleSizeRestrictions"
+                <button type="button" id="btnToggleSizeRestrictions"
                         class="btn btn-flat noCapitalization"
                         onclick={onSettingsToggle.bind(this, "showRestrictionsSettings")}>
                     {_("ca.sizeRestrictions")}
-                    <i class="material-icons right">{showRestrictionsSettings ? "arrow_drop_up" : "arrow_drop_down"}</i>
-                </a>
+                    <i class="material-icons notranslate right" aria-hidden="true">{showRestrictionsSettings ? "arrow_drop_up" : "arrow_drop_down"}</i>
+                </button>
             </div>
             <div ref="showRestrictionsSettings"
                     class="columnForm bootcat-settings t_sizeRestrictions"
@@ -323,10 +340,11 @@
                 <div class="row">
                     <label for="min_file_size" class="col m3 s12 withHelp">
                         {_("ca.min_file_size")}
-                        <i class="material-icons tooltipped help" data-tooltip={_("ca.min_file_sizeHelp")}>help_outline</i>
+                        <i class="material-icons notranslate tooltipped help" data-tooltip={_("ca.min_file_sizeHelp")}>help_outline</i>
                     </label>
                     <span class="col m9 s12">
                         <ui-input ref="min_file_size"
+                            id="min_file_size"
                             name="min_file_size"
                             inline=1
                             type="number"
@@ -341,10 +359,11 @@
                 <div class="row">
                     <label for="max_file_size" class="col m3 s12 withHelp">
                         {_("ca.max_file_size")}
-                        <i class="material-icons tooltipped help" data-tooltip={_("ca.max_file_sizeHelp")}>help_outline</i>
+                        <i class="material-icons notranslate tooltipped help" data-tooltip={_("ca.max_file_sizeHelp")}>help_outline</i>
                     </label>
                     <span class="col m9 s12">
                         <ui-input ref="max_file_size"
+                            id="max_file_size"
                             name="max_file_size"
                             inline=1
                             type="number"
@@ -359,10 +378,11 @@
                 <div class="row">
                     <label for="min_cleaned_file_size" class="col m3 s12 withHelp">
                         {_("ca.min_cleaned_file_size")}
-                        <i class="material-icons tooltipped help" data-tooltip={_("ca.min_cleaned_file_sizeHelp")}>help_outline</i>
+                        <i class="material-icons notranslate tooltipped help" data-tooltip={_("ca.min_cleaned_file_sizeHelp")}>help_outline</i>
                     </label>
                     <span class="col m9 s12">
                         <ui-input ref="min_cleaned_file_size"
+                            id="min_cleaned_file_size"
                             name="min_cleaned_file_size"
                             inline=1
                             type="number"
@@ -377,10 +397,11 @@
                 <div class="row">
                     <label for="max_cleaned_file_size" class="col m3 s12 withHelp">
                         {_("ca.max_cleaned_file_size")}
-                        <i class="material-icons tooltipped help" data-tooltip={_("ca.max_file_sizeHelp")}>help_outline</i>
+                        <i class="material-icons notranslate tooltipped help" data-tooltip={_("ca.max_file_sizeHelp")}>help_outline</i>
                     </label>
                     <span class="col m9 s12">
                         <ui-input ref="max_cleaned_file_size"
+                            id="max_cleaned_file_size"
                             name="max_cleaned_file_size"
                             inline=1
                             type="number"
@@ -404,15 +425,15 @@
                         checked=1
                         label={_("compileWhenFinished")}
                         style="margin-right: 0;"></ui-checkbox>
-                <i class="material-icons tooltipped help" data-tooltip={_("compileWhenFinishedHelp")} style="font-size: 18px; vertical-align: top;">help_outline</i>
+                <i class="material-icons notranslate tooltipped help" data-tooltip={_("compileWhenFinishedHelp")} style="font-size: 18px; vertical-align: top;">help_outline</i>
                 <br>
                 <div class="primaryButtons">
-                    <a id="btnWebBootCaTCancel" class="btn btn-flat" onclick={opts.onCancel}>
+                    <button type="button" id="btnWebBootCaTCancel" class="btn btn-flat" onclick={opts.onCancel}>
                         {_("cancel")}
-                    </a>
-                    <a id="btnWebBootCaTGo" class="btn btn-primary disabled" onclick={onGoClick}>
+                    </button>
+                    <button type="button" id="btnWebBootCaTGo" class="btn btn-primary disabled" onclick={onGoClick}>
                         {_("go")}
-                    </a>
+                    </button>
                 </div>
             </div>
         </div>
@@ -431,8 +452,7 @@
         this.data = CAStore.data
         this.options = this.data.bootcat
         this.inputType = this.options.inputType || "seeds"
-        this.seedChips = []  // only seed words in chips
-        this.seedWords = []  // seed words in chips and in input (plain text)
+        this.seedWords = []
         this.customSettings = false
         this.showWebSearchSettings = false
         this.showshowBlacklistSettings = false
@@ -537,7 +557,6 @@
                     onClick: function(dialog, modal){
                         this.seedWords = this.seedWords.concat(dialog.contentTag.selection)
                         this.seedWords = [...new Set(this.seedWords)] // remove duplicities
-                        this.seedChips = [].concat(this.seedWords) // copy array
                         this.refs.seeds.update()
                         this.refreshGoDisabled()
                         modal.close()
@@ -614,15 +633,17 @@
         }
 
         refreshSeedWords(){
-            this.seedChips = this.refs.seeds.getValue()
-            let value = this.refs.seeds.getInputValue()
-            let inputSeeds = []
-            if(value){
-                inputSeeds = value.match(/[^\s]+/g).map(word => {
-                    return word.trim().replace(/\"/g, "")
-                })
+            let value = this.refs.seeds.getValue()
+            let seeds = []
+            if (value) {
+                seeds = value
+                    .replace(/[\n\r]+/g, ',')              // Replace newlines with commas
+                    .split(',')                            // Split by comma
+                    .map(item => item.trim().replace(/\"/g, ""))  // Trim and remove quotes
+                    .filter(Boolean);   // Filter out empty strings
             }
-            this.seedWords = [...new Set(this.seedChips.concat(inputSeeds))] // remove duplicities
+
+            this.seedWords = [...new Set(seeds)] // remove duplicities
         }
 
         refreshSeedsHint(){
@@ -671,9 +692,11 @@
             this.refreshFilesetName()
             this.refreshSeedsHint()
             Dispatcher.on("toggleSettings", this.onSettingsToggle)
+            Dispatcher.on("LOCALIZATION_CHANGE", this.refreshSeedsHint)
         })
         this.on("unmount", () => {
             Dispatcher.off("toggleSettings", this.onSettingsToggle)
+            Dispatcher.off("LOCALIZATION_CHANGE", this.refreshSeedsHint)
         })
     </script>
 </ca-web-bootcat>

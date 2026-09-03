@@ -1,13 +1,13 @@
 <dynamic-container>
     <div>
         <div each={item in opts.items}>
-            <span onclick={removeItem}>remove</span>
+            <span onclick={removeItem} role="button" tabindex="0" onkeydown={SkE.activateOnKey}>remove</span>
             <div data-is={tagType} data={item}>
             </div>
         </div>
 
-        <span onclick={addItem}>
-            <i class="material-icons">add</i>
+        <span onclick={addItem} role="button" tabindex="0" onkeydown={SkE.activateOnKey} aria-label={_("add")}>
+            <i class="material-icons notranslate">add</i>
         </span>
     </div>
 

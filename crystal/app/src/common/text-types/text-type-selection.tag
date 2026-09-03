@@ -1,19 +1,20 @@
 <text-type-selection class="text-type-selection">
     <div if={selection.length}>
         <div class="chip {tooltipped: textType.length > 17 }" each={textType, idx in selection} if={idx <= 3} data-tooltip={textType}>
-            <i class="close material-icons" onclick={onTextTypeClick}>close</i>
+            <i class="close material-icons" onclick={onTextTypeClick} role="button" tabindex="0" onkeydown={SkE.activateOnKey} aria-label={_("close")}>close</i>
             {textType.startsWith("%RE%") ? (_("valuesMatching", [textType.substr(4)])) : truncate(textType, 17)}
         </div>
         <div class="chip btnMore btn-floating" if={selection.length > 4} onclick={onMoreClick}>
             + {selection.length - 4} {_("more")}
         </div>
-        <a if={selection.length}
-                href="javascript:void(0);"
+        <button type="button" 
+                if={selection.length}
                 class="btn btn-flat btn-floating tooltipped btnRemoveAll"
                 onclick={onRemoveClick}
-                data-tooltip={_("removeAllTextTypes")}>
-            <i class="material-icons">delete_sweep</i>
-        </a>
+                data-tooltip={_("removeAllTextTypes")}
+                aria-label={_("removeAllTextTypes")}>
+            <i class="material-icons notranslate" aria-hidden="true">delete_sweep</i>
+        </button>
     </div>
 
     <script>

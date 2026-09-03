@@ -222,16 +222,24 @@
         }
     }
 
+    .ws-dropdown-content .doubleLinks .currentTabLink{
+        margin-left: 0;
+    }
+
     .sidenav{
         left: unset;
         right: 0;
         padding: 0;
     }
 
+    side-nav .sidenav-close .linkText {
+        margin-right: 1rem;
+    }
+
     .sidenav li > a > i{
         float: right;
-        margin: 0 0 0 32px;
-        width: 48px;
+        margin: 0 4px 0 32px;
+        width: 30px;
     }
 
     side-nav + .page-router{
@@ -344,7 +352,7 @@
         }
     }
 
-    .concordance-result a.lineDetail{
+    .concordance-result .lineDetail{
         margin-right: unset;
         margin-left: 10px;
     }

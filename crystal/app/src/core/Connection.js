@@ -58,8 +58,8 @@ function checkSessionAndRedirect(request, payload, callback){
 
 class ConnectionClass{
     constructor(){
-        // shorter values will be send in query string. Other is post data.
-        this.MAX_QUERY_VALUE_LENGTH = 250
+        this.MAX_URL_LENGTH = 2048
+        this.ALWAYS_POST_KEYS = ["results_url"]
         this.lastBonitoVersion = null
         this.activeRequests = []
         this.bonitoNote = Url.getQuery().note || null
@@ -73,9 +73,27 @@ class ConnectionClass{
             Dispatcher.trigger("LOADING_CHANGED", true, request.loadingId)
         }
 
+        let converters = {
+            converters: {
+                "text json": function(result) {
+                    try {
+                        return JSON.parse(result)
+                    } catch (e) {
+                       try {
+                            // do not fail on NaN or Infinity produced by Python json.dumps
+                            return JSON.parse(result.replace(/\b(?:NaN|Infinity)\b/g, 0))
+                       } catch (e){
+                            return {
+                                state: "parsererror",
+                                error: a ? e : "No conversion from " + u + " to " + o
+                            }
+                       }
+                    }
+                }
+            }
+        }
         let xhrParams = this._getXhrParams(request)
-
-        let xhr = $.ajax(xhrParams)
+        let xhr = $.ajax(Object.assign(xhrParams, converters))
             .done(this._onDone.bind(this, request))
             .fail(this._onFail.bind(this, request))
             .always(this._onAlways.bind(this, request));
@@ -134,63 +152,57 @@ class ConnectionClass{
     }
 
     _getXhrParams(request){
-        // returns object with params for ajax request
         let xhrParams = request.xhrParams || {}
-        let method = "GET"
-        let data =  request.data || {}
-        let postKeys = request.postKeys || []  // key always sent in POST data
-        let getKeys = request.getKeys || []  // key always sent in query string
+        let data = request.data || {}
+        let postKeys = request.postKeys || []
+        let getKeys = request.getKeys || []
         let postData = {}
-        let getData = {}
         let jsonData = {}
-        getKeys.push("corpname", "bim_corpname", "ref_corpname")  //allways in URL. BigBrother uses corpnames in URL to authorize user
+        let url = request.url || ""
+
+        const addParamToRequest = (key, value) => {
+            if(typeof value == "object"){
+                jsonData[key] = value
+                return
+            }
+            if(this.ALWAYS_POST_KEYS.includes(key) || postKeys.includes(key)){
+                postData[key] = value
+                return
+            }
+            let encoded = encodeURIComponent((typeof value == "boolean") ? (value + 0) : value)
+            let param = (url.indexOf("?") >= 0 ? "&" : "?") + key + "=" + encoded
+            if(url.length + param.length <= this.MAX_URL_LENGTH || key.endsWith("corpname")){
+                url += param
+            } else {
+                postData[key] = value
+            }
+        }
+
         if(this.bonitoNote && request.url.startsWith(window.config.URL_BONITO)){
-            getData.note = this.bonitoNote
+            getKeys.push("note")
+            data.note = this.bonitoNote
         }
         if(!request.xhrParams || $.isEmptyObject(request.xhrParams)){
             for(let key in data){
-                let value = data[key]
-                if(isDef(value)){
-                    if(getKeys.includes(key)
-                        || (!postKeys.includes(key)
-                                && typeof value != "object"
-                                && (JSON.stringify(value)).length <= this.MAX_QUERY_VALUE_LENGTH
-                            )
-                        ){
-                        getData[key] = value
-                    } else {
-                        if(typeof value == "object"){
-                            jsonData[key] = value
-                        } else {
-                            postData[key] = value
-                        }
-                    }
+                if(isDef(data[key])){
+                    addParamToRequest(key, data[key])
                 }
             }
             if(!$.isEmptyObject(jsonData)){
-                let jsonString = JSON.stringify(jsonData)
-                if(jsonString.length <= this.MAX_QUERY_VALUE_LENGTH){
-                    getData.json = jsonString
-                } else {
-                    postData.json = jsonString
-                }
+                addParamToRequest("json", JSON.stringify(jsonData))
             }
             if(!$.isEmptyObject(postData)){
-                if(method == "GET"){
-                    method = "POST"
-                }
                 xhrParams.data = postData
             }
-            xhrParams.method = method
+            xhrParams.method = $.isEmptyObject(postData) ? "GET" : "POST"
             if(request.contentType){
                 xhrParams.contentType = request.contentType
             }
         }
 
-        xhrParams.url = xhrParams.url || createGETURL(request.url, getData)
+        xhrParams.url = xhrParams.url || url
         xhrParams.xhrFields = {withCredentials: true}
         xhrParams.crossDomain = true
-
         return xhrParams
     }
 
@@ -246,11 +258,11 @@ class ConnectionClass{
         if(!this.activeRequests.length){
             Dispatcher.trigger("NO_ACTIVE_REQUEST")
         }
-        if(request.xhr.statusText == "abort"){
-            return
-        }
         if(request.loadingId){
             Dispatcher.trigger("LOADING_CHANGED", false, request.loadingId);
+        }
+        if(request.xhr.statusText == "abort"){
+            return
         }
         if(request.always){
             request.always(payload, request);

@@ -15,19 +15,22 @@
                     maxlength=200
                     label-id="name">
             </ui-input>
-            <button  if={!showNewMacroName && showMacroAdd}
+            <button type="button"  
+                    if={!showNewMacroName && showMacroAdd}
                     class="btn btn-primary {disabled: isBtnAddDisabled} {tooltipped: macros.length}"
                     onclick={onCreateClick}
                     data-tooltip={_("newMacroNote")}>{_("createNewMacro")}</button>
-            <button if={showNewMacroName}
+            <button type="button" 
+                    if={showNewMacroName}
                     class="btn btn-primary ml-2"
                     onclick={onNameSubmit}>
-                <i class="material-icons white-text">check</i>
+                <i class="material-icons notranslate white-text">check</i>
             </button>
-            <button if={showNewMacroName}
+            <button type="button" 
+                    if={showNewMacroName}
                     class="btn ml-2"
                     onclick={onCreateClick}>
-                <i class="material-icons white-text">close</i>
+                <i class="material-icons notranslate white-text">close</i>
             </button>
         </div>
     </div>
@@ -42,12 +45,12 @@
                     {macro.name}
                 </td>
                 <td class="nowrap"style ="width: 1px;">
-                    <i class="material-icons material-clickable"
-                            onclick={onDetailClick}>info</i>
-                    <i class="material-icons material-clickable"
-                            onclick={onEditClick}>edit</i>
-                    <i class="material-icons material-clickable"
-                            onclick={onRemoveClick}>delete</i>
+                    <i class="material-icons notranslate material-clickable"
+                            onclick={onDetailClick} role="button" tabindex="0" onkeydown={SkE.activateOnKey} aria-label={_("info")}>info</i>
+                    <i class="material-icons notranslate material-clickable"
+                            onclick={onEditClick} role="button" tabindex="0" onkeydown={SkE.activateOnKey} aria-label={_("edit")}>edit</i>
+                    <i class="material-icons notranslate material-clickable"
+                            onclick={onRemoveClick} role="button" tabindex="0" onkeydown={SkE.activateOnKey} aria-label={_("delete")}>delete</i>
                 </td>
             </tr>
             <tr if={macro.id == editedMacroId}>
@@ -58,19 +61,19 @@
                     </ui-input>
                 </td>
                 <td class="nowrap" >
-                    <i class="material-icons material-clickable"
-                            onclick={onDetailClick}>info</i>
-                    <i class="material-icons material-clickable"
-                            onclick={onEditCancel}>close</i>
-                    <i class="material-icons material-clickable"
-                            onclick={onEditSubmit}>check</i>
+                    <i class="material-icons notranslate material-clickable"
+                            onclick={onDetailClick} role="button" tabindex="0" onkeydown={SkE.activateOnKey} aria-label={_("info")}>info</i>
+                    <i class="material-icons notranslate material-clickable"
+                            onclick={onEditCancel} role="button" tabindex="0" onkeydown={SkE.activateOnKey} aria-label={_("cancel")}>close</i>
+                    <i class="material-icons notranslate material-clickable"
+                            onclick={onEditSubmit} role="button" tabindex="0" onkeydown={SkE.activateOnKey} aria-label={_("save")}>check</i>
                 </td>
             </tr>
         </tbody>
     </table>
     <div if={!macros.length}
             class="noMacros text-center grey-text mb-4">
-        <i class="material-icons">
+        <i class="material-icons notranslate">
             space_bar
         </i>
         <br>

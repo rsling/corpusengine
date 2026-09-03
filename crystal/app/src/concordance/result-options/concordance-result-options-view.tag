@@ -12,7 +12,7 @@
                 on-change={onAttrsChange}></ui-filtering-list>
                 <div if={options.attrs[0] != "word"} class="attrWarn red-text">
                     <b>{_("cc.attrWarn")}</b>
-                    <i class="material-icons ccResViewTip" data-tooltip={_("cc.attrWarnTip")}>help</i>
+                    <i class="material-icons notranslate ccResViewTip" data-tooltip={_("cc.attrWarnTip")}>help</i>
                 </div>
             <div>
                 <ui-radio
@@ -93,14 +93,14 @@
                         on-change={onTbl_templateChange}></ui-select>
             </div>
             <br>
-            <button class="btn detailsBtn" onclick={onLineDetailsClick}>
-                <i class="material-icons right">settings</i>
+            <button type="button" class="btn detailsBtn" onclick={onLineDetailsClick}>
+                <i class="material-icons notranslate right">settings</i>
                 {_("lineDetails")}
             </button>
         </span>
     </div>
     <div class="primaryButtons">
-        <a class="btn btn-primary" id="btnViewSave" onclick={onSaveClick}>{_("save")}</a>
+        <button type="button" class="btn btn-primary" id="btnViewSave" onclick={onSaveClick}>{_("save")}</button>
     </div>
 
     <floating-button on-click={onSaveClick}

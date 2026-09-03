@@ -15,10 +15,10 @@
             required=1
             label={_("subcstruct")}></ui-list>
         <div class="center-aligned">
-            <a href="#ca-subcorpora" class="btn">
+            <a href="#ca-subcorpora" class="btn" role="button">
                 {_("manageMySubcorpora")}
             </a>
-            <div class="btn btn-primary" onclick={createSubc}>
+            <div class="btn btn-primary" onclick={createSubc} role="button" tabindex="0" onkeydown={SkE.activateOnKey}>
                 {_("createSubcorpus")}
             </div>
         </div>

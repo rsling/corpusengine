@@ -7,43 +7,6 @@ const Meta = {
         "basic": ["all", "startingWith", "endingWith", "containing"],
         "advanced": ["all", "startingWith", "endingWith", "containing", "matchingRegex", "fromList"]
     },
-    filters: {
-        "all": {
-            value: "all",
-            labelId: "all",
-            regex: ".*"
-        },
-        "startingWith": {
-            value: "startingWith",
-            labelId: "startingWith",
-            regex: "{key}.*",
-            keyword: true
-        },
-        "endingWith": {
-            value: "endingWith",
-            labelId: "endingWith",
-            regex: ".*{key}",
-            keyword: true
-        },
-        "containing": {
-            value: "containing",
-            labelId: "containing",
-            regex: ".*{key}.*",
-            keyword: true
-        },
-        "matchingRegex": {
-            value: "matchingRegex",
-            labelId: "matchingRegex",
-            regex: "{key}",
-            keyword: true
-        },
-        "fromList": {
-            value: "fromList",
-            labelId: "fromList",
-            regex: "{key}"
-        }
-    },
-
     wlnumsList: [{
         labelId: "frequency",
         value: "frq",
@@ -55,19 +18,23 @@ const Meta = {
     }, {
         labelId: "wl.docf",
         value: "docf",
-        tooltip: "t_id:docf"
+        tooltip: "t_id:docf",
+        label_fullId: "wl.docf_full"
     }, {
         labelId: "reldocf",
         value: "reldocf",
-        tooltip: "t_id:reldocf"
+        tooltip: "t_id:reldocf",
+        label_fullId: "reldocf_full"
     }, {
-        label: "ARF",
+        labelId: "arf",
         value: "arf",
-        tooltip: "t_id:arf"
+        tooltip: "t_id:arf",
+        label_fullId: "arf_full"
     }, {
-        label: "ALDF",
+        labelId: "aldf",
         value: "aldf",
-        tooltip: "t_id:aldf"
+        tooltip: "t_id:aldf",
+        label_fullId: "aldf_full"
     }],
 
     viewAsOptions: [{
@@ -81,7 +48,7 @@ const Meta = {
     }]
 }
 
-module.exports = Meta
+export default Meta
 
 
 

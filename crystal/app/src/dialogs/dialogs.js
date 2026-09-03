@@ -81,36 +81,37 @@ const showGrammarDetailDialog = (opts) => {
 
 
 const showCorpusConfigDialog = (corpus_id) => {
+    let buttons = [{
+        label: _("expertSettings"),
+        class: "mr-2",
+        onClick: () => {
+            Dispatcher.trigger("closeDialog", "editCorpus")
+            Dispatcher.trigger("ROUTER_GO_TO", "ca-config")
+        }
+    }, {
+        label: _("save"),
+        class: "btn-primary",
+        id: "corpusEditSaveBtn",
+        onClick: () => {
+            AppStore.updateCorpus(corpus_id, {
+                name: $(".ca-edit-name input").val(),
+                info: $(".ca-edit-info textarea").val()
+            })
+            Dispatcher.trigger("closeDialog", "editCorpus")
+        }
+    }]
     Dispatcher.trigger("openDialog", {
         title: _("ca.corpusSettings"),
         tag: "corpus-edit-dialog",
         small: true,
         id: "editCorpus",
-        buttons: [{
-            label: _("expertSettings"),
-            class: "mr-2",
-            onClick: () => {
-                Dispatcher.trigger("closeDialog", "editCorpus")
-                Dispatcher.trigger("ROUTER_GO_TO", "ca-config")
-            }
-        }, {
-            label: _("save"),
-            class: "btn-primary",
-            id: "corpusEditSaveBtn",
-            onClick: () => {
-                AppStore.updateCorpus(corpus_id, {
-                    name: $(".ca-edit-name input").val(),
-                    info: $(".ca-edit-info textarea").val()
-                })
-                Dispatcher.trigger("closeDialog", "editCorpus")
-            }
-        }]
+        buttons: buttons,
     })
 }
 
 
 Dispatcher.on("FUPLimitReached", () => {
-    if(Auth.isFullAccount() && window.config.TURNSTILE_KEY){
+    if(Auth.isFullAccount() && Auth.getSession().user.licence_type != 'trial' && window.config.TURNSTILE_KEY){
         Dispatcher.trigger("openDialog", {
             id: "fupReset",
             onTop: true,

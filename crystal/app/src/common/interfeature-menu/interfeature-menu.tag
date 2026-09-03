@@ -5,15 +5,16 @@
                 class="doubleLinks"
                 data-feature="{link.feature}"
                 data-link={link.name}>
-            <a class="currentTabLink">
+            <button type="button" class="currentTabLink">
                 <i class="ske-icons {getFeatureIcon(link.feature)}"></i>
                 {getLinkLabel(link)}
-            </a>
-            <a if={link.name != "concordanceMacro"}
-                    target="_blank"
+            </button>
+            <button type="button" 
+                    if={link.name != "concordanceMacro"}
                     class="newTabLink menu-tooltip">
-                <i class="material-icons">open_in_new</i>
-            </a>
+                <i class="material-icons notranslate" aria-hidden="true">open_in_new</i>
+                <span class="visually-hidden">{_("openInNewTab")}</span>
+            </button>
         </li>
     </ul>
 
@@ -62,7 +63,8 @@
                 return // click on inner dropdown menu link, event bubbled to dropdown menu icon
             }
             let menuNode = $(evt.target.parentNode)
-            if(evt.target.parentNode.tagName.toLowerCase() != "a"){
+            let triggerTag = evt.target.parentNode.tagName.toLowerCase()
+            if(triggerTag != "a" && triggerTag != "button"){
                 return // prevent bug (duplicated menu) after fast click on icon before previous menu is completly closed
             }
             if(!menuNode.attr("data-target")){ // menu is not created yet
@@ -74,7 +76,7 @@
                     .appendTo($("body"))
                     .find("li").each(function(idx, elem){
                         let li = $(elem)
-                        let aNodes = li.find("a")
+                        let btnNodes = li.find("button")
                         let feature = li.data("feature")
                         let link = li.data("link")
                         let linkObj = this.links.find(l => { return l.name == link})
@@ -92,7 +94,7 @@
                             disabled = true
                         }
                         if(disabled){
-                            aNodes.attr("disabled", disabled)
+                            btnNodes.attr("disabled", disabled)
                             li.addClass("menu-tooltip disabled")
                             if(isConcMacro){
                                 li.attr("data-tooltip", _("concordanceHasNoMacros"))
@@ -101,15 +103,20 @@
                             }
                         } else{
                             if(isConcMacro){
-                                aNodes.click(() => {
+                                btnNodes.click(() => {
                                     menuNode.dropdown("close")
                                     this.openConcordanceMacroDialog(urlParams)
                                 })
                             } else {
                                 let url = window.stores[feature].getUrlToResultPage(urlParams)
-                                aNodes.attr("href", url)
-                                li.find(".newTabLink").attr("data-tooltip", _("openInNewTab"))
-                                         .attr("data-position", "right")
+                                li.find(".currentTabLink").click(() => {
+                                    window.location.href = url
+                                })
+                                li.find(".newTabLink").click(() => {
+                                            window.open(url, "_blank")
+                                        })
+                                        .attr("data-tooltip", _("openInNewTab"))
+                                        .attr("data-position", "right")
                             }
                         }
                     }.bind(this))

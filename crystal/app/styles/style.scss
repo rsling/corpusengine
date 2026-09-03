@@ -38,10 +38,14 @@ a{
     &[disabled]{
         cursor: default;
         pointer-events: none;
-        color: $gray-250 !important;
+        color: #767676 !important;
         i {
-            color: $gray-250 !important;
+            color: #636363 !important;
         }
+    }
+    &:not(.disabled),
+    &:not([disabled]){
+        cursor: pointer;
     }
 }
 
@@ -63,7 +67,7 @@ table.highlight>tbody>tr{
             >th{
                 border-bottom: none;
                 padding: 12px 24px;
-                color: rgba(0,0,0,0.54);
+                color: #666666;
                 &.num{
                     text-align: right;
                 }
@@ -97,6 +101,28 @@ table.highlight>tbody>tr{
     background-color: $blue-200;
     color: $blue-800;
     box-sizing: content-box;
+}
+
+button.chip {
+    border: none;
+}
+
+.chip button.chipLabel{
+    padding: 0;
+    line-height: inherit;
+    vertical-align: baseline;
+    text-align: inherit;
+}
+.chip button.close{
+    padding: 0 0 0 8px;
+    i{
+        font-size: 16px;
+        line-height: inherit;
+    }
+}
+.chip button.button_reset:focus{
+    background-color: transparent;
+    outline: 2px solid $blue-800;
 }
 
 .toolbar{
@@ -210,11 +236,11 @@ textarea.materialize-textarea.valid:focus,
 }
 
 .material-clickable{
-    opacity: 0.5;
     transition: opacity 0.1s cubic-bezier(0.4, 0, 1, 1);
     cursor: pointer;
-    &:hover{
+    &:not(.disabled):hover, &:not(.disabled):focus{
         opacity: 1;
+        transform: scale(1.1);
     }
 }
 
@@ -238,6 +264,12 @@ button.link{
     padding: initial;
     border: initial;
     background-color: initial;
+    color: $blue-600;
+
+    &:hover,
+    &:focus{
+        color: $blue-600;
+    }
 }
 
 .error{
@@ -274,7 +306,8 @@ h5 {
     text-transform: uppercase;
     color: $blue-800;
 }
-.toggleExpand a {
+.toggleExpand a,
+.toggleExpand button {
     color: $blue-800;
 }
 
@@ -343,7 +376,7 @@ h5 {
 }
 
 .help{
-    color: $gray-500;
+    color: $gray-600;
     cursor: help;
 }
 
@@ -389,7 +422,9 @@ h5 {
     justify-content: space-between;
     flex-wrap: wrap;
     .title {
+        font-size: 20px;
         word-break: break-all;
+        margin:0;
         margin-right: 15px;
     }
     .btn{
@@ -502,7 +537,7 @@ input[type="checkbox"]:not(.switch-input):checked+span:before, li.checkbox.selec
 }
 
 input[type="checkbox"]:not(.switch-input):checked:disabled+span{
-    color: $gray-500;
+    color: $gray-600;
 }
 
 input[type="checkbox"]:not(.switch-input):checked:disabled+span:before{
@@ -513,7 +548,7 @@ input[type="checkbox"]:not(.switch-input):checked:disabled+span:before{
 textarea.materialize-textarea{
     min-height: 3em;
     &::placeholder {
-        color: $blue-200;
+        color: #5A6E77;
     }
 }
 input[type="radio"]:not(:checked)+span:before,
@@ -582,6 +617,18 @@ input[type="radio"].with-gap:checked+span:after{
 
 .doubleLinks{
     position: relative;
+    button{
+        // strip native <button> chrome so these render like the <a> links they replaced
+        appearance: none;
+        -webkit-appearance: none;
+        background: transparent;
+        border: none;
+        padding: 0;
+        font: inherit;
+        text-align: left;
+        color: $blue-800;
+        cursor: pointer;
+    }
     .currentTabLink{
         display: block;
         position: relative;
@@ -665,7 +712,6 @@ input[type="radio"].with-gap:checked+span:after{
     opacity: 0.6;
     text-align: center;
     padding: 50px;
-    color: grey;
     .title{
         opacity: 0.8;
         font-size: 2.3em;
@@ -704,7 +750,7 @@ input[type="radio"].with-gap:checked+span:after{
         &.htmlTooltip{
             line-height: 1.3em;
             a{
-                color: #82daff;
+                color: $blue-300;
                 text-decoration: underline;
             }
             &.tooltipLoading{
@@ -846,11 +892,28 @@ input[type="radio"].with-gap:checked+span:after{
         &.dropdown-sub a{
             padding-left: 28px;
         }
-        > a{
+        > a,
+        > button{
             color: $blue-800;
             white-space: nowrap;
             > i{
                 font-size: 24px
+            }
+        }
+        > button{
+            display: block;
+            font-size: 16px;
+            line-height: 22px;
+            padding: 14px 16px;
+            > i{
+                float: left;
+                width: 24px;
+                height: inherit;
+                line-height: inherit;
+
+            }
+            > .ske-icons {
+                margin: 0 24px 0 0;
             }
         }
         &:not(.disabled){
@@ -871,6 +934,14 @@ input[type="radio"].with-gap:checked+span:after{
     }
     .chip{
         background-color: $blue-100;
+    }
+
+    .progress{
+        background-color: $blue-200;
+        .indeterminate,
+        .determinate{
+            background-color: $blue-800;
+        }
     }
 }
 
@@ -1023,10 +1094,25 @@ body .f-tall._t{
     font-size: 1.3em;
 }
 
-.SkE .dropdown-content li>a>i{
+.SkE .dropdown-content li>button>i{
     // fix for wrong dropdown content width calculations
     vertical-align: middle;
     float: none;
+}
+
+.SkE .dropdown-content li > button{
+    padding: 14px 16px;
+    line-height: 22px;
+    background: none;
+    border: none;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.SkE .dropdown-content:not(.horizontalDropdown) li:not(.doubleLinks) > button{
+    display: block;
+    width: 100%;
 }
 
 span.badge{
@@ -1055,7 +1141,7 @@ span.badge{
             vertical-align: middle;
         }
     }
-    >a{
+    >a, >button{
         height: 32px;
         &:first-child i {
             line-height: 32px;
@@ -1080,7 +1166,7 @@ span.badge{
     body {
         font: 9pt/1.5 Arial, sans-serif !important;
     }
-    * {
+    *:not(.jqcloud-word) {
         background-color: transparent !important;
         color: black !important;
         word-break: normal !important;
@@ -1122,6 +1208,7 @@ span.badge{
     .frequencyOptions,
     .collocations-result .btn,
     thesaurus-ske-visualization .card-content,
+    thesaurus-visualizations .tabs,
     alt-lposlist .material-icons,
     sketchdiff-gramrel thead tr:first-child,
     sketchdiff-gramrel .ifmenu,
@@ -1230,14 +1317,19 @@ span.badge{
     user-select: none;
     -moz-user-select: none;
 }
-.annot {
+.page-concordance .annotbox{
     background-color: $green-300;
+    &:focus{
+        background-color: $green-300;
+        outline: 2px solid $green-700;
+        outline-offset: 1px;
+    }
 }
 .annotbox {
     cursor: pointer;
     padding: 2px 3px;
-    font-size: 75%;
-    font-weight: bold;
+    font-size: 75% !important;
+    font-weight: bold !important;
     outline: none;
 }
 .annotmenu {
@@ -1248,8 +1340,12 @@ span.badge{
     max-width: 300px;
 }
 // Workaround of Safari rounding issue
-.tabs .tab a {
+.tabs .tab button {
     margin-right: 1px;
+}
+
+.ui-tabs .tabs button {
+    opacity: 0.8;
 }
 
 .aboutLeftCol {
@@ -1270,4 +1366,145 @@ span.badge{
         width: 100%;
         margin-bottom: 2rem;
     }
+}
+
+/* Hide the arrows of number input for Chrome, Edge, and Safari */
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+/* Hide the arrows for Firefox */
+input[type="number"] {
+  -moz-appearance: textfield;
+}
+
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: auto;
+}
+
+.skip-link:focus {
+  position: absolute;
+  left: 1rem;
+  top: 1rem;
+  background-color: #f0f8ff;
+  color: $blue-800;
+  padding: 0.75rem 1rem;
+  border-radius: 8px;
+  border: 1px solid $blue-800;
+  z-index: 1000;
+  text-decoration: none;
+  outline: 2px solid $blue-800;
+}
+
+#maincontent:focus {
+  outline: none;
+}
+
+.accessibility-color{
+   color: #697F9B !important;
+}
+.placeholder-accessibility::placeholder{
+   color: #476876 !important;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  color: black !important
+}
+
+.h3-styles {
+    color: $gray-500;
+    text-align: center;
+    padding: 80px;
+    font-size: 2.92rem;
+    line-height: 110%;
+    margin: 1.9466666667rem 0 1.168rem 0;
+}
+
+.h4-styles {
+    font-size: 2.28rem;
+    line-height: 110%;
+    margin: 1.52rem 0 0.912rem 0;
+}
+
+.h5-styles {
+    font-size: 1.64rem;
+    line-height: 110%;
+    margin: 1.0933333333rem 0 0.656rem 0;
+    text-transform: uppercase;
+    color: #004b69;
+}
+
+.h6-styles {
+    font-weight: 400;
+    font-size: 1.15rem;
+    line-height: 110%;
+    margin: 0.7666666667rem 0 .46rem 0;
+}
+
+.button_reset {
+    background: none; 
+    border: inherit;
+    font: inherit; 
+    color: inherit;
+    cursor: pointer;
+    text-transform: inherit;
+}
+
+.button_reset:active {
+    background: none; 
+    transform: none;
+}
+
+.button_reset:focus {
+    background-color:rgba(0, 0, 0, 0.1);
+    transform: none;
+    border: inherit;
+}
+
+sup{
+    font-size:  0.85em !important;
+}
+
+.hotkeys-switch-row {
+    display: flex;
+    gap: 12px;             
+}
+
+.hotkeys-off,
+.hotkeys-on {
+    font-size: 14px;
+    color: #666;
+}
+
+.create_ca_icons {
+    color: #0192d8;
+    text-decoration: none;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.dropdown-content li.disabled {
+    cursor: not-allowed;
+}
+
+button.disabled i, button[disabled] i {
+    color: $gray-500 !important;
+}
+
+button.disabled, button[disabled] {
+    cursor: default;
+    pointer-events: none;
+    color: $gray-500 !important;
 }

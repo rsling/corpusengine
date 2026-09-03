@@ -1,5 +1,6 @@
 /*!
  * jQCloud 2.0.3
+ * Documentation: https://mistic100.github.io/jQCloud/
  * Copyright 2011 Luca Ongaro (http://www.lucaongaro.eu)
  * Copyright 2013 Daniel White (http://www.developerdan.com)
  * Copyright 2014-2017 Damien "Mistic" Sorel (http://www.strangeplanet.fr)

@@ -50,14 +50,14 @@
                     class="lever-right">
             </ui-switch>
             <br>
-            <button class="btn detailsBtn" onclick={onLineDetailsClick}>
-                <i class="material-icons right">settings</i>
+            <button type="button" class="btn detailsBtn" onclick={onLineDetailsClick}>
+                <i class="material-icons notranslate right">settings</i>
                 {_("lineDetails")}
             </button>
         </div>
     </div>
     <div class="primaryButtons">
-        <a class="btn btn-primary" id="btnViewSave" onclick={onSaveClick}>{_("save")}</a>
+        <button type="button" class="btn btn-primary" id="btnViewSave" onclick={onSaveClick}>{_("save")}</button>
     </div>
     <floating-button on-click={onSaveClick}
             periodic=1

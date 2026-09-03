@@ -14,7 +14,7 @@
                     class="cardBtn card-panel"
                     onclick={onLinkClick}>
                 <span class="iconContainer">
-                    <i class="material-icons">insert_drive_file</i>
+                    <i class="material-icons notranslate">insert_drive_file</i>
                     <span>txt</span>
                 </span>
                 <div class="title">{_("plainText")}</div>
@@ -24,7 +24,7 @@
                     class="cardBtn card-panel"
                     onclick={onLinkClick}>
                 <span class="iconContainer">
-                    <i class="material-icons">insert_drive_file</i>
+                    <i class="material-icons notranslate">insert_drive_file</i>
                     <span>vert</span>
                 </span>
                 <div class="title">{_("ca.downloadVertTitle")}</div>
@@ -33,7 +33,7 @@
             <a href={linkPrefix + "?format=tmx&aligned=" + corpus.aligned[0]}
                     class="cardBtn card-panel {disabled: !corpus.aligned.length}">
                 <span class="iconContainer">
-                    <i class="material-icons">insert_drive_file</i>
+                    <i class="material-icons notranslate">insert_drive_file</i>
                     <span>tmx</span>
                 </span>
                 <div class="title">TMX</div>
@@ -42,10 +42,10 @@
         </div>
         <div>
             <div if={!showSettings} class="center-align">
-                <a class="btn btn-flat noCapitalization" onclick={onShowSettings}>
+                <button type="button" class="btn btn-flat noCapitalization" onclick={onShowSettings}>
                     {_("moreSettings")}
-                    <i class="material-icons right">arrow_drop_down</i>
-                </a>
+                    <i class="material-icons notranslate right" aria-hidden="true">arrow_drop_down</i>
+                </button>
             </div>
 
             <div if={showSettings} class="center-align" style="width: 500px; margin: auto;">
@@ -54,7 +54,7 @@
                         riot-value={fileStructure}
                         on-change={onFileStructureChange}></ui-input>
                 &nbsp;
-                <i class="material-icons help tooltipped"
+                <i class="material-icons notranslate help tooltipped"
                         data-tooltip={_("structNameForFilesTip")}
                         style="vertical-align: middle;">help</i>
             </div>

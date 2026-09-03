@@ -1,12 +1,18 @@
 <result-options-annot class="result-options-annot">
     <div>
-        {_("annotDesc")}
+        {_("annotDesc")} 
+        <a class="link inline-flex"
+                href="https://www.sketchengine.eu/guide/manual-annotation-skema/"
+                target="_blank"
+                rel="noopener noreferrer">
+                {_("moreInformation")} <i class="helpIcon material-icons notranslate mr-6 ml-1">help_outline</i>
+        </a>
     </div>
     <ui-input size="20" id="annotconc" label-id="an.annotconcLabel"
             riot-value={annotconc}
             if={!data.annotconc} on-change={onAnnotConcChange}>
     </ui-input>
-    <p id="amt" if={data.annotconc}>{_("an.annotationModeText")}</p>
+    <p id="amt" if={data.annotconc} class="mt-4">{_("an.annotationModeText")}</p>
     <div class="row" if={data.annotconc}>
         <div class="col s12 l9">
             <table class="annotDetails">
@@ -15,7 +21,7 @@
                         <th>{_("an.annotLabel")}</th>
                         <th colspan="2" if={opts.source == "conc"}>{_("an.annotFilter")}</th>
                         <th>{_("an.annotFrequency")}</th>
-                        <th></th>
+                        <th><span class="visually-hidden">{_("actions")}</span></th>
                     </tr>
                 </thead>
                 <tbody>
@@ -24,19 +30,21 @@
                             <span class="annot {sub: label.label.indexOf('.') > 0}">{label.label}</span>
                         </td>
                         <td if={opts.source == "conc"}>
-                            <button disabled={(label.freq <= 0) || disabledFilter}
+                            <button type="button" disabled={(label.freq <= 0) || disabledFilter}
                                       data-tooltip={_("an.posFilter")}
+                                      aria-label={_("an.posFilter")}
                                       class="tooltipped btn btn-small btn-floating filterButton"
                                       onclick={onPFilter}>
-                                  <i class="material-icons">visibility</i>
+                                  <i class="material-icons notranslate" aria-hidden="true">visibility</i>
                             </button>
                         </td>
                         <td if={opts.source == "conc"}>
-                            <button disabled={(label.freq == data.total) || disabledFilter}
+                            <button type="button" disabled={(label.freq == data.total) || disabledFilter}
                                       data-tooltip={_("an.negFilter")}
+                                      aria-label={_("an.negFilter")}
                                       class="tooltipped btn btn-small btn-floating filterButton"
                                       onclick={onNFilter}>
-                                  <i class="material-icons">visibility_off</i>
+                                  <i class="material-icons notranslate" aria-hidden="true">visibility_off</i>
                             </button>
                         </td>
                         <td class="right-align">{label.freq}</td>
@@ -47,35 +55,36 @@
                     <tr if={opts.source == "conc" && disabledFilter}>
                         <td></td>
                         <td colspan="2">
-                              <a href="javascript:void(0);" class="link clearFilter" onclick={onClearFilterClick}>{_("clearFilter")}</a>
+                              <button type="button" class="button_reset link clearFilter" onclick={onClearFilterClick}>{_("clearFilter")}</button>
                         </td>
                         <td colspan="2"></td>
                     </tr>
                 </tbody>
             </table>
             <div class="center-align">
-                <button class="btn btn-floating tooltipped"
+                <button type="button" class="btn btn-floating tooltipped"
                         onclick={addLabel}
+                        aria-label={_("an.addLabel")}
                         data-tooltip={_("an.addLabel")}>
-                    <i class="material-icons">add</i>
+                    <i class="material-icons notranslate" aria-hidden="true">add</i>
                 </button>
             </div>
         </div>
         <div class="col s12 l3 btn-col">
             <a href="#annotation?corpname={window.stores.app.data.corpus.corpname}&annotconc={this.data.annotconc}"
-                    class="btn clearfix">{_("an.manageAnnotations")}</a><br>
-            <button class="btn clearfix"
+                    class="btn clearfix" role="button">{_("an.manageAnnotations")}</a><br>
+            <button type="button" class="btn clearfix"
                     onclick={onSortLabels}
                     if={opts.source == "conc"}>
                 {_("an.annotSortLabels")}
             </button><br>
-            <button class="btn btn-primary clearfix" onclick={onFinishAnnot}>{_("an.endAnnotate")}</button>
+            <button type="button" class="btn btn-primary clearfix" onclick={onFinishAnnot}>{_("an.endAnnotate")}</button>
         </div>
     </div>
 
     <div if={!data.annotconc} class="row center-align">
-        <a href="javascript:void(0);" class="btn"
-                onclick={onInitAnnot}>{_("an.startAnnotate")}</a>
+        <button type="button" class="btn"
+                onclick={onInitAnnot}>{_("an.startAnnotate")}</button>
     </div>
 
     <script>

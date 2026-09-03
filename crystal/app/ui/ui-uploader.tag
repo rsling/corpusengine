@@ -1,15 +1,16 @@
 <ui-uploader class="ui ui-uploader {opts.class}">
     <form class="box">
         <div class="input">
-            <i class="material-icons icon">cloud_upload</i>
+            <i class="material-icons notranslate icon">cloud_upload</i>
             <input type="file"
                     id="{id}"
                     name="files[]"
+                    aria-label={opts.label || opts.name}
                     class="file"
                     data-multiple-caption="{count} files selected"
                     multiple
                     accept={opts.accept}/>
-            <label for="{id}">
+            <label for={id}>
                 <div class="text">
                     <span class="choosefile">{_("ui.chooseFile")}</span>
                     <span class="dragndrop">{_("ui.orDnD")}</span>.
@@ -38,10 +39,10 @@
                     {_("ui.tooLargeFileDesc", [opts.maxFileSize])}
                 </div>
                 <br>
-                <a class="btn btn-flat" onclick={onCloseWarningClick}>
+                <button type="button" class="btn btn-flat" onclick={onCloseWarningClick}>
                     {_("close")}
-                    <i class="material-icons right">close</i>
-                </a>
+                    <i class="material-icons notranslate right" aria-hidden="true">close</i>
+                </button>
             </div>
         </div>
     </form>

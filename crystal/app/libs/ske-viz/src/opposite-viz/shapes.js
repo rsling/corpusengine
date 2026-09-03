@@ -197,7 +197,7 @@ function scoreLegendNumbers(className, params) {
       y: d => d.y + 13,
       fill: d => color(params.legend.color).brighter(0.5),
       fontFamily: d => params.text.font,
-      fontSize: d => 10,
+      fontSize: d => 16,
       textAnchor: d => 'middle',
       alignmentBaseline: d => 'middle',
       text: d => d.text
@@ -214,7 +214,7 @@ function scoreLegendText(className, params) {
       y: d => d.y,
       fill: d => color(params.legend.color).brighter(0.5),
       fontFamily: d => params.text.font,
-      fontSize: d => 10,
+      fontSize: d => 16,
       textAnchor: (d, i) => {
         if (i === 0) {
           return 'start';

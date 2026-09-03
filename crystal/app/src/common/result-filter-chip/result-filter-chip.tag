@@ -1,13 +1,13 @@
 <result-filter-chip class="result-filter-chip">
     <span if={data.search_query !== ""}
             class="chip cursor-pointer"
-            onclick={onChipClick}>
+            onclick={onChipClick} role="button" tabindex="0" onkeydown={SkE.activateOnKey}>
         <span class="truncate"
                 onmouseover={showTooltip}>
             {_("filter")},&nbsp;{_(data.search_mode)}&nbsp;<span class="red-text">{data.search_query}</span>
         </span>
         <i class="close material-icons"
-                onclick={onCloseClick}>close</i>
+                onclick={onCloseClick} role="button" tabindex="0" onkeydown={SkE.activateOnKey} aria-label={_("close")}>close</i>
     </span>
 
 

@@ -1,14 +1,15 @@
 <kwicsen class="kwicsen" data-value={sel}>
-    <a id="kwicsen_chip"
+    <button type="button" 
+            id="kwicsen_chip"
             ref="link"
+            disabled={opts.disabled}
             class="chip tooltipped {disabled: opts.disabled}"
-            href="javascript:void(0);"
             data-target="kwicsen_list"
             data-tooltip={options[sel].tooltip}
             onclick={onKwicSenClick}>
         {options[sel].label}
-        <i class="material-icons">arrow_drop_down</i>
-    </a>
+        <i class="material-icons notranslate" aria-hidden="true">arrow_drop_down</i>
+    </button>
     <ul id="kwicsen_list" class="dropdown-content">
         <li onclick={onClick} class="tooltipped" data-tooltip={options[altSel].tooltip}>
             <a pos={altSel}>

@@ -5,12 +5,11 @@
                 on-change={onUserChange}
                 on-input={onUserInput}
                 on-submit={onLoginAsClick}></user-list>
-        <a id="btnDialogLoginAs"
+        <button type="button" id="btnDialogLoginAs"
             class="btn white-text"
             ref="btn"
-            href="javascript:void(0);"
             onclick={onLoginAsClick}
-            style="margin-left: 20px;position: relative; top:-1px;">{_("loginAs")}</a>
+            style="margin-left: 20px;position: relative; top:-1px;">{_("loginAs")}</button>
     </div>
 
     <script>

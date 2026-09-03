@@ -6,7 +6,7 @@
                     {opts.label}
                     <sup if={opts.tooltip}>?</sup>
                 </span>
-                <i class="material-icons helpIcon material-clickable" if={opts.tooltipHtml} ref="helpIcon" onclick={onHelpIconClick}>help_outline</i>
+                <i class="material-icons notranslate helpIcon material-clickable" if={opts.tooltipHtml} ref="helpIcon" onclick={onHelpIconClick} role="button" tabindex="0" onkeydown={SkE.activateOnKey} aria-label={_("help")}>help_outline</i>
                 <lazy-dialog if={opts.helpDialog} file={opts.helpDialog}></lazy-dialog>
                 <i ref="icon" class="material-icons arrow {rotate: isOpen}">keyboard_arrow_down</i>
             </div>

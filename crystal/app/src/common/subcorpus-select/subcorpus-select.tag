@@ -14,13 +14,13 @@
                 ref="lock"
                 onclick={onLockToggleClick}
                 class="material-icons material-clickable scsTooltip {disabled: opts.disabled || opts.riotValue === ''} {locked: locked}"
-                data-tooltip={_("keepSubcorpusTip")}>
+                data-tooltip={_("keepSubcorpusTip")} role="button" tabindex="0" onkeydown={SkE.activateOnKey}>
             {locked ? "lock" : "lock_open"}
         </i>
         <i if={hasTextTypes && !isAnonymous}
                 class="material-icons material-clickable scsTooltip {disabled: opts.disabled}"
                 onclick={onAddClick}
-                data-tooltip={_("createSubcorpusTip")}>
+                data-tooltip={_("createSubcorpusTip")} role="button" tabindex="0" onkeydown={SkE.activateOnKey} aria-label={_("add")}>
             add
         </i>
     </div>
@@ -35,7 +35,7 @@
         require("./subcorpus-select.scss")
 
         this.isFullAccount = Auth.isFullAccount()
-        this.isAnonymous = Auth.isAnonymous()
+        this.isAnonymous = Auth.isAnonymous() || !Auth.hasSkeLicence()
         this.tooltipClass = ".scsTooltip"
         this.mixin("tooltip-mixin")
 

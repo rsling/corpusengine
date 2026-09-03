@@ -6,7 +6,7 @@
 
 .caSupportedFormats{
     font-size: 13px;
-    color: $gray-400;
+    color: $gray-600;
     position: relative;
 }
 
@@ -22,14 +22,14 @@
             color: black;
         }
         .breadcrumb{
-            color: $blue-200;
+            color: $gray-500;
             text-transform: uppercase;
             &.active{
                 color: $blue-800;
                 font-weight: 500;
             }
             &::before{
-                color: $blue-200;
+                color: $gray-500;
             }
         }
     }

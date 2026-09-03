@@ -9,10 +9,10 @@
             &.size{
                 text-align: right;
                 font-size: 12px;
-                opacity: 0.6;
             }
             &:last-child{
                 width: 1px;
+                opacity: 0.6;
             }
             &:first-child{
                 word-break: break-word;

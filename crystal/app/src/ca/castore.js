@@ -3,6 +3,7 @@ const {AppStore} = require("core/AppStore.js")
 const {StoreMixin} = require("core/StoreMixin.js")
 const {AsyncResults} = require("core/asyncresults.js")
 const {Url} = require("core/url.js")
+const {Auth} = require("core/Auth.js")
 require("./ca-space-dialog.tag")
 
 class CAStoreClass extends StoreMixin {
@@ -188,6 +189,20 @@ class CAStoreClass extends StoreMixin {
             },
             fail: (payload) => {
                 SkE.showError(payload.error == "INVALID_FORMAT" ? _("grammarInvalidFormat") : payload.error)
+            }
+        })
+    }
+
+    updateCorpusConfiguration(corpus_id, config){
+        return Connection.get({
+            url: window.config.URL_CA + "corpora/" + corpus_id + "/configure",
+            xhrParams: {
+                method: "POST",
+                contentType: "application/json",
+                data: JSON.stringify(config)
+            },
+            fail: payload => {
+                SkE.showToast("corpusConfigNotSaved")
             }
         })
     }
@@ -641,25 +656,6 @@ class CAStoreClass extends StoreMixin {
         this._stopAsyncResults("log")
     }
 
-    turnOffExpertMode(){
-        Connection.get({
-            url: window.config.URL_CA + "corpora/" + this.corpus.id,
-            loadingId: "EXPERT_MODE_OFF",
-            xhrParams: {
-                method: "PUT",
-                contentType: "application/json",
-                data: JSON.stringify({expert_mode: false})
-            },
-            done: () => {
-                this.corpus.expert_mode = false
-                this.trigger("expertModeOff")
-            },
-            fail: payload => {
-                SkE.showError(_("ca.updateCorpusError"), getPayloadError(payload))
-            }
-        })
-    }
-
     _startFilesChecking(corpus_id){
         this.data.files.forEach(file => {
             if(file.vertical_progress > 0 && file.vertical_progress < 100){
@@ -698,6 +694,7 @@ class CAStoreClass extends StoreMixin {
     }
 
     _uploadNextFile(corpus_id){
+        let space = Auth.getSpace()
         if(this.data.filesToUpload.length){
             let delayTime = 2500
             if(this.data.totalFiles <= 20 ){
@@ -728,8 +725,7 @@ class CAStoreClass extends StoreMixin {
                                 })
                             } else if(error == "UPLOAD_LIMIT_EXCEEDED"){
                                 Dispatcher.trigger("openDialog", {
-                                    tag: "external-text",
-                                    opts: {text: "daily_tagging_exceeded.html"}
+                                    content: _("uploadLimitError", [space.upload_limit.limit, new Date(space.upload_limit.end_date) - new Date() > 0 ? "on " + space.upload_limit.end_date : "at midnight (Central Europe time zone)"])
                                 })
                             }
                             this.data.filesToUpload = []
@@ -1127,11 +1123,25 @@ class CAStoreClass extends StoreMixin {
         if(this.corpus.compiled && !AppStore.get("corpus.needs_recompiling")){
             AppStore._loadCorpusCA(this.corpus.corpname)
             AppStore.one("corpusChanged", () => {
-                Dispatcher.trigger('openDialog', {
-                    small: true,
-                    title: _("db.toCompileTitle"),
-                    content: _("changedRecompile")
-                })
+                if (this.corpus.hasAnnotations) {
+                    Dispatcher.trigger("openDialog", {
+                        content: _("needsRecompileButAnnotated"),
+                        small: 1,
+                        buttons: [{
+                                label: _("ca.showAnnotations"),
+                                class: "btn-primary",
+                                onClick: () => {
+                                Dispatcher.trigger("ROUTER_GO_TO", "annotation", { corpname: this.corpus.corpname })
+                                }
+                        }]
+                    })
+                } else {
+                    Dispatcher.trigger('openDialog', {
+                        small: true,
+                        title: _("db.toCompileTitle"),
+                        content: _("changedRecompile")
+                    })
+                }
             })
         }
     }

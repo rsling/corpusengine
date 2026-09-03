@@ -13,7 +13,7 @@
             on-submit={onRandomSampleSubmit}
             size=8></ui-input>
         &nbsp;
-        <a id="btnGoSample" class="btn btn-primary" onclick={onRandomSampleSubmit}>{_("go")}</a>
+        <button type="button" id="btnGoSample" class="btn btn-primary" onclick={onRandomSampleSubmit}>{_("go")}</button>
     </div>
 
     <script>

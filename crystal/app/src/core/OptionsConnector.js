@@ -39,10 +39,6 @@ const update = (args) => {
     return _get(args, window.config.URL_BONITO + "set_user_options")
 }
 
-const reset = (args) => {
-    return _get(args, window.config.URL_BONITO + "reset_user_options")
-}
-
 const _get = (args, url) => {
     return Connection.get({
         loadingId: args.loadingId,
@@ -113,6 +109,5 @@ const _getData = (args) => {
 
 module.exports = {
     get,
-    update,
-    reset
+    update
 }

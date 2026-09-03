@@ -1,9 +1,11 @@
 <concordance-filter-form class="concordance-filter-form">
-    <a onclick={onResetClick}
+    <button type="button" 
+            onclick={onResetClick}
             data-tooltip={_("resetOptionsTip")}
             class="cffTooltip resetOptions btn btn-floating btn-flat">
-        <i class="material-icons color-blue-800">settings_backup_restore</i>
-    </a>
+        <i class="material-icons notranslate color-blue-800" aria-hidden="true">settings_backup_restore</i>
+        <span class="visually-hidden">{_("resetOptionsTip")}</span>
+    </button>
     <div class="filterRow dividerBottomDotted">
         <div class="flexContainer">
             <div class="inline-block" style="flex: 3;">
@@ -87,7 +89,7 @@
 
 
     <div class="primaryButtons">
-        <a id="btnGoFilter" class="btn btn-primary leftPad" disabled={isSearchDisabled} onclick={onSubmit}>{_("go")}</a>
+        <button type="button" id="btnGoFilter" class="btn btn-primary leftPad" disabled={isSearchDisabled} onclick={onSubmit}>{_("go")}</button>
     </div>
 
     <floating-button disabled={isSearchDisabled}

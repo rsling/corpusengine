@@ -1,8 +1,8 @@
-<side-nav onmouseenter={onmouseenter} onmouseleave={onmouseleave}>
+<side-nav onmouseenter={onmouseenter} onmouseleave={onmouseleave} role="navigation" aria-label="Side navigation">
     <ul id="side-nav" class="sidenav fixed no-autoinit {right-aligned: isRTL}">
         <li id="navMain">
-            <a href={logoLink} class="{noSkeLogo: window.config.NO_SKE}">
-                <span class="logo"></span>
+            <a href={logoLink} class="{noSkeLogo: window.config.NO_SKE}" aria-label="Go to home page">
+                <span class="logo" style="background-image: url('{window.config.CDN_URL_PREFIX}images/{window.config.NO_SKE ? `logo_noske_uk.png` : `logo_white_300_uk.png`}');"></span>
             </a>
         </li>
         <li if={isAcademic}
@@ -11,8 +11,9 @@
                 {_("academicUseOnly")}
                 <a href={externalLink("academicSubscription")}
                         target="_blank"
-                        class="inlineBlock white-text">
-                    <i class="material-icons material-clickable">open_in_new</i>
+                        class="inlineBlock"
+                        aria-label={_("openInNewTab")}>
+                    <i class="material-icons notranslate material-clickable" aria-hidden="true">open_in_new</i>
                 </a>
             </div>
         </li>
@@ -21,8 +22,8 @@
                 data-page="{link.page}"
                 data-position="right"
                 data-tooltip={getLinkTooltip(link)}>
-            <a href="#{link.href}" id="side_nav_btn{link.page}" class="sidenav-close" onclick={parent.onLinkClick}>
-                <i class="small {link.class}">{link.icon}</i>
+            <a href="#{link.href}" id="side_nav_btn{link.page}" class="sidenav-close" onclick={parent.onLinkClick} role="button">
+                <i class="small {link.class}" aria-hidden="true">{link.icon}</i>
                 <span class="linkText">{getLabel(link)}</span>
             </a>
         </li>
@@ -60,7 +61,7 @@
                 },
                 {
                     page: "wordsketch",
-                    label: "Word Sketch",
+                    labelId: "wordsketch",
                     class: "ske-icons skeico_word_sketch",
                     disabled: !this.features.wordsketch
                 },
@@ -134,7 +135,7 @@
         }
 
         updateAttributes(){
-            this.isAnonymous = Auth.isAnonymous()
+            this.isAnonymous = Auth.isAnonymous() || !Auth.hasSkeLicence()
             this.isAcademic = Auth.isAcademic()
             this.actualPage = Router.getActualPage()
             this.actualFeature = Router.getActualFeature()

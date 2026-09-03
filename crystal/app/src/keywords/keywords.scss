@@ -19,7 +19,7 @@
     .about-tab {
         padding-top: 5px;
     }
-    .keywords-tab-advanced {
+    .keywords-tab-advanced, .keywords-tab-biterms {
         position: relative;
         .fixedWidthForm{
             @include maxWidthMedium;
@@ -35,19 +35,19 @@
         }
         .featureSettingsRow{
             .card-panel{
+                &.disabled{
+                    pointer-events: none;
+                    opacity: 0.3;
+                }
                 @media screen and (min-width: 991px){
-                    min-height: 275px;
+                    min-height: 365px;
                 }
             }
             .col{
                 padding: 0.2em;
             }
         }
-        .hideDividersMedDown{
-            @media screen and (max-width: 992px){
-                border: none;
-            }
-        }
+        
         .refCorpOption{
             display: flex;
             justify-content: space-between;
@@ -112,6 +112,12 @@
     }
     h5 > span.warn > i.material-icons {
         color: orangered;
+        font-size: 45px;
+    }
+    .warn {
+        display: flex;
+        gap: 1em;
+        margin: 1em;
     }
     .resultsDataNA{
         left: 0;
@@ -142,10 +148,12 @@
             }
         }
     }
-    .totalItems {
-        font-size: 0.9rem;
-    }
 
+    .hideDividersMedDown{
+        @media screen and (max-width: 992px){
+            border: none;
+        }
+    }
     .outdatedTermsWarning{
         max-width: Max(50vw, 700px);
         margin: auto;
@@ -158,6 +166,35 @@
         max-height: 500px;
         @media screen and (max-width: 800px){
             display: none;
+        }
+    }
+
+    .bitermsResults {
+        .cluster{
+            line-height: 1.5em
+        }
+        td{
+            vertical-align: baseline;
+        }
+        .small:not(th) {
+            font-size: 80%;
+            padding-left: 10px;
+        }
+    }
+
+    .bCheckbox{
+        display: inline-block;
+        min-width: 220px;
+    }
+    .bExclude{
+        min-width: 350px;
+    }
+    .bDivider{
+        border-right: 1px solid $gray-300;
+        @media screen and (max-width: 600px){
+            border-right: none;
+            border-bottom: 1px solid $gray-300;
+            margin-bottom: 1rem;
         }
     }
 }

@@ -1,7 +1,8 @@
 <wordlist-tab-advanced class="wordlist-tab-advanced">
-    <a onclick={onResetClick} data-tooltip={_("resetOptionsTip")} class="tooltipped tabFormResetBtn btn btn-floating btn-flat">
-        <i class="material-icons color-blue-800">settings_backup_restore</i>
-    </a>
+    <button type="button" onclick={onResetClick} data-tooltip={_("resetOptionsTip")} class="tooltipped tabFormResetBtn btn btn-floating btn-flat">
+        <i class="material-icons notranslate color-blue-800" aria-hidden="true">settings_backup_restore</i>
+        <span class="visually-hidden">{_("resetOptionsTip")}</span>
+    </button>
     <div class="card-content">
         <div class="mainForm">
             <div class="row">
@@ -55,7 +56,7 @@
                     <div class="row form-horizontal">
                         <div class="col s12">
                             <ui-checkbox label-id="includeNonwords"
-                                disabled={options.histid}
+                                disabled={options.histid || options.filter == "matchingRegex"}
                                 name="include_nonwords"
                                 checked={options.include_nonwords}
                                 on-change={onIncludeNonwordsChange}
@@ -142,8 +143,7 @@
             </div>
         </div>
 
-        <text-types if={!isAnonymous}
-                ref="texttypes"
+        <text-types ref="texttypes"
                 disabled={options.usesubcorp != "" || options.histid}
                 collapsible=1
                 disable-structure-mixing=1
@@ -152,7 +152,7 @@
                 note={options.usesubcorp ?_("subcorpusAndTTWarning") : ""}></text-types>
 
         <div class="primaryButtons searchBtn">
-            <a id="btnGoAdv" class="btn btn-primary" onclick={onSearch}>{_("go")}</a>
+            <button type="button" id="btnGoAdv" class="btn btn-primary" onclick={onSearch}>{_("go")}</button>
         </div>
 
         <floating-button id="btnGoFloat"
@@ -166,14 +166,13 @@
         require("./wordlist-option-display-item.tag")
         require("./wordlist-criteria.tag")
         const {AppStore} = require("core/AppStore.js")
-        const {Auth} = require("core/Auth.js")
         const {UserDataStore} = require("core/UserDataStore.js")
-        const Meta = require("./Wordlist.meta.js")
+        const Meta = require("./Wordlist.meta.js").default
+        const RegexFilterMeta = require('core/Meta/RegexFilter.meta.js').default
 
         this.mixin("feature-child")
         this.mixin("tooltip-mixin")
 
-        this.isAnonymous = Auth.isAnonymous()
 
         addToList(type, obj){
             this.findList.push({
@@ -208,7 +207,7 @@
                     value: item.id,
                     class: "findx",
                     generator: (item) => {
-                        return  `<span class="grey-text">highlight: </span>${item.label} <i class="material-icons right grey-text tooltipped" data-tooltip="t_id:wl_a_highlight" style="font-size:21px;">help_outline</i>`
+                        return  `<span class="grey-text">highlight: </span>${item.label} <i class="material-icons notranslate right grey-text tooltipped" data-tooltip="t_id:wl_a_highlight" style="font-size:21px;">help_outline</i>`
                     }
                 })
             }, this)
@@ -252,6 +251,8 @@
         onResetClick(){
             this.refs.texttypes && this.refs.texttypes.reset()
             this.store.resetGivenOptions(this.options)
+            this.store.setCorpusDefaults()
+            this.updateAttributes()
         }
 
         onFindChange(value, name, label, option){
@@ -260,9 +261,6 @@
             let lpos = AppStore.getLposByValue(this.options.find)
             if(this.options.filter == "all"){
                 this.options.keyword = ""
-            }
-            if (AppStore.data.wattrs.indexOf(value) == -1) {
-                this.options.include_nonwords = false
             }
             if(this.options.histid != (option.type == "findx")){
                 if(option.type == "findx"){
@@ -329,17 +327,12 @@
             this.update()
         }
 
-        turnOnIncludeNonwords(kw) {
-            this.options.include_nonwords = !!kw
-            this.update()
-        }
-
         refreshTextTypesDisabled(){
             this.refs.texttypes && this.refs.texttypes.setDisabled(!!this.options.usesubcorp || this.options.histid)
         }
 
         refreshSearchButtonDisable(){
-            let disabled = (this.options.filter && ((Meta.filters[this.options.filter].keyword && this.options.keyword === "")
+            let disabled = (this.options.filter && ((RegexFilterMeta[this.options.filter].keyword && this.options.keyword === "")
                     || (this.options.filter == "fromList" && this.options.wlfile === "")
                 ))
                 || (this.options.viewAs == 2 && this.options.wlstruct_attr1 == "")

@@ -24,12 +24,12 @@
         </div>
 
         <div class="primaryButtons">
-            <a href="javascript:void(0);"
+            <button type="button"
                     ref="createLinkBtn"
                     class="btn btn-primary"
                     onclick={onCreateLinkClick}>
                 {_("createLink")}
-            </a>
+            </button>
         </div>
     </div>
     <div if={newLink} class="center-align" style="min-height: 150px;">
@@ -38,16 +38,17 @@
             <h3 class="inline-block">ske.li/{newLink.name || newLink.hash}</h3>
         </a>
         <br>
-        <span onclick={onCopyClick} class="btn copyLink">{_("copyAndClose")}</span>
+        <span onclick={onCopyClick} class="btn copyLink" role="button" tabindex="0" onkeydown={SkE.activateOnKey}>{_("copyAndClose")}</span>
     </div>
 
     <br>
     <div class="center-align">
-        <a class="btn btn-flat noCapitalization"
+        <button type="button" 
+                class="btn btn-flat noCapitalization"
                 onclick={onShowLInksToggle}>
             {_("olderLinks")}
-            <i class="material-icons right">{showLinks ? "arrow_drop_up" : "arrow_drop_down"}</i>
-        </a>
+            <i class="material-icons notranslate right" aria-hidden="true">{showLinks ? "arrow_drop_up" : "arrow_drop_down"}</i>
+        </button>
     </div>
 
     <div class="{hidden: !showLinks}">

@@ -1,4 +1,5 @@
 <page-ca class="page-ca ca">
+    <main class="page-ca ca" id="maincontent" tabindex="-1">
     <div class="ca-title dividerBottom">
         <span class="name">{_("corpus")}:</span>
         <span class="corpname">{corpus.name}</span>
@@ -17,7 +18,8 @@
         </span>
         <i if={corpus.user_can_manage}
                 class="material-icons material-clickable ml-3"
-                onclick={onCorpusEditClick}>edit</i>
+                onclick={onCorpusEditClick} role="button" tabindex="0"
+                onkeydown={SkE.activateOnKey} aria-label={_("edit")}>edit</i>
     </div>
 
     <div class="corpusInfo">{corpus.info}</div>
@@ -27,24 +29,27 @@
             <h5 class="inline-block" ref="compilationText">
                 {corpus.isCompiling ? _("compiling") : _("ca.upgrading")}
             </h5>
-            <a id="btnCancelCompilation"
+            <button id="btnCancelCompilation"
                     if={corpus.isCompiling}
+                    type="button"
                     class="btn btn-floating btn-flat"
-                    onclick={onCancelCompilation}>
-                <i class="material-icons grey-text">close</i>
-            </a>
+                    onclick={onCancelCompilation}
+                    aria-label={_("cancel")}>
+                <i class="material-icons notranslate grey-text" aria-hidden="true">close</i>
+            </button>
         </span>
-        <div class="progress">
-            <div class="indeterminate"></div>
-            <br>
+        <div class="compilationProgress">
+            <div class="progress">
+                <div class="determinate" style="width: {getCompilationProgress()}%"></div>
+            </div>
         </div>
         <div class="busyDesc grey-text">{_("ca.corpusBusyDesc")}</div>
     </div>
 
     <div class="options">
         <span each={option in options} class="inline-block {ca-tooltip: option.disabled}" data-tooltip={_("notAllowed")}>
-            <a href={option.href} onclick={option.onclick} id="btnCa{option.id}" class="cardBtn card-panel {disabled: option.disabled} {option.class} {ca-tooltip: option.disabled} {pulse: option.highlight && !option.disabled}">
-                <i class="material-icons {orange-text: option.highlight && !option.disabled}">{option.icon}</i>
+            <a href={option.href} onclick={option.onclick} role="button" id="btnCa{option.id}" class="cardBtn card-panel {disabled: option.disabled} {option.class} {ca-tooltip: option.disabled} {pulse: option.highlight && !option.disabled}">
+                <i class="material-icons notranslate {orange-text: option.highlight && !option.disabled}" aria-hidden="true">{option.icon}</i>
                 <div class="title">{_(option.title)}</div>
                 <div class="desc">{_(option.desc)}</div>
             </a>
@@ -53,12 +58,13 @@
     <div class="clearfix"></div>
 
     <div class="center-align">
-        <a href="#dashboard" class="btn btn-flat">{_("backToDashboard")}</a>
+        <a href="#dashboard" class="btn btn-flat" role="button">{_("backToDashboard")}</a>
     </div>
 
     <script>
         require("./page-ca.scss")
         require("./ca-corpus-download-dialog.tag")
+        const {Auth} = require("core/Auth.js")
         const {AppStore} = require("core/AppStore.js")
         const {CAStore} = require("ca/castore.js")
         const Dialogs = require("dialogs/dialogs.js")
@@ -77,10 +83,6 @@
 
         onDeleteClick(){
             AppStore.deleteCorpus(this.corpus.id)
-        }
-
-        onConfigClick(){
-            Dialogs.showCorpusConfigDialog(this.corpus.id)
         }
 
         onUpgradeClick(){
@@ -124,7 +126,7 @@
                 disabled: this.corpus.isEmpty && !this.corpus.hasDocuments
             }, {
                 id: "addContent",
-                href: "#ca-add-content",
+                onclick: this.onEnlargeClick,
                 icon: "add_circle",
                 title: "enlargeCorpus",
                 desc: "ca.makeBiggerDesc",
@@ -145,7 +147,7 @@
                 disabled: window.config.NO_CA || (this.corpus.id && !this.corpus.user_can_manage)
             }, {
                 id: "compile",
-                href: "#ca-compile",
+                onclick: this.onCompileClick,
                 icon: "build",
                 title: "ca.compile",
                 desc: "ca.compileDesc",
@@ -166,18 +168,21 @@
                 desc: "ca.subcorporaDesc"
             }, {
                 id: "configure",
-                onclick: this.onConfigClick,
+                href: "#ca-config",
                 icon: "settings",
                 title: "configure",
                 desc: "ca.configureDesc",
                 disabled: window.config.NO_CA || !this.corpus.user_can_manage
-            }, {
-                id: "logs",
-                href: "#ca-logs",
-                icon: "description",
-                title: "logs",
-                desc: "ca.logsDesc"
             }]
+            if(Auth.isSuperUser()){
+                this.options.push({
+                    id: "logs",
+                    href: "#ca-logs",
+                    icon: "description",
+                    title: "logs",
+                    desc: "ca.logsDesc"
+                })
+            }
 
             if(!window.config.NO_CA){
                 if(this.corpus.can_be_upgraded && !this.data.upgradeTagsetInProgress &&this.corpus.user_can_manage){
@@ -215,6 +220,43 @@
             this.update()
         }
 
+        showAnnotationWarning(){
+            Dispatcher.trigger("openDialog", {
+                content: _("ca.removeAnnotations"),
+                small: true,
+                buttons: [{
+                    label: _("ca.showAnnotations"),
+                    class: "btn-primary",
+                    onClick: () => {
+                        Dispatcher.trigger("ROUTER_GO_TO", "annotation", { corpname: AppStore.data.corpus.corpname })
+                    }
+                }]
+            })
+        }
+
+        onEnlargeClick(corpus){
+            let hasAnnotations = !!(AppStore.data.corpus && AppStore.data.corpus.hasAnnotations)
+            if (hasAnnotations) {
+                this.showAnnotationWarning() 
+            } else {
+                Dispatcher.trigger("ROUTER_GO_TO", "ca-add-content")
+            }
+        }
+
+        onCompileClick(){
+            let hasAnnotations = !!(AppStore.data.corpus && AppStore.data.corpus.hasAnnotations)
+            if (hasAnnotations) {
+                this.showAnnotationWarning() 
+            } else {
+                Dispatcher.trigger("ROUTER_GO_TO", "ca-compile")
+            }
+        }
+
+        this.getCompilationProgress = () => {
+            let progress = this.corpus && isDef(this.corpus.progress) ? this.corpus.progress : 0
+            return Math.max(0, Math.min(100, progress))
+        }
+
         updateAttributes(){
             this.corpus = CAStore.corpus || {}
             this.data = CAStore.data
@@ -232,12 +274,15 @@
         })
         this.on("mount", () => {
             AppStore.on("corpusChanged", this.update)
+            AppStore.on("corpusStatusChanged", this.update)
         })
 
         this.on("unmount", () => {
             AppStore.off("corpusChanged", this.update)
+            AppStore.off("corpusStatusChanged", this.update)
         })
 
         CAStore.updateUrl()
     </script>
+    </main>
 </page-ca>

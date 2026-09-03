@@ -2,9 +2,9 @@
     <div if={builder.tokens.length}>
         <span class="cb-examples-title tooltipped"
                 data-tooltip={_("resultExampleTip")}
-                onclick={onToggleDisplayClick}>
+                onclick={onToggleDisplayClick} role="button" tabindex="0" onkeydown={SkE.activateOnKey}>
             {_("resultExample")}
-            <i class="material-icons" ref="toggleIcon">
+            <i class="material-icons notranslate" ref="toggleIcon">
                 {showExamples ? "keyboard_arrow_down" : "keyboard_arrow_up"}
             </i>
         </span>
@@ -28,13 +28,13 @@
             </div>
             <div if={loaded && !items.length && !error} class="emptyContent">
                 <virtual if={!activeRequest}>
-                    <i class="material-icons">space_bar</i>
+                    <i class="material-icons notranslate">space_bar</i>
                     <div class="title">{_("emptyConcordance")}</div>
                     <div>{_("emptyConcordanceDesc")}</div>
                 </virtual>
             </div>
             <div if={loaded && error} class="emptyContent">
-                <i class="material-icons">warning</i>
+                <i class="material-icons notranslate">warning</i>
                 <div class="title">
                     error
                 </div>

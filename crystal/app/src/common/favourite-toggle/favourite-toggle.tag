@@ -1,9 +1,11 @@
 <favourite-toggle class="favourite-toggle">
-    <a onclick={onFavouriteToggleClick}
-        data-tooltip={_(isFavourite ? "removeFromFavourite" : "addToFavourite")}
-        class="tooltipped btn btn-floating btn-flat {disabled: opts.disabled, favourite: isFavourite}">
-        <i class="material-icons">{isFavourite ? "star" : "star_border"}</i>
-    </a>
+    <button onclick={onFavouriteToggleClick}
+            type="button"
+            data-tooltip={_(isFavourite ? "removeFromFavourite" : "addToFavourite")}
+            class="tooltipped btn btn-floating btn-flat {disabled: opts.disabled, favourite: isFavourite}">
+        <i class="material-icons notranslate" aria-hidden="true">{isFavourite ? "star" : "star_border"}</i>
+        <span class="visually-hidden">{_(isFavourite ? "removeFromFavourite" : "addToFavourite")}</span>
+    </button>
 
     <script>
         this.mixin("tooltip-mixin")

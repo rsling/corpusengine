@@ -10,6 +10,7 @@
                     name={opts.name}
                     accept={opts.accept}
                     multiple={opts.multiple}
+                    aria-label={opts.label || opts.name || "File input"}
                     onchange={onChange}>
         </div>
         <div class="file-path-wrapper {hidden: opts.hideList}">

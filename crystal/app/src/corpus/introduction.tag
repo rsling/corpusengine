@@ -3,13 +3,13 @@
         <div class="modal-content valign-wrapper" style="height: 70vh">
             <div class="center-align valign" style="margin: auto;">
                 <h1 id="welcome">Welcome!</h1>
-                <img id="intro_logo" src="images/logo_blue.png" loading="lazy">
+                <img id="intro_logo" src="{window.config.CDN_URL_PREFIX}images/logo_blue.png" alt={_("logo")} loading="lazy">
                 <div id="first_time">
                     <h3>First time in our new interface?</h3>
                     <div id="cards">
-                        <div class="hoverable card" style="background-color: #a3f2b1;" name="novice" onclick={onIntroStart}>Yes, show me how to use it in one minute!</div>
-                        <div class="hoverable card" style="background-color: #fae471;" name="existing" onclick={onDismissNow}>Dismiss now, but show up next time.</div>
-                        <div class="hoverable card" style="background-color: #ff8b8b;" onclick={onDismiss}>Dismiss forever.</div>
+                        <div class="hoverable card" style="background-color: #a3f2b1;" name="novice" onclick={onIntroStart} role="button" tabindex="0" onkeydown={SkE.activateOnKey}>Yes, show me how to use it in one minute!</div>
+                        <div class="hoverable card" style="background-color: #fae471;" name="existing" onclick={onDismissNow} role="button" tabindex="0" onkeydown={SkE.activateOnKey}>Dismiss now, but show up next time.</div>
+                        <div class="hoverable card" style="background-color: #ff8b8b;" onclick={onDismiss} role="button" tabindex="0" onkeydown={SkE.activateOnKey}>Dismiss forever.</div>
                     </div>
                 </div>
             </div>

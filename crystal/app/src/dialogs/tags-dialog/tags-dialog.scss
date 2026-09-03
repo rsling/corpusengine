@@ -1,0 +1,16 @@
+@import 'app/styles/constants';
+
+.tags-dialog{
+    .tagLabelButton,
+    .tagValueButton{
+        padding: 0;
+        border: none;
+    }
+    .tagLabelButton{
+        text-align: left;
+    }
+    .tagValueButton{
+        word-break: break-word;
+        color: $blue-730;
+    }
+}

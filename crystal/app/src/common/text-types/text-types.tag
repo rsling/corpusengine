@@ -9,7 +9,9 @@
     </div>
 
     <div if={opts.collapsible} class="collapseToggle"
-                onclick={onCollapsibleClick}>
+                tabindex="0"
+                onclick={onCollapsibleClick}
+                onkeydown={handleKeydown}>
         <span class="tooltipped"
                 data-position="top"
                 data-tooltip="t_id:conc_text_types">
@@ -28,12 +30,13 @@
         <div if={!detail}>
             <div class="toggleExpand hide-on-small-only {disabled: disabled}" if={textTypes.length > 1}>
                 <div>
-                    <a onclick={onToggleExpandAllClick.bind(this, true)}>{_("cc.expandAll")}</a>
-                    <a onclick={onToggleExpandAllClick.bind(this, false)}>{_("cc.collapseAll")}</a>
+                    <button type="button" class="button_reset" onclick={onToggleExpandAllClick.bind(this, true)}>{_("cc.expandAll")}</button>
+                    <button type="button" class="button_reset" onclick={onToggleExpandAllClick.bind(this, false)}>{_("cc.collapseAll")}</button>
                 </div>
             </div>
             <div class="textTypesFlexbox">
                 <text-type each={textType in textTypes} text-type={textType} ></text-type>
+                <structures if={opts.showStructures}></structures>
                 <div each={x in new Array(10)}></div> <!-- fake divs to fix last row layout -->
             </div>
             <div if={!textTypes.length} class="col s12 grey-text">
@@ -61,6 +64,7 @@
         require("./text-type-selection.tag")
         require("./text-type-list.tag")
         require("./text-type-detail.tag")
+        require("./structures.tag")
         require("./text-types.scss")
 
 
@@ -120,8 +124,45 @@
 
         setSelection(selection){
             this.selection = selection
+            this._refreshStructureSelection()
             this.update()
             this._updateLabel()
+        }
+
+        _refreshStructureSelection(){
+            if(!this.opts.showStructures){
+                return
+            }
+            this.structureSelection = null
+            for(let name in this.selection){
+                let values = this.selection[name]
+                if(values && values.length == 1 && values[0] === ""){
+                    this.structureSelection = name
+                    break
+                }
+            }
+            this.disabled = !!this.structureSelection
+            if(this.disabled){
+                this.textTypes.forEach(tt => {
+                    tt.expanded = false
+                })
+            }
+        }
+
+        setStructureSelection(structureName){
+            // structures child selected a structure -> keep it in the selection with an
+            // empty value so it becomes a "sca_<structure>" query param via getQueryFromTextTypes
+            if(this.structureSelection){
+                delete this.selection[this.structureSelection]
+            }
+            this.structureSelection = structureName || null
+            if(this.structureSelection){
+                // a structure cannot be combined with other text types -> it replaces the whole
+                // selection, keeping only the "sca_<structure>" entry (deselecting just drops it)
+                this.selection = {}
+                this.selection[this.structureSelection] = [""]
+            }
+            this.onSelectionChange()
         }
 
         reset(){
@@ -246,6 +287,7 @@
 
         _onReset(){
             this.selection = {}
+            this.structureSelection = null
             this.detail = null
             this.disabled = false
             this.textTypes.forEach((textType) => {
@@ -305,8 +347,8 @@
                 return ret || (isDef(valueObj[key]) && (textType[key] != valueObj[key]))
             }, false)
             Object.assign(textType, valueObj)
-            if(resetValues){
-                // new query, not only loading more items
+            if(resetValues && textType.dynamic){
+                // new query, not only loading more items - only applies to dynamic types
                 textType.Values = []
                 textType.avmaxitems = 50
                 textType.avfrom = 0
@@ -330,6 +372,7 @@
             }
         }
         this._refreshTextTypesDisabled()
+        this._refreshStructureSelection()
 
         _refreshListsHeight(){
             if(this.refs.dialog){
@@ -397,5 +440,12 @@
             TextTypesStore.off("listChanged", this._onTextTypesListChange.bind(this))
             Dispatcher.off("TABS_CHANGED", this.toggleOpen)
         })
+
+        handleKeydown(e) {
+            if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault()
+                this.onCollapsibleClick(e)
+            }
+        }
     </script>
 </text-types>

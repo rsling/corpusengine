@@ -27,10 +27,14 @@ class TextTypesStoreClass {
     getQueryFromTextTypes(selection){
         let query = {}
         for(let textType in selection){
-            if(selection[textType][0].startsWith("%RE%")){
-                query["fsca_"+ textType] = selection[textType][0].substring(4)
+            let values = selection[textType]
+            if(values.length == 1 && values[0] === ""){
+                // structure restriction (from the structures component) -> "sca_<structure>": ""
+                query["sca_"+ textType] = ""
+            } else if(values[0].startsWith("%RE%")){
+                query["fsca_"+ textType] = values[0].substring(4)
             } else{
-                query["sca_"+ textType] = selection[textType]
+                query["sca_"+ textType] = values
             }
         }
         return query

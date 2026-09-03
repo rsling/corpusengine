@@ -17,7 +17,7 @@
         onFeedbackSent(){
             this.sent = true
             this.update()
-            jQuery(".modal-dialog .feedback-dialog").parent().find("h4").html(capitalize(_("success")))
+            jQuery(".modal-dialog .feedback-dialog").parent().find("h2").html(capitalize(_("success")))
             $(".modal-dialog a.sendFeedbackBtn").hide()
         }
 

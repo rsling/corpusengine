@@ -3,7 +3,8 @@
 .cb-start-here{
     font-size: 20px;
     line-height: 1;
-    color: #cacaca;
+    color: $gray-600;
+    margin-top: 10px;
 }
 .cql-builder-dialog{
     display: flex;
@@ -13,12 +14,13 @@
     .cb-dialog-center{
         flex-grow: 100;
     }
+    .cb-cols{
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+    }
     .cb-col{
-        line-height: 70px;
         display: inline-block;
-        height: 70px;
-        margin-bottom: 40px;
-        // for better hover to show close btn
         padding-top: 15px;
         vertical-align: top;
         white-space: nowrap;
@@ -45,7 +47,6 @@
         }
     }
     .cb-tokens-wrapper{
-        //justify-content: center;
         width: 100%;
         text-align: center;
         .btn:not(.btn-primary){
@@ -61,13 +62,13 @@
         text-align: left;
         .cb-token-remove-btn{
             position: absolute;
-            top: -15px;
+            top: -6px;
             right: -15px;
             display: none;
         }
         .cb-token-save-btn{
             position: absolute;
-            bottom: 16px;
+            bottom: -15px;
             right: -15px;
             &.btn{ // just stronger rule
                 opacity: 0.8;
@@ -76,21 +77,30 @@
                 }
             }
         }
+        .edit.cb-has-toolbar ~ .cb-token-remove-btn{
+            top: -32px;
+        }
+        .edit.cb-has-toolbar .cb-warning{
+            top: -14px;
+        }
     }
     .cb-name{
         font-size: 12px;
         line-height: 12px;
-        position: absolute;
-        top: -12px;
-        color: $gray-400;
+        color: $gray-500;
+        position: relative;
+        top: -2px;
     }
     .cqlBuilderNote{
-        color: $gray-400;
+        color: $gray-500;
     }
 }
 .cql-builder-token{
     font-size: 18px;
     &.edit{
+        &.cb-has-toolbar{
+            margin-top: -28px; // - toolbar height
+        }
         .card-panel{
             -webkit-box-shadow: 0 8px 17px 2px rgba(0, 0, 0, .14), 0 3px 14px 2px rgba(0, 0, 0, .12), 0 5px 5px -3px rgba(0, 0, 0, .2);
                     box-shadow: 0 8px 17px 2px rgba(0, 0, 0, .14), 0 3px 14px 2px rgba(0, 0, 0, .12), 0 5px 5px -3px rgba(0, 0, 0, .2);
@@ -119,16 +129,21 @@
         }
     }
     .card-panel{
-        line-height: 75px;
         display: inline-block;
-        height: 75px;
+        padding: 0;
         margin: 0;
-        padding: 0 10px;
         background-color: $blue-100;
-        & > *{
-            line-height: 1;
-            display: inline-block;
-            vertical-align: middle;
+        .cb-token-content{
+            padding: 0 10px;
+            min-height: 70px;
+            display: flex;
+            align-items: center;
+            margin-top: 5px;
+            & > *{
+                line-height: 1;
+                display: inline-block;
+                vertical-align: middle;
+            }
         }
         .ui,
         .input-field{
@@ -186,27 +201,26 @@
         margin: 0 2px;
     }
     .cb-warning{
-        line-height: 24px;
+        line-height: 28px;
         position: absolute;
         z-index: 200;
-        top: 0;
-        left: -12px;
+        top: 12px;
+        left: -24px;
         width: 24px;
-        height: 24px;
+        height: 28px;
     }
     .cb-token-toolbar{
         font-size: 12px;
-        line-height: 20px;
-        padding-top: 3px;
-        text-align: left;
+        padding-right: 7px;
+        display: flex;
         .cb-toolbar-icon{
-            line-height: 24px;
+            line-height: 28px;
             display: inline-block;
-            min-width: 20px;
+            min-width: 32px;
             height: 28px;
             text-align: center;
             vertical-align: middle;
-            opacity: .4;
+            opacity: .6;
             color: $blue-800;
             &:hover:not(.disabled){
                 opacity: 1;
@@ -216,24 +230,20 @@
                 color: $gray-500;
             }
         }
+        .cb-toolbar-info-icon{
+            margin-left: auto;
+        }
         & > span{
-            margin-right: 5px;
             cursor: pointer;
             & > * {
                 line-height: 20px;
                 vertical-align: text-bottom;
             }
             &.active{
+                background-color: $blue-800;
                 .cb-toolbar-icon{
                     opacity: 1;
                     color: #fff;
-                    color: white;
-                    background-color: $green-500;
-                    border-radius: 50%;
-                    line-height: 26px;
-                    height: 26px;
-                    width: 26px;
-                    text-align: center;
                 }
             }
             a i.cb-toolbar-icon {
@@ -250,12 +260,8 @@
             height: 20px;
         }
         .cb-remove-label-btn{
-            font-size: 18px;
-            line-height: 18px;
-            position: relative;
-            top: 2px;
-            vertical-align: text-bottom;
-            color: $gray-500;
+            font-size: 20px;
+            line-height: 28px;
         }
     }
     .cb-block-wrapper{
@@ -325,20 +331,17 @@
     .cb-final-cql{
         flex-grow: 100;
         .label{
-            color: $gray-400;
+            color: $gray-500;
         }
         span:not(.label){
             font-size: 16px;
+            unicode-bidi: bidi-override;
         }
     }
     .cb-cql-buttons{
         white-space: nowrap;
         .btn:not(.disabled) i{
             color: $blue-800;
-            &.active{
-                opacity: 1;
-                color: $green-500;
-            }
         }
     }
     .cb-cql-header{
@@ -382,12 +385,20 @@
             &.cql{
                 font-family: monospace;
                 cursor: pointer;
+                unicode-bidi: bidi-override;
+                .cqlButton{
+                    display: block;
+                    width: 100%;
+                    padding: 0;
+                    border: none;
+                    text-align: left;
+                }
             }
             &.num,
             &.date{
                 font-size: .8em;
                 white-space: nowrap;
-                color: $gray-400;
+                color: $gray-600;
             }
             @media only screen and (max-width:800px){
                 padding: 10px 5px;
@@ -428,6 +439,19 @@
                 white-space: nowrap;
             }
         }
+    }
+}
+
+cql-builder-and-or-icon{
+    display: block;
+    margin: 0 8px;
+    svg{
+        max-width: 35px;
+        max-height: 35px;
+    }
+    path{
+        stroke: #000;
+        stroke-width: 1.5px;
     }
 }
 @media only screen and (max-width:700px){

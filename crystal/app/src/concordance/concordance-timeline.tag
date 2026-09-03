@@ -4,13 +4,27 @@
       <preloader-spinner center={true}/>
    </div>
    <div style="min-height: 400px;">
-      <span if={data.fullsize > 10000000}
-            class="btn btn-floating btn-small red tooltipped left mr-4 cursor-default"
-            data-tooltip={_("timeline10MWarning")}>
-         <i class="material-icons">priority_high</i>
-      </span>
       <external-text text="timelines"/>
-      <div class="flex pl-10 mt-4" style="gap: 30px; flex-wrap: wrap; align-items: top;">
+      <div class="buttons mr-4 right-align" if={!isLoading && items.length > 0}>
+         <span id="btnToggleViewOpts"
+                  class="btn btn-floating btn-flat inline-block vertical-top tooltipped"
+                  data-tooltip={_("changeViewOpts")}
+                  data-position="top">
+               <i class="material-icons notranslate"
+                     onclick={onChartSettingsClick} role="button" tabindex="0" onkeydown={SkE.activateOnKey} aria-label={_("settings")}>
+                  settings
+               </i>
+         </span>
+         <span class="btn btn-floating btn-flat inline-block vertical-top tooltipped"
+                  data-tooltip={_("download")}
+                  data-position="top">
+               <i class="material-icons notranslate" onclick={onChartDownloadClick} role="button" tabindex="0" onkeydown={SkE.activateOnKey} aria-label={_("download")}>
+                  cloud_download
+               </i>
+         </span>
+         <div ref="chartSettings"
+                  class="chartSettings"
+                  style="display: none;">
          <span>
             <ui-checkbox label-id="showAbsFreq"
                   checked={data.t_absfrq}
@@ -37,7 +51,25 @@
                max="100"
                step="1"
                on-change={onThresholdChange}></ui-slider>
+         </div>
+         <div ref="chartDownloads"
+               class="downloads mt-1 align-right"
+               style="display: none;">
+            <button type="button" 
+                  class="btn btn-flat ml-4"
+                  onclick={onPNGDownloadClick}>
+               <i class="material-icons notranslate">image</i>
+               PNG
+            </button>
+            <button type="button"
+                  class="btn btn-flat ml-4"
+                  onclick={onSVGDownloadClick}>
+               <i class="material-icons notranslate">code</i>
+               SVG
+            </button>
+         </div>
       </div>
+
       <div if={error}
             class="center-align">
          <h2 class="grey-text">{_("loadingTimelineFailed")}</h2>
@@ -66,6 +98,7 @@
 
       this.on("mount", () => {
          window.addEventListener('resize', this.onResizeDebounced)
+         this.store.on("search", this.loadData)
       })
 
       this.on("update", () => {
@@ -79,6 +112,7 @@
       })
 
       this.on("before-unmount", () => {
+         this.store.off("search", this.loadData)
          AppStore.off("GOOGLE_CHARTS_LOADED", this.redrawChart.bind(this))
       })
 
@@ -130,6 +164,7 @@
             url: window.config.URL_BONITO + "freqdist",
             data: {
                corpname: this.store.corpus.corpname,
+               usesubcorp: this.data.usesubcorp,
                diaattr: this.data.t_attr,
                ctx: "0~0>0",
                wlattr: "lc",
@@ -184,7 +219,7 @@
             dataTable.addColumn("string", _("period"))
             dataTable.addColumn("number", _("relativeFrequency"))
             dataTable.addColumn("number", ":" + _("noData"))
-            dataTable.addColumn({type: "string", role: "tooltip"});
+            dataTable.addColumn({type: "string", role: "tooltip"})
             this.data.t_absfrq && dataTable.addColumn("number", _("absoluteFrequency"))
             dataTable.addRows(this.getChartData())
 
@@ -256,6 +291,76 @@
          }
       }
 
+      onChartSettingsClick(evt){
+         evt.preventUpdate = true
+         $(this.refs.chartDownloads).slideUp()
+         $(this.refs.chartSettings).slideToggle()
+      }
+
+      onChartDownloadClick(evt){
+         evt.preventUpdate = true
+         $(this.refs.chartSettings).slideUp()
+         $(this.refs.chartDownloads).slideToggle()
+      }
+
+      onPNGDownloadClick() {
+         // Get the chart dimensions
+        let chartDiv = this.refs.chart
+        let width = chartDiv.offsetWidth
+        let height = chartDiv.offsetHeight
+
+        // Get the chart image URI
+        let imageURI = this.chart.getImageURI()
+
+        // Create a canvas
+        let canvas = document.createElement('canvas')
+        let ctx = canvas.getContext('2d')
+
+        // Set canvas dimensions to match the chart
+        canvas.width = width
+        canvas.height = height
+
+        // Draw a white background
+        ctx.fillStyle = 'white'
+        ctx.fillRect(0, 0, canvas.width, canvas.height)
+
+        // Create an image element
+        let img = new Image()
+        img.onload = function () {
+          // Draw the chart image on top of the white background
+          ctx.drawImage(img, 0, 0)
+
+          // Trigger download
+          const link = document.createElement('a')
+          link.href = canvas.toDataURL('image/png')
+          link.download = 'SkE_download.png'
+          link.click()
+        }
+        img.src = imageURI
+      }
+
+      onSVGDownloadClick() {
+         let chartDiv = this.refs.chart
+         let chartSVG = $('svg', chartDiv)[0]
+
+         // Serialize the SVG content
+         const svgData = new XMLSerializer().serializeToString(chartSVG)
+
+         // Create a Blob for the SVG data
+         const blob = new Blob([svgData], { type: 'image/svg+xml;charset=utf-8' })
+
+         // Create a download link
+         const link = document.createElement('a')
+         link.href = URL.createObjectURL(blob)
+         link.download = 'SkE_download.svg'
+
+         // Simulate a click to trigger the download
+         link.click()
+
+         // Cleanup
+         URL.revokeObjectURL(link.href)
+      }
+
       onChartSelect(evt){
          let attrValue = this.getChartData()[this.chart.getSelection()[0].row][0]
          let tmp = this.data.t_attr.split(".")
@@ -266,7 +371,7 @@
             inclkwic: true,
             filfpos: "0",
             filtpos: "0",
-            cql: `[] within <${tmp[0]} ${tmp[1]}="${attrValue}" />`,
+            cql: `[] within <${tmp[0]} ${tmp[1]}="${window.escapeCharacters(attrValue, '"\\')}" />`,
             queryselector: "cqlrow"
          })
       }
@@ -287,6 +392,19 @@
             }
          })
       }
-
    </script>
+
+   <style scoped>
+      .chartSettings{
+         display: flex;
+         gap: 30px;
+         flex-wrap: wrap;
+         align-items: top;
+         justify-content: right;
+      }
+      .buttons i{
+         color: var(--blue-800);
+         vertical-align: bottom;
+      }
+   </style>
 </concordance-timeline>

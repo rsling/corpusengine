@@ -5,30 +5,32 @@
             on-close-click={onSelectedLinesBoxClose}
             get-url-to-result-page={getSelectedLinesBoxUrl}></collfreq-selected-lines-box>
     <virtual if={data.f_hasBeenLoaded || !data.isLoading}>
-        <a href="javascript:void(0);"
-                if={data.total < data.fullsize}
+        <button type="button" if={data.total < data.fullsize}
                 id="frequencyWarning"
                 class="tooltipped warningBtn btn btn-floating {red: !data.random} mr-2"
                 data-tooltip={_(data.random ? "freqRandom10M" : "freqFirst10M")}
-                onclick={onRandomClick}>
-            <i class="material-icons white-text">
+                onclick={onRandomClick}
+                aria-label={_(data.random ? "freqRandom10M" : "freqFirst10M")}>
+            <i class="material-icons notranslate white-text" aria-hidden="true">
                 priority_high
             </i>
-        </a>
+        </button>
         <h4 class="header">{_("frequency")}</h4>
         <span class="headerButtons">
-            <a id="btnNewSearch" class="btn btn-primary" onclick={onToggleShowFormClick}>
+            <button type="button" id="btnNewSearch" class="btn btn-primary" onclick={onToggleShowFormClick}>
                 {_("newSearch")}
-            </a>
-            <a id="btnBackToConcordance" class="btn btn-primary" onclick={store.goBackToTheConcordance.bind(store)}>
+            </button>
+            <button type="button" id="btnBackToConcordance" class="btn btn-primary" onclick={store.goBackToTheConcordance.bind(store)}>
                 {_("backToConcordance")}
-            </a>
+            </button>
         </span>
     </virtual>
     <bgjob-card if={data.jobid}
             is-loading={data.isBgJobLoading}
             desc={data.raw.desc}
-            progress={data.raw.processing}></bgjob-card>
+            progress={data.raw.processing}
+            jobid={data.jobid}
+            notify={data.raw.notifyme}></bgjob-card>
     <div if={!data.f_isEmpty && !data.isLoading && !data.jobid} class="dividerTop center-align">
         <div class="z-depth-1 card-content frequencyOptions">
             <ui-checkbox if={!showRelTtAndRelDens}
@@ -81,7 +83,7 @@
 
     <div if={data.f_error} class="card-panel white">
         <h4 style="margin-top: 0;">
-            <i class="material-icons">error</i>
+            <i class="material-icons notranslate">error</i>
             {_("somethingWentWrong")}
         </h4>
         <div class="red-text">

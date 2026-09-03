@@ -17,15 +17,17 @@
 
     <ul class="pagination {opts.narrow ? 'narrow' : ''}">
         <li class={disabled: actual == 1}>
-            <a href="" onclick={onPageClick.bind(this, 1)}>
-                <i class="material-icons">first_page</i>
-            </a>
+            <button type="button" class="button_reset" onclick={onPageClick.bind(this, 1)}>
+                <i class="material-icons notranslate" aria-hidden="true">first_page</i>
+                <span class="visually-hidden">{_("firstPage")}</span>
+            </button>
         </li>
 
         <li if={showPrevNext} class={disabled: actual == 1}>
-            <a href="" onclick={onPageClick.bind(this, actual - 1)}>
-                <i class="material-icons">chevron_left</i>
-            </a>
+            <button type="button" class="button_reset" onclick={onPageClick.bind(this, actual - 1)}>
+                <i class="material-icons notranslate" aria-hidden="true">chevron_left</i>
+                <span class="visually-hidden">{_("previousPage")}</span>
+            </button>
         </li>
 
         <li class="hide-on-small-only {showTotalPages: pageCount}">
@@ -39,14 +41,16 @@
         </li>
 
         <li if={showPrevNext} class={disabled: actual == pageCount || opts.lastpage}>
-            <a href="" onclick={onPageClick.bind(this, actual + 1)}>
-                <i class="material-icons">chevron_right</i>
-            </a>
+            <button type="button" class="button_reset" onclick={onPageClick.bind(this, actual + 1)}>
+                <i class="material-icons notranslate" aria-hidden="true">chevron_right</i>
+                <span class="visually-hidden">{_("nextPage")}</span>
+            </button>
         </li>
         <li if={pageCount > 1} class={disabled: actual == pageCount || opts.lastpage}>
-            <a href="" onclick={onPageClick.bind(this, pageCount)}>
-                <i class="material-icons">last_page</i>
-            </a>
+            <button type="button" class="button_reset" onclick={onPageClick.bind(this, pageCount)}>
+                <i class="material-icons notranslate" aria-hidden="true">last_page</i>
+                <span class="visually-hidden">{_("lastPage")}</span>
+            </button>
         </li>
     </ul>
 

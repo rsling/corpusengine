@@ -1,5 +1,5 @@
 <frequency-result-block class="frequency-result-block block_{opts.idx + 1}">
-    <div class="totalItems color-blue-200">
+    <div class="totalItems color-blue-600">
         ({window.Formatter.num(block.total)} {_("wl.items")}, {window.Formatter.num(block.totalfrq)} {_("totalFrq")})
     </div>
     <column-table ref="table"
@@ -47,8 +47,9 @@
                 generator: (item, colMeta) => {
                     let checked = (this.block.selection.indexOf(item.id) != -1) ? 'checked=checked' : ''
                     return `<label>
-                        <input type="checkbox" ${checked}/>
+                        <input type="checkbox" ${checked} aria-label="Select row"/>
                         <span></span>
+                        <span class="visually-hidden">Select row</span>
                     </label>`
                 },
                 onclick: function(item, colMeta, evt) {
@@ -179,7 +180,7 @@
                 "class": "menuColumn",
                 label: "",
                 generator: () => {
-                    return "<a class=\"iconButton btn btn-flat btn-floating\"><i class=\"material-icons menuIcon\" >more_horiz</i></a>"
+                    return "<button type=\"button\" class=\"iconButton btn btn-flat btn-floating\"><i class=\"material-icons menuIcon\" >more_horiz</i></button>"
                 },
                 onclick: function(item, colMeta, evt) {
                     item.block = this.block

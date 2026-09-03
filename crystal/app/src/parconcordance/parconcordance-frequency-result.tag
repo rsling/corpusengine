@@ -47,10 +47,12 @@
                         </div>
                     </td>
                     <td class="menuColumn">
-                        <a class="btn btn-flat btn-floating {small: opts.details}"
-                                onclick={onOpenMenuClick}>
-                            <i class="material-icons menuIcon">more_horiz</i>
-                        </a>
+                        <button type="button" 
+                                class="btn btn-flat btn-floating {small: opts.details}"
+                                onclick={onOpenMenuClick}
+                                aria-label={_("openMenu")}>
+                            <i class="material-icons notranslate menuIcon" aria-hidden="true">more_horiz</i>
+                        </button>
                     </td>
                 </tr>
             </tbody>
@@ -158,7 +160,9 @@
             <bgjob-card if={data.jobid}
                     is-loading={data.isBgJobLoading}
                     desc={data.raw.desc}
-                    progress={data.raw.processing}></bgjob-card>
+                    progress={data.raw.processing}
+                    jobid={data.jobid}
+                    notify={data.raw.notifyme}></bgjob-card>
             <div if={!data.freq_error && !data.jobid}>
                 <div ref="tabs" class="optsContent background-color-blue-100 z-depth-3" style="display: none">
                     <parconcordance-result-options-freq corpname={corpname}></parconcordance-result-options-freq>
@@ -174,12 +178,12 @@
                     </span>
                     <span class="headerButtons">
                         &nbsp;
-                        <a id="btnNewSearch" class="btn btn-primary" onclick={onToggleShowFormClick}>
+                        <button type="button" id="btnNewSearch" class="btn btn-primary" onclick={onToggleShowFormClick}>
                             {_("newSearch")}
-                        </a>
-                        <a id="btnBackToConcordance" class="btn btn-primary" onclick={store.goBackToTheConcordance.bind(store)}>
+                        </button>
+                        <button type="button" id="btnBackToConcordance" class="btn btn-primary" onclick={store.goBackToTheConcordance.bind(store)}>
                             {_("backToConcordance")}
-                        </a>
+                        </button>
                     </span>
                 </h4>
                 <pcfreq-result-block each={block, idx in data.f_items}

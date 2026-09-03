@@ -1,15 +1,16 @@
 <ui-checkbox class="ui ui-checkbox {opts.class}">
-    <label for="{id}_i">
+    <label>
          <input type="checkbox"
             id="{id}_i"
             name={opts.name}
             ref="checkbox"
             checked={opts.checked}
             disabled={opts.disabled}
+            aria-label={opts.ariaLabel || getLabel(opts) || opts.name || "Checkbox"}
             onchange={onChange} />
             <span data-tooltip={ui_getDataTooltip()}
-                    class={tooltipped: opts.tooltip}>
-                {getLabel(opts)}
+                    class="{tooltipped: opts.tooltip} {visually-hidden: !getLabel(opts) && opts.ariaLabel}">
+                {getLabel(opts) || opts.ariaLabel || ""}
                 <sup if={opts.tooltip}>?</sup>
                 <lazy-dialog if={opts.helpDialog} file={opts.helpDialog}></lazy-dialog>
             </span>

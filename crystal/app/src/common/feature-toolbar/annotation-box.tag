@@ -2,9 +2,9 @@
     <div class="z-depth-3 annotationBoxWrapper">
         <div>
             <label class="annotationBoxLabel">{_("an.annotationActive")}</label>
-            <button class="btn" onclick={onShowLabelsClick}>{_("an.annotationActions")}</button>
+            <button type="button" class="btn" onclick={onShowLabelsClick}>{_("an.annotationActions")}</button>
             <a href="#annotation?corpname={window.stores.app.data.corpus.corpname}&annotconc={this.data.annotconc}"
-                    class="btn btn-flat">{_("an.manageAnnotations")}</a>
+                    class="btn btn-flat" role="button">{_("an.manageAnnotations")}</a>
         </div>
     </div>
 

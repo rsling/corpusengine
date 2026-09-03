@@ -13,10 +13,11 @@
             </ui-input>
         </span>
         <div class="primaryButtons">
-            <a  id="btnBasicGoFilter"
+            <button type="button"  
+                    id="btnBasicGoFilter"
                     class="btn btn-primary"
                     disabled={isSearchDisabled}
-                    onclick={onSubmit}>{_("go")}</a>
+                    onclick={onSubmit}>{_("go")}</button>
         </div>
     </div>
 

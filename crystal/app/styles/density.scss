@@ -152,7 +152,8 @@
         line-height: 1rem;
         min-height: 25px;
         & > a,
-        & > span{
+        & > span,
+        & > button{
             line-height: 20px;
             padding: 3px 5px;
         }
@@ -215,14 +216,7 @@
             td,
             th{
                 padding: .1em .5em;
-            }
-            a.btn{
-                font-size: 70%;
-                font-weight: bold;
-                line-height: 1.3rem;
-                height: 1.4rem;
-                padding: .05rem .4rem;
-            }
+            }           
         }
     }
 
@@ -565,7 +559,8 @@
         line-height: 2rem;
         min-height: 35px;
         & > a,
-        & > span{
+        & > span,
+        & > button{
             line-height: 30px;
             padding: 8px 10px;
         }
@@ -630,12 +625,6 @@
             td,
             th{
                 padding: .2rem .8rem;
-            }
-            a.btn{
-                font-size: 90%;
-                line-height: 1.4rem;
-                height: 1.8rem;
-                padding: .2rem .6rem;
             }
         }
     }

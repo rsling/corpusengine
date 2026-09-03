@@ -2,7 +2,8 @@ const {FeatureStoreMixin} = require("core/FeatureStoreMixin.js")
 const {AppStore} = require("core/AppStore.js")
 const {Connection, SSEConnection} = require('core/Connection.js')
 const {Url} = require("core/url.js")
-const Meta = require("./Wordlist.meta.js")
+const Meta = require("./Wordlist.meta.js").default
+const RegexFilterMeta = require('core/Meta/RegexFilter.meta.js').default
 
 class WordlistStoreClass extends FeatureStoreMixin {
     constructor(){
@@ -33,7 +34,7 @@ class WordlistStoreClass extends FeatureStoreMixin {
             wlstruct_attr2: "",
             wlstruct_attr3: "",
             wlicase: true,
-            include_nonwords: false,
+            include_nonwords: true,
             criteria: [],
             exclude: false,
             criteriaOperator: Meta.operators.AND, // criteria joined with AND
@@ -91,7 +92,8 @@ class WordlistStoreClass extends FeatureStoreMixin {
             ["histid", "histid"]
         ]
 
-        this.userOptionsToSave = ["tab", "itemsPerPage", "cols", "diaattr", "showtimelineabs", "timelinesthreshold"]
+        this.userOptionsToSave = ["tab", "itemsPerPage", "cols", "diaattr", "showtimelineabs", "timelinesthreshold",
+            "bars", "onecolumn", "showLineNumbers", "showratio", "showrank"]
     }
 
     search(){ //overrides default
@@ -300,7 +302,7 @@ class WordlistStoreClass extends FeatureStoreMixin {
             }
         }
         if(!isDef(this.userOptions.wlminfreq) && (this.corpus.sizes.tokencount * 1 < 10000000)){
-            this.data.wlminfreq = 0
+            this.data.wlminfreq = 1
         }
     }
 
@@ -325,7 +327,7 @@ class WordlistStoreClass extends FeatureStoreMixin {
 
     getFilterList(tab){
         return Meta.filterList[tab].map((filter) => {
-            return Object.assign({}, Meta.filters[filter])
+            return Object.assign({}, RegexFilterMeta[filter])
         })
     }
 
@@ -351,14 +353,14 @@ class WordlistStoreClass extends FeatureStoreMixin {
                 addValueToList(true, "filter", "filter", options.keyword)
             }
         } else {
-            let filterMeta = Meta.filters[options.filter]
+            let filterMeta = RegexFilterMeta[options.filter]
             let fromList = options.filter == "fromList" ? options.wlfile : options.keyword
             addValueToList(false, "fromList", filterMeta.labelId, fromList)
         }
 
         if(options.criteria.length){
             options.criteria.forEach((criterion) => {
-                addValueToList(false, criterion.filter, Meta.filters[criterion.filter].labelId, criterion.value)
+                addValueToList(false, criterion.filter, RegexFilterMeta[criterion.filter].labelId, criterion.value)
             })
         }
         if(options.wlblacklist){
@@ -384,7 +386,7 @@ class WordlistStoreClass extends FeatureStoreMixin {
         return userOptions
     }
 
-    getRequestUrl(){ // overrides default
+    getRequestUrl(prependBaseUrl = true){ // overrides default
         let method = "wordlist"
         if(this.data.histid){
             method = "findx"
@@ -393,7 +395,9 @@ class WordlistStoreClass extends FeatureStoreMixin {
         } else if(this.data.lpos){
             method = "poswordlist"
         }
-        return window.config.URL_BONITO + method
+        if (prependBaseUrl)
+            return window.config.URL_BONITO + method
+        return method;
     }
 
     getRequestData(){ //overrides default
@@ -405,6 +409,7 @@ class WordlistStoreClass extends FeatureStoreMixin {
             data.wltype = "simple"
             if(this._isTextTypeAnalysis()){
                 data.wlnums = ""
+                data.wlminfreq = 1
                 data.include_nonwords = true
                 data.hierarchical_top_only = this.data.hierarchical_top_only
             } else {
@@ -430,7 +435,7 @@ class WordlistStoreClass extends FeatureStoreMixin {
             data.histid = this.data.find
             data.wlminfreq = this.data.wlminfreq
             data.wlmaxitems = this.data.wlmaxitems
-            data.results_url = window.location.href + '&showresults=1'
+            data.results_url = this.getUrlToResultPage(this._getQueryObject())
         }
         data.wlfile = this._getWlfile()
 
@@ -458,6 +463,8 @@ class WordlistStoreClass extends FeatureStoreMixin {
         let wlpat = ""
         let regex
         let joinWith = options.criteriaOperator == Meta.operators.OR ? "|" : ""
+        let exactMatchRegex = this._getFilterRegex(criteria, "exactMatch")
+        let notContainingRegex = this._getFilterRegex(criteria, "notContaining")
         // conditions to regex have to be added in specific order. Eg. startign with k and ending with a is (k.*)(.*a), not (.*a)(k.*)
         ;["startingWith", "containing", "endingWith", "matchingRegex"].forEach((filter) => {
             regex = this._getFilterRegex(criteria, filter)
@@ -465,6 +472,22 @@ class WordlistStoreClass extends FeatureStoreMixin {
                 wlpat += (wlpat ? joinWith : "") + regex
             }
         })
+        if(exactMatchRegex){
+            if(joinWith){
+                wlpat += (wlpat ? joinWith : "") + exactMatchRegex
+            } else{
+                wlpat = exactMatchRegex
+            }
+        }
+        if(notContainingRegex){
+            if(joinWith){
+                wlpat += (wlpat ? joinWith : "") + notContainingRegex
+            } else if(wlpat){
+                wlpat = notContainingRegex.replace(".*$", "") + wlpat
+            } else{
+                wlpat = notContainingRegex
+            }
+        }
 
         if(!wlpat) {
             wlpat = this.defaults.wlpat
@@ -634,7 +657,7 @@ class WordlistStoreClass extends FeatureStoreMixin {
         if(!criterion){
             return ""
         }
-        let filterMeta = Meta.filters[criterion.filter]
+        let filterMeta = RegexFilterMeta[criterion.filter]
         return criterion.value ? `(${filterMeta.regex.replace("{key}", criterion.value)})` : filterMeta.regex
     }
 

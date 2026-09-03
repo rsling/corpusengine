@@ -11,8 +11,8 @@
             </ui-input>
         </span>
         <div class="primaryButtons" id="ctb_searchButton">
-            <a class="btn btn-primary" disabled={isSearchDisabled}
-                onclick={onSubmit}>{_("go")}</a>
+            <button type="button" class="btn btn-primary" disabled={isSearchDisabled}
+                onclick={onSubmit}>{_("go")}</button>
         </div>
         <floating-button disabled={isSearchDisabled}
                 on-click={onSubmit}

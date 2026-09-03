@@ -18,7 +18,8 @@
         <div if={opts.newsList.length > showLimit}
                 ref="showMoreBtn"
                 class="hidden center ">
-            <button class="btn"
+            <button type="button" 
+                    class="btn"
                     onclick={onShowOlderClick}>show older</button>
         </div>
     </div>

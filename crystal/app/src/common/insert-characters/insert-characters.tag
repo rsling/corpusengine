@@ -3,7 +3,7 @@
     <span each={obj in list}
             class="btn btn-flat {charTooltip: obj.tooltip}"
             data-tooltip={obj.tooltip}
-            onclick={onInsert}>{obj.character}</span>
+            onclick={onInsert} role="button" tabindex="0" onkeydown={SkE.activateOnKey}>{obj.character}</span>
     <script>
         require("./insert-characters.scss")
 

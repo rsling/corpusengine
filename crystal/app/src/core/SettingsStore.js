@@ -73,8 +73,8 @@ class SettingsStoreClass extends StoreMixin {
 
     resetSettings(){
         this._onReset()
-        return OptionsConnector.reset({
-            options: this.getSettingsList(),
+        return OptionsConnector.update({
+            options: this.data.default,
             prefix: "settings_",
             fail: (payload) => {
                 SkE.showToast(_("err.resetSettings") + payload.error)
@@ -101,8 +101,11 @@ class SettingsStoreClass extends StoreMixin {
 
     _onLoaded(payload){
         this.data.user = payload.user
-        if(isDef(payload.user.highcontrast)){
-            this.data.user.highcontrast = payload.user.highcontrast.toLowerCase() == "true"
+        // fix incorrectly saved values
+        if(payload.user.highcontrast == "True"){
+            this.data.user.highcontrast = true
+        } else if(payload.user.highcontrast == "False"){
+            this.data.user.highcontrast = false
         }
         this.trigger("loaded")
     }

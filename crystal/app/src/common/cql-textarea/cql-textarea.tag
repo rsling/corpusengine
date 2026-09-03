@@ -11,8 +11,10 @@
             on-input={onInput}
             on-change={onChange}
             onkeydown={onCqlKeyDown}
+            mixed-direction={corpus.righttoleft}
             style="width: {isCbAllowed ? 'calc(100% - 60px);' : '100%;'}"></ui-textarea>
     <button if={isCbAllowed}
+            type="button"
             class="inline-block btn ui cffTooltip"
             data-tooltip={_("editCQLBtnTip")}
             onclick={onEditCQLBuilderClick}
@@ -24,15 +26,16 @@
             characters={charactersList}
             field=".cql-textarea-{ta_id} textarea"
             on-insert={onCharacterInsert}></insert-characters>
-    <a if={wposOptions.length}
-            href="javascript:void(0);"
+    <button if={wposOptions.length}
+            type="button"
             class="btn white-text vertical-top"
-            onclick={onTagsHelpClick}>{_("tagP")}</a>
+            onclick={onTagsHelpClick}>{_("tagP")}</button>
     <cql-builder ref="builder"
             on-submit={onCQLBuilderSubmit}
             style="vertical-align: top;"></cql-builder>
 
     <script>
+        require("./cql-textarea.scss")
         const {AppStore} = require("core/AppStore.js")
 
         this.tooltipClass = ".cffTooltip"

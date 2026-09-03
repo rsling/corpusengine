@@ -1,7 +1,8 @@
 <collocations-tab-advanced class="collocations-tab-advanced">
-    <a onclick={onResetClick} data-tooltip={_("resetOptionsTip")} class="tooltipped resetOptions btn btn-floating btn-flat">
-        <i class="material-icons color-blue-800">settings_backup_restore</i>
-    </a>
+    <button type="button" onclick={onResetClick} data-tooltip={_("resetOptionsTip")} class="tooltipped resetOptions btn btn-floating btn-flat">
+        <i class="material-icons notranslate color-blue-800" aria-hidden="true">settings_backup_restore</i>
+        <span class="visually-hidden">{_("resetOptionsTip")}</span>
+    </button>
     <div class="columns">
         <collocations-form></collocations-form>
 
@@ -52,7 +53,7 @@
 
     <div class="primaryButtons">
         <br>
-        <a class="btn btn-primary" id="btnCollAGo" onclick={onSearch} disabled={data.c_isLoading}>{_("go")}</a>
+        <button type="button" class="btn btn-primary" id="btnCollAGo" onclick={onSearch} disabled={data.c_isLoading}>{_("go")}</button>
     </div>
     <floating-button on-click={onSearch}
         name="btnGoFloat"

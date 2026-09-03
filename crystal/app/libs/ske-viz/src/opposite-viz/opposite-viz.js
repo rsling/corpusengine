@@ -288,8 +288,10 @@ function OppositeViz(data, params) {
     const radiusCircle1 = _scale.freqRadius(word.words[0].freq);
     const radiusCircle2 = _scale.freqRadius(word.words[1].freq);
 
-    return [
-      {
+    const circles = [];
+
+    if (radiusCircle1 > 0) {
+      circles.push({
         x: word.x + radiusCircle1,
         y: word.y,
         r: radiusCircle1,
@@ -300,8 +302,11 @@ function OppositeViz(data, params) {
         text: word.text,
         wordX: word.x,
         wordY: word.y
-      },
-      {
+      });
+    }
+
+    if (radiusCircle2 > 0) {
+      circles.push({
         x: word.x - radiusCircle2,
         y: word.y,
         r: radiusCircle2,
@@ -312,8 +317,10 @@ function OppositeViz(data, params) {
         text: word.text,
         wordX: word.x,
         wordY: word.y
-      }
-    ];
+      });
+    }
+
+    return circles;
   }
 
   function _createScoreBackground(i) {
@@ -335,20 +342,38 @@ function OppositeViz(data, params) {
     return scoreBackground;
   }
 
+  function _categoryScoreValues(category) {
+    if (category.words.length) {
+      return category.words.map(word => word.score);
+    }
+
+    if (category.info && category.info.words) {
+      return category.info.words.map(word => word.score);
+    }
+
+    return [];
+  }
+
+  function _validExtent(range, fallback) {
+    if (range[0] === undefined || range[1] === undefined || isNaN(range[0]) || isNaN(range[1])) {
+      return fallback;
+    }
+
+    return range;
+  }
+
   function _initScales() {
     // range of freq is an array of arrays - an array for each category
-    const freqRange = extent([].concat(..._range('freq')));
+    const freqRange = _validExtent(extent([].concat(..._range('freq'))), [0, 1]);
 
     // range of sumed freq for each word
-    const sumedFreqRange = extent([].concat(..._sumedFreq()));
+    const sumedFreqRange = _validExtent(extent([].concat(..._sumedFreq())), [0, 1]);
 
     // range of scores is an array of arrays - an array containg score differences
-    let scoreRange = _data.words.map(category => {
-      return category.words.map(word => word.score);
-    });
+    let scoreRange = _data.words.map(category => _categoryScoreValues(category));
 
     // get the extent of the score range
-    scoreRange = extent([].concat(...scoreRange));
+    scoreRange = _validExtent(extent([].concat(...scoreRange)), [-1, 1]);
 
     // update the number of ticks
     const scoreTicks = _getScoreTicks(scoreRange);
@@ -412,9 +437,12 @@ function OppositeViz(data, params) {
         // create circles for each part
         const wordCircles = _createWordCircles(word);
 
+        // skip this word if there are no circles to place
+        if (wordCircles.length === 0) return;
+
         // find out if circles collide
         collided = _rendering.circles[i].find(circle => {
-          return circleCollision(circle, wordCircles[0]) || circleCollision(circle, wordCircles[1]);
+          return wordCircles.some(c => c && circleCollision(circle, c));
         });
 
         // if no collision of circles detected, continue to detect collisions of texts
@@ -423,15 +451,14 @@ function OppositeViz(data, params) {
           const wordText = _createWordText(word);
 
           // find out if texts collide
-          collided = _rendering.texts[i].find(text => {
-            return rectangleCollision(text, wordText);
-          });
+          collided = _rendering.texts[i].find(text =>
+            rectangleCollision(text, wordText)
+          );
 
           // if no collision of circles and texts detected
           if (collided === undefined) {
             // add the circles
-            _rendering.circles[i].push(wordCircles[0]);
-            _rendering.circles[i].push(wordCircles[1]);
+            wordCircles.forEach(c => _rendering.circles[i].push(c));
 
             // add the text
             _rendering.texts[i].push(wordText);

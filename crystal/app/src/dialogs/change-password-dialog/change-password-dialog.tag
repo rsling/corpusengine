@@ -31,19 +31,19 @@
                         ref="newPassword"></ui-input>
                 <small if={newPasswordStatus}>
                     <div class="flex {newPasswordStatus.length ? 'green-text' : 'red-text'}">
-                        <i class="material-icons mr-2 tiny">{newPasswordStatus.length ? 'check' : 'close'}</i>
+                        <i class="material-icons notranslate mr-2 tiny">{newPasswordStatus.length ? 'check' : 'close'}</i>
                         at least 8 characters
                     </div>
                     <div class="flex {newPasswordStatus.small ? 'green-text' : 'red-text'}">
-                        <i class="material-icons mr-2 tiny">{newPasswordStatus.small ? 'check' : 'close'}</i>
+                        <i class="material-icons notranslate mr-2 tiny">{newPasswordStatus.small ? 'check' : 'close'}</i>
                         at least one small letter
                     </div>
                     <div class="flex {newPasswordStatus.capital ? 'green-text' : 'red-text'}">
-                        <i class="material-icons mr-2 tiny">{newPasswordStatus.capital ? 'check' : 'close'}</i>
+                        <i class="material-icons notranslate mr-2 tiny">{newPasswordStatus.capital ? 'check' : 'close'}</i>
                         at least one capital letter
                     </div>
                     <div class="flex {newPasswordStatus.number ? 'green-text' : 'red-text'}">
-                        <i class="material-icons mr-2 tiny">{newPasswordStatus.number ? 'check' : 'close'}</i>
+                        <i class="material-icons notranslate mr-2 tiny">{newPasswordStatus.number ? 'check' : 'close'}</i>
                         at least one number
                     </div>
                 </small>

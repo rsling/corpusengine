@@ -29,6 +29,8 @@ class AppStoreClass extends StoreMixin {
         Dispatcher.on("CA_CORPUS_PROGRESS", this._onCorpusProgressChange.bind(this))
         Dispatcher.on("ON_LOGIN_AS_DONE", this._onLoginAsDone.bind(this))
         Dispatcher.on("LOCALIZATION_CHANGE", this._onLocalizationChange.bind(this))
+
+        this.data.bgJobsAutorefresh = true
     }
 
     getActualFeatureStore(){
@@ -169,17 +171,18 @@ class AppStoreClass extends StoreMixin {
         this.isGoogleChartsLoading = true
     }
 
-    loadBgJobs() {
-        if(Auth.isAnonymous()){
+    loadBgJobs(allJobs) {
+        if(Auth.isAnonymous() || !Auth.hasSkeLicence()){
             return
         }
+        allJobs = allJobs || false
         let self = this
         this.data.bgJobsRequest && this.data.bgJobsRequest.xhr.abort()
         clearTimeout(this.data.bgJobsTimer)
         this.data.bgJobsTimer = null
         Dispatcher.trigger('BGJOBS_LOADING')
         this.data.bgJobsRequest = Connection.get({
-            url: window.config.URL_BONITO + 'jobs?format=json&finished=true',
+            url: `${window.config.URL_BONITO}${allJobs ? "all_jobs" : "jobs"}?format=json&finished=true`,
             done: (payload) => {
                 let isOnBGJobPage = Url.getPage() == "bgjobs"
                 self.data.bgJobsTimer = null
@@ -189,38 +192,37 @@ class AppStoreClass extends StoreMixin {
                     return new Date(b.starttime) - new Date(a.starttime)
                 })
                 let someRunning = false
-                for (let i=0; i<self.data.bgJobs.length; i++) {
-                    let stat = self.data.bgJobs[i].status[0]
-                    let jid = self.data.bgJobs[i].jobid
-                    let previ = self.data.bgJobsPrev.indexOf(jid)
-                    let isJobRunnig = ["R", "D", "S"].includes(stat)
+                self.data.bgJobs.forEach(bgJob => {
+                    let id = bgJob.jobid + bgJob.starttime  // there could be failed/canceled job and running job, both with the same jobid
+                    let previ = self.data.bgJobsPrev.indexOf(id)
+                    let isJobRunnig = ["R", "D", "S"].includes(bgJob.status[0])
                     if (previ >= 0) {
                         if (!isJobRunnig) {
                             self.data.bgJobsNotify = !isOnBGJobPage
-                            SkE.showToast(_("bj.notifyFinish"), 10000)
+                            !allJobs && SkE.showToast(_("bj.notifyFinish"), 10000)
                             self.data.bgJobsPrev.splice(previ, 1)
                         }
                     } else if (isJobRunnig) {
-                        self.data.bgJobsPrev.push(jid)
+                        self.data.bgJobsPrev.push(id)
                     }
                     someRunning = someRunning || isJobRunnig
-                    self.data.bgJobs[i].options = []
-                    let feature = Url.getPage(self.data.bgJobs[i].url)
+                    bgJob.options = []
+                    let feature = Url.getPage(bgJob.url)
                     let store = window.stores[feature]
                     if(store){
-                        self.data.bgJobs[i].feature = feature
-                        let options = Url.getQuery(self.data.bgJobs[i].url)
+                        bgJob.feature = feature
+                        let options = Url.getQuery(bgJob.url)
                         store.searchOptions.forEach(o => {
                             if(isDef(options[o[0]]) && !store.isOptionDefault(o[0], options[o[0]])){
-                                self.data.bgJobs[i].options.push([o[1], options[o[0]]])
+                                bgJob.options.push([o[1], options[o[0]]])
                             }
                         })
                     }
-                }
+                })
                 self.data.bgJobsRequest = null
                 Dispatcher.trigger('BGJOBS_UPDATED', self.data.bgJobs)
-                if (someRunning || isOnBGJobPage) {
-                    self.data.bgJobsTimer = setTimeout(self.loadBgJobs.bind(self), (isOnBGJobPage  ? 10 : 60) * 1000)
+                if (someRunning || (isOnBGJobPage && self.data.bgJobsAutorefresh)) {
+                    self.data.bgJobsTimer = setTimeout(self.loadBgJobs.bind(self, isOnBGJobPage ? allJobs : false), (isOnBGJobPage  ? 10 : 60) * 1000)
                 }
             },
             fail: payload => {
@@ -250,8 +252,11 @@ class AppStoreClass extends StoreMixin {
             console.log("AppStore: Tried to load corpus info with undefined corpname.")
             return
         }
+        this.data.raw.bonito = null
+        this.data.raw.ca = null
         this.data.corpus = null
         this.data.canBeCompiledLoaded = false
+        this.data.isCompRefCorpListReady = false
         !window.config.NO_CA && this._loadCorpusCA(corpname)
         this._loadCorpusBonito(corpname)
     }
@@ -333,6 +338,9 @@ class AppStoreClass extends StoreMixin {
         let actualCorpname = this.getActualCorpname()
         if(!actualCorpname || actualCorpname != corpname){
             let corpus = this.getCorpusByCorpname(corpname)
+            if(!corpus){
+                return false
+            }
             if(this._checkCovid19Corpus(corpus.corpname)){
                 return false
             }
@@ -340,6 +348,7 @@ class AppStoreClass extends StoreMixin {
                 if(corpus.access_level == "ondemand") {
                     if(corpus.terms_of_use) {
                         Dispatcher.trigger("openDialog", {
+                            title: _("termsOfUse"),
                             content: corpus.terms_of_use,
                             small: true,
                             buttons: [{
@@ -557,6 +566,14 @@ class AppStoreClass extends StoreMixin {
         this.data.actualFeatureStore = store
     }
 
+    addPrefixToCorpname(corpname){
+        if(!corpname.startsWith("preloaded") && !corpname.startsWith("user")){
+            let actFullCorpname = this.getActualCorpname() // get preloaded/user prefix
+            return actFullCorpname.substr(0, actFullCorpname.lastIndexOf("/") + 1) + corpname
+        }
+        return corpname
+    }
+
     _checkCovid19Corpus(corpname){
         if((corpname == "preloaded/covid19" && LocalStorage.get("covid19_agreed") == null)
                 || (corpname == "preloaded/covid19_1" && LocalStorage.get("covid19_1_agreed") == null)){
@@ -642,13 +659,15 @@ class AppStoreClass extends StoreMixin {
             languageListLoaded: false,
             canBeCompiledLoaded: false,
             corpusList: [],
+            corpusListAll: [],
+            ignoredSharedCorpora: [],
             subcorpora: [{label: _("fullCorpus"), value: ''}],
             languageList: [],
             langsWithBiterms: [],
             availableLanguageList: [], // languages with at least one corpus actually loaded
             compRefCorpList: [],
+            isCompRefCorpListReady: false,
             actualFeatureStore: null,
-            refKeywordsCorpname: '',
             bgJobs: [],
             bgJobsPrev: [],
             bgJobsNotify: false,
@@ -975,6 +994,10 @@ class AppStoreClass extends StoreMixin {
         if (!this.data.corpusList.length || $.isEmptyObject(tc)) {
             return;
         }
+        if(!this.data.raw.bonito || (!window.config.NO_CA && !this.data.raw.ca)){
+            // wait until corpus is fully loaded
+            return
+        }
         this.data.compRefCorpList = []
 
         const addCorpIntoList = (list, corpus, kwComp, termsComp) => {
@@ -1009,7 +1032,6 @@ class AppStoreClass extends StoreMixin {
             let td = tc.termdef
             let kwComp
             let termsComp
-            let sameLanguage
             let sameTagset
             let sameTermdef
             let sameSuffix
@@ -1017,23 +1039,21 @@ class AppStoreClass extends StoreMixin {
                 if (!c.user_can_read && !c.user_can_refer) return
                 kwComp = this.FEATURE_NA
                 termsComp = this.FEATURE_NA
-                sameLanguage = c.language_id == tc.language_id
-                sameTagset = ti && ti == c.tagset_id
-                sameTermdef = c.termdef && td == c.termdef
-                sameSuffix = td && ((c.termdef.endsWith("wsdef.m4") && td.endsWith("wsdef.m4"))
-                             || (c.termdef.endsWith("termdef.m4") && td.endsWith("termdef.m4")))
-
-                if(sameLanguage && sameTermdef){
-                    termsComp = this.FEATURE_FULL_COMPATIBILITY  // same termdefs and language
-                } else if(sameTagset && sameSuffix){
-                    termsComp = this.FEATURE_PART_COMPATIBILITY // same tagset and file extension
-                }
-                if(sameTagset){
-                    kwComp = this.FEATURE_FULL_COMPATIBILITY
-                } else if(sameLanguage){
-                    kwComp = this.FEATURE_PART_COMPATIBILITY  // just same language
-                }
-                if(kwComp != this.FEATURE_NA || termsComp != this.FEATURE_NA){
+                if(c.language_id == tc.language_id){
+                    sameTagset = ti && ti == c.tagset_id
+                    sameTermdef = c.termdef && td == c.termdef
+                    sameSuffix = td && ((c.termdef.endsWith("wsdef.m4") && td.endsWith("wsdef.m4"))
+                                 || (c.termdef.endsWith("termdef.m4") && td.endsWith("termdef.m4")))
+                    if(sameTermdef){
+                        termsComp = this.FEATURE_FULL_COMPATIBILITY  // same termdefs and language
+                    } else if(sameTagset && sameSuffix){
+                        termsComp = this.FEATURE_PART_COMPATIBILITY // same tagset and file extension
+                    }
+                    if(sameTagset){
+                        kwComp = this.FEATURE_FULL_COMPATIBILITY
+                    } else {
+                        kwComp = this.FEATURE_PART_COMPATIBILITY  // just same language
+                    }
                     addCorpIntoList(this.data.compRefCorpList, c, kwComp, termsComp)
                 }
             }, this)
@@ -1045,15 +1065,41 @@ class AppStoreClass extends StoreMixin {
             idx = (tc.corpname == this.data.compRefCorpList[0].value && this.data.compRefCorpList.length > 1) ? 1 : 0
             this.data.corpus.refKeywordsCorpname = this.data.compRefCorpList[idx].value
         }
+        this.data.isCompRefCorpListReady = true
         this.trigger("compatibleCorporaListChanged", this.data.compRefCorpList)
     }
 
     _onCorpusListLoaded(payload) {
         this.data.corpusListLoaded = true
-        this.data.corpusList = payload.data
-        this.data.corpusList.forEach(c => {
+        this.data.corpusListAll = payload.data
+        this.data.corpusListAll.forEach(c => {
             c.tagsStr = c.tags.join(", ")
         })
+        this.data.corpusList = this._applyIgnoredCorporaFilter(this.data.corpusListAll)
+        this._filterCompatibleCorporaLists()
+        this._refreshAvailableLanguageList()
+        this.trigger("corpusListChanged", this.data.corpusList)
+    }
+
+    _applyIgnoredCorporaFilter(list){
+        let ignored = this.data.ignoredSharedCorpora || []
+        if(!Array.isArray(ignored) || ignored.length == 0){
+            return list
+        }
+        let ignoredSet = new Set(ignored)
+        let userId = Auth.getUserId()
+        return list.filter(corpus => {
+            let isShared = corpus.owner_id && corpus.owner_id != userId
+            return !isShared || !ignoredSet.has(corpus.corpname)
+        })
+    }
+
+    setIgnoredSharedCorpora(ignored){
+        this.data.ignoredSharedCorpora = Array.isArray(ignored) ? ignored : []
+        if(!this.data.corpusListLoaded){
+            return
+        }
+        this.data.corpusList = this._applyIgnoredCorporaFilter(this.data.corpusListAll)
         this._filterCompatibleCorporaLists()
         this._refreshAvailableLanguageList()
         this.trigger("corpusListChanged", this.data.corpusList)

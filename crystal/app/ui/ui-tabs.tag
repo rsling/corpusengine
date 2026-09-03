@@ -3,14 +3,14 @@
         <ul ref="tabs"
                 class="tabs">
             <li class="tab" each={tab, idx in tabs}>
-                <a href="javascript:void(0);"
-                class={active: tab.tabId == parent.tab}
+                <button type="button" 
+                    class={button_reset: true, active: tab.tabId == parent.tab}
                     id="tab-link-{tab.tabId}"
                     ref={"link-" + tab.tabId}
                     onclick={onTabClick}>
                     {getLabel(tab)}
-                    <i if={tab.icon} class="material-icons">{tab.icon}</i>
-                </a>
+                    <i if={tab.icon} class="material-icons" aria-hidden="true">{tab.icon}</i>
+                </button>
             </li>
         </ul>
     </div>
@@ -43,11 +43,42 @@
         }
 
         refreshDisplay(){
+            let allowed = new Set(this.tabs.map(tab => {
+                return "tab-" + tab.tabId
+            }))
+            let activeTabId = this.tab
+            if(!activeTabId || this.tabs.findIndex(t => t.tabId == activeTabId) == -1){
+                activeTabId = this.tabs.length ? this.tabs[0].tabId : null
+            }
             this.tabs.forEach(function(tab){
-                let isActive = tab.tabId == this.tab
+                let isActive = tab.tabId == activeTabId
                 $(this.refs["link-" + tab.tabId]).toggleClass("active", isActive)
-                $(this.refs["content-" + tab.tabId].root).toggle(isActive).toggleClass("active", isActive)
             }.bind(this))
+            let contentNodes = Array.from(this.root.querySelectorAll(".tabContent > div"))
+            let byId = {}
+            contentNodes.forEach(node => {
+                if(!node.id || !allowed.has(node.id)){
+                    node.remove()
+                    return
+                }
+                byId[node.id] = node
+            })
+            contentNodes.forEach(node => {
+                if(node.id && byId[node.id] && byId[node.id] !== node){
+                    node.remove()
+                }
+            })
+            Array.from(this.root.querySelectorAll(".tabContent > div")).forEach(node => {
+                node.style.display = "none"
+                node.classList.remove("active")
+            })
+            if(activeTabId){
+                let activeNode = this.root.querySelector("#tab-" + activeTabId)
+                if(activeNode){
+                    activeNode.style.display = ""
+                    activeNode.classList.add("active")
+                }
+            }
         }
 
         onResizeDebounced(){

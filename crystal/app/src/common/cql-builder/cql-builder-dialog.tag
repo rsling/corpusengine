@@ -2,9 +2,9 @@
     <div class="cb-history-wrapper">
         <div class="cb-history-content">
             <span class="right">
-                <i class="material-icons material-clickable"
+                <i class="material-icons notranslate material-clickable"
                         onclick={onCloseClick}
-                        style="font-size: 30px;">
+                        style="font-size: 30px;" role="button" tabindex="0" onkeydown={SkE.activateOnKey} aria-label={_("close")}>
                     close
                 </i>
             </span>
@@ -16,10 +16,12 @@
             </div>
             <div if={data.length}>
                 <table class="table">
-                    <tr each={cqlObj, idx in data} onclick={onRowClick}>
+                    <tr each={cqlObj, idx in data}>
                         <td class="num">{idx + 1}.</td>
                         <td class="cql">
-                            {cqlObj.cql}
+                            <button type="button" class="button_reset cqlButton" onclick={onRowClick}>
+                                {cqlObj.cql}
+                            </button>
                         </td>
                         <td class="date">
                             {cqlObj.date}
@@ -58,29 +60,32 @@
         <div class="cb-cql-toolbar z-depth-1">
             <div class="cb-cql-header">
                 <div class="imgWrapper">
-                    <img src="images/logo_blue.png" alt="Sketch Engine" class="left" height="30px;" loading="lazy">
+                    <img src="{window.config.CDN_URL_PREFIX}images/logo_blue.png" alt="Sketch Engine" class="left" height="30px;" loading="lazy">
                 </div>
                 <span class="centered" style="font-size: 24px;">CQL builder</span>
                 <span class="cb-cql-buttons">
                     <button class="btn btn-flat btn-floating tooltipped {disabled: !tokens.length}"
+                            type="button"
                             data-tooltip={_("copyCQLToClipboard")}
                             onclick={onCopyCQLClick}>
-                        <i class="material-icons material-clickable">file_copy</i>
+                        <i class="material-icons notranslate material-clickable">file_copy</i>
                     </button>
                     <button class="cb-btn-open-history btn btn-flat btn-floating tooltipped btnToggleHistory"
+                            type="button"
                             data-tooltip={_("cbHistoryTip")}
                             onclick={onToggleHistoryClick}>
-                        <i class="material-icons material-clickable {active: isHistoryOpen}">history</i>
+                        <i class="material-icons notranslate material-clickable {active: isHistoryOpen}">history</i>
                     </button>
                     <button class="btn btn-flat btn-floating tooltipped"
+                            type="button"
                             data-tooltip={_("help")}
                             onclick={onHelpClick}>
-                        <i class="material-icons material-clickable">help</i>
+                        <i class="material-icons notranslate material-clickable">help</i>
                     </button>
                 </span>
             </div>
             <span class="fullScreenClose">
-                <i class="material-icons material-clickable" onclick={onCloseClick}>close</i>
+                <i class="material-icons notranslate material-clickable" onclick={onCloseClick}>close</i>
             </span>
             <div class="cb-final-cql-wrapper">
                 <span class="cb-final-cql">
@@ -108,9 +113,10 @@
                 <span class="cb-col">
                     <span class="relative"> <!-- for correct dropdown positioning -->
                         <button id="cb-add-token"
+                                type="button"
                                 class="cb-add-token-btn-1 btn btn-floating {btn-flat: tokens.length} {pulse: !tokens.length} {btn-primary: !tokens.length}"
                                 onclick={onAddTokenClick}>
-                            <i class="material-icons">add</i>
+                            <i class="material-icons notranslate">add</i>
                         </button>
                     </span>
                     <div if={!tokens.length} class="cb-start-here">
@@ -126,13 +132,15 @@
                                     token={token}
                                     builder={opts.builder}></div>
                             <button class="cb-token-remove-btn btn btn-floating btn-small"
+                                    type="button"
                                     onclick={onRemoveTokenClick}>
-                                <i class="material-icons">close</i>
+                                <i class="material-icons notranslate">close</i>
                             </button>
                             <button if={token.edit}
+                                    type="button"
                                     class="cb-token-save-btn btn btn-floating btn-small green"
                                     onclick={onSaveTokenClick}>
-                                <i class="material-icons">check</i>
+                                <i class="material-icons notranslate">check</i>
                             </button>
                         </span>
                     </span>
@@ -140,8 +148,9 @@
                             class="cb-col cb-group-bracket cb-group-bracket-left">(</span>
                     <span class="cb-col">
                         <button class="cb-add-token-btn-{idx + 2} {cb-add-token-btn-last: idx == tokens.length - 1} addTokenBtn btn btn-floating btn-flat"
+                                type="button"
                                 onclick={onAddTokenClick}>
-                            <i class="material-icons">add</i>
+                            <i class="material-icons notranslate">add</i>
                         </button>
                     </span>
                 </virtual>
@@ -158,6 +167,7 @@
                     </span>
                     <span class="cb-col cb-col-condition">
                         <button ref="addConditionBtn"
+                                type="button"
                                 class="cb-btn-add-condition-btn btn btn-floating btn-flat tooltipped"
                                 data-tooltip={_("globalConditions")
                                         + "<br><br>"
@@ -170,7 +180,7 @@
                                         + "</a>"}
                                 data-target="cb-addConditionMenu"
                                 onclick={onAddConditionBtnClick}>
-                            <i class="material-icons">add_to_photos</i>
+                            <i class="material-icons notranslate">add_to_photos</i>
                         </button>
                     </span>
                 </virtual>
@@ -185,11 +195,12 @@
         </div>
         <div style="height: 20px;">
             <button if={tokens.length}
+                    type="button"
                     class="cb-btn-use-cql btn btn-primary right {disabled: !builder.isCQLValid} tooltipped"
                     data-tooltip={_("useCQLTip")}
                     onclick={onUseCQLClick}>
                 {_("useCQL")}
-                <i class="material-icons right">send</i>
+                <i class="material-icons notranslate right">send</i>
             </button>
         </div>
         <cql-builder-examples ref="examples" builder={builder}></cql-builder-examples>
@@ -201,7 +212,7 @@
         <li each={item in addMenuItems}>
             <a data-type={item.type} class={item.class}>
                 {item.label}
-                <i class="material-icons right tooltipped"
+                <i class="material-icons notranslate right tooltipped"
                         data-tooltip={item.tooltip + (item.url ? ("<br><a href=\"" + item.url + "\" target=\"_blank\">" + _("details") + "</a>") : "")}>
                     help_outline
                 </i>
@@ -214,8 +225,8 @@
         <li onclick={onAddConditionClick.bind(this, "frequency")}>
             <a>
                 {_("frequencyCondition")}
-                <i class="material-icons right tooltipped"
-                        data-tooltip={_("cbTooltipCondFrq")}>
+                <i class="material-icons notranslate right tooltipped"
+                        data-tooltip={_("cbTooltipCondFrq")} aria-hidden="true">
                     help_outline
                 </i>
             </a>
@@ -223,8 +234,8 @@
         <li onclick={onAddConditionClick.bind(this, "attribute")}>
             <a>
                 {_("attributeCondition")}
-                <i class="material-icons right tooltipped"
-                        data-tooltip={_("cbTooltipCondAttr")}>
+                <i class="material-icons notranslate right tooltipped"
+                        data-tooltip={_("cbTooltipCondAttr")} aria-hidden="true">
                     help_outline
                 </i>
             </a>

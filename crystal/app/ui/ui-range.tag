@@ -3,7 +3,8 @@
         min={range[0].value}
         max={range[range.length - 1].value}
         onmouseleave={onMouseLeave}>
-    <label class="label {tooltipped: opts.tooltip}"
+    <label if={getLabel(opts)}
+            class="label {tooltipped: opts.tooltip}"
             data-tooltip={ui_getDataTooltip()}>
         {getLabel(opts)}
         <sup if={opts.tooltip}>?</sup>
@@ -12,7 +13,10 @@
     <div class="rangeWrapper" ref="rangeWrapper">
         <span each={item, idx in range}
                 class="btn-selector btn-flat {item.class}"
-                onclick={onItemClick}>
+                onclick={onItemClick}
+                tabindex="0"
+                role="button"
+                onkeydown={onKeyItem}>
             <raw-html if={isFun(item.generator)} content={item.generator(item)}></raw-html>
             {isFun(item.generator) ? null : item.label}
         </span>
@@ -148,6 +152,13 @@
                 }
             }
         })
+
+        onKeyItem(e) {
+            if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                this.onItemClick(e);
+            }
+        }
 
         this.on("updated", this.markSelection)
     </script>

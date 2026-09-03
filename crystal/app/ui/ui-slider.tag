@@ -1,7 +1,8 @@
 <ui-slider class="ui ui-slider {opts.class} {reversed: opts.reversed}">
     <p class="range-field" style={style}>
-        <label class="{tooltipped: opts.tooltip}  {opts.labelClass}"
-                    data-tooltip={ui_getDataTooltip()}>
+        <label if={getLabel(opts)}
+                    class="{tooltipped: opts.tooltip}  {opts.labelClass}"
+                    data-tooltip={ui_getDataTooltip()} for={id}>
                 {getLabel(opts)}
             <sup if={opts.tooltip}>?</sup>
             <lazy-dialog if={opts.helpDialog} file={opts.helpDialog}></lazy-dialog>
@@ -16,34 +17,36 @@
                 step={opts.step}
                 value={sliderValue}
                 oninput={onSliderInput}
-                onchange={callOnChange}>
-        <label for={id}
+                onchange={callOnChange}
+                aria-label={opts.ariaLabel || getLabel(opts) || opts.name || "Slider"}>
+        <span
                 class="llabel valLabel"
                 onclick={onLabelClick.bind(this, 0)}>
                 {opts.leftLabel}
-        </label>
+        </span>
         <input if={!opts.disableinput}
                 ref="input"
                 disabled={opts.disabled}
                 type="number"
                 min={isDef(opts.inputMin) ? opts.inputMin : opts.min}
                 max={isDef(opts.inputMax) ? opts.inputMax : opts.max}
-                step={opts.step}
+                step="any"
                 value={inputValue}
                 oninput={onInputInput}
-                onchange={callOnChange}>
-        <label class="rlabel valLabel"
+                onchange={callOnChange}
+                aria-label={opts.ariaLabel || getLabel(opts) || opts.name || "Slider value"}>
+        <span class="rlabel valLabel"
                 onclick={onLabelClick.bind(this, 100)}>
             {opts.rightLabel}
-        </label>
+        </span>
         <span class="block labelContainer">
             <span class="block">
-                <label each={label in opts.labels}
+                <span each={label in opts.labels}
                         class="customLabel valLabel"
                         onclick={onLabelClick.bind(this, label.value)}
                         style="left: calc({getLabelPosition(label.value)}%);">
                     {label.text}
-                </label>
+                </span>
             </span>
         </span>
     </p>

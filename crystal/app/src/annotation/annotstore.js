@@ -39,6 +39,7 @@ class AnnotationStoreClass extends FeatureStoreMixin {
             }
         }.bind(this))
         Dispatcher.on("ROUTER_CHANGE", this._onPageChange.bind(this))
+        AppStore.on("corpusChanged", this._onCorpusChange.bind(this))
 
         // TODO: attribute auto not necessary?
         this.schemas = {
@@ -166,6 +167,14 @@ class AnnotationStoreClass extends FeatureStoreMixin {
         this.trigger("ANNOTATIONS_UPDATED")
     }
 
+    _onCorpusChange(){
+        if(this._isActualFeature() && this.corpus && this.corpus.corpname){
+            this.data.corpname = this.corpus.corpname
+            this.updatePageTag()
+            this.updateUrl(true)
+        }
+    }
+
     render(data) {
         if (this[this.annotation_group + "_label"]) {
             return this[this.annotation_group + "_label"](data)
@@ -190,6 +199,41 @@ class AnnotationStoreClass extends FeatureStoreMixin {
         this.trigger("ANNOTATIONS_UPDATED")
     }
 
+    removeAllQueries() {
+        this.loading_queries = true
+        return Connection.get({
+            url: window.config.URL_BONITO + 'purge_annotations',
+            data: {
+                corpname: this.corpus.corpname
+            },
+            done: function (payload) {
+                this.loading_queries = false
+                this.queries = []
+                this.labels = []
+                AppStore.data.corpus.hasAnnotations = false
+                SkE.showToast(_("an.removedAllQueries"), {duration: 8000})
+            }.bind(this),
+            always: function (payload) {
+                payload.error && SkE.showError("Could not remove all annotations.", getPayloadError(payload))
+            }
+        })
+    }
+
+    changeQueryName(qid, new_queryname){
+        return Connection.get({
+            url: window.config.URL_BONITO + 'annot_rename_query',
+            loadingId: "changeQueryName",
+            data: {
+                qid: qid,
+                corpname: this.corpus.corpname,
+                new_queryname: new_queryname
+            },
+            always: function (payload) {
+                payload.error && SkE.showError("Could not rename the query.", getPayloadError(payload))
+            }
+        })
+    }
+
     getAnnotations() {
         this.loading_queries = true
         Connection.get({
@@ -200,6 +244,12 @@ class AnnotationStoreClass extends FeatureStoreMixin {
             done: function (payload) {
                 this.loading_queries = false
                 this.queries = payload.data || []
+
+                let hasAnnotations = !!(this.queries && this.queries.length)
+                if (AppStore.data.corpus && AppStore.data.corpus.corpname === this.corpus.corpname) {
+                    AppStore.data.corpus.hasAnnotations = hasAnnotations
+                }
+
                 if (payload.data) {
                     for (let i=0; i<payload.data.length; i++) {
                         if (this.queries[i] && this.queries[i].attr) {
@@ -208,6 +258,27 @@ class AnnotationStoreClass extends FeatureStoreMixin {
                     }
                 }
                 this.trigger("ANNOTATIONS_UPDATED")
+            }.bind(this),
+            fail: function (payload) {
+                SkE.showError("Could not load annotations.", getPayloadError(payload))
+            }
+        })
+    }
+
+    getAnnotationsForCorpus(corpus, onDone) {
+        if (!corpus || !corpus.corpname) {
+            return null
+        }
+        return Connection.get({
+            url: window.config.URL_BONITO + 'storedconcs',
+            data: {
+                corpname: corpus.corpname
+            },
+            done: function (payload) {
+                let queries = payload.data || []
+                let hasAnnotations = !!queries.length
+                corpus.hasAnnotations = hasAnnotations
+                onDone && onDone(payload)
             }.bind(this),
             fail: function (payload) {
                 SkE.showError("Could not load annotations.", getPayloadError(payload))

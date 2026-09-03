@@ -2,9 +2,9 @@
     <external-text text="conc_r_shuffle"></external-text>
     <br>
     <div class="primaryButtons">
-        <a id="btnGoShuffle" class="btn btn-primary" onclick={onShuffleClick}>
+        <button type="button" id="btnGoShuffle" class="btn btn-primary" onclick={onShuffleClick}>
             {_("shuffle")}
-        </a>
+        </button>
     </div>
 
     <script>

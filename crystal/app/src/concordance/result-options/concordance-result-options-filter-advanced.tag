@@ -120,7 +120,7 @@
 
 
         <div class="primaryButtons">
-            <a id="btnGoAdvFilter" class="btn btn-primary leftPad" disabled={isSearchDisabled} onclick={onSubmit}>{_("go")}</a>
+            <button type="button" id="btnGoAdvFilter" class="btn btn-primary leftPad" disabled={isSearchDisabled} onclick={onSubmit}>{_("go")}</button>
         </div>
 
         <floating-button disabled={isSearchDisabled}

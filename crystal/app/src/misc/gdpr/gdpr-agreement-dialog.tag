@@ -9,7 +9,7 @@
     <br><br>
 
     <div class="center">
-        <a href="javascript:void(0);" class="btn white-text" onclick={onAgreeClick}>{_("agree")}</a>
+        <button type="button" class="btn white-text" onclick={onAgreeClick}>{_("agree")}</button>
     </div>
 
     <script>

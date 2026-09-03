@@ -11,9 +11,10 @@
     }
     .btnIco{
         cursor: pointer;
-        opacity: 0.3;
-        &:hover{
-            opacity: 0.8;
+        padding: 0;
+        opacity: 0.75;
+        &:hover, &:focus{
+            opacity: 1;
         }
     }
 
@@ -71,6 +72,9 @@
         tr{
             height: 42px;
         }
+        tbody > tr:not(.fileDetails){
+            cursor: pointer;
+        }
         .fileProgress{
             float: right;
             & > * {
@@ -83,9 +87,17 @@
         }
         td.link{
             word-break: break-all;
+            .fileNameButton{
+                padding: 0;
+                border: none;
+                text-align: left;
+            }
         }
     }
     .table {
+        .rowActionExcluded{
+            cursor: default;
+        }
         thead{
             th{
                 padding: 5px;
@@ -114,13 +126,20 @@
                 }
                 .filesetCell{
                     position: relative;
+                    .filesetButton{
+                        display: block;
+                        width: 100%;
+                        padding: 0;
+                        border: none;
+                        text-align: left;
+                        &:focus{
+                            background-color: unset;
+                        }
+                    }
                     i{
                         &.folder{
                             margin-right: 10px;
                             float: left;
-                        }
-                        &.webcrawlInfo{
-
                         }
                     }
                     >span{
@@ -181,13 +200,12 @@
             text-align: right;
         }
         td.num{
-            color: $gray-500;
+            color: $gray-600;
         }
     }
     .emptyFolder,
     .loadingFolder,
     .emptyCorpus{
-        color: #a7a6a6;
         text-align: center;
         padding: 50px;
     }
@@ -204,9 +222,17 @@
         color: grey;
         overflow: hidden;
         margin-left: 60px;
+        max-height: 100px;
         div{
             overflow: auto;
             white-space: pre-wrap;
+            max-height: 100px;
+        }
+        &.expanded{
+            max-height: 1500px;
+            div{
+                max-height: 1500px;
+            }
         }
     }
 

@@ -4,34 +4,36 @@
             <b>{opts.data.label}</b>
         </div>
         <div class="col s6 text-right">
-            <a class="btn btn-flat" href="javascript:void(0);"
-                    if={opts.data.label.indexOf('.') < 0}
-                    title={_("an.addSubLabel")} onclick={add_sublabel}>
-                <i class="material-icons">add</i>
-            </a>
-            <a class="btn {btn-flat: !edited, disabled: !edited, pulse: edited}"
-                    onclick={save}>
-                <i class="material-icons">save</i>
-            </a>
-            <a class="btn btn-flat" onclick={close}>
-                <i class="material-icons">close</i>
-            </a>
+            <button type="button" class="btn btn-flat" if={opts.data.label.indexOf('.') < 0}
+                    title={_("an.addSubLabel")} onclick={add_sublabel}
+                    aria-label={_("an.addSubLabel")}>
+                <i class="material-icons notranslate"  aria-hidden="true">add</i>
+            </button>
+            <button type="button" class="btn {btn-flat: !edited, disabled: !edited, pulse: edited}"
+                    onclick={save}
+                    aria-label={_("save")}
+                    title={_("save")}>
+                <i class="material-icons notranslate" aria-hidden="true">save</i>
+            </button>
+            <button type="button" class="btn btn-flat" onclick={close} aria-label={_("close")} title={_("close")}>
+                <i class="material-icons notranslate" aria-hidden="true">close</i>
+            </button>
         </div>
     </div>
     <div class="row">
         <div class="col s12 input-field">
-            <input name="implicature" value={label.implicature} oninput={oninput} />
+            <input name="implicature" aria-label={_("an.primImpl")} value={label.implicature} oninput={oninput} />
             <label class="active">{_("an.primImpl")}</label>
         </div>
     </div>
     <div class="row">
         <div class="col s2 input-field">
-            <input value={label.register} list="registers" name="register"
+            <input value={label.register} list="registers" name="register" aria-label={_("an.register")}
                     oninput={oninput} />
             <label class="active">{_("an.register")}</label>
         </div>
         <div class="col s2 input-field">
-            <input value={label.domain} list="domains" name="domain"
+            <input value={label.domain} list="domains" name="domain" aria-label={_("an.domain")}
                     oninput={oninput} />
             <label class="active">{_("an.domain")}</label>
         </div>
@@ -47,12 +49,12 @@
         </div>
         <div class="col s2 input-field">
             <label class="active">Semantic class</label>
-            <input value={label.semantic_class} name="semantic_class"
+            <input value={label.semantic_class} name="semantic_class" aria-label="Semantic class"
                     list="semclasses" oninput={oninput} />
         </div>
         <div class="col s2 input-field">
             <label class="active">FrameNet</label>
-            <input value={label.framenet} name="framenet" list="framenets"
+            <input value={label.framenet} name="framenet" list="framenets" aria-label="FrameNet"
                     oninput={oninput} />
         </div>
     </div>
@@ -62,15 +64,16 @@
                 <th style="width: 10rem;">{_("an.slot")}</th>
                 <td each={slot, idx in label.slots} class="{palette[slot.type]}">
                     <select class="browser-default" name="slot"
+                            aria-label={_("an.slot") + " " + (idx + 1)}
                             oninput={onslotselect}>
                         <option each={t in slots} value={t.type}
                                 selected={slot.type == t.type}>{t.str}</option>
                     </select>
                 </td>
                 <td if={label.slots.length < 10}>
-                    <a href="javascript:void(0);" onclick={add_slot}>
-                        <i class="material-icons">add</i>
-                    </a>
+                    <button type="button" onclick={add_slot} aria-label={_("add")} title={_("add")}>
+                        <i class="material-icons" aria-hidden="true">add</i>
+                    </button>
                 </td>
             </tr>
             <tr>
@@ -78,18 +81,19 @@
                 <td each={slot, idx in label.slots} class="{palette[slot.type]}">
                     <div each={det_quant, idx2 in slot.det_quant}>
                         <input value={det_quant} name="det_quant"
+                                aria-label={"QDM " + (idx + 1) + "." + (idx2 + 1)}
                                 style="width: 50%; margin-bottom: 0;"
                                 data-idx={idx} oninput={oninput} />
-                        <a href="javascript:void(0);"
-                                if={idx2 == slot.det_quant.length-1}
-                                onclick={add_subslot.bind(this, idx, idx2, "det_quant")}>
-                            <i class="material-icons tiny">add</i>
-                        </a>
-                        <a href="javascript:void(0);"
-                                if={idx2 > 0 && idx2 == slot.det_quant.length-1}
-                                onclick={del_subslot.bind(this, idx, idx2, "det_quant")}>
-                            <i class="material-icons tiny">delete</i>
-                        </a>
+                        <button type="button" if={idx2 == slot.det_quant.length-1}
+                                onclick={add_subslot.bind(this, idx, idx2, "det_quant")}
+                                aria-label={_("add")} title={_("add")}>
+                            <i class="material-icons notranslate tiny" aria-hidden="true">add</i>
+                        </button>
+                        <button type="button" if={idx2 > 0 && idx2 == slot.det_quant.length-1}
+                                onclick={del_subslot.bind(this, idx, idx2, "det_quant")}
+                                aria-label={_("delete")} title={_("delete")}>
+                            <i class="material-icons tiny" aria-hidden="true">delete</i>
+                        </button>
                     </div>
                 </td>
             </tr>
@@ -98,6 +102,7 @@
                 <td each={slot, idx in label.slots} class={palette[slot.type]}>
                     <div if={slot.type == "adverbial"} style="margin-bottom: .2rem;">
                         <input name="advl_head" oninput={oninput} value={slot.advl_head}
+                                aria-label={_("an.prep_part") + " " + (idx + 1)}
                                 data-idx={idx}
                                 style="width: 75%; margin-bottom: 0;" />
                     </div>
@@ -108,6 +113,7 @@
                 <td each={slot, idx in label.slots} class={palette[slot.type]}>
                     <div each={st, idx2 in slot.semtype} if={slot.type != "head"}>
                         <input value={slot.semtype[idx2]} name="semtype"
+                                aria-label={_("an.semtype") + " " + (idx + 1) + "." + (idx2 + 1)}
                                 list="semtypes"
                                 style="width: 55%; margin-bottom: 0;"
                                 data-idx={idx} oninput={oninput} />
@@ -115,20 +121,19 @@
                                 on-change={onsuboptcheck.bind(this, idx, idx2, "opt")}
                                 checked={slot.opt[idx2]}>
                         </ui-checkbox>
-                        <a href="javascript:void(0);"
-                                if={idx2 == slot.semtype.length-1}
+                        <button type="button" if={idx2 == slot.semtype.length-1}
                                 onclick={add_subslot.bind(this, idx, idx2, "semtype")}>
-                            <i class="material-icons tiny">add</i>
-                        </a>
-                        <a href="javascript:void(0);"
-                                if={idx2 > 0 && idx2 == slot.semtype.length-1}
+                            <i class="material-icons notranslate tiny" aria-hidden="true">add</i>
+                        </button>
+                        <button type="button" if={idx2 > 0 && idx2 == slot.semtype.length-1}
                                 onclick={del_subslot.bind(this, idx, idx2, "semtype")}>
-                            <i class="material-icons tiny">delete</i>
-                        </a>
+                            <i class="material-icons notranslate tiny" aria-hidden="true">delete</i>
+                        </button>
                     </div>
                     <div if={slot.type == "head"}>
                         <label class="active">Verb form</label>
                         <input value={slot.head} data-idx={idx} name="head"
+                                aria-label={_("an.verbform") + " " + (idx + 1)}
                                 oninput={oninput} />
                     </div>
                 </td>
@@ -138,18 +143,19 @@
                 <td each={slot, idx in label.slots} class={palette[slot.type]}>
                     <div each={ls, idx2 in slot.lexset}>
                         <input value={slot.lexset[idx2]} name="lexset"
+                                aria-label={_("an.lexset") + " " + (idx + 1) + "." + (idx2 + 1)}
                                 style="width: 75%; margin-bottom: 0;"
                                 data-idx={idx} oninput={oninput} />
-                        <a href="javascript:void(0);"
-                                if={idx2 == slot.lexset.length-1}
-                                onclick={add_subslot.bind(this, idx, idx2, "lexset")}>
-                            <i class="material-icons tiny">add</i>
-                        </a>
-                        <a href="javascript:void(0);"
-                                if={idx2 > 0 && idx2 == slot.lexset.length-1}
-                                onclick={del_subslot.bind(this, idx, idx2, "lexset")}>
-                            <i class="material-icons tiny">delete</i>
-                        </a>
+                        <button type="button" if={idx2 == slot.lexset.length-1}
+                                onclick={add_subslot.bind(this, idx, idx2, "lexset")}
+                                aria-label={_("add")} title={_("add")}>
+                            <i class="material-icons notranslate tiny" aria-hidden="true">add</i>
+                        </button>
+                        <button type="button" if={idx2 > 0 && idx2 == slot.lexset.length-1}
+                                onclick={del_subslot.bind(this, idx, idx2, "lexset")}
+                                aria-label={_("delete")} title={_("delete")}>
+                            <i class="material-icons notranslate tiny" aria-hidden="true">delete</i>
+                        </button>
                     </div>
                 </td>
             </tr>
@@ -158,18 +164,20 @@
                 <td each={slot, idx in label.slots} class={palette[slot.type]}>
                     <div each={ro, idx2 in slot.role}>
                         <input value={slot.role[idx2]} name="role"
+                                aria-label={_("an.role") + " " + (idx + 1) + "." + (idx2 + 1)}
                                 list="roles"
                                 style="width: 75%; margin-bottom: 0;"
                                 data-idx={idx} oninput={oninput} />
-                        <a href="javascript:void(0);"
-                                if={idx2 == slot.role.length-1}
-                                onclick={add_subslot.bind(this, idx, idx2, "role")}>
-                            <i class="material-icons tiny">add</i>
-                        </a>
-                        <a href="javascript:void(0);" if={idx2 > 0 && idx2 == slot.role.length-1}
-                                onclick={del_subslot.bind(this, idx, idx2, "role")}>
-                            <i class="material-icons tiny">delete</i>
-                        </a>
+                        <button type="button" if={idx2 == slot.role.length-1}
+                                onclick={add_subslot.bind(this, idx, idx2, "role")}
+                                aria-label={_("add")} title={_("add")}>
+                            <i class="material-icons notranslate tiny" aria-hidden="true">add</i>
+                        </button>
+                        <button type="button" if={idx2 > 0 && idx2 == slot.role.length-1}
+                                onclick={del_subslot.bind(this, idx, idx2, "role")}
+                                aria-label={_("delete")} title={_("delete")}>
+                            <i class="material-icons notranslate tiny" aria-hidden="true">delete</i>
+                        </button>
                     </div>
                 </td>
             </tr>
@@ -178,6 +186,7 @@
                 <td each={slot, idx in label.slots} class={palette[slot.type]}>
                     <div if={slot.type == "prep_compl" || slot.type == "adverbial"}>
                         <select name="type" class="browser-default"
+                                aria-label={_("an.type") + " " + (idx + 1)}
                                 oninput={ontypeselect.bind(this, idx)}>
                             <option value=""
                                     selected={adverbial_types.indexOf(slot.advl_func) < -1}>{_("an.type")}</option>
@@ -187,6 +196,7 @@
                     </div>
                     <div if={slot.type == "complement"}>
                         <select name="compl_type" class="browser-default"
+                                aria-label={_("an.type") + " " + (idx + 1)}
                                 oninput={onctypeselect.bind(this, idx)}>
                             <option value=""
                                     selected={slot.compl_type == ""}>Type</option>
@@ -225,21 +235,22 @@
                 </td>
             </tr>
             <tr>
-                <th></th>
+                <th><span class="visually-hidden">{_("actions")}</span></th>
                 <td each={slot, idx in label.slots} class={palette[slot.type]}>
-                    <a href="javascript:void(0);" class="btn-flat"
-                            onclick={move_left} if={idx}>
-                        <i class="material-icons">arrow_back</i>
-                    </a>
-                    <a href="javascript:void(0);" class="btn-flat"
-                            onclick={del_slot}>
-                        <i class="material-icons">delete</i>
-                    </a>
-                    <a href="javascript:void(0);" class="btn-flat"
+                    <button type="button" class="btn-flat"
+                            onclick={move_left} if={idx} aria-label={_("back")} title={_("back")}>
+                        <i class="material-icons notranslate" aria-hidden="true">arrow_back</i>
+                    </button>
+                    <button type="button" class="btn-flat"
+                            onclick={del_slot} aria-label={_("delete")} title={_("delete")}>
+                        <i class="material-icons notranslate" aria-hidden="true">delete</i>
+                    </button>
+                    <button type="button" class="btn-flat"
                             style="float: right;"
-                            onclick={move_right} if={idx < label.slots.length-1}>
-                        <i class="material-icons">arrow_forward</i>
-                    </a>
+                            onclick={move_right} if={idx < label.slots.length-1}
+                            aria-label={_("forward")} title={_("forward")}>
+                        <i class="material-icons notranslate" aria-hidden="true">arrow_forward</i>
+                    </button>
                 </td>
             </tr>
         </tbody>

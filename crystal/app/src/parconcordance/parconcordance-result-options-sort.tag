@@ -38,8 +38,8 @@
         </div>
     </div>
     <div class="buttonGo primaryButtons">
-        <a id="btnGoSort" class="btn" disabled={isLoading}
-                onclick={onGoClick}>{_("go")}</a>
+        <button type="button" id="btnGoSort" class="btn" disabled={isLoading}
+                onclick={onGoClick}>{_("go")}</button>
     </div>
 
     <script>

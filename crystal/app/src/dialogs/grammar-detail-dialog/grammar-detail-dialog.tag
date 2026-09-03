@@ -1,10 +1,10 @@
 <grammar-detail-dialog class="grammar-detail-dialog">
     <div if={!isLoading}>
-        <h5>{data.name}</h5>
+        <div class="h5-styles">{_getGrammerTitle()}</div>
         <div>{data.filename.split("/").pop()}</div>
         <div if={error}>
-            <h5>{_("somethingWentWrong")}</h5>
-            <h6>{error}</h6>
+            <div class="h5-styles">{_("somethingWentWrong")}</div>
+            <div class="h6-styles">{error}</div>
         </div>
         <pre ref="content" class="t_grammarContent"></pre>
     </div>
@@ -73,6 +73,14 @@
                 return content + ret
             }, "")
         }
+
+        _getGrammerTitle(){
+            if (this.opts.language){
+                return this.opts.is_term ? _("termGrammarFor", [opts.language]) : _("sketchGrammarFor", [opts.language])
+            } else{
+                return this.data.name
+            }
+        }   
 
 
         this.on("mount", this.load)

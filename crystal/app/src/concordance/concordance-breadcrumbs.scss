@@ -77,10 +77,11 @@
         line-height: 48px;
     }
     .params{
-        color: $red-200;
+        color: $red-400;
         max-width: 350px;
         display: inline-block;
         vertical-align: top;
+        unicode-bidi: bidi-override;
     }
     .relsize{
         font-size: 0.8em;
@@ -100,7 +101,7 @@
         max-height: 150px;
     }
     .params{
-        color: $red-200;
+        color: $red-300;
     }
     .delimiter{
         color: $gray-500;

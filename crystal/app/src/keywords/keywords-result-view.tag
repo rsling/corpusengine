@@ -28,7 +28,7 @@
                     class="lever-right">
             </ui-switch>
             <ui-switch
-                    label-id="showRelFrq"
+                    label-id="relativeFrequency"
                     name="showrelfrq"
                     disabled={isLoading}
                     riot-value={data.showrelfrq}
@@ -39,7 +39,7 @@
             <ui-switch
                     if={corpus.hasDocfAttr}
                     ref="showdocf"
-                    label-id={corpus.hasStarAttr ? "showMR" : "showDocfreq"}
+                    label-id={corpus.hasStarAttr ? "showMR" : "wl.docf_full"}
                     name="showdocf"
                     disabled={isLoading}
                     riot-value={data.showdocf}
@@ -52,7 +52,7 @@
             <ui-switch
                     if={corpus.hasDocfAttr}
                     ref="showreldocf"
-                    label-id={corpus.hasStarAttr ? "showRelMR" : "showReldocfreq"}
+                    label-id={corpus.hasStarAttr ? "showRelMR" : "reldocf_full"}
                     name="showreldocf"
                     disabled={isLoading}
                     riot-value={data.showreldocf}
@@ -62,7 +62,7 @@
             </ui-switch>
             <ui-switch
                     ref="showarf"
-                    label-id="showARF"
+                    label-id="arf_full"
                     name="showarf"
                     disabled={isLoading}
                     riot-value={data.showarf}
@@ -72,7 +72,7 @@
             </ui-switch>
             <ui-switch
                     ref="showaldf"
-                    label-id="showALDF"
+                    label-id="aldf_full"
                     name="showaldf"
                     disabled={isLoading}
                     riot-value={data.showaldf}

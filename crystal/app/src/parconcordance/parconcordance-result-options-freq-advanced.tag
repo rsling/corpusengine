@@ -1,15 +1,16 @@
 <parconcordance-result-options-freq-advanced class="parconcordance-result-options-freq">
     <div class="card-content">
-        <a onclick={onResetClick} class="resetOptions btn btn-floating btn-flat">
-            <i class="material-icons color-blue-800">settings_backup_restore</i>
-        </a>
+        <button type="button" onclick={onResetClick} class="resetOptions btn btn-floating btn-flat">
+            <i class="material-icons notranslate color-blue-800" aria-hidden="true">settings_backup_restore</i>
+            <span class="visually-hidden">{_("resetOptionsTip")}</span>
+        </button>
         <div class="columns">
             <div class="freqmlContainer inline-block leftColumn">
                 <div each={freq, idx in freqml} class="card">
                     <div class="card-content">
                         <i class="close material-icons grey-text material-clickable"
                                 if={idx != 0}
-                                onclick={onRemoveClick.bind(this, idx)}>close</i>
+                                onclick={onRemoveClick.bind(this, idx)} role="button" tabindex="0" onkeydown={SkE.activateOnKey} aria-label={_("close")}>close</i>
                         <div>
                             <ui-filtering-list inline={true}
                                     riot-value={freq.attr}
@@ -38,12 +39,14 @@
                     </div>
                 </div>
                 <div class="center-align">
-                    <a if={freqml.length < 10}
+                    <button type="button" 
+                            if={freqml.length < 10}
                             id="btnAddFrequency"
                             class="btn btn-floating btn-small"
-                            onclick={onAddClick}>
-                        <i class="material-icons color-blue-800">add</i>
-                    </a>
+                            onclick={onAddClick}
+                            aria-label={_("add")}>
+                        <i class="material-icons notranslate color-blue-800" aria-hidden="true">add</i>
+                    </button>
                 </div>
                 <div if={freqml.length == 10}>{_("frq.freqmlLimit")}</div>
                 <br>
@@ -54,7 +57,8 @@
                         disabled={freqml.length < 2}
                         on-change={onGroupChange}></ui-checkbox>
                 <div class="primaryButtons">
-                    <button id="btnGoFreqAdv"
+                    <button type="button" 
+                            id="btnGoFreqAdv"
                             class="btn btn-primary"
                             onclick={onGoClick}>{_("go")}
                     </button>
@@ -206,7 +210,7 @@
             $("context-selector", this.root).each(function(idx, contextElem){
                 if(!$(contextElem).find(".dropdown-trigger").length){
                     let rowIdx = $(contextElem).data("idx")
-                    let btn = $("<a href=\"\" class=\"dropdown-trigger kwicBaseDropdown\" data-target=\"dd_freqBase_" + rowIdx + "\"> <i class=\"material-icons\" >arrow_drop_down</i></a>")
+                    let btn = $("<button type=\"button\" class=\"button_reset dropdown-trigger kwicBaseDropdown\" data-target=\"dd_freqBase_" + rowIdx + "\"> <i class=\"material-icons\" >arrow_drop_down</i></button>")
                     btn.insertAfter($(contextElem).find(".kwicBtn"))
                     btn.dropdown({
                         alignment: 'right',

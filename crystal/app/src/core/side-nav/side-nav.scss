@@ -12,7 +12,6 @@ side-nav{
             padding-top: 10px;
             padding-bottom: 20px;
             .logo {
-                background-image: url("images/logo_white_300_uk.png");
                 background-repeat: no-repeat;
                 background-size: cover;
                 width: 30px;
@@ -25,7 +24,6 @@ side-nav{
                 .logo{
                     width: 45px;
                     height: 45px;
-                    background-image: url("images/logo_noske_uk.png");
                 }
             }
         }
@@ -37,7 +35,7 @@ side-nav{
             background-color: #26a69a;
             line-height: 2em;
             font-weight: bold;
-            color: #fff;
+            color: $gray-800;
             opacity: 0;
             transition: opacity 0.2s linear;
             a {
@@ -88,6 +86,10 @@ side-nav{
                 white-space: nowrap;
                 font-weight: bold;
                 transition: padding 0.3s cubic-bezier(0.800, 0.000, 0.200, 1.000);
+                &:focus {
+                    outline: 2px solid $white;
+                    outline-offset: -2px;
+                }
                 .linkText{
                     transition: opacity 0.3s;
                     font-size: large;
@@ -111,6 +113,12 @@ side-nav{
                 i,
                 span{
                     color: $white;
+                }
+            }
+            &.academicUseOnly a{
+                color: $gray-800;
+                i{
+                    color: inherit;
                 }
             }
             &.feature a:hover {
@@ -142,9 +150,6 @@ side-nav{
             li{
                 a{
                     padding: 0 9px;
-                    .linkText{
-                        opacity: 0;
-                    }
                 }
             }
         }

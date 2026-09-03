@@ -16,7 +16,7 @@
                 position: absolute;
                 top: 0;
                 right: 0;
-                a:not(:last-child){
+                a:not(:last-child), button:not(:last-child){
                     margin-right: -5px;
                 }
             }
@@ -38,7 +38,7 @@
                 cursor: pointer;
                 width: auto;
                 color: $white;
-                background-color: $persianGreen;
+                background-color: $persianGreenDark;
                 line-height: 22px;
                 height: 22px;
                 padding: 0 8px;

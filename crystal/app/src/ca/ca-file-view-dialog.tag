@@ -26,7 +26,7 @@
     <br>
 
     <div class="center-align" if={start + 1024 < totalBytes}>
-        <a href="javascript:void(0);" class="btn" onclick={onLoadMoreClick}>Load more</a>
+        <button type="button" class="btn" onclick={onLoadMoreClick}>Load more</button>
     </div>
 
 

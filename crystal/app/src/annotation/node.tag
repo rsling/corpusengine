@@ -2,14 +2,14 @@
     <div each={s in opts.data._sub} if={s._st[0] != "_"}>
         <span class="semtype">
             <virtual if={s._sub && s._sub.length}>
-                <a onclick={open} if={!s._opened && s._sub && s._sub.length}
-                        href="javascript:void(0);">&plus; {s._st}</a>
-                <a onclick={close} if={s._opened}
-                        href="javascript:void(0);">
+                <button type="button" class="button_reset" onclick={open} if={!s._opened && s._sub && s._sub.length}
+                        aria-label={"Expand " + s._st}>&plus; {s._st}</button>
+                <button type="button" class="button_reset" onclick={close} if={s._opened}
+                        aria-label={"Collapse " + s._st}>
                     &minus;
                     <span if={!s._match}>{s._st}</span>
                     <b if={s._match} class="red-text" style="font-size: 18px;">{s._st}</b>
-                </a>
+                </button>
             </virtual>
             <virtual if={!s._sub || !s._sub.length}>
                 {s._st}

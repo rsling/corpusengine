@@ -1,7 +1,7 @@
 <ca-use-keywords-dialog class="ca-use-keywords-dialog">
     <div if={selection.length}>
         <div class="chip" each={seedWord in selection}>
-            <i class="close material-icons" onclick={onItemDeselect}>close</i>
+            <i class="close material-icons" onclick={onItemDeselect} role="button" tabindex="0" onkeydown={SkE.activateOnKey} aria-label={_("close")}>close</i>
             {seedWord}
         </div>
     </div>

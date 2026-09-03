@@ -6,7 +6,7 @@
                 copy-opts=1></ui-textarea>
         <i if={!opts.disabled}
                 class="material-icons material-clickable expandIcon"
-                onclick={onExpandClick}>open_with</i>
+                onclick={onExpandClick} role="button" tabindex="0" onkeydown={SkE.activateOnKey} aria-label={_("expand")}>open_with</i>
     </span>
 
     <script>
@@ -25,7 +25,7 @@
                 dismissible: false,
                 onOpen: (dialog, modal) => {
                     let textarea = $(".materialize-textarea", dialog.contentNode)
-                    let height = textarea.closest(".modal-content").height() - textarea.closest(".modal-content").find("h4").height() - 60 // paddings
+                    let height = textarea.closest(".modal-content").height() - textarea.closest(".modal-content").find("h2").height() - 60 // paddings
                     textarea.height(height).focus()
                 },
                 buttons: [{

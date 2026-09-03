@@ -84,10 +84,10 @@
             color: grey;
         }
         &.ui-tabs {
-            > div > ul.tabs .tab a.active{
+            > div > ul.tabs .tab button.active{
                 color: $black;
             }
-            .tabs a{
+            .tabs button{
                 opacity: 0.9;
             }
         }
@@ -158,9 +158,20 @@
                 color: $black;
             }
         }
+        .lineDetail,
+        .t_lineDetail{
+            color: $black!important;
+            opacity: 1;
+        }
         .annotbox{
             background-color: $black;
             color: #fff!important;
+            &:focus{
+                background-color: $white;
+                color: $black!important;
+                outline: 3px solid $black;
+                outline-offset: 2px;
+            }
         }
         .annotmenu{
             border: 1px solid black;
@@ -185,5 +196,28 @@
 
     .card .card-action a:not(.btn):not(.btn-large):not(.btn-small):not(.btn-large):not(.btn-floating) {
         color: $black;
+    }
+
+    .itm[class*="coll-label-"] {
+        text-decoration-color: #4d4d4d !important;
+        background: none !important;
+    }
+    .concordance-result .itm.coll, .concordance-breadcrumbs .params {
+        color: #4d4d4d;
+    }
+
+    .header-navbar .accountBar .infoMessage {
+        color: #4d4d4d;
+    }
+
+    .frequency-tab-advanced .attrSelect .ui-list-list li.attr-divider {
+        color: #4d4d4d;
+    }
+    .frequency-tab-advanced .attrSelect .ui-list-list li.attr-divider::before {
+        border-color: #4d4d4d;
+    }
+    .concordance-detail-window .cd-header {
+        color: #4d4d4d;
+        opacity: 1;
     }
 }

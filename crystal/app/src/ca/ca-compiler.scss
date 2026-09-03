@@ -28,16 +28,23 @@
         .statusText{
             position: relative;
             font-size: 30px;
-            a{
+            font-weight: bold;
+            button{
                 position: relative;
                 top: -2px;
             }
         }
         .statusDesc{
             font-size: 0.8em;
-            color: $gray-500;
+            color: $gray-600; 
+        }
+        .isCompilingInfo{
             min-height: 76px;
         }
+    }
+    .getToKnowYourCorpus{
+        text-align: center;
+        text-transform: unset;
     }
     .row{
         label{
@@ -67,12 +74,12 @@
             left: 0;
         }
         .ca-radio{
-            a{
+            button{
                 opacity: 0.2;
             }
             >div{
                 &:hover{
-                    a{
+                    button{
                         opacity: 0.5;
                     }
                 }

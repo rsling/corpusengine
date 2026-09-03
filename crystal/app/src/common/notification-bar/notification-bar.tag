@@ -7,7 +7,7 @@
                     <raw-html content={notification.message}></raw-html>
                 </span>
                 <span if={notification.tag} class="nb-message" data-is={notification.tag} params={notification.opts}></span>
-                <button class="btn btn-primary" onclick={onNotificationClick} if={!notification.permanent}>
+                <button type="button" class="btn btn-primary" onclick={onNotificationClick} if={!notification.permanent}>
                     {notification.buttonLabel || _("dismiss")}  {(typeof notification.timeLeft != "undefined" ?  ("&nbsp;" + notification.timeLeft) : "")}
                 </button>
                 </span>

@@ -11,7 +11,11 @@
             }
             white-space: nowrap;
             float: none;
-            a{
+            button{
+                display: block;
+                width: 100%;
+                height: 100%;
+                text-align: left;
                 line-height: 22px;
                 padding: 14px 16px;
                 white-space: nowrap;
@@ -28,7 +32,7 @@
 
     #menuList{
         display: flex;
-        >header-menu-item>li>a>label{
+        >li>header-menu-item>button>label{
             display: none;
             padding-right: 10px;
         }

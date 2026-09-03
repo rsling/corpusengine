@@ -2,7 +2,7 @@
     <external-text text="conc_r_shuffle"></external-text>
     <br>
     <div class="primaryButtons">
-        <a id="btnGoShuffle" class="btn btn-primary" onclick={store.shuffle.bind(store)}>{_("shuffle")}</a>
+        <button type="button" id="btnGoShuffle" class="btn btn-primary" onclick={store.shuffle.bind(store)}>{_("shuffle")}</button>
     </div>
     <script>
         this.mixin('feature-child')
@@ -17,7 +17,7 @@
                 on-submit={onRandomSampleSubmit} size=4>
         </ui-input>
         &nbsp;
-        <a id="btnGoSample" class="btn btn-primary" onclick={onRandomSampleSubmit}>{_("go")}</a>
+        <button type="button" id="btnGoSample" class="btn btn-primary" onclick={onRandomSampleSubmit}>{_("go")}</button>
     </div>
 
     <script>
@@ -52,9 +52,12 @@
     </div>
     <div class="td">
         <span class="refsUp">
-            <a class="btn btn-flat btn-floating lineDetail tooltipped t_lineDetail" data-tooltip={_("lineDetailsTip")}>
-                <i class="material-icons color-blue-200">info_outline</i>
-            </a>
+            <button type="button" 
+                    class="btn btn-flat btn-floating lineDetail tooltipped t_lineDetail color-blue-600" 
+                    data-tooltip={_("lineDetailsTip")} 
+                    aria-label={_("lineDetailsTip")}>
+                <i class="material-icons notranslate" aria-hidden="true">info_outline</i>
+            </button>
             <span if={parent.data.refs !== ""}
                     class="refsUpValues"
                     onmouseover={showTooltip}>{opts.item.ref}</span>

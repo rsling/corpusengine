@@ -86,7 +86,7 @@
                             href={externalLink("cqlIntro")}
                             target="_blank"
                             class="youtubePlaceholder">
-                        <img src="images/youtube-placeholder.jpg"
+                        <img src="{window.config.CDN_URL_PREFIX}images/youtube-placeholder.jpg"
                                 loading="lazy"
                                 alt="Sketch Engine CQL Intro">
                     </a>
@@ -97,19 +97,22 @@
                             frameborder="0"
                             allow="autoplay; encrypted-media"
                             allowfullscreen
-                            loading="lazy"></iframe>
+                            loading="lazy"
+                            title={_("clickToOpenVideo")}></iframe>
                 </div>
                 <div class="cqlYoutubeLink hide-on-large-only">
                     <a href={externalLink("cqlIntro")}
-                            target="_blank">
+                            target="_blank"
+                            aria-label={_("openInNewTab")}
+                            role="button">
                         {_("concordanceCQLYT")}
-                        <i class="material-icons">open_in_new</i>
+                        <i class="material-icons notranslate" aria-hidden="true">open_in_new</i>
                     </a>
                 </div>
                 <div class="cqlManual">
-                    <a href={externalLink("cqlManual")} target="_blank">
+                    <a href={externalLink("cqlManual")} target="_blank" aria-label={_("openInNewTab")} role="button">
                         {_("cqlManual")}
-                        <i class="material-icons">open_in_new</i>
+                        <i class="material-icons notranslate" aria-hidden="true">open_in_new</i>
                     </a>
                 </div>
             </div>

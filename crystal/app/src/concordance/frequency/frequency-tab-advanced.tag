@@ -1,8 +1,9 @@
 <concordance-frequency-tab-advanced class="frequency-tab-advanced">
     <div class="card-content">
-        <a onclick={onResetClick} class="resetOptions btn btn-floating btn-flat">
-            <i class="material-icons color-blue-800">settings_backup_restore</i>
-        </a>
+        <button type="button" onclick={onResetClick} class="resetOptions btn btn-floating btn-flat">
+            <i class="material-icons notranslate color-blue-800" aria-hidden="true">settings_backup_restore</i>
+            <span class="visually-hidden">{_("resetOptionsTip")}</span>
+        </button>
         <div class="columns">
             <div class="freqmlContainer inline-block leftColumn">
                 <div each={freq, idx in freqml} class="card">
@@ -11,7 +12,7 @@
                                 class="close material-icons grey-text material-clickable"
                                 onclick={parent.onRemoveClick.bind(this, idx)}>close</i>
                         <div>
-                            <ui-filtering-list
+                            <ui-filtering-list class="attrSelect"
                                 inline={true}
                                 label={_("frq.freqDistAttr")}
                                 riot-value={freq.attr}
@@ -51,12 +52,14 @@
                     </div>
                 </div>
                 <div class="center-align">
-                    <a if={freqml.length < 10}
+                    <button type="button" 
+                            if={freqml.length < 10}
                             id="btnAddFrequency"
                             class="btn btn-floating btn-small"
                             onclick={onAddClick}>
-                        <i class="material-icons color-blue-800">add</i>
-                    </a>
+                        <i class="material-icons notranslate color-blue-800" aria-hidden="true">add</i>
+                        <span class="visually-hidden">{_("an.addAttr")}</span>
+                    </button>
                 </div>
                 <div if={freqml.length == 10} class="columnLimit">{_("frq.freqmlLimit")}</div>
                 <br>
@@ -67,7 +70,7 @@
                         disabled={freqml.length < 2}
                         on-change={onGroupChange}></ui-checkbox>
                 <div class="primaryButtons buttonGo">
-                    <a id="btnGoFreqAdv" class="btn btn-primary" disabled={data.isLoading} onclick={onSearch}>{_("go")}</a>
+                    <button type="button" id="btnGoFreqAdv" class="btn btn-primary" disabled={data.isLoading} onclick={onSearch}>{_("go")}</button>
                 </div>
             </div>
             <div class="frequency-quick-list">
@@ -116,7 +119,22 @@
             s.label = s.label + " IDs"
             return s
         })
-        this.attrList = this.store.attrList.concat(this.store.refList).concat(structList)
+        let attrList = this.store.attrList.map(attr => {
+            return Object.assign({}, attr, {class: "attr"})
+        })
+        let divider = null
+        if((this.store.refList && this.store.refList.length) || structList.length){
+            divider = {
+                value: "__text_types_divider__",
+                label: _("textTypesLabel"),
+                class: "attr-divider",
+                disabled: true,
+                generator: (option) => `<span class="attr-divider-label">${option.label}</span>`
+            }
+        }
+        this.attrList = divider
+            ? attrList.concat([divider], this.store.refList, structList)
+            : attrList.concat(this.store.refList, structList)
 
         let textTypes = this.store.getAllTextTypes()
 
@@ -215,7 +233,7 @@
             $("context-selector", this.root).each(function(idx, contextElem){
                 if(!$(contextElem).find(".dropdown-trigger").length){
                     let rowIdx = $(contextElem).data("idx")
-                    let btn = $("<a href=\"\" class=\"dropdown-trigger kwicBaseDropdown\" data-target=\"dd_freqBase_" + rowIdx + "\"> <i class=\"material-icons\" >arrow_drop_down</i></a>")
+                    let btn = $("<button type=\"button\" class=\"button_reset dropdown-trigger kwicBaseDropdown\" data-target=\"dd_freqBase_" + rowIdx + "\"> <i class=\"material-icons\" >arrow_drop_down</i></button>")
                     btn.insertAfter($(contextElem).find(".kwicBtn"))
                     btn.dropdown({
                         alignment: 'right',

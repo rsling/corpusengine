@@ -1,7 +1,7 @@
 <new-corpus-notification>
     <span>
         {_("msg.newCorp1")}
-        <a href="javascript:void(0);" onclick={onNewCorpusClick}>{_("msg.newCorp2")}</a>.
+        <button type="button" class="button_reset link" onclick={onNewCorpusClick}>{_("msg.newCorp2")}</button>.
         {_("msg.newCorp3")}
         <a href={corpus.infohref} target="_blank">{_("msg.newCorp4")}</a>.
     </span>

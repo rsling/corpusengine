@@ -13,9 +13,10 @@
                         floating-dropdown={true}
                         on-input={onQueryChangeDebounced}
                         suffix-icon={data.query !== "" ? "close" : "search"}
+                        suffix-icon-label={data.query !== "" ? _("cancel") : _("search")}
                         on-suffix-icon-click={onSuffixIconClick}>
                 </ui-input>
-                <div style="font-size: 0.8em; color: grey;opacity: 0.8;" class="hide-on-small-only">
+                <div style="font-size: 0.8em; color: #666666;" class="hide-on-small-only">
                     <span>
                         <b>{visibleCorpora.length}</b>
                         {_("cp.corpora")}
@@ -39,6 +40,7 @@
                         placeholder={data.cat == "parallel" ? "cp.filterByL1" : "cp.filterByLanguage"}
                         on-change={onLangChange}
                         suffix-icon={langMap[data.lang] ? "close" : ""}
+                        suffix-icon-label={langMap[data.lang] ? _("cancel") : ""}
                         on-suffix-icon-click={langMap[data.lang] ? onRemoveSelLang : null}>
                 </ui-filtering-list>
             </div>
@@ -69,43 +71,44 @@
             </ui-switch>
 
             <div class="controlBarRight">
-                <a if={!window.config.NO_SKE && !window.config.NO_CA}
+                <button type="button" 
+                        if={!window.config.NO_SKE && !window.config.NO_CA}
                         class='dropdown-button btn hide-on-xlarge btnCat'
                         id="catDropdown-button"
-                        href='javascript: void(0)'
                         data-target='catDropdown'>{_("cp.categories")}:
-                        {_("cp." + data.cat)}</a>
+                        {_("cp." + data.cat)}</button>
                 <span class="corpusBtns">
-                    <button if={window.permissions["compare-corpora"] || window.permissions["ca-create"]}
+                    <button type="button" 
+                            if={window.permissions["compare-corpora"] || window.permissions["ca-create"]}
                             id="tabAdvDropdown"
                             class="dropdown-trigger btn btn-floating btn-flat hide-on-large-only"
                             data-target='tabAdvDropdownMenu'>
-                        <i class="material-icons">
+                        <i class="material-icons notranslate">
                             more_horiz
                         </i>
                     </button>
                     <ul id="tabAdvDropdownMenu"
                             class="dropdown-content">
                         <li if={window.permissions["compare-corpora"]}>
-                            <a href="#compare-corpora">
+                            <a href="#compare-corpora" role="button">
                                 {_("compareCorpora")}
                             </a>
                         </li>
                         <li if={window.permissions["ca-create"]}>
-                            <a href="#ca-create">
+                            <a href="#ca-create" role="button">
                                 {_("newCorpus")}
                             </a>
                         </li>
                     </ul>
                     <a href="#compare-corpora" if={window.permissions["compare-corpora"]}
                             class="btn tooltipped btn-flat btnCompareCorpora hide-on-med-and-down"
-                            data-tooltip={_("compareCorporaDesc")}>
+                            data-tooltip={_("compareCorporaDesc")} role="button">
                         {_("compareCorpora")}
                     </a>
                     <a href="#ca-create" if={window.permissions["ca-create"]}
                             id="btnAdvCreateCorpus"
                             class="btn btn-primary tooltipped btnNewCorpus hide-on-med-and-down"
-                            data-tooltip={_("ca.newCorpusDesc")}>
+                            data-tooltip={_("ca.newCorpusDesc")} role="button">
                         {_("newCorpus")}
                     </a>
                 </span>
@@ -151,7 +154,7 @@
                                     on-sort={onSort}>
                                 </table-label>
                             </th>
-                            <th style="width: 1px;"></th>
+                            <th style="width: 1px;"><span class="visually-hidden">{_("moreOptions")}</span></th>
                         </tr>
                     </thead>
                     <tbody if={!visibleCorpora.length}>
@@ -163,48 +166,57 @@
                         <tr class="selcorp {notAvailable: !corpus.user_can_read, actual: corpus.corpname == actCorp}"
                                 each={corpus, idx in visibleCorpora}
                                 if={idx < showLimit}
+                                onclick={onRowClick}
                                 ref="a_{idx}_r">
-                            <td onclick={onSelectCorpus} ref="a_{idx}_l">
+                            <td ref="a_{idx}_l">
                                 {corpus.language_name}
                             </td>
-                            <td onclick={onSelectCorpus}>
-                                <i class="material-icons shared tooltipped" data-tooltip={_("iShareCorpus")} if={corpus.is_shared}>group</i>
-                                <span ref="a_{idx}_n">{corpus.name}</span>
+                            <td>
+                                <i class="material-icons notranslate shared tooltipped" data-tooltip={_("iShareCorpus")} if={corpus.is_shared}>group</i>
+                                <a class="corpusLink"
+                                        href="#dashboard?corpname={encodeURIComponent(corpus.corpname)}">
+                                    <span ref="a_{idx}_n">{corpus.name}</span>
+                                </a>
                                 <span class="badge new background-color-blue-100 hide-on-small-and-down"
                                     if={corpus.owner_id}
                                     data-badge-caption="">
                                     {corpus.owner_id == userid ? _("cp.myCorpus") : corpus.owner_name}
                                 </span>
-                                <i class="material-icons" style="vertical-align: bottom;"
+                                <i class="material-icons notranslate" style="vertical-align: bottom;"
                                         if={!corpus.user_can_read}>
                                     lock
                                 </i>
                             </td>
-                            <td onclick={onSelectCorpus} class="right-align">
+                            <td class="right-align">
                                 {corpus.sizes ? window.Formatter.num(corpus.sizes.wordcount) : (corpus.size && window.Formatter.num(corpus.size) || '')}
                             </td>
                             <td class="menuCell" if={!config.READ_ONLY}>
-                                <a href="javascript:void(0);"
+                                <button type="button"
                                         class="iconButton btn btn-flat btn-floating"
                                         onclick={onShowCorpMenu}>
-                                    <i class="material-icons">more_horiz</i>
-                                </a>
+                                    <i class="material-icons notranslate" aria-hidden="true">more_horiz</i>
+                                    <span class="visually-hidden">{_("moreOptions")}</span>
+                                </button>
                             </td>
                             <td if={config.READ_ONLY}>
-                                <a href="javascript:void(0)" onclick={SkE.showCorpusInfo.bind(this, corpus.corpname)}>
-                                    <i class="material-icons">info</i>
-                                </a>
+                                <button type="button" onclick={SkE.showCorpusInfo.bind(this, corpus.corpname)} aria-label={_("corpusInfo")}>
+                                    <i class="material-icons notranslate" aria-hidden="true">info</i>
+                                </button>
                             </td>
                         </tr>
                     </tbody>
 
                     <tbody if={visibleCorporaOld.length}>
                         <tr>
-                            <td colspan="4" onclick={onClickShowOldCorpora}
-                                    class="old-corpora-td">
-                                <i class="material-icons">keyboard_arrow_{data.showOld ? "up" : "down"}</i>
-                                {_("cp.showOldCorpora")}
-                                (<b>{visibleCorporaOld.length}</b>)
+                            <td colspan="4" class="old-corpora-td">
+                                <button type="button"
+                                        class="button_reset"
+                                        onclick={onClickShowOldCorpora}
+                                        aria-expanded={data.showOld ? "true" : "false"}>
+                                    <i class="material-icons notranslate" aria-hidden="true">keyboard_arrow_{data.showOld ? "up" : "down"}</i>
+                                    {_("cp.showOldCorpora")}
+                                    (<b>{visibleCorporaOld.length}</b>)
+                                </button>
                             </td>
                         </tr>
                     </tbody>
@@ -213,29 +225,40 @@
                         <tr class="selcorp {notAvailable: !corpus.user_can_read, actual: corpus.corpname == actCorp}"
                                 each={corpus, idx in visibleCorporaOld}
                                 if={idx < showLimit}
+                                onclick={onRowClick}
                                 ref="{o_idx}_r">
-                            <td onclick={onSelectCorpus} ref="{o_idx}_l">
+                            <td ref="{o_idx}_l">
                                 {corpus.language_name}
                             </td>
-                            <td onclick={onSelectCorpus}>
-                                <span ref="{o_idx}_n">{corpus.name}</span>
+                            <td>
+                                <a class="corpusLink"
+                                        href="#dashboard?corpname={encodeURIComponent(corpus.corpname)}">
+                                    <span ref="{o_idx}_n">{corpus.name}</span>
+                                </a>
                                 <span class="badge new background-color-blue-100 hide-on-small-and-down"
                                     if={corpus.owner_id}>
                                     {corpus.owner_id == userid ? _("cp.myCorpus") : corpus.owner_name}
                                 </span>
-                                <i class="material-icons" style="vertical-align: bottom;"
+                                <i class="material-icons notranslate" style="vertical-align: bottom;"
                                         if={!corpus.user_can_read}>
                                     lock
                                 </i>
                             </td>
-                            <td onclick={onSelectCorpus} class="right-align">
+                            <td class="right-align">
                                 {corpus.sizes ? window.Formatter.num(corpus.sizes.wordcount) : (corpus.size && window.Formatter.num(corpus.size) || '')}
                             </td>
-                            <td if={!config.READ_ONLY} class="menuCell" onclick={onShowCorpMenu}><i class="material-icons">more_horiz</i></td>
+                            <td if={!config.READ_ONLY} class="menuCell">
+                                <button type="button"
+                                        class="iconButton btn btn-flat btn-floating"
+                                        onclick={onShowCorpMenu}>
+                                    <i class="material-icons notranslate" aria-hidden="true">more_horiz</i>
+                                    <span class="visually-hidden">{_("moreOptions")}</span>
+                                </button>
+                            </td>
                             <td if={config.READ_ONLY}>
-                                <a href="javascript:void(0)" onclick={SkE.showCorpusInfo.bind(this, corpus.corpname)}>
-                                    <i class="material-icons">info</i>
-                                </a>
+                                <button type="button" onclick={SkE.showCorpusInfo.bind(this, corpus.corpname)} aria-label={_("corpusInfo")}>
+                                    <i class="material-icons notranslate" aria-hidden="true">info</i>
+                                </button>
                             </td>
                         </tr>
                     </tbody>
@@ -251,25 +274,27 @@
                     </li>
                 </ul>
                 <div class="hide-on-large-and-down" style="margin-left: 10px">
-                    <h5>{_("cp.corpusCategory")}</h5>
+                    <div class="cardtitle">{_("cp.corpusCategory")}</div>
                     <ul class="tabs">
                         <li class={active: data.cat == cat, tab: true, disabled: !catSizes[cat]}
                                 each={cat in categories} onclick={onSelectCat}>
-                            <a><span>{_("cp." + cat)}</span>
-                                <i class="material-icons tooltipped"
+                            <button type="button" class="button_reset"><span>{_("cp." + cat)}</span>
+                                <i class="material-icons notranslate tooltipped"
                                         data-tooltip={_("cp." + cat + "Desc")}>info_outline</i>
-                                <span>{catSizes[cat]}</span></a>
+                                <span>{catSizes[cat]}</span></button>
                         </li>
                     </ul>
                 </div>
             </virtual>
         </div>
     </div>
-    <ul id="corpMenu" class="dropdown-content horizontalDropdown">
+    <ul id="corpMenu" class="dropdown-content horizontalDropdown" role="menu">
         <li each={o in store.corpMenuItems}
                 data-item={o.type}
-                title={_(o.labelId)}>
-            <i class="material-icons">{o.icon}</i>
+                title={_(o.labelId)}
+                role="menuitem">
+            <i class="material-icons notranslate" aria-hidden="true">{o.icon}</i>
+            <span class="visually-hidden">{_(o.labelId)}</span>
         </li>
     </ul>
 
@@ -381,7 +406,10 @@
             this.store.showCorpMenu(event, "#corpMenu")
         }
 
-        onSelectCorpus(event) {
+        onRowClick(event) {
+            if(event.target.closest(".menuCell, a, button, input, label, select, textarea, .dropdown-content")){
+                return
+            }
             this.store.selectCorpus(event.item.corpus)
         }
 
@@ -682,5 +710,6 @@
             $(window).off("scroll", this.onScrollDebounced)
             AppStore.off('corpusListChanged', this.onCorpusListChanged)
         })
+
     </script>
 </corpus-tab-advanced>

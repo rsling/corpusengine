@@ -1,4 +1,4 @@
-<wordlist-result-table class="wordlist-result-table">
+<wordlist-result-table class="wordlist-result-table" lang="{corpus.language_id}">
     <div if={!data.isEmpty && !data.isEmptySearch}
             class={oneColumn: data.onecolumn || store.areTimelinesDisplayed()}>
         <column-table ref="table"
@@ -12,7 +12,7 @@
             start-index={data.showResultsFrom}></column-table>
 
             <div class="row">
-                <div class="inline-block left">
+                <div class="inline-block left userLimitWrapper">
                     <user-limit wllimit={data.wllimit}
                             total={data.raw.total}
                             screen-limit={data.wlmaxitems}></user-limit>
@@ -37,7 +37,7 @@
 
     <script>
         require("./wordlist-result-table.scss")
-        const Meta = require("./Wordlist.meta.js")
+        const Meta = require("./Wordlist.meta.js").default
         const {AppStore} = require("core/AppStore.js")
         const {UserDataStore} = require("core/UserDataStore.js")
 
@@ -61,12 +61,12 @@
                         ret += `<a href="${this.getFreqDistLink(item)}"
                                         class="btn btn-floating btn-flat tooltipped"
                                         data-tooltip="${_("timelineData")}">
-                                    <i class="material-icons rotate90CW timelineLink">insert_chart</i>
+                                    <i class="material-icons notranslate rotate90CW timelineLink">insert_chart</i>
                                 </a>`
                     }
-                    return ret + `<a class=\"iconButton btn btn-flat btn-floating\">
+                    return ret + `<button type=\"button\" class=\"iconButton btn btn-flat btn-floating\">
                                         <i class=\"material-icons menuIcon\">more_horiz</i>
-                                  </a>`
+                                  </button>`
                 },
                 onclick: function(item, colMeta, evt){
                     if(!evt.target.classList.contains("timelineLink")){
@@ -124,7 +124,7 @@
             if(feature == "concordance"){
                 let cql
                 if(this.data.histid){
-                    cql = `[lempos=="${item.word}"]`
+                    cql = `[lempos=="${window.escapeCharacters(item.word, '"\\')}"]`
                 } else {
                     cql = ""
                     let attrs = ""
@@ -471,11 +471,6 @@
             google.visualization.events.addListener(chart, "ready", this.onChartInitialized.bind(this))
             chart.draw(dataTable, options)
             element.classList.remove("chartPlaceholder")
-            if(this.data.timelines[word].random){
-                let warningIcon = $(`<span class="btn btn-floating btn-tiny red tooltipped right cursor-default" data-tooltip="${_("timeline10MWarning")}"><i class="material-icons">priority_high</i><span>`)
-                $(element).prepend(warningIcon)
-                warningIcon.tooltip()
-            }
         }
 
         getChartData(word){
