@@ -87,8 +87,10 @@ Architecture:
 Repository conventions:
 
 - `upstream` holds verbatim upstream releases only and is never edited by
-  hand. New releases: `tools/import_upstream.py`, then merge into `main`.
-  Expect to move from merging to cherry-picking as `main` diverges.
+  hand. New releases are imported there with `tools/import_upstream.py`.
+- `upstream` is not merged into `main`: this is a fork with major changes,
+  removals and additions. Each new release is analysed, and what `main`
+  needs is taken over selectively.
 - Import commits on `upstream` are authored as "NoSketch Engine upstream"
   and carry no co-author line.
 - Original tarballs are kept locally in `_upstream/tarballs/` (git-ignored).

@@ -20,9 +20,13 @@ upstream's directory listings.
     git switch upstream
     # put the new tarball into _upstream/tarballs/
     python3 -I tools/import_upstream.py _upstream/tarballs
-    git switch main && git merge upstream
 
 Add its checksum to the table below.
+
+`upstream` is not merged into `main`. This fork has major changes, removals
+and additions, so each new release is analysed, for example with
+`git diff upstream/<name>-<old> upstream/<name>-<new>`, and what `main`
+needs is taken over selectively.
 
 ## Not imported
 
