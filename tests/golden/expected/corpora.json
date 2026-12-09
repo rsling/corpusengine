@@ -27,17 +27,13 @@
     "tokencount": 150426,
     "wordcount": 128998
    },
-   "sketch_grammar_id": null,
    "sort_to_end": null,
    "tags": [],
    "tagset_id": null,
-   "term_grammar_id": null,
-   "termdef": "",
    "terms_of_use": null,
    "user_can_manage": false,
    "user_can_read": true,
-   "user_can_upload": false,
-   "wsdef": ""
+   "user_can_upload": false
   }
  ],
  "request": {

@@ -16,12 +16,8 @@ Line counts are approximate method lengths in `bonito/conccgi.py`.
 
 | What | Where | Lines | Why |
 |---|---|---|---|
-| Word-sketch paths | the `wmap` branches in `wordlist` and `extract_keywords`; `check_wl_compatibility`; `wsposlist`; `sketch_grammar_id` in `corpora` | about 80 | `wmap` not shipped |
 | Simple-query modes | non-CQL branches of `set_first_query` and `_compile_basic_query` (simple, lemma, phrase, word, char query types) | about 100 | the new interface is CQL only |
 | Interface settings | `get_user_options`, `set_user_options`, `reset_user_options` and the options files in `usercgi.py` | about 80 | store Crystal's per-user display settings |
-| Feedback mail | `feedback` in `usercgi.py` | 45 | Crystal's feedback form |
-| Self-registration | `registration.py`, `registration.cgi.in`, the htpasswd handling in `setupbonito` | about 300 | replaced by our own user management |
-| Old HTML helpers | blocks marked "TODO remove when moved to crystal" in `pyconc.py`; `mlsortx` ("obsolete") | about 60 | leftovers of the pre-Crystal interface |
 
 Total at the start: roughly 1,700 of Bonito's 9,000 lines.
 
@@ -77,6 +73,36 @@ corpora); `corp_info` loses `aligned`, `aligned_details`,
 can still contain `within <corpus>:`, which the engine evaluates; Bonito
 just no longer shows the aligned side. None of this could be tested, since
 Susanne has no aligned corpus.
+
+**Feedback mail.** `feedback` in `usercgi.py` and its mail settings.
+
+**Self-registration.** `registration.py`, `registration.cgi.in`, the
+registration directory and `htpasswd` file that `setupbonito` created, and
+the commented basic-auth example in `misc/htaccess`.
+
+**Old HTML helpers.** The blocks marked "TODO remove when moved to crystal"
+in `pyconc.py` and `mlsortx`. Change in behaviour: frequency items lose
+`fbar`, `relbar` and `freqbar` (bar widths in pixels).
+
+**Word sketches and terms.** Everything that needs the `wmap` module, which
+is not shipped, and the two pseudo-attributes built on it:
+
+- `WSCOLLOC` and `TERM` as attributes of `wordlist`, `struct_wordlist` and
+  `extract_keywords`, with the `filter_singleword` parameter;
+- the concordance sources `w` (word sketch item) and `t` (term) in
+  `pyconc.py`;
+- `wsposlist`; `get_wsposlist`, `get_alt_lposes` and the `TERM`/`WSCOLLOC`
+  cases of `get_freqpath`, `create_mkstats_cmd` and `has_fsa` in
+  `corplib.py`;
+- the `gramrels` parameter of `corp_info`.
+
+`check_wl_compatibility` was on the list as a whole but mostly checks
+n-gram and text-type combinations; only its two word-sketch checks went.
+
+Changes in behaviour: `corp_info` loses `gramrels`, `terms_compiled`,
+`termdef`, `wsattr`, `wsdef`, `wsposlist`, `wsstrip` and `wsttattrs`;
+`corpora` loses `sketch_grammar_id`, `term_grammar_id`, `termdef` and
+`wsdef`.
 
 ## Decided on 2026-12-09 (second round)
 

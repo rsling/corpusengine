@@ -128,7 +128,6 @@ class ConcCGI (UserCGI):
     wlpage = 1
     wlcache = ''
     wlicase = 0
-    re_alnum_terms = r"^[\w_\- ']+$"
     re_alnum = r"^[\w\-\t ']+$"
     re_onealpha = r"^.*(?![\d])\w.*$"
     blcache = ''
@@ -242,8 +241,6 @@ class ConcCGI (UserCGI):
             'owner_id': None,
             'owner_name': None,
             'tagset_id': None,
-            'sketch_grammar_id': None,
-            'term_grammar_id': None,
             '_is_sgdev': False,
             'is_featured': False,
             'access_on_demand': False,
@@ -272,8 +269,6 @@ class ConcCGI (UserCGI):
                     'new_version': mc.get_conf('NEWVERSION'),
                     'name': mc.get_conf('NAME'),
                     'info': mc.get_conf('INFO'),
-                    'wsdef': mc.get_conf('WSDEF'),
-                    'termdef': mc.get_conf('TERMDEF'),
                     'diachronic': bool(mc.get_conf('DIACHRONIC')),
                     'docstructure': mc.get_conf('DOCSTRUCTURE')
                 })
@@ -1341,8 +1336,7 @@ class ConcCGI (UserCGI):
             if wltype == 'multilevel':
                 raise ConcError('N-grams are not compatible with changing '
                                   'output attribute(s)')
-            if self.wlattr in ('WSCOLLOC', 'TERM') \
-                     or '.' in self.wlattr:
+            if '.' in self.wlattr:
                 raise ConcError('N-grams and "rest of corpus" can use only '
                                   'positional attributes')
         if self.usengrams and ref_subcorp == '== the rest of the corpus ==':
@@ -1353,11 +1347,6 @@ class ConcCGI (UserCGI):
                 raise ConcError('Text types are limited to simple output')
             if self.wlnums == 'arf':
                 raise ConcError('ARF cannot be used with text types')
-        if self.wlattr == 'WSCOLLOC' and self.wlsort != 'frq':
-            raise ConcError('Word sketch collocations are available '
-                            'with raw hit counts only')
-        if self.wlattr == 'TERM' and self.wlsort != 'frq':
-            raise ConcError('Terms are available with raw hit counts only')
 
     def do_nest_ngrams(self, items, frqtype, itemkey='str'): # items must be sorted by freq
         from operator import itemgetter
@@ -1423,31 +1412,7 @@ class ConcCGI (UserCGI):
             nwre = None
         else:
             nwre = sc.get_conf('NONWORDRE')
-        if self.wlattr == 'WSCOLLOC':
-            bgjob = self._ensure_fsa ((sc,), None, self.wlattr)
-            if bgjob: return bgjob
-            import wmap
-            wmap.setEncoding(sc.get_conf('ENCODING'))
-            ws = wmap.WMap (sc.get_conf('WSBASE'), sc)
-            wl = ws.get_wordlist()
-            if self.wlwords:
-                self.wlwords = [s for s in self.wlwords if s.count("\t") == 2]
-                if not self.wlwords:
-                    return {"total": 0, "totalfrq": 0, "Items": []}
-        elif self.wlattr == 'TERM': # NOT USED BY CRYSTAL NOW, JUST FOR DEBUGGING
-            import wmap
-            wmap.setEncoding(sc.get_conf('ENCODING'))
-            bgjob = self._ensure_fsa ((sc, ), None, self.wlattr)
-            if bgjob: return bgjob
-            termbase = sc.get_conf('TERMBASE')
-            if termbase.endswith("-ws"): # XXX
-                termbase = termbase[:-3]
-            wl = sc.get_wordlist(termbase)
-            self.blacklist += [s.replace(" ", "_") + "-x" for s in self.blacklist]
-            self.blacklist += [s.replace(" ", "_") for s in self.blacklist]
-            self.wlwords += [s.replace(" ", "_") + "-x" for s in self.wlwords]
-            self.wlwords += [s.replace(" ", "_") for s in self.wlwords]
-        elif self.usengrams:
+        if self.usengrams:
             bgjob = self._ensure_ngrams ((sc, ), self.wlattr)
             if bgjob: return bgjob
             self.wlattr += ".ngr"
@@ -1537,18 +1502,7 @@ class ConcCGI (UserCGI):
                     freq = int(freq)
                 ret[f] = freq
             return ret
-        def split_triples (i):
-            ret = split_wlist_item(i)
-            parts = ret["str"].split("\t")
-            ret["w1"], ret["gramrel"], ret["w2"] = parts[:3]
-            if len(parts) > 3:
-                ret["cm"] = parts[3]
-            return ret
-
-        if self.wlattr == 'WSCOLLOC':
-            result_list = list(map(split_triples, result_list))
-        else:
-            result_list = list(map(split_wlist_item, result_list))
+        result_list = list(map(split_wlist_item, result_list))
 
         if relfreq and (self.wlsort == 'frq' or 'frq' in self.wlnums):
             size = sc.search_size()
@@ -1573,9 +1527,8 @@ class ConcCGI (UserCGI):
         result['Items'] = result_list
         self.wlmaxitems -= 1
         try:
-            if not self.wlattr in ('TERM', 'WSCOLLOC'):
-                result['wlattr_label'] = sc.get_conf(
-                                       self.wlattr+'.LABEL') or self.wlattr
+            result['wlattr_label'] = sc.get_conf(
+                                   self.wlattr+'.LABEL') or self.wlattr
         except:
             result['wlattr_label'] = self.wlattr
         result['frtp'] = corplib.get_stat_desc (self.wlsort)
@@ -1613,9 +1566,6 @@ class ConcCGI (UserCGI):
             raise ConcError('Text types are limited to Simple output')
         if self.wlnums != 'frq':
             raise ConcError('Multilevel lists are limited to Word counts frequencies')
-        if self.wlattr == 'WSCOLLOC':
-            raise ConcError('Word sketch collocations are not compatible ' +\
-                            'with Multilevel wordlist')
         level = 3
         self.wlwords, self.wlcache = self.get_wl_words()
         self.blacklist, self.blcache = self.get_wl_words(('wlblacklist',
@@ -1833,9 +1783,9 @@ class ConcCGI (UserCGI):
         else:
             raise RuntimeError('Failed to rebuild subcorpus')
 
-    def corp_info(self, gramrels=0, corpcheck=0, registry=0, subcorpora=0,
+    def corp_info(self, corpcheck=0, registry=0, subcorpora=0,
             struct_attr_stats=0):
-        out = corplib.get_corp_info(self._corp(), registry, gramrels,
+        out = corplib.get_corp_info(self._corp(), registry,
                 corpcheck, struct_attr_stats)
         compiled = out['sizes'].get('tokencount', 0) > 1
         if compiled and subcorpora:
@@ -2041,7 +1991,7 @@ class ConcCGI (UserCGI):
     def extract_keywords(self, ref_corpname='', simple_n=1.0, reldocf=1,
             attr='lc', alnum=0, onealpha=1, ref_usesubcorp='', icase=0,
             minfreq=5, maxfreq=0, max_keywords=100, lang_code='en', wlpat='.*',
-            include_nonwords=0, usengrams=0, addfreqs='', filter_singleword=True):
+            include_nonwords=0, usengrams=0, addfreqs=''):
 
         note = ''
         if self._keyword_max_size and max_keywords > self._keyword_max_size: # 0=unlimited
@@ -2074,26 +2024,14 @@ class ConcCGI (UserCGI):
         else:
             filters = [wlpat]
 
-            # old terms temporary fix
-            if attr == "TERM" and self._corp().get_conf('TERMDEF').endswith('.wsdef.m4'):
-                new_wlpat = wlpat.replace(" ", "_")
-                filters = [new_wlpat]
-                if self._corp().get_conf('WSSTRIP') == 2:
-                    filters = [f'{new_wlpat}-x']
-
             if nwre:
                 neg_filters = [nwre]
 
         addfreqs = addfreqs and addfreqs.split(",") or []
         if alnum:
-            if attr == "TERM":
-                filters.append(self.re_alnum_terms)
-            else:
-                filters.append(self.re_alnum)
+            filters.append(self.re_alnum)
         if onealpha:
             filters.append(self.re_onealpha)
-        if attr == "TERM" and filter_singleword:
-            filters.append(r"^.*[ _].*$")
         if icase and not attr.endswith("_lc") and attr != "lc":
             attrlist = self._corp().get_conf('ATTRLIST').split(',')
             if attr == "word" and "lc" in attrlist:
@@ -2108,27 +2046,7 @@ class ConcCGI (UserCGI):
                                      complement=True)
         else:
             rc = self.cm.get_Corpus(ref_corpname, ref_usesubcorp)
-        if attr == "TERM":
-            import wmap
-            bgjob = self._ensure_fsa ((c, rc), None, attr)
-            if bgjob: return bgjob
-            c_tb = c.get_conf("TERMBASE")
-            if c_tb.endswith("-ws"): # XXX
-                c_tb = c_tb[:-3]
-            c_wl = c.get_wordlist(c_tb)
-            rc_tb = rc.get_conf("TERMBASE")
-            if rc_tb.endswith("-ws"): # XXX
-                rc_tb = rc_tb[:-3]
-            rc_wl = rc.get_wordlist(rc_tb)
-        elif attr == "WSCOLLOC":
-            import wmap
-            c_ws = wmap.WMap(c.get_conf("WSBASE"), c)
-            rc_ws = wmap.WMap(rc.get_conf("WSBASE"), rc)
-            bgjob = self._ensure_fsa ((c, rc), None, attr)
-            if bgjob: return bgjob
-            c_wl = c_ws.get_wordlist()
-            rc_wl = rc_ws.get_wordlist()
-        elif usengrams:
+        if usengrams:
             bgjob = self._ensure_ngrams ((c, rc), attr)
             if bgjob: return bgjob
             c_freqpath = rc_freqpath = ''
@@ -2179,18 +2097,7 @@ class ConcCGI (UserCGI):
         while kw:
             s = kw.str
             item = {}
-            if attr == "TERM":
-                cql = '[term("(?i)%s")]' % escape(s)
-                s = s.replace("_", " ") # XXX remove in data
-                if s.endswith("-x"): # XXX remove in data
-                    s = s[:-2]
-            elif attr == "WSCOLLOC":
-                parts = s.split("\t")
-                item["w1"], item["gramrel"], item["w2"] = parts[:3]
-                if len(parts) > 3:
-                    item["cm"] = parts[3]
-                cql = '[ws("%s","%s","%s")]' % (escape(item["w1"]), escape(item["gramrel"]), escape(item["w2"]))
-            elif usengrams:
+            if usengrams:
                 ngr = s.split("\t")
                 cql = "".join(['[%s="%s"]' % (attr[:-4], escape(x)) for x in ngr])
             else:
@@ -2307,10 +2214,6 @@ class ConcCGI (UserCGI):
         for i in poswl.get('Items', []):
             i['str'] = i['str'][:-2]
         return poswl
-
-    def wsposlist(self):
-        return {'wsposlist': [(x['n'], x['v'])\
-                for x in corplib.get_wsposlist(self._corp())]}
 
     def check_cql(self, cql=''):
         corpname = self._corp().get_confpath()

@@ -23,30 +23,6 @@ class PyConc (manatee.Concordance):
         elif action == 'l':
             # load from a file
             manatee.Concordance.__init__ (self, corp, params)
-        elif action == 'w':
-            # word sketch
-            import wmap
-            wmap.setEncoding(corp.get_conf('ENCODING'))
-            if params[0] in [',', ':']:
-                # seek list
-                slist = wmap.StrVector (params[1:].split(','))
-                self.ws = wmap.WMap (corp.get_conf('WSBASE'), corp,
-                                     params[0] == ":" and 1 or 2)
-                # self.* prevents freeing at the end of constructor (async conc)
-                fs = self.ws.filter_poss (slist)
-            elif params[0] == '-':
-                # gramrel level
-                self.ws = wmap.WMap (corp.get_conf('WSBASE'), corp, 1, params[1:])
-                fs = self.ws.poss() # self to prevent freeing
-            else:
-                # only one seek
-                self.ws = wmap.WMap (corp.get_conf('WSBASE'), corp, 2, params)
-                fs = self.ws.poss() # self to prevent freeing (async conc)
-            manatee.Concordance.__init__ (self, corp, fs)
-        elif action == 't':
-            import wmap
-            self.ws = wmap.WMap (corp.get_conf('TERMBASE'), corp, 2, params)
-            manatee.Concordance.__init__ (self, corp, self.ws.poss())
         else:
             raise RuntimeError('Unknown action')
         self.orig_corp = orig_corp or corp

@@ -354,8 +354,6 @@ def get_conc_desc (q=[], _cache_dir='cache', corpname='', subchash=None):
                 'N': 'Negative filter (excluding KWIC)',
                 'p': 'Positive filter',
                 'P': 'Positive filter (excluding KWIC)',
-                'w': 'Word sketch item',
-                't': 'Term',
                 'x': 'Switch KWIC',
                 }
     forms = {'q': ('first_form', 'cql'),

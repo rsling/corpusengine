@@ -150,74 +150,6 @@ def corpconf_pairs (corp, label):
         val = ''
     return [val[i:i+2] for i in range (0, len(val), 2)]
 
-def get_wsposlist(corp):
-    wsdef = corp.get_conf('WSDEF')
-    if wsdef:
-        wsp_line = [ll for ll in open(wsdef) if ll.startswith('*WSPOSLIST')]
-        if wsp_line:
-            val = wsp_line[0].strip()[11:].strip('"')
-            vallist = val[1:].split(val[0])
-            return [{'n':vallist[i], 'v':vallist[i+1]}
-                    for i in range (0, len(vallist), 2)]
-    return [{'n':x[0], 'v':x[1]} for x in corpconf_pairs(corp, 'WSPOSLIST')]
-
-
-def get_alt_lpos_data(data, ind):
-    lpos = data[ind][3]
-    lempos = data[ind][2]
-    wid = data[ind][1]
-    lemma = data[ind][4]
-    ws_status = data[ind][5]
-    return lpos, lempos, wid, lemma, ws_status
-
-
-def get_alt_lposes(corp, lemma, wsattr):
-    # try locating all lemposes for lemma
-    ret = []
-    wsposlist = [lpos['v'] for lpos in get_wsposlist(corp)] or ['']
-    gen = wsattr.regexp2ids(lemma + '-.', False)
-    while not gen.end():
-        a_id = gen.next()
-        s = wsattr.id2str(a_id)
-        ret.append([wsattr.freq(a_id), a_id, s, s[-2:], lemma])
-    # if nothing was found, use MAPTO to obtain lemposes
-    defattr = corp.get_attr(corp.get_conf("DEFAULTATTR"))
-    if not ret and wsattr.name != defattr.name:
-        try:
-            attrmap = corp.get_attr(defattr.name + '@' + wsattr.name)
-            wid = defattr.str2id(lemma)
-        except:
-            try:
-                attrmap = corp.get_attr('word@' + wsattr.name)
-                wid = corp.get_attr('word').str2id(lemma)
-            except:
-                attrmap = None
-        if attrmap and wid >= 0:
-            fs = attrmap.dynid2srcids(wid)
-            wst = int(corp.get_conf('WSSTRIP'))
-            while not fs.end():
-                mid = fs.next()
-                s = wsattr.id2str(mid)
-                if wst:
-                    if s[-(wst):] in wsposlist:
-                        ret.append([wsattr.freq(mid), mid, s, s[-(wst):], s[:-(wst)]])
-                else:
-                    ret.append([wsattr.freq(mid), mid, s, '', s])
-    if ret:
-        ret.sort(reverse=True)
-        # throw away low-frequency variants
-        maxf = ret[0][0]
-        result = []
-        for x in ret:
-            if x[0]*100 < maxf:
-                result.append(x + ['low_freq'])
-            elif x[3] not in wsposlist:
-                result.append(x + ['not_in_wsposlist'])
-            else:
-                result.append(x + ['ok'])
-        return result
-    return []
-
 def attr_vals (corpname, avattr, avpattern, avmaxitems, avfrom, icase=1):
     c = manatee.Corpus (corpname)
     attr = c.get_attr (avattr, True)
@@ -324,10 +256,6 @@ def get_attr_hierarchy(vals, hsep):
     return result
 
 def get_freqpath (c, attrname):
-    if attrname == "TERM":
-        attrname = os.path.basename(c.get_conf("TERMBASE"))
-    elif attrname == "WSCOLLOC":
-        attrname = os.path.basename(c.get_conf("WSBASE"))
     subcpath = c.get_conf("SUBCPATH")
     if subcpath:
         return subcpath + attrname
@@ -349,11 +277,6 @@ def create_mkstats_cmd (corp, attrname, freqtype):
             try: copyfile (same + '.frq64', outfilename + '.frq64')
             except: pass
             return
-    if attrname == "WSCOLLOC":
-        cmd = "sortws -q %s" % corp.get_confpath()
-        if hasattr(corp, 'spath'): # this should always be the case for WSCOLLOC, but to be safe...
-            cmd += " %s" % corp.spath
-        return cmd
     return "mkstats %s %s %s %s" % (corp.get_confpath(), attrname, freqtype,
                                     path)
 
@@ -422,12 +345,10 @@ def parse_sizes(sizes_string):
             alsizes.append((sls[2], int(sls[1]), int(sls[3])))
     return sizes, alsizes
 
-def get_corp_info(corp, registry=0, gramrels=0, corpcheck=0, struct_attr_stats=0):
+def get_corp_info(corp, registry=0, corpcheck=0, struct_attr_stats=0):
     result = {
             'wposlist': corpconf_pairs(corp, 'WPOSLIST'),
             'lposlist': corpconf_pairs(corp, 'LPOSLIST'),
-            'wsposlist': [[x['n'], x['v']] for x in get_wsposlist(corp)],
-            'wsstrip': corp.get_conf('WSSTRIP'),
             'attributes': [],
             'structs': [],
             'name': corp.get_conf('NAME'),
@@ -441,9 +362,6 @@ def get_corp_info(corp, registry=0, gramrels=0, corpcheck=0, struct_attr_stats=0
             'unicameral': True if corp.get_conf('NOLETTERCASE') == '1' else False,
             'righttoleft': True if corp.get_conf('RIGHTTOLEFT') == '1' else False,
             'errsetdoc': corp.get_conf('ERRSETDOC'),
-            'wsattr': corp.get_conf('WSATTR'),
-            'wsdef': corp.get_conf('WSDEF'),
-            'termdef': corp.get_conf('TERMDEF'),
             'diachronic': list(filter(bool, corp.get_conf('DIACHRONIC').split(','))) or None,
             'freqttattrs': list(filter(bool, corp.get_conf('FREQTTATTRS').replace('|', ',').replace('*', '').split(','))),
             'subcorpattrs': list(filter(bool, corp.get_conf('SUBCORPATTRS').replace('|', ',').replace('*', '').split(','))),
@@ -455,11 +373,8 @@ def get_corp_info(corp, registry=0, gramrels=0, corpcheck=0, struct_attr_stats=0
             'structctx': corp.get_conf('STRUCTCTX'),
             'deffilterlink': True if corp.get_conf('DEFFILTERLINK') == '1' else False,
             'defaultstructs': list(filter(bool, corp.get_conf('DEFAULTSTRUCTS').split(','))) or [],
-            'wsttattrs': corp.get_conf('WSTTATTRS'),
             'maxcontext': corp.get_conf('MAXCONTEXT')
     }
-    terms_file = corp.get_conf('TERMBASE') + '.fsa'
-    result['terms_compiled'] = os.path.exists(terms_file)
     sizes_file = os.path.join(corp.get_conf('PATH'), "sizes")
     if os.path.exists(sizes_file):
         modtime = time.gmtime(os.stat(sizes_file).st_mtime)
@@ -504,28 +419,6 @@ def get_corp_info(corp, registry=0, gramrels=0, corpcheck=0, struct_attr_stats=0
     if 'err' in structlist and 'corr' in structlist:
         result['is_error_corpus'] = True
     attrlist = corp.get_conf('ATTRLIST').split(',')
-    wsdef = corp.get_conf('WSDEF')
-    result['gramrels'] = []
-    if gramrels and wsdef:
-        grl = []
-        grspd = {}
-        import wmap
-        try:
-            wsbase = corp.get_conf('WSBASE')
-            ws = wmap.WMap(wsbase, corp)
-            for i in range(ws.id_range()):
-                grn = ws.id2str(i)
-                grsp = ws.seppage(i)
-                if grsp == -1:
-                    grl.append(grn)
-                else:
-                    grspd.setdefault(grsp, [])
-                    grspd[grsp].append(grn)
-            result['gramrels'].extend(sorted(grl))
-            result['gramrels'].extend([x[1] for x in grspd.items()])
-        except RuntimeError:
-            pass
-
     for item in attrlist:
         result['attributes'].append({
             'name': item,
@@ -679,15 +572,5 @@ def has_fsa(corpus, sourcename, sourcetype):
         if not os.path.isfile(corpus.get_conf("PATH") + sourcename + ".wl.fsa"):
             return ("ngr2fsa %s %s" % (corpus.get_confpath(), sourcename[:-4]),
                     desc + " n-grams on attribute " + sourcename[:-4])
-    elif sourcetype == "TERM" and corpus.get_conf("TERMDEF"):
-        prefix = corpus.get_conf("TERMBASE") # XXX backward compatibility, [:-3] to be removed
-        if prefix.endswith("-ws"):
-            prefix = prefix[:-3]
-        if not os.path.isfile(prefix + ".fsa"):
-            return ("terms2fsa %s %s" % (corpus.get_confpath(), prefix), desc + " terms")
-    elif sourcetype == "WSCOLLOC":
-        prefix = corpus.get_conf("WSBASE")
-        if not os.path.isfile(prefix + ".wl.fsa"):
-            return ("ws2fsa %s" % corpus.get_confpath(), desc + " word sketch collocations")
     else:
         raise RuntimeError ("Invalid FSA source " + sourcetype + ":" + sourcename)

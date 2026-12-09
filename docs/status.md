@@ -24,8 +24,9 @@ Done:
 - Bonito slimming pass, done so far: gdex (the `gdex/` component and all
   its uses), annotation, stored concordances, line groups, sketch
   clustering, the features whose modules are not shipped (WIPO, nl2cql,
-  corpus comparison, dictionary drafting, WSEval), the Wikipedia lookup and
-  parallel corpora. Details in [removal.md](removal.md).
+  corpus comparison, dictionary drafting, WSEval), the Wikipedia lookup,
+  parallel corpora, the feedback mail, self-registration, the old HTML
+  helpers, word sketches and terms. Details in [removal.md](removal.md).
 - Pushed to `git@github.com:rsling/corpusengine.git` (`main`, `upstream`,
   all tags).
 

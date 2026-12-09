@@ -57,7 +57,6 @@
  "encoding": "UTF-8",
  "errsetdoc": "",
  "freqttattrs": [],
- "gramrels": [],
  "info": "Susanne",
  "infohref": "http://www.grsampson.net/Resources.html",
  "is_error_corpus": false,
@@ -162,14 +161,7 @@
  "subcorpattrs": [],
  "subcorpora": [],
  "tagsetdoc": "http://books.google.cz/books/about/English_for_the_Computer.html?id=odFt5ZHBri4C",
- "termdef": "",
- "terms_compiled": false,
  "unicameral": false,
  "wllimit": 0,
- "wposlist": [],
- "wsattr": "",
- "wsdef": "",
- "wsposlist": [],
- "wsstrip": "",
- "wsttattrs": ""
+ "wposlist": []
 }

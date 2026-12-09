@@ -283,23 +283,12 @@ class CGIPublisher:
         return self._headers
 
     def get_file_name(self, method="sketch_engine", params={}):
-        if method == "wsketch":
-            method = "word_sketch"
-        elif (method == "wordlist" and self.wlattr == "WSCOLLOC")\
-            or (method == "extract_keywords" and params.get('attr', '') == "WSCOLLOC"):
-            method = "word_sketch_as_list"
-        elif method == "wsdiff":
-            method = "word_sketch_difference"
-        elif method == "thes":
-            method = "thesaurus"
-        elif method in ["freqs", "freqml"]:
+        if method in ["freqs", "freqml"]:
             method = "frequency"
         elif method == "collx":
             method = "collocations"
         elif method in ["wordlist", "extract_keywords"] and self.usengrams:
             method = "ngrams"
-        elif method == "extract_keywords" and params.get('attr', '') == "TERM":
-            method = "terms"
         elif method == "extract_keywords":
             method = "keywords"
 
