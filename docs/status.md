@@ -28,6 +28,14 @@ Done:
   of API output is listed in `removal.md`.
 - Pushed to `git@github.com:rsling/corpusengine.git` (`main`, `upstream`,
   all tags), including the slimming pass.
+- Documentation comments, on branch `code-comments` (not merged): every
+  hand-written source file in `bonito/`, `manatee/` (without the
+  third-party `hat-trie`), `tools/` and `tests/` has a summary at the top
+  and comments on its classes and functions (purpose, parameters, return
+  value). Only comments changed: checked file by file against `main` with
+  comments and docstrings removed; the three bison parsers were
+  regenerated from the commented grammars; `make test` passes. Suspected
+  bugs found on the way: [suspected-bugs.md](suspected-bugs.md).
 
 Not started:
 
@@ -115,6 +123,13 @@ Change these if they are wrong.
 
 For the user:
 
+- Merge `code-comments` into `main`? The comments touch nearly every
+  engine file, so later upstream releases will conflict in those files;
+  the move from merging to cherry-picking upstream comes sooner.
+- Which of the suspected bugs in [suspected-bugs.md](suspected-bugs.md) to
+  fix, and when. Most are in the engine, which has not been touched yet.
+  One is a leftover of the slimming pass (`create_subcorp_under` in
+  `subcorp`).
 - Front-end stack and application-server framework.
 - Database (SQLite would do for a single server).
 - A test corpus with dependency annotation; Susanne has none.
