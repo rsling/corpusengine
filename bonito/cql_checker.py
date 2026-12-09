@@ -1,15 +1,36 @@
 #!/usr/bin/python3
 # coding: utf-8
 # Author: Marek Medved, marek.medved@sketchengine.eu, Lexical Computing CZ
+"""Checks of CQL queries.
+
+is_full_cql tells whether a query is written in full CQL, i.e. contains no
+bare "value" token that relies on the default attribute; filters
+(PyConc.pn_filter) accept only such queries. check_cql parses a query
+against the attributes and structures of a corpus without searching.
+
+Run as a script, the module runs its unit tests of is_full_cql.
+"""
 import re
 import manatee
 
 
+# A token in brackets: conditions attr="value" (or with another comparison
+# operator), ws(), term(), swap() or ccoll() calls, combined with &, |, and,
+# or, and parentheses.
 token_re = re.compile(r'\[([\s(]*([a-z_@]+\s*[=<>!]+\s*".*?"|ws\(.*?\)|term\(.*?\)|swap\(.*?\)|ccoll\(.*?\))+\s*(&|\||and|or)?[\s)]*)*\s*\]')
+# A structure tag, optionally with numbers and attr="value" conditions.
 struct_re = re.compile(r'<\s*[^>\s]+\s*([#!-0-9]+)*\s*(\(?\s*[^>\s]+="[^>"]+"\)?)*\s*/?>')
                      
 
 def is_full_cql(cql):
+    """Return whether a CQL query contains no bare quoted token.
+
+    The tokens in brackets, structure tags, keywords (within, containing,
+    meet, union), repetitions, labels, numbers and ~"..." expressions are
+    removed; if a quoted string is left, the query uses the default
+    attribute ("dog" instead of [word="dog"]) and False is returned. The
+    test is textual and does not parse the query.
+    """
     sub = ''
     query_sub = re.sub(r'\\"', sub, cql)
     query_sub = re.sub(r'\\\[', sub, query_sub)
@@ -30,6 +51,19 @@ def is_full_cql(cql):
 
 
 def check_cql(corpname, cql):
+    """Parse a CQL query for a corpus without searching it.
+
+    The query is evaluated on a manatee.EmptyCorpus, which has the
+    attributes and structures of the corpus configuration but no data.
+
+    Args:
+        corpname: corpus name or path of its configuration file.
+        cql: the query.
+
+    Raises:
+        Exception from Manatee: syntax error, unknown attribute or
+        structure.
+    """
     corp = manatee.EmptyCorpus(corpname)
     corp.eval_query(cql)
 
@@ -37,7 +71,9 @@ def check_cql(corpname, cql):
 if __name__ == '__main__':
     import unittest
     class TestStringMethods(unittest.TestCase):
+        """Unit tests of is_full_cql."""
         def test_accepted(self):
+            """Queries in full CQL."""
             self.assertTrue(is_full_cql('[word@word_diac="والتي" | lemma@lemma_diac="والتي"]'))
             self.assertTrue(is_full_cql('([lemma="be" | lemma="get"] [tag = "R*" | tag = "XX"]{0,100} [tag="VVN"] []{0,10} [tag="CC"][tag = "R*" | tag = "XX"]{0,100} [tag="VVN"] ) within <s/>'))
             self.assertTrue(is_full_cql('[lc="(j?)(e?)sem(ť?)|(j?)si(ť?)|(j?)s|j|je(ť?)|jest(ť?)|jest[oi](ť?)|(j?)sm[aey](ť?)|(j?)(e?)st[ae](ť?)|(j?)(e?)sú(ť?)|(j?)sou(ť?)|(j?)(e?)sv[aě](ť?)"]'))
@@ -72,6 +108,7 @@ if __name__ == '__main__':
             self.assertTrue(is_full_cql('[word<="."]'))
 
         def test_declined(self):
+            """Queries with bare quoted tokens."""
             self.assertFalse(is_full_cql('([lemma = "be|get"] [tag = "AT.*"]? ["N.*|APPGE|P.*"] [tag = "R.*|XX"]{0,100} [tag = "VVN"] []{0,100} [word = "\?"]) within <s/>'))
             self.assertFalse(is_full_cql('"a" "common|cultural|social|universal|widespread|worldwide" "phenomenon"'))
             self.assertFalse(is_full_cql('"regard|view|see|consider|interpret" [tag="NN.*"] "as"'))

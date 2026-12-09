@@ -4,10 +4,16 @@ Configurable daemon behaviors:
 
    1.) The current working directory set to the "/" directory.
    2.) The current file creation mode mask set to 0.
-   3.) Close all open files (1024). 
+   3.) Close all open files (up to the hard limit of open files, or
+       MAXFD = 1024 if that is unlimited).
    4.) Redirect standard I/O streams to "/dev/null".
 
 A failed call to fork() now raises an exception.
+
+The module provides createDaemon(), which turns the calling process into
+a daemon, and the defaults it uses (UMASK, WORKDIR, MAXFD, REDIRECT_TO).
+Run as a script, it turns itself into a daemon and writes its process,
+group, session and user IDs to createDaemon.log in WORKDIR.
 
 References:
    1) Advanced Programming in the Unix Environment: W. Richard Stevens
@@ -44,6 +50,19 @@ else:
 def createDaemon(maxfd=None):
    """Detach a process from the controlling terminal and run it in the
    background as a daemon.
+
+   Forks twice; the original process and the first child exit with
+   os._exit(0), so only the second child returns from this function.
+
+   Args:
+      maxfd: file descriptors 0 .. maxfd-1 are closed; default: the hard
+         limit of open files, or MAXFD if that is unlimited.
+
+   Returns:
+      0, in the daemon process.
+
+   Raises:
+      Exception: a fork failed.
    """
 
    try:

@@ -1,5 +1,45 @@
 # Copyright (c) 2003-2024  Pavel Rychly, Vojtech Kovar, Milos Jakubicek, Milos Husak, Vit Baisa
 
+"""The HTTP API endpoints of Bonito: class ConcCGI and its helpers.
+
+ConcCGI extends UserCGI (user identity, user options, background jobs),
+which extends CGIPublisher (request parsing, dispatch and output). The
+installation subclass BonitoCGI in run.cgi.in adds the local settings.
+Every public method is reachable as run.cgi/<method>; the methods
+documented as API endpoints return a dict (in a few cases a string or a
+generator) that becomes the response.
+
+How a request reaches a method (see CGIPublisher.py):
+
+- Every request parameter is stored as an instance attribute, converted to
+  the type of the class-level default of the same name. A parameter json
+  holds a JSON object whose keys are added as further parameters.
+- Parameters that match an argument of the method are also passed as
+  arguments, converted to the type of the argument's default.
+- Functions of conclib (and PyConc.collocs) are called through
+  call_function, which passes every instance attribute that matches a
+  parameter of the called function (for example q, fromp, pagesize, attrs
+  and structs for conclib.get_conc and conclib.kwicpage).
+- The returned dict is serialised by exportlib: JSON unless the parameter
+  format names another format; api_version and manatee_version are added,
+  and for JSON also the request parameters (key request). Any exception,
+  for example ConcError, yields the response {'error': message}.
+
+A concordance is described by the parameter q, a list of operations
+applied in order. The first character of each names the operation:
+q<CQL> (query), a<attr>,<CQL> (query with default attribute <attr>), an R
+prefix on the first operation (random sample of the result instead of its
+first hits), r<n> (random sample of n lines, or n%), s<crit> (sort), S
+(reverse), f (shuffle), p, n, P, N (positive and negative filters, the
+upper-case ones excluding the KWIC), x<n> (swap KWIC and collocation n)
+and a few more (see pyconc.PyConc). Concordances and their sizes are
+cached on disk under _cache_dir (conccache.py).
+
+The module-level helpers build sort and frequency criteria (onelevelcrit,
+multilevel_sort_crit), summarise queries (nicearg), group frequency items
+(group_freqs_result) and format background-job status (bgjob_info).
+"""
+
 from CGIPublisher import correct_types
 from usercgi import UserCGI
 import corplib, conclib
@@ -14,6 +54,28 @@ import cql_checker
 
 
 def onelevelcrit (prefix, attr, ctx, pos, fcode, icase, bward='', empty=''):
+    """Build one level of a sort or frequency criterion.
+
+    The result has the form '<prefix><attr>[/<flags>] <ctx>', for example
+    'word/i 0~0>0' or 'slemma -1<0'.
+
+    Args:
+        prefix: text put before the attribute, e.g. 's' for a sort
+            operation or '' for a frequency criterion.
+        attr: positional attribute or structure attribute (struct.attr).
+        ctx: position or range relative to the hit, e.g. '-1<0' or
+            '0~0>0'. If empty, it is built from pos and fcode.
+        pos: token offset used when ctx is empty.
+        fcode: decides the anchor appended to pos when ctx is empty: 'lc'
+            or 'kl' give '<0' (first token of the hit), 'rc' or 'kr' give
+            '>0' (last token of the hit), anything else gives '0'.
+        icase: 'i' or True to ignore case.
+        bward: 'r' or True to compare backwards (retrograde).
+        empty: further flags, usually 'e' (empty value when the end of
+            the range lies before its beginning).
+
+    For a structure attribute only the beginning of a range ctx is kept.
+    """
     fromcode = {'lc': '<0', 'rc': '>0', 'kl': '<0', 'kr': '>0'}
     if type(icase) == type(True):
         icase = {True: 'i', False: ''}[icase]
@@ -28,7 +90,17 @@ def onelevelcrit (prefix, attr, ctx, pos, fcode, icase, bward='', empty=''):
     return attrpart + ctx
 
 def multilevel_sort_crit(mlsort_options):
-    "multilevel sort for Platypus"
+    """Build a multilevel sort operation for q (multilevel sort for Platypus).
+
+    Args:
+        mlsort_options: list of dicts, one per sort level, with the keys
+            attr, ctx ('0' for the KWIC, a positive number n for the n-th
+            token after the hit, any other value used as it is, e.g.
+            '-1<0'), and optionally icase and bward (see onelevelcrit).
+
+    Returns:
+        The operation string 's<crit1> <crit2> ...'.
+    """
     prefix = 's'
     result = ''
     for opt in mlsort_options:
@@ -41,6 +113,13 @@ def multilevel_sort_crit(mlsort_options):
     return result
 
 def nicearg(arg):
+    """Return a short readable form of a CQL query for the Desc entries.
+
+    The result lists the quoted values of the query in order, without
+    duplicates, surrounding backslashes and '(?i)', separated by ', ' (for
+    '[lemma="house"]' it is 'house'). An unquoted part that starts with
+    'within' adds the word 'within'.
+    """
     args = arg.split('"');
     niceargs = []
     niceargsset = set()
@@ -56,6 +135,20 @@ def nicearg(arg):
     return ', '.join(niceargs)
 
 def group_freqs_result(items):
+    """Group frequency items by the value of their first level.
+
+    Items with the same first-level value are placed directly after the
+    first of them in the input order; the groups are ordered by the
+    frequency ('frq') of that first item, highest first. Used for the
+    group parameter of freqs. Sorts and modifies the input list.
+
+    Args:
+        items: non-empty list of frequency items (dicts with 'Word' and
+            'frq') as produced by PyConc.xfreq_dist.
+
+    Returns:
+        A new flat list of the same items in grouped order.
+    """
     items.sort(key=lambda x: x['Word'][0]['n'])
     i = 1
     prev_w = items[0]['Word'][0]['n']
@@ -79,6 +172,17 @@ def group_freqs_result(items):
     return newitems
 
 def bgjob_info(out):
+    """Convert a background-job status into the response format.
+
+    Args:
+        out: dict returned by corplib.run_bgjob (progress, notifyme,
+            jobid, esttime, desc).
+
+    Returns:
+        Dict with processing (progress in percent, '100' reported as
+        '99'), bgjob_notification ('checked' if the user is to be
+        notified, else ''), jobid, esttime and desc.
+    """
     return { 'processing': out["progress"] == '100' and '99' or out["progress"],
              'bgjob_notification': out['notifyme'] and 'checked' or '',
              'jobid': out["jobid"], 'esttime': out["esttime"],
@@ -86,13 +190,74 @@ def bgjob_info(out):
 
 
 class ConcError (Exception):
+    """Error in the request parameters, e.g. a missing query.
+
+    The dispatcher returns its message as the response {'error': message}.
+    """
     def __init__ (self, msg):
+        """Store the error message msg."""
         self.message = msg
     def __str__ (self):
+        """Return the error message."""
         return self.message
 
 
 class ConcCGI (UserCGI):
+    """The Bonito API: concordances, frequencies, collocations, word lists.
+
+    Public methods are API endpoints (see the module docstring); some public
+    methods are helpers for the others and return no response dict. In the
+    docstrings, "Args" are method arguments and "Request attributes" are
+    request parameters read as instance attributes. One instance serves one
+    request: methods change instance attributes (and, in place, mutable
+    class-level defaults such as q and reflinks) as they go.
+
+    __init__ does not call UserCGI.__init__. The installation subclass must
+    call UserCGI.__init__ first, because the corpus manager needs the job
+    client self._job, and must set _cache_dir (concordance cache directory).
+
+    The class attributes are the defaults of the request parameters and fix
+    their types. Main groups:
+
+    Installation: corplist (available corpora), corpname (default corpus)
+        and subcpath (subcorpus directories; new subcorpora go to the last
+        one, the user's), all set in run.cgi.in; wssensesurl. The size
+        limits _wordlist_max_size, _keyword_max_size and _trends_max_size
+        (0 means unlimited) can be set by the X-Wordlist-Max-Size,
+        X-Keyword-Max-Size and X-Trends-Max-Size headers (UserCGI).
+    Corpus: corpname, usesubcorp (subcorpus name), complement_subc (use
+        the complement of the subcorpus), wlusesubcorp (word lists).
+    Query: q (list of concordance operations), cql, default_attr,
+        concordance_query (JSON list of query, filter and sort steps, see
+        process_concordance_query), sca_<struct>.<attr> and
+        fsca_<struct>.<attr> (text types, see _texttype_query), fc_lemword*
+        and fc_pos* (context filters, see set_first_query), asyn (compute
+        the concordance in a background process), save (use the
+        concordance cache), samplesize (most hits kept in a concordance;
+        fullsize still counts all).
+    KWIC view: viewmode ('kwic' or 'sen'), kwicleftctx, kwicrightctx,
+        senleftctx, senrightctx (context widths), attrs (attributes shown
+        for the KWIC), ctxattrs (for the context), attr_allpos ('all' shows
+        attrs in the context too), structs (structures shown), refs
+        (references shown per line), reflinks, pagesize, fromp (page
+        number, from 1), tbl_template, hidenone.
+    Sorting (sortx): sattr, skey ('lc', 'kw' or 'rc'), spos, sicase,
+        sbward.
+    Filtering (filter): pnfilter ('p' or 'n'), filfpos, filtpos, inclkwic,
+        partial_match.
+    Frequencies (freqs): fcrit, flimit, freq_sort, fpage, fmaxitems, group,
+        examples, hitlen, ftt_include_empty.
+    Collocations (collx): cattr, cfromw, ctow, cminfreq, cminbgr, cbgrfns,
+        csortfn, cmaxitems, collpage.
+    Word lists (wordlist, struct_wordlist): wlattr, wlpat, wlicase,
+        wlminfreq, wlmaxfreq, wlmaxitems, wlpage, wlsort, wlnums, wlfile or
+        wlcache (words to include), wlblacklist or blcache (words to
+        exclude), include_nonwords, usengrams, ngrams_n, ngrams_max_n,
+        nest_ngrams, wlstruct_attr1 to wlstruct_attr3.
+    Keywords and trends: re_alnum, re_onealpha, ngrams_n, ngrams_max_n;
+        most options are arguments of extract_keywords and trends.
+    Text types: subcnorm, hidenone.
+    """
 
     _global_vars = ['corpname', 'viewmode', 'attrs', 'attr_allpos', 'ctxattrs',
                     'structs', 'refs', 'pagesize',
@@ -216,15 +381,32 @@ class ConcCGI (UserCGI):
     filter_nonwords = 1
     filter_capitalized = 1
 
+    # URL of an external service; clear_cache sends it DELETE <url>/cmaps/
     wssensesurl = None
 
     def __init__ (self):
+        """Create the corpus manager (self.cm); needs self._job (UserCGI)."""
         self.cm = corplib.CorpusManager (self.corplist, self.subcpath,
                                          self._job,
                                          abs_corpname=self.abs_corpname)
         self._curr_corpus = None
 
     def corpora(self):
+        """List the available corpora with their metadata. API endpoint.
+
+        Request attributes:
+            corplist: the corpora to list. Corpora without a corpus
+                configuration file are left out.
+
+        Returns:
+            Dict with data, a list with one dict per corpus: corpname,
+            name, info, language_id and language_name (both LANGUAGE),
+            sizes (tokencount, wordcount, doccount, ... from the sizes
+            file), compilation_status ('COMPILED' if sizes exist, else
+            'READY'), new_version, diachronic, docstructure, and fixed
+            placeholder values for keys such as id, owner_id, tags,
+            user_can_read or is_shared.
+        """
         l = []
         defs = {
             'id': None,
@@ -268,6 +450,17 @@ class ConcCGI (UserCGI):
         return {'data': l}
 
     def languages(self):
+        """List the languages of the available corpora. API endpoint.
+
+        Request attributes:
+            corplist: the corpora whose LANGUAGE values are collected.
+
+        Returns:
+            Dict with data, a list with one dict per distinct language: id
+            and name (both the LANGUAGE value) and the placeholders
+            default_tagset_id, reference_corpus, term_reference_corpus
+            (None) and has_term_grammar (False).
+        """
         langs = set()
         for c in self.corplist:
             try:
@@ -289,16 +482,42 @@ class ConcCGI (UserCGI):
         return {'data': data}
 
     def abs_corpname(self, corpname):
+        """Return the name or path to open corpus corpname with.
+
+        Returns corpname unchanged; run.cgi.in overrides it to reject
+        paths.
+        """
         return corpname
 
     def now(self):
+        """Return the current local time as 'YYYY-MM-DD_HH:MM:SS'."""
         return time.strftime('%Y-%m-%d_%H:%M:%S')
 
     def self_encoding(self):
+        """Return the ENCODING of the current corpus, or 'utf-8'.
+
+        Opens the corpus (see _corp) if it is not open yet.
+        """
         return (not self._curr_corpus is None) and self._curr_corpus.get_conf('ENCODING') or\
                 (self._corp().get_conf('ENCODING') or "utf-8")
 
     def _corp (self):
+        """Return the corpus the request works on, opening it if necessary.
+
+        Opens corpname, or its subcorpus usesubcorp (the complement if
+        complement_subc is set), through the corpus manager and caches it
+        in self._curr_corpus; it is reopened if a subcorpus is requested
+        but the cached object is a whole corpus. If the subcorpus file is
+        older than the corpus and has a definition file, the subcorpus is
+        rebuilt (rebuild_subc).
+
+        Returns:
+            A manatee Corpus or SubCorpus object.
+
+        Raises:
+            RuntimeError: the subcorpus does not exist (usesubcorp is reset
+                to '' first).
+        """
         if (not self._curr_corpus or
             (self.usesubcorp and not hasattr(self._curr_corpus, 'subcname'))):
             self._curr_corpus = self.cm.get_Corpus (self.corpname,
@@ -314,18 +533,56 @@ class ConcCGI (UserCGI):
         return self._curr_corpus
 
     def _ensure_fsa (self, corplist, source, sourcetype):
+        """Start building a missing FSA index for word list lookups.
+
+        The FSA (finite-state automaton over the lexicon) of an attribute
+        or n-gram list is needed for regular-expression word lists.
+
+        Args:
+            corplist: corpus objects to check.
+            source: attribute name, or n-gram list name ('<attr>.ngr').
+            sourcetype: 'ATTR' or 'NGRAM' (see corplib.has_fsa).
+
+        Returns:
+            The bgjob_info dict of the job started for the first corpus
+            without the FSA, or None if all corpora have it.
+        """
         for corpus in corplist:
             cmd = corplib.has_fsa(corpus, source, sourcetype)
             if cmd: # non-None cmd indicates FSA missing, otherwise pair (cmd, desc) is returned
                 return bgjob_info(corplib.run_bgjob(self._user, corpus, cmd[0], cmd[1], self.get_url()))
 
     def _ensure_ngrams (self, corplist, attr):
+        """Start computing missing n-grams of attribute attr.
+
+        Returns:
+            The bgjob_info dict of the job started for the first corpus in
+            corplist without the file <PATH><attr>.ngr.rev, or None if all
+            corpora have it.
+        """
         import os
         for corpus in corplist:
             if not os.path.isfile(corpus.get_conf("PATH") + attr + ".ngr.rev"):
                 return bgjob_info(corplib.compute_ngrams (self._user, corpus, attr, self.get_url()))
 
     def desc(self, conc=None):
+        """Describe the operations in q for the Desc key of responses.
+
+        Sizes come from the concordance cache map. With conc, a size of -1
+        (not computed yet) is replaced by the full size of conc, as is the
+        size of a first operation that was cut at samplesize.
+
+        Args:
+            conc: the computed concordance, or None to leave sizes as they
+                are and rel empty.
+
+        Returns:
+            List with one dict per operation: op (label such as 'Query' or
+            'Positive filter'), arg (operation argument), nicearg (see
+            nicearg), size (number of hits, '' if unknown), rel (hits per
+            million tokens of the searched corpus, or '') and tourl (URL
+            parameters q=... of the operations up to this one).
+        """
         out = []
         conc_desc = conclib.get_conc_desc (self.q,
                           corpname=self.corpname, _cache_dir=self._cache_dir,
@@ -347,6 +604,8 @@ class ConcCGI (UserCGI):
         return out
 
 
+    # context widths for viewmode 'kwic' ('40#': 40 characters) and 'sen'
+    # (from the start to the end of the s structure around the hit)
     kwicleftctx = '40#'
     kwicrightctx = '40#'
     senleftctx = '-1:s'
@@ -355,6 +614,14 @@ class ConcCGI (UserCGI):
     refs_up = 0
 
     def set_default_refs (self):
+        """Set refs and reflinks from the corpus configuration if not given.
+
+        Without a refs parameter, refs becomes SHORTREF, or
+        '=<DOCSTRUCTURE>.urldomain' if that structure attribute exists, or
+        '#' (token number). Without a reflinks parameter, every structure
+        attribute with a URLTEMPLATE is appended to reflinks, so that
+        concordance lines get links built from its value.
+        """
         if 'refs' not in self.__dict__:
             if self._corp().get_conf('SHORTREF'):
                 self.refs = self._corp().get_conf('SHORTREF')
@@ -376,6 +643,21 @@ class ConcCGI (UserCGI):
     concordance_query = []
 
     def process_concordance_query(self):
+        """Append the operations described by concordance_query to q.
+
+        concordance_query (usually passed in the json parameter) is a list
+        of dicts, processed in order. A dict {'q': op} appends op as it
+        is. Any other dict is applied as request parameters: its keys are
+        set as instance attributes (converted to the types of the
+        defaults), it adds one operation, and afterwards its keys are
+        reset to their defaults (or deleted). The operation depends on the
+        keys: pnfilter gives a filter (see filter), sattr a simple sort
+        (see sortx), mlsort_options a multilevel sort
+        (multilevel_sort_crit), reverse the operation 'S'; otherwise the
+        dict is a query (cql etc.) and q is replaced by the result of
+        set_first_query, made a random sample ('R' prefix) if random is
+        true.
+        """
         for obj in self.concordance_query:
             if 'q' in obj:
                 self.q.append(obj['q'])
@@ -400,6 +682,20 @@ class ConcCGI (UserCGI):
                     else: delattr(self, k)
 
     def reformat_conc_line(self, line):
+        """Convert the segments of a KWIC line to the compact format.
+
+        Rewrites the lists Left, Kwic and Right of line (segments
+        {'str', 'class'} from conclib.kwiclines) in place. Structure tags
+        become {'strc': tag}; KWIC and collocation segments ('coll' in the
+        class) become {'str', 'coll': 1}, with coll_label n for a class
+        'coll<n>'; an attribute segment (class 'attr', the values of
+        further attributes) is stored as 'attr' of the preceding segment;
+        a class '#...' or 'conc...' becomes color ('#...' or the part
+        after 'conc'), with any other classes kept in 'class'; all other
+        segments become {'str'}. If only one attribute is shown (no comma
+        in attrs for the KWIC, in ctxattrs for the context), every segment
+        is split into one dict per whitespace-separated token.
+        """
         for k in ['Left', 'Kwic', 'Right']:
             split = (k == 'Kwic' and not ',' in self.attrs) or \
                     (k != 'Kwic' and not ',' in self.ctxattrs)
@@ -457,7 +753,22 @@ class ConcCGI (UserCGI):
         return result
 
     def concordance (self):
-        "concordance API for Platypus"
+        """Compute a concordance and return a page of it. API endpoint.
+
+        The concordance API originally written for Platypus. Like view,
+        but the operations may also come from concordance_query, and the
+        segments of the lines are converted by reformat_conc_line.
+
+        Request attributes:
+            concordance_query: steps to append to q, see
+                process_concordance_query.
+            format: output format, 'json' if empty.
+            All request attributes of view.
+
+        Returns:
+            The dict of view with reformatted Lines. If it contains an
+            error key, concsize and fullsize are set to 0 and Lines to [].
+        """
         self.format = self.format or 'json'
         self.process_concordance_query()
         out = self.view()
@@ -469,7 +780,46 @@ class ConcCGI (UserCGI):
         return out
 
     def view (self):
-        "kwic view"
+        """Compute the concordance q and return a page of KWIC lines.
+
+        API endpoint (KWIC view), also the last step of most concordance
+        endpoints. The concordance is taken from the cache or computed
+        (conclib.get_conc), asynchronously if asyn is set.
+
+        Request attributes:
+            q: list of concordance operations (see the module docstring).
+            corpname, usesubcorp, complement_subc: the corpus (see _corp).
+            viewmode: 'kwic' (contexts kwicleftctx and kwicrightctx) or
+                any other value for sentence view (senleftctx and
+                senrightctx).
+            attrs, ctxattrs, attr_allpos: attributes shown for the KWIC
+                and the context; attr_allpos 'all' sets ctxattrs to attrs.
+            structs: structures whose tags are shown.
+            refs, reflinks: references and links per line (defaults from
+                set_default_refs).
+            pagesize, fromp: page size and page number. With
+                _wordlist_max_size set, pagesize is at most ten times it
+                (and that limit if pagesize is 0).
+            asyn, save, samplesize: see the class docstring.
+            tbl_template, hidenone: passed to conclib.kwicpage.
+
+        Returns:
+            Dict with Lines (one dict per line: toknum, hitlen, Refs,
+            Tbl_refs, Left, Kwic, Right as lists of {'str', 'class'}
+            segments, Links), concsize (hits computed so far), fullsize
+            (all hits), relsize (hits per million tokens), finished,
+            fromp (only if there is more than one page), Sort_idx
+            (where the sort keys of the last sort start, for navigation;
+            see conclib.get_sort_idx), numofcolls, righttoleft,
+            concordance_size_limit, q, Desc (see desc), port (port of the
+            process computing the concordance, see get_conc_sizes) and
+            sc_strcts ([structure, label] pairs). If the corpus defines
+            DOCSTRUCTURE and STARATTR and the concordance is finished, also
+            star (average numeric STARATTR value of the documents with
+            hits), docf (number of those documents) and reldocf (their
+            percentage). An empty concordance gives only Lines, finished,
+            concsize, fullsize, asyn and Desc.
+        """
 
         # attr_allpos: all attrs should be applied to all resulting tokens (left and right), default "word"
         if self.attr_allpos == 'all':
@@ -528,6 +878,11 @@ class ConcCGI (UserCGI):
 
 
     def struct_attr_values(self, struct, attr):
+        """Return the sorted values of struct.attr that occur in the corpus.
+
+        Returns an empty list if the structure or attribute does not exist
+        or any other error occurs.
+        """
         try:
             a = self._corp().get_struct(struct).get_attr(attr)
             return sorted([a.id2str(i) for i in range(a.id_range()) if a.freq(i) > 0])
@@ -536,6 +891,21 @@ class ConcCGI (UserCGI):
 
 
     def get_conc_sizes (self, q=[], port=0):
+        """Report the progress of a concordance computation. API endpoint.
+
+        Asks the process computing the concordance (on port) for the
+        current sizes; if it cannot be reached, the sizes are read from
+        the concordance cache.
+
+        Args:
+            q: the concordance operations.
+            port: the port returned by view for the concordance.
+
+        Returns:
+            Plain text with four lines: finished (0 or 1), concsize (hits
+            so far), relconcsize (fullsize per million tokens) and
+            fullsize (concsize if the full size is not known).
+        """
         self._headers['Content-Type']= 'text/plain'
         cs = self.call_function (conclib.get_conc_sizes, (self._corp(),),
                                  q=q or self.q, server_port=port)
@@ -543,6 +913,23 @@ class ConcCGI (UserCGI):
                                   cs["relconcsize"], cs["fullsize"]]))
 
     def concdesc (self):
+        """Describe the operations of the concordance q. API endpoint.
+
+        Unlike desc, it reads only the cache map (no concordance is
+        computed) and returns the raw sizes.
+
+        Request attributes:
+            q, corpname, usesubcorp: the concordance and its corpus.
+
+        Returns:
+            Dict with Desc, a list with one dict per operation: op (label),
+            arg (operation argument), size (number of hits from the cache,
+            or ''), tourl (URL parameters of the operations up to this
+            one), churl (URL parameters of the operations before it plus
+            the form fields that recreate it, for queries and random
+            samples; else ''), formname ('first_form', 'reduce_form' or
+            '') and da (default attribute of a query).
+        """
         return {'Desc': [{'op': o, 'arg': a, 'churl': self.urlencode(u1), 'da': da,
                           'tourl': self.urlencode(u2), 'size': s, 'formname': f}
                          for o, a, u1, u2, s, f, da in
@@ -560,7 +947,27 @@ class ConcCGI (UserCGI):
     sicase = ''
     sbward = ''
     def sortx (self, return_q=False):
-        "simple sort concordance"
+        """Sort the concordance by one attribute (simple sort). API endpoint.
+
+        Builds the operation 's<sattr>/<sicase><sbward> <ctx>', where ctx
+        depends on skey: 'lc' sorts by the spos tokens before the hit
+        (nearest first), 'kw' by the hit, 'rc' by the spos tokens after
+        it. For a structure attribute only the first position is used.
+
+        Args:
+            return_q: if true, only return the operation string.
+
+        Request attributes:
+            sattr: attribute to sort by.
+            skey: 'lc', 'kw' or 'rc'; other values raise an exception.
+            spos: number of context tokens for 'lc' and 'rc'.
+            sicase: 'i' to ignore case.
+            sbward: 'r' to compare the values backwards.
+
+        Returns:
+            The operation string if return_q is true, otherwise the result
+            of view for q with the sort appended.
+        """
         if self.skey == 'lc':
             ctx = '-1<0~-%i<0' % self.spos
         elif self.skey == 'kw':
@@ -576,20 +983,39 @@ class ConcCGI (UserCGI):
         return self.view()
 
     def is_err_corpus(self):
+        """Return True if the corpus has both err and corr structures."""
         availstruct = self._corp().get_conf('STRUCTLIST').split(',')
         if not ('err' in availstruct and 'corr' in availstruct):
             return False
         return True
 
     def _compile_query (self):
-        "the CQL query of the request"
+        """Return the CQL query of the request (cql, stripped).
+
+        Raises:
+            ConcError: cql is empty ('No query entered.').
+        """
         cql = (self.cql or '').strip()
         if not cql:
             raise ConcError('No query entered.')
         return cql
 
     def query (self):
-        "perform query"
+        """Run the CQL query cql and return its first page. API endpoint.
+
+        Replaces q by the query operation: 'q<cql>', or
+        'a<default_attr>,<cql>' if default_attr is set. Unlike first, it
+        ignores text types and context filters.
+
+        Request attributes:
+            cql: the CQL query; ConcError if empty.
+            default_attr: attribute for query parts without one, e.g.
+                '"house"'.
+            All request attributes of view except q.
+
+        Returns:
+            The result of view.
+        """
         if self.default_attr:
             qbase = 'a%s,' % self.default_attr
         else:
@@ -598,7 +1024,32 @@ class ConcCGI (UserCGI):
         return self.view()
 
     def set_first_query (self):
+        """Replace q by the query of the request and its context filters.
+
+        The first operation is 'q<cql>' (or 'a<default_attr>,<cql>'),
+        followed by one 'within <struct .../>' clause per structure with
+        text type restrictions (see _texttype_query). Then the context
+        filters of the old query form are appended as filter operations:
+
+        - fc_lemword: space-separated lemmas (words if the corpus has no
+          lemma attribute) to look for around the hit;
+        - fc_pos: list of part-of-speech labels, translated to tag values
+          by the WPOSLIST of the corpus and matched against tag;
+        - fc_*_window_type: window 'left', 'right' or 'both', of
+          fc_*_wsize tokens;
+        - fc_*_type: 'all' (each item must occur: one positive filter
+          per item), 'any' (one positive filter for all items) or 'none'
+          (one negative filter).
+
+        Raises:
+            ConcError: cql is empty.
+        """
         def append_filter (attrname, items, ctx, fctxtype):
+            """Append filters for items of attrname in window ctx to q.
+
+            fctxtype is 'any', 'none' or 'all' (see set_first_query); ctx
+            gives window and rank of the filter operation, e.g. '-5 5 1'.
+            """
             if not items:
                 return
             if fctxtype == 'any':
@@ -663,6 +1114,19 @@ class ConcCGI (UserCGI):
 
 
     def first (self):
+        """Run the query of the query form and return its first page.
+
+        API endpoint. Builds q with set_first_query (cql, default_attr,
+        text types sca_* and fsca_*, context filters fc_*) and returns
+        view.
+
+        Request attributes:
+            See set_first_query and view.
+
+        Returns:
+            The result of view; {'error': 'No query entered.'} if cql is
+            empty.
+        """
         self.set_first_query()
         return self.view()
 
@@ -674,7 +1138,37 @@ class ConcCGI (UserCGI):
     inclkwic = False
 
     def filter (self, return_q=False):
-        "Positive/Negative filter"
+        """Add a positive or negative filter to q. API endpoint.
+
+        Builds the operation '<pnfilter><filfpos> <filtpos> <rank>
+        <cql><within clauses>': keep (p) or remove (n) the hits with a
+        match of cql in the window from filfpos to filtpos around them.
+        Text type restrictions (sca_*, fsca_*) are appended as 'within'
+        clauses; with text types but no cql, the query is '[]' and the
+        window 0 0.
+
+        Args:
+            return_q: if true, only return the operation string.
+
+        Request attributes:
+            cql: the CQL query of the filter.
+            pnfilter: 'p' (positive) or 'n' (negative); upper-cased (the
+                KWIC is excluded from the window) unless inclkwic is set.
+            filfpos, filtpos: start and end of the window, token offsets
+                relative to the hit, e.g. '-5' and '5'.
+            partial_match: rank of the match (1: any match in the window;
+                0: a match that covers exactly the window).
+            sca_*, fsca_*: text types, see _texttype_query.
+            All request attributes of view.
+
+        Returns:
+            The operation string if return_q is true, otherwise the result
+            of view; if view fails, the filter is removed from q again and
+            the exception re-raised.
+
+        Raises:
+            ConcError: neither cql nor text types are given.
+        """
         if not self.inclkwic:
             self.pnfilter = self.pnfilter.upper()
         rank = self.partial_match
@@ -698,18 +1192,82 @@ class ConcCGI (UserCGI):
 
 
     def reduce (self, rlines='250'):
-        "random sample"
+        """Reduce the concordance to a random sample. API endpoint.
+
+        Args:
+            rlines: number of lines to keep, or a percentage such as
+                '10%'.
+
+        Request attributes:
+            All request attributes of view.
+
+        Returns:
+            The result of view for q with the operation 'r<rlines>'
+            appended.
+        """
         self.q.append ('r' + rlines)
         return self.view()
 
+    # frequency options (freqs)
     fcrit = []
     examples = 0
     group = 0
     hitlen = 0
     def freqs(self, fcrit=[], flimit=0, freq_sort='', ml=0):
-        "display a frequency list"
+        """Compute frequency distributions of the concordance. API endpoint.
+
+        Counts the hits of the concordance q (computed synchronously, at
+        most samplesize hits) by each criterion in fcrit, one result
+        block per criterion, and adds filter operations for each item.
+
+        Args:
+            fcrit: frequency criteria, each a sequence of '<attr>[/<flags>]
+                <position>' pairs, one per level, e.g. 'word/e 0~0>0',
+                'lemma/i -1<0' or 'doc.file 0' (flags: i ignore case, r
+                backwards, e see onelevelcrit).
+            flimit: minimum frequency of a listed item.
+            freq_sort: sort key: 'frq' (default), 'rel', or the index of
+                a level (from 0) to sort by its values.
+            ml: if true, no relative values (rel, reltt) are computed
+                from text type sizes.
+
+        Request attributes:
+            q, concordance_query: the concordance (concordance_query is
+                processed first if given).
+            fpage, fmaxitems: page number and items per page; paging only
+                applies to a single criterion and not with examples set.
+                fmaxitems is at most _wordlist_max_size if that is set.
+            group: with a single criterion, group items by their first
+                level (group_freqs_result).
+            hitlen: length of the hits; if 0, the longest hit on the
+                first page of the concordance.
+            ftt_include_empty: with flimit 0 and a structure attribute,
+                also list values with frequency 0.
+            wlmaxfreq: maximum frequency of a listed item (0: none).
+            format: for formats other than JSON ref_list is added.
+
+        Returns:
+            Dict with Blocks (one dict per criterion: Head (column heads),
+            Items, total (number of items), totalfrq; possibly unprecise
+            for a nested structure, note if cut at _wordlist_max_size),
+            fcrit (the criteria as URL parameters), FCrit, paging,
+            lastpage, concsize, fullsize, Desc, numofcolls, hitlen and
+            wllimit. Each item has Word (one {'n': value} per level), frq,
+            norm (size of the text type), rel and reltt (relative to the
+            text type size), poc (percent of the concordance), fpm (per
+            million tokens; 0 if the concordance was cut at samplesize),
+            pfilter and pfilter_list (positive filter operations selecting
+            the item's hits; pfilter as ';q=...' URL parameters) and, for
+            single-level criteria, nfilter. For err.type and corr.type
+            criteria in one request, 'no error' and 'no correction' items
+            are added. Blocks is [] if there are no hits. If the
+            statistics needed for a structure attribute are missing, a
+            background job computing them is started and its status
+            returned instead (see corplib.run_bgjob).
+        """
         import operator
         def parse_fcrit(fcrit):
+            """Split a criterion into its attributes and positions."""
             attrs, marks, ranges = [], [], []
             for i, item in enumerate(fcrit.split()):
                 if i % 2 == 0: attrs.append(item)
@@ -857,9 +1415,53 @@ class ConcCGI (UserCGI):
         return result
 
     def freqdist(self, wordlist = [], diaattr='word', ctx='0', threshold=0):
+        """Yield frequencies per period of words or of a concordance.
+
+        API endpoint for server-sent events: it is a generator, and the
+        dispatcher streams each yielded dict as one event (request
+        parameter sse), followed by {"finish": 1}. The periods are the
+        values of diaattr, usually a structure attribute such as a year;
+        their sizes are the token counts of the values (token:l
+        statistics). Periods smaller than threshold times the average
+        period size are reported separately.
+
+        Args:
+            wordlist: words to look up as values of wlattr; one result
+                per word.
+            diaattr: attribute holding the period.
+            ctx: position of diaattr relative to the hit (see
+                onelevelcrit).
+            threshold: fraction of the average period size below which a
+                period goes to removed_freqdist.
+
+        Request attributes:
+            wlattr: attribute for the words of wordlist.
+            concordance_query: used instead of wordlist if that is empty
+                (with q, see freqs); one result for the concordance.
+            freq_sort: passed to freqs.
+
+        Yields:
+            Dicts with the word under the key wlattr (or the
+            concordance_query under 'q'), freqdist and removed_freqdist
+            (period value: {'frq', 'rel_frq' (per million tokens of the
+            period), 'period_size'}), average_norm (average period size),
+            norm_limit (the size threshold), k (factor by which
+            frequencies were scaled up because the concordance was cut at
+            samplesize; 1 for words) and random (1 if so). On failure a
+            dict with error 1 and error_msg instead. If the token:l
+            statistics of diaattr are missing, a background job computing
+            them is started and nothing is yielded.
+        """
         from butils import escape_nonwild
 
         def threshold_filter(period_freqs, period_sizes, size_limit):
+            """Split per-period frequencies by period size.
+
+            Returns two dicts (kept, removed) mapping every period in
+            period_sizes to its entry from period_freqs (zero
+            frequencies if none); periods smaller than size_limit go to
+            removed. Takes the entries out of period_freqs.
+            """
             result_items = {}
             removed_items = {}
             for period_name, period_size in period_sizes.items():
@@ -876,6 +1478,7 @@ class ConcCGI (UserCGI):
             return result_items, removed_items
 
         def conc_pfrq(fcrit, diaattr, item, wlattr, period_sizes, size_limit, average_size):
+            """Return the per-period result for the concordance (freqs)."""
             # Word per period frequencies
             try:
                 freqs = self.freqs([fcrit], 0, self.freq_sort, '.' not in diaattr)
@@ -900,6 +1503,7 @@ class ConcCGI (UserCGI):
                 return {wlattr: item, 'error': 1, 'error_msg': f'Error in the query: {self.concordance_query}'}
 
         def wl_pfrq(fcrit, item, wlattr, period_sizes, size_limit, average_size):
+            """Return the per-period result for word item of self.wlattr."""
             # Word per period frequencies
             try:
                 rs = self._corp().eval_query('[%s="%s"]' % (self.wlattr, escape_nonwild(item)))
@@ -970,7 +1574,29 @@ class ConcCGI (UserCGI):
                 ml1ctx='0', ml2ctx='0', ml3ctx='0', ml4ctx='0', ml5ctx='0',
                 ml6ctx='0', ml1bwarde=1, ml2bwarde=1, ml3bwarde=1,
                 ml4bwarde=1, ml5bwarde=1, ml6bwarde=1):
-        "multilevel frequency list"
+        """Compute a multilevel frequency distribution. API endpoint.
+
+        Builds one frequency criterion with freqlevel levels from the
+        arguments ml<N>... (N from 1 to 6) and returns freqs for it.
+
+        Args:
+            flimit: minimum frequency of a listed item.
+            freqlevel: number of levels (1 to 6).
+            ml<N>attr: attribute of level N.
+            ml<N>ctx: position of level N relative to the hit, e.g.
+                '0~0>0' (the whole hit) or '-1<0'; if empty, it is built
+                from ml<N>pos and ml<N>fcode (see onelevelcrit).
+            ml<N>icase: 'i' to ignore case.
+            ml<N>bwarde: 1 adds the flag e (see onelevelcrit), other
+                values omit it.
+
+        Request attributes:
+            freq_sort and the request attributes of freqs.
+
+        Returns:
+            The dict of freqs plus ml: true if ml1attr is a positional
+            attribute, in which case no relative values are computed.
+        """
         l = locals()
         fcrit = ' '.join([onelevelcrit ('', l['ml%dattr'%i], l['ml%dctx'%i], l['ml%dpos'%i],
                                         l['ml%dfcode'%i], l['ml%dicase'%i],
@@ -981,10 +1607,24 @@ class ConcCGI (UserCGI):
         return result
 
     def freqtt (self, flimit=0, fttattr=[]):
+        """Compute the frequencies of the hits by text type. API endpoint.
+
+        Args:
+            flimit: minimum frequency of a listed item.
+            fttattr: structure attributes (struct.attr), one result block
+                each (criterion '<attr> 0'); ConcError if empty.
+
+        Request attributes:
+            The request attributes of freqs.
+
+        Returns:
+            The dict of freqs.
+        """
         if not fttattr:
             raise ConcError('No text type selected')
         return self.freqs (['%s 0' % a for a in fttattr], flimit)
 
+    # collocation options (collx)
     cattr = 'word'
     csortfn = 'd'
     cbgrfns = 'mtd'
@@ -994,7 +1634,42 @@ class ConcCGI (UserCGI):
     cminbgr = 3
     cmaxitems = 50
     def collx (self, cattr='', csortfn='d', cbgrfns=['t','m', 'd'], usesubcorp=''):
-        "list collocations"
+        """List the collocations of the concordance hits. API endpoint.
+
+        Counts the values of cattr in the window from cfromw to ctow
+        around the hits of q (computed synchronously) and scores them
+        with association measures (PyConc.collocs).
+
+        Args:
+            cattr: attribute of the collocation candidates (the instance
+                attribute, default 'word', is used for the counting).
+            csortfn: code of the statistic to sort by (see cbgrfns).
+            cbgrfns: codes of the statistics to compute: t T-score, m MI,
+                3 MI3, l log likelihood, s minimum sensitivity, p
+                MI.log_f, r relative frequency, f absolute frequency, d
+                logDice.
+            usesubcorp: subcorpus; if its frequency statistics for cattr
+                are missing, a job computing them is started.
+
+        Request attributes:
+            q, concordance_query: the concordance (see freqs).
+            cfromw, ctow: window, token offsets relative to the hit.
+            cminfreq: minimum frequency of a candidate in the corpus.
+            cminbgr: minimum co-occurrence count.
+            cmaxitems, collpage: items per page and page number;
+                cmaxitems is at most _wordlist_max_size if that is set.
+            wlnums: frequency type of the statistics job.
+
+        Returns:
+            Dict with Head (column heads: '', co-occurrence count,
+            candidate count, one per statistic), Items (str, freq
+            (co-occurrence count), coll_freq (candidate frequency), Stats
+            (list of {'n': code, 's': value as string}), pfilter and
+            nfilter ('q=' and the URL-encoded P or N filter operation for
+            the candidate in the window)), lastpage, wllimit, note (if cut
+            at _wordlist_max_size), concsize and Desc. While a statistics
+            job runs: its status (see bgjob_info) plus new_maxitems.
+        """
         corp = self._corp()
         if usesubcorp and not corplib.are_subcorp_stats_compiled (corp, cattr):
             out = corplib.compute_freqfile (self._user, corp, cattr,
@@ -1040,7 +1715,18 @@ class ConcCGI (UserCGI):
         return result
 
     def structctx (self, pos=0, struct='doc'):
-        "display a hit in a context of a structure"
+        """Return the structure around a position as context. API endpoint.
+
+        Like widectx, with the context extending to the beginning and end
+        of the structure that contains pos (as far as MAXDETAIL allows).
+
+        Args:
+            pos: token position.
+            struct: name of the structure.
+
+        Returns:
+            The dict of widectx plus no_display_links (True).
+        """
         s = self._corp().get_struct(struct)
         struct_id = s.num_at_pos(pos)
         beg, end = s.beg(struct_id), s.end(struct_id)
@@ -1051,16 +1737,72 @@ class ConcCGI (UserCGI):
         return result
 
     def widectx (self, pos=0):
-        "display a hit in a wider context"
+        """Return a hit in a wider context. API endpoint.
+
+        Args:
+            pos: token position where the hit starts.
+
+        Request attributes (passed to conclib.get_detail_context):
+            hitlen: length of the hit in tokens (the class default is 0,
+                which gives an empty KWIC).
+            detail_left_ctx, detail_right_ctx: context sizes in tokens
+                (default 40), at most MAXDETAIL of the corpus.
+            detail_ctx_incr: increase of the context for the links
+                (default 60).
+            addattrs: further attributes to show besides word.
+            structs: structures whose tags are shown.
+
+        Returns:
+            Dict with content (list of {'str', 'class'} segments of left
+            context, hit (class 'coll' if it has no other class) and right
+            context), leftlink and rightlink (URL parameters for a context
+            widened to the left or right), wrapdetail, pos, maxcontext
+            (MAXDETAIL, 0 if not set), and righttoleft and deletewrap where
+            they apply.
+        """
         return self.call_function (conclib.get_detail_context, (self._corp(),
                                                                 pos))
 
     def fullref (self, pos=0):
-        "display a full reference"
+        """Return the full reference of a token position. API endpoint.
+
+        Args:
+            pos: token position.
+
+        Returns:
+            Dict with Refs (list of {'name' (label), 'id', 'val'} for the
+            structure attributes in FULLREF, preceded by the token number
+            and the document number unless FULLREF contains them) and one
+            key per FULLREF entry with '.' replaced by '_' (e.g.
+            doc_file) holding its value.
+        """
         return self.call_function (conclib.get_full_ref, (self._corp(), pos))
 
     def freq_distrib(self, fcrit='', flimit=0, res=100, ampl=101, format='', normalize=1):
-        "get data for frequency distribution graph"
+        """Return the distribution of the hits over the corpus. API endpoint.
+
+        Data for a graph of where the hits occur: the corpus is divided
+        into res equal parts by token position, and the hits of the
+        concordance (q after concordance_query, computed synchronously)
+        are counted per part. fcrit is stored in self.fcrit; flimit and
+        format do not affect the result.
+
+        Args:
+            res: number of parts.
+            ampl: with normalize, counts are scaled to 0 .. ampl-1.
+            normalize: scale the counts (see ampl).
+
+        Returns:
+            Dict with granularity (res) and dots, one dict per part: frq
+            (count, possibly scaled), pos (index of the part / res), beg
+            (position of its first hit, -1 if none) and end (for a
+            non-empty part the position before the first hit of the next
+            non-empty part, or the end of the last concordance line; 0 for
+            an empty part).
+
+        Raises:
+            RuntimeError: the concordance is empty.
+        """
         self.process_concordance_query()
         self.fcrit = fcrit
         conc = self.call_function(conclib.get_conc, (self._corp(),), asyn=0)
@@ -1095,6 +1837,18 @@ class ConcCGI (UserCGI):
         }
 
     def clear_cache (self, corpname=''):
+        """Delete the cached concordances of a corpus. API endpoint.
+
+        Removes the directory <_cache_dir>/<corpname>. If wssensesurl is
+        set, also sends DELETE <wssensesurl>/cmaps/.
+
+        Args:
+            corpname: the corpus; the request's corpname if empty. Names
+                containing '..' are refused.
+
+        Returns:
+            Dict with message ('Cache cleared: <corpname>'), or error.
+        """
         import shutil, urllib
         if not corpname: corpname = self.corpname
         cache_path = '%s/%s' % (self._cache_dir, corpname)
@@ -1106,6 +1860,7 @@ class ConcCGI (UserCGI):
             urllib.request.urlopen(r)
         return {'message': 'Cache cleared: %s' % corpname}
 
+    # word list options; size limits of results (0: unlimited)
     wlminfreq = 5
     wlmaxfreq = 0
     wlmaxitems = 100
@@ -1116,6 +1871,18 @@ class ConcCGI (UserCGI):
     _trends_max_size = 1000
 
     def get_wl_words(self, attrnames=('wlfile', 'wlcache')):
+        """Return a list of words given in the request, one per line.
+
+        If the attribute named attrnames[0] (default wlfile) holds text,
+        it is saved in _cache_dir as <md5>.wordlist and its lines are
+        used. If the attribute named attrnames[1] (default wlcache) holds
+        the name of such a file, its lines are read instead.
+        ('wlblacklist', 'blcache') reads the list of excluded words.
+
+        Returns:
+            Tuple (list of stripped lines, base name of the cache file or
+            '').
+        """
             # gets arbitrary list of words for wordlist
         wlfile = getattr(self, attrnames[0], '')
         wlcache = getattr(self, attrnames[1], '')
@@ -1141,6 +1908,8 @@ class ConcCGI (UserCGI):
         return wlwords, os.path.basename(filename)
 
 
+    # word list and n-gram options; n-grams have ngrams_n to ngrams_max_n
+    # tokens
     include_nonwords = 0
     usengrams = 0
     ngrams_n = 2
@@ -1152,6 +1921,22 @@ class ConcCGI (UserCGI):
     max_keywords = 100
 
     def check_wl_compatibility (self, wltype, ref_subcorp):
+        """Reject word list options that cannot be combined.
+
+        Args:
+            wltype: 'simple' or 'multilevel' output.
+            ref_subcorp: reference subcorpus; '== the rest of the corpus
+                ==' stands for the complement of the current subcorpus.
+
+        Request attributes:
+            usengrams, wlattr, wlnums.
+
+        Raises:
+            ConcError: n-grams or the rest of the corpus are combined with
+                multilevel output or a structure attribute, n-grams with
+                the rest of the corpus, or a structure attribute (text
+                type) with multilevel output or ARF.
+        """
         if self.usengrams or ref_subcorp == '== the rest of the corpus ==':
             if wltype == 'multilevel':
                 raise ConcError('N-grams are not compatible with changing '
@@ -1169,6 +1954,24 @@ class ConcCGI (UserCGI):
                 raise ConcError('ARF cannot be used with text types')
 
     def do_nest_ngrams(self, items, frqtype, itemkey='str'): # items must be sorted by freq
+        """Link n-grams with the shorter n-grams they contain.
+
+        Every item gets the keys children and nested. Its children are the
+        (n-1)-grams before it in items that it contains; they are marked
+        nested. It also becomes a child, and is marked nested, of every
+        (n+1)-gram before it with the same frequency that contains it.
+        The items are modified in place.
+
+        Args:
+            items: n-gram items (tokens separated by tabs), sorted by
+                frqtype, highest first.
+            frqtype: key of the frequency, e.g. 'frq' or 'frq1'.
+            itemkey: key of the n-gram string.
+
+        Returns:
+            The 2- to 6-grams, sorted by frqtype (highest first) if wlsort
+            is 'frq', else by the n-gram string.
+        """
         from operator import itemgetter
         ngrams = [[], [], [], [], [], [], [], []]
              # (0-), (1-), 2-, 3-, 4-, 5-, 6-, (7-)grams
@@ -1199,6 +2002,59 @@ class ConcCGI (UserCGI):
     def wordlist (self, wlpat='.*', wltype='simple', corpname='', usesubcorp='',
                   ref_corpname='', ref_usesubcorp='', wlpage=1, relfreq=1,
                   hierarchical_top_only=0, reldocf=1):
+        """Return a page of the word list of an attribute. API endpoint.
+
+        Lists the values of wlattr (a positional attribute, a structure
+        attribute or, with usengrams, n-grams of a positional attribute)
+        that match wlpat, with their frequencies. Missing data (FSA index,
+        n-grams, frequency files) is computed by a background job, whose
+        status is returned instead. The corpus is the request's corpus
+        (see _corp); the arguments corpname, usesubcorp and ref_corpname
+        have no effect.
+
+        Args:
+            wlpat: regular expression the whole value must match; a
+                leading one-letter inline flag such as '(?i)' is kept, and
+                a space matches any whitespace.
+            wltype: 'simple' or 'multilevel'; only checked for
+                compatibility (check_wl_compatibility).
+            ref_usesubcorp: only checked for compatibility.
+            wlpage: page number.
+            relfreq: add relfreq (per million tokens) if frq is listed.
+            hierarchical_top_only: for a HIERARCHICAL structure attribute,
+                list only the top-level values.
+            reldocf: add reldocf (percent of documents) if docf is listed.
+
+        Request attributes:
+            wlattr: the attribute; with wlicase the lower-case variant
+                (lc, <attr>_lc) is used if it exists, else the pattern
+                ignores case.
+            wlsort: frequency type to sort and filter by ('frq', 'docf',
+                'arf', ...).
+            wlnums: comma-separated further frequency types to list.
+            wlminfreq, wlmaxfreq: frequency range (wlmaxfreq 0: no
+                maximum).
+            wlmaxitems: items per page; at most _wordlist_max_size if
+                that is set.
+            wlfile or wlcache, wlblacklist or blcache: words to include
+                or exclude (see get_wl_words).
+            include_nonwords: unless set, values matching NONWORDRE are
+                left out.
+            usengrams, ngrams_n, ngrams_max_n, nest_ngrams: n-gram lists
+                of ngrams_n to ngrams_max_n tokens, nested with
+                do_nest_ngrams if nest_ngrams is set.
+            wlusesubcorp: if set, copied to usesubcorp (after the corpus
+                for the list has been opened).
+
+        Returns:
+            Dict with Items (one dict per value: str, one key per
+            frequency type, relfreq and reldocf where added, children and
+            nested for nested n-grams), total (number of matching values),
+            totalfrq (their total frequency), lastpage, new_maxitems,
+            wllimit, wlattr_label, frtp (description of wlsort), and where
+            they apply note, wlcache, blcache, nested and
+            show_hierarchical_switch.
+        """
         sc = self._corp()
         regex_inline_flags = ""
         if self.wlicase and not self.wlattr.endswith("_lc") and self.wlattr != "lc":
@@ -1314,6 +2170,11 @@ class ConcCGI (UserCGI):
                               sortfreq, self.wlwords, self.blacklist, self.wlminfreq,
                               self.wlmaxfreq, self.wlmaxitems, nwre)
         def split_wlist_item (i):
+            """Turn a vertical-tab separated result line into an item.
+
+            The fields are the value and one frequency per type in wlsort
+            and wlnums; frq, docf, token:l and norm:l become integers.
+            """
             vals = i.split("\v")
             ret = {'str': vals[0]}
             for fi, f in enumerate([self.wlsort] + self.wlnums):
@@ -1354,11 +2215,19 @@ class ConcCGI (UserCGI):
         result['frtp'] = corplib.get_stat_desc (self.wlsort)
         return result
 
+    # output attributes (levels) of struct_wordlist
     wlstruct_attr1 = ''
     wlstruct_attr2 = ''
     wlstruct_attr3 = ''
 
     def make_wl_query(self, random=0):
+        """Set q to a one-token query for the word list conditions.
+
+        The query requires wlattr to match wlpat (if set), not to match
+        NONWORDRE (unless include_nonwords), to equal one of wlwords (if
+        any) and none of blacklist: 'q[cond&cond...]', or 'Rq[...]' (a
+        random sample) if random is true.
+        """
         qparts = []
         if self.wlpat: qparts.append('%s="%s"' % (self.wlattr, self.wlpat))
         if not self.include_nonwords:
@@ -1374,6 +2243,35 @@ class ConcCGI (UserCGI):
         self.q = [prefix + 'q[' + '&'.join(qparts) + ']']
 
     def struct_wordlist (self, random=0):
+        """Return a word list computed as frequencies of a query. API endpoint.
+
+        Builds q with make_wl_query (tokens whose wlattr matches the word
+        list conditions) and counts the hits: by fcrit with freqs if fcrit
+        is given, otherwise by up to three attributes of the hit
+        (wlstruct_attr1 to wlstruct_attr3) with freqml.
+
+        Args:
+            random: use a random sample of the hits ('R' prefix).
+
+        Request attributes:
+            wlattr, wlpat, include_nonwords, wlfile or wlcache,
+                wlblacklist or blcache: the word list conditions (see
+                wordlist).
+            wlusesubcorp: if set, used as usesubcorp.
+            fcrit, flimit, freq_sort: criteria for freqs.
+            wlstruct_attr1 to wlstruct_attr3: levels of the multilevel
+                list; wlstruct_attr1 is required.
+            wlminfreq, wlmaxitems: minimum frequency and items per page
+                of the multilevel list.
+
+        Returns:
+            The dict of freqs or freqml.
+
+        Raises:
+            ConcError: for the multilevel list, if wlattr is a structure
+                attribute, wlnums is not 'frq', wlstruct_attr1 is empty,
+                or neither wlpat nor a word list is given.
+        """
         if self.wlusesubcorp: usesubcorp = self.usesubcorp = self.wlusesubcorp
         if self.fcrit:
             self.wlwords, self.wlcache = self.get_wl_words()
@@ -1406,6 +2304,37 @@ class ConcCGI (UserCGI):
     subcnorm = 'freq'
 
     def texttypes_with_norms(self, subcorpattrs='', list_all=False, ret_nums=True):
+        """Return the text types of the corpus with sizes. API endpoint.
+
+        Lists the values of the structure attributes used for text type
+        selection, with the size of each value (corplib.texttype_values).
+
+        Args:
+            subcorpattrs: the structure attributes, ',' between lines and
+                '|' between attributes of a line as in SUBCORPATTRS (the
+                default, else FULLREF).
+            list_all: list the values even of attributes with more than
+                MAXLISTSIZE values, which otherwise get textboxlength
+                instead of Values.
+            ret_nums: add the sizes (xcnt) and Normslist.
+
+        Request attributes:
+            subcnorm: size measure: 'freq' (number of structures with the
+                value), 'tokens' (their tokens), or a norm name (see
+                get_normslist), for which the attribute's stored norms
+                (PosAttr.norm) are used. If the structure has no
+                attribute of that name, 'freq' is used and self.error set.
+            hidenone: leave out empty values and '===NONE==='.
+
+        Returns:
+            Dict with Blocks (one {'Line': [...]} per line of
+            subcorpattrs, each a list of dicts for its attributes: name,
+            label, attr_doc, attr_doc_label, and Values (list of {'v',
+            'xcnt'}; a nested dict without sizes for a HIERARCHICAL
+            attribute) or textboxlength) and Normslist (see
+            get_normslist, [] without ret_nums). For a corpus without a
+            sizes file: {'Normlist': [], 'Blocks': []}.
+        """
         corp = self._corp()
         if not os.path.exists(os.path.join(corp.get_conf('PATH'), 'sizes')):
             # corpus not compiled
@@ -1459,6 +2388,14 @@ class ConcCGI (UserCGI):
         return {'Blocks': tt, 'Normslist': self.get_normslist(basestructname)}
 
     def get_normslist(self, structname):
+        """Return the size measures available for text types of structname.
+
+        Returns:
+            List of {'n': name, 'label'}: 'freq' (document counts) and
+            'tokens', followed by the norms in DOCNORMS (labels from
+            <structname>.<norm>.LABEL) or, without DOCNORMS, 'wordcount'
+            if the corpus has the attribute <structname>.wordcount.
+        """
         corp = self._corp()
         normsliststr = corp.get_conf ('DOCNORMS')
         normslist = [{'n':'freq', 'label': 'Document counts'},
@@ -1476,6 +2413,20 @@ class ConcCGI (UserCGI):
         return normslist
 
     def _texttype_query (self):
+        """Collect the text type restrictions of the request.
+
+        Request attributes:
+            sca_<struct>.<attr>: value or list of values (checkboxes),
+                matched literally; several values are alternatives.
+            sca_<struct>: '' for a plain 'within <struct/>', or a
+                structure number given as '<struct>#<n>' (or a list).
+            fsca_<struct>.<attr>: regular expression (free text input).
+
+        Returns:
+            Tuple of (structure name, query) pairs, the query joining all
+            conditions on that structure with '&', ready for
+            'within <struct query/>'.
+        """
         scas = [(a[4:], getattr (self, a))
                 for a in dir(self) if a.startswith ('sca_')]
         fscas = [(a[5:], getattr (self, a))
@@ -1509,6 +2460,48 @@ class ConcCGI (UserCGI):
 
     def subcorp (self, subcname='', delete='', create=False, q='', struct='', ttq='',
                  create_subcorp_under='', instantSubCorp=''):
+        """List, create or delete subcorpora. API endpoint.
+
+        Without subcname, or with neither delete nor create, it lists the
+        subcorpora of corpname. With delete, it removes all files of the
+        subcorpus from the user's directory <subcpath[-1]>/<corpname>/ and
+        then lists the subcorpora or, if text types are given, creates the
+        subcorpus again from them. With create, it builds the subcorpus
+        file
+        <subcpath[-1]>/<corpus>/<subcname>.subc and a definition file
+        (.subcdef, see corplib.save_subcdef), from one of:
+
+        - the concordance (when q is given): the structures struct that
+          contain a hit of the request attribute q;
+        - text types (ttq or the sca_*/fsca_* parameters): the structures
+          matching the restrictions of the first structure only.
+
+        Args:
+            subcname: name of the subcorpus.
+            delete: delete the subcorpus.
+            create: create the subcorpus.
+            q: if non-empty, create from the concordance.
+            struct: structure for a subcorpus from the concordance.
+            ttq: text type restrictions as returned by _texttype_query.
+            create_subcorp_under: corpus directory to create the
+                subcorpus in instead of the corpus's own.
+            instantSubCorp: create an instant subcorpus (see
+                CGIPublisher.parse_parameters); an identical existing
+                instant subcorpus is reused. Anonymous users can create
+                only these.
+
+        Returns:
+            Listing: dict with subcname (the given or the first one) and
+            SubcorpList (list of {'n', 'name', 'user'}). Text types: dict
+            with subcorp ('<corpus>:<subcname>'), subcorp_deffile,
+            corpsize, subcsize and SubcorpList. Concordance: dict with
+            subcorp and message, or error if the subcorpus is empty.
+            Anonymous users get an error dict.
+
+        Raises:
+            ConcError: create without subcname, nothing to create from,
+                or an empty text type subcorpus.
+        """
         if delete:
             base = os.path.join (self.subcpath[-1], self.corpname,
                                  self.urlencode(subcname))
@@ -1578,12 +2571,31 @@ class ConcCGI (UserCGI):
                 raise ConcError('Empty subcorpus!')
 
     def subcorp_info (self, subcname=''):
+        """Return the size of a subcorpus of corpname. API endpoint.
+
+        Returns:
+            Dict with subcorp (subcname), corpsize (tokens of the whole
+            corpus) and subcsize (tokens of the subcorpus).
+        """
         sc = self.cm.get_Corpus (self.corpname, subcname)
         return {'subcorp': subcname,
                 'corpsize': sc.size(),
                 'subcsize': sc.search_size()}
 
     def rebuild_subc(self, subcname=''):
+        """Recreate a subcorpus from its definition file.
+
+        Reads <subcpath[-1]>/<corpname>/<subcname>.subcdef, deletes the
+        other files of the subcorpus and creates it again with subcorp,
+        from the stored concordance operations ('Q:' definitions) or the
+        stored structure and text type query.
+
+        Returns:
+            The dict of subcorp.
+
+        Raises:
+            RuntimeError: the definition file has no usable definition.
+        """
         import urllib.request, urllib.parse, urllib.error
         qsubcname = urllib.parse.quote_plus(subcname)
         subcp = os.path.join(self.subcpath[-1], self.corpname,
@@ -1605,6 +2617,29 @@ class ConcCGI (UserCGI):
 
     def corp_info(self, corpcheck=0, registry=0, subcorpora=0,
             struct_attr_stats=0):
+        """Return information on the corpus. API endpoint.
+
+        Args:
+            corpcheck: add last_corpcheck, the messages of the last corpus
+                check in the corpus log.
+            registry: add registry_dump (parsed corpus configuration) and
+                registry_text (the configuration file).
+            subcorpora: add the subcorpora with their sizes.
+            struct_attr_stats: add the sizes of structures and the
+                number of values of structure attributes.
+
+        Returns:
+            The dict of corplib.get_corp_info (name, lang, info, encoding,
+            sizes, attributes, structures, docstructure, defaultattr,
+            shortref, wposlist, lposlist, subcorpattrs, freqttattrs,
+            righttoleft, compiled and further configuration values) plus
+            subcorpora (list of {'n', 'name' (from the user option
+            subcorp_id2name), 'user', 'tokens', 'relsize' (percent of the
+            corpus), 'words' (estimated), 'struct', 'query'}; [] unless
+            requested and the corpus is compiled), wllimit and limits (the
+            size limits derived from _wordlist_max_size,
+            _keyword_max_size and _trends_max_size).
+        """
         out = corplib.get_corp_info(self._corp(), registry,
                 corpcheck, struct_attr_stats)
         compiled = out['sizes'].get('tokencount', 0) > 1
@@ -1637,12 +2672,41 @@ class ConcCGI (UserCGI):
         return out
 
     def subcorp_rename(self, subcorp_id='', new_subcorp_name=''):
+        """Set the display name of a subcorpus. API endpoint.
+
+        Stores the name in the user option subcorp_id2name of corpname
+        (see UserCGI.set_user_options); corp_info shows it.
+
+        Args:
+            subcorp_id: subcorpus name as used in usesubcorp.
+            new_subcorp_name: the display name.
+
+        Returns:
+            Dict with status 'OK', corpus and subcorp_id2name (all
+            display names of the corpus).
+        """
         current_names = self.get_user_options(options=['subcorp_id2name'], corpus=self.corpname)['user'].get('subcorp_id2name', {})
         current_names[subcorp_id] = new_subcorp_name
         self.set_user_options(options={'subcorp_id2name': current_names}, corpus=self.corpname)
         return {'status': 'OK', 'corpus': self.corpname, 'subcorp_id2name': current_names}
 
     def attr_vals(self, avattr='', avpat='.*', avmaxitems=20, avfrom=0, icase=1):
+        """List values of an attribute matching a pattern. API endpoint.
+
+        Searches the lexicon of avattr in the whole corpus corpname (not
+        a subcorpus), e.g. for autocompletion.
+
+        Args:
+            avattr: positional or structure attribute (struct.attr).
+            avpat: regular expression the values must match.
+            avmaxitems: maximum number of values returned.
+            avfrom: number of matching values to skip.
+            icase: ignore case.
+
+        Returns:
+            Dict with query (avpat), suggestions (list of values) and
+            no_more_values; or error if avattr is missing.
+        """
         if not avattr:
             return {'error': 'Parameter avattr is required'}
         return corplib.attr_vals(self.abs_corpname(self.corpname), avattr,
@@ -1652,7 +2716,41 @@ class ConcCGI (UserCGI):
             extraRequestData='', query='', startRecord='', responsePosition='',
             recordSchema='', maximumRecords='', scanClause='', maximumTerms='',
             stylesheet=''):
-        "Federated content search API function (www.clarin.eu/fcs)"
+        """Federated content search API function (www.clarin.eu/fcs).
+
+        API endpoint for CLARIN FCS clients (SRU 1.2) on corpname. The
+        response is rendered as XML by exportlib (the output format of
+        fcs is always XML). Operations:
+
+        - explain (default): the positional attributes of the corpus;
+        - scan: values of an index (conclib.fcs_scan), or, for a
+          scanClause starting with 'fcs.resource', the available corpora;
+        - searchRetrieve: hits of query (conclib.fcs_search).
+
+        A request parameter the operation does not support is an error.
+
+        Args:
+            operation, version, recordPacking ('xml' or 'string'),
+            extraRequestData, query, startRecord (from 1),
+            responsePosition, recordSchema, maximumRecords (default 250),
+            scanClause, maximumTerms (default 100), stylesheet: the SRU
+            request parameters.
+
+        Request attributes:
+            x-cmd-resource-info: 'true' adds DESCRIPTION, INFOHREF and
+                LANGUAGE to the corpus list of an fcs.resource scan.
+            x-cmd-context: corpus from corplist to search instead of
+                corpname.
+
+        Returns:
+            Dict with operation, version, recordPacking, result (list of
+            records, terms or attributes), numberOfRecords, error,
+            server_name, server_port, database, xml_stylesheet,
+            pretty_corpname, corpname, maximumRecords, maximumTerms,
+            startRecord, responsePosition, for an fcs.resource scan
+            FCSCorpora and resource_info, and if error is true code,
+            details and msg.
+        """
 
         # default values
         self._headers['Content-Type'] = 'application/xml'
@@ -1812,6 +2910,65 @@ class ConcCGI (UserCGI):
             attr='lc', alnum=0, onealpha=1, ref_usesubcorp='', icase=0,
             minfreq=5, maxfreq=0, max_keywords=100, lang_code='en', wlpat='.*',
             include_nonwords=0, usengrams=0, addfreqs=''):
+        """Extract the keywords of the corpus against a reference corpus.
+
+        API endpoint. Compares the frequencies of the items of attr in the
+        focus corpus (corpname and usesubcorp) with the reference corpus
+        and returns the items with the highest simple-maths score
+        (fpm1 + N) / (fpm2 + N), fpm being frequencies per million tokens
+        and N simple_n (manatee.Keyword). Missing data (FSA index,
+        n-grams, frequency files) is computed by a background job, whose
+        status is returned instead. lang_code has no effect.
+
+        Args:
+            ref_corpname: reference corpus (required).
+            ref_usesubcorp: reference subcorpus; '== the rest of the
+                corpus ==' uses the complement of usesubcorp in the
+                reference corpus.
+            simple_n: smoothing constant N of the score.
+            attr: attribute of the items; with icase the lower-case
+                variant (lc, <attr>_lc) is used if it exists, else the
+                patterns ignore case.
+            minfreq, maxfreq: frequency range in the focus corpus (0: no
+                limit).
+            max_keywords: number of keywords; at most _keyword_max_size
+                if that is set (0: unlimited), with a note.
+            wlpat: regular expression the items must match.
+            alnum: items must match re_alnum (only word characters, '-',
+                apostrophes, spaces and tabs).
+            onealpha: items must match re_onealpha (a word character
+                other than a digit).
+            include_nonwords: unless set, items matching NONWORDRE are
+                left out.
+            usengrams: compare n-grams of attr (ngrams_n to ngrams_max_n
+                tokens), nested with do_nest_ngrams if nest_ngrams is set.
+            addfreqs: comma-separated further frequency types to report
+                (e.g. 'docf', 'arf'); a type that cannot be computed for
+                a corpus (docf without DOCSTRUCTURE, star:... without
+                STARATTR) gives -1.
+            reldocf: with docf in addfreqs, add rel_docf1 and rel_docf2
+                (percent of documents).
+
+        Request attributes:
+            wlfile or wlcache, wlblacklist or blcache: items to allow or
+                exclude (see get_wl_words); for each listed item the
+                variants with '_' for spaces, with and without '-x', are
+                added.
+            usesubcorp, ngrams_n, ngrams_max_n, nest_ngrams, re_alnum,
+                re_onealpha.
+
+        Returns:
+            Dict with keywords (one dict per item: item, score, frq1 and
+            frq2 (focus and reference frequency), rel_frq1 and rel_frq2
+            (per million tokens), query (CQL query for the item),
+            <type>1 and <type>2 for each type in addfreqs, rel_docf1 and
+            rel_docf2 where added), reference_corpus_name,
+            reference_corpus_size, reference_subcorpus_size, corpus_size,
+            subcorpus_size, total, totalfrq1, totalfrq2 (number and total
+            frequencies of the items within the frequency limits),
+            wllimit (max_keywords) and note; or error if ref_corpname is
+            missing.
+        """
 
         note = ''
         if self._keyword_max_size and max_keywords > self._keyword_max_size: # 0=unlimited
@@ -1967,6 +3124,46 @@ class ConcCGI (UserCGI):
             filter_capitalized=1, trends_maxp=0.1, filter_nonwords=1,
             trends_minfreq=5, trends_max_items=1000, filter_by_trend=0,
             trends_order='asc'):
+        """List words whose frequency rises or falls over time. API endpoint.
+
+        Reads the precomputed trends of trends_attr over the periods given
+        by structattr (files made by mktrends, see corplib.get_trends) and
+        filters and sorts them. If they are missing, a background job
+        computing them (or the frequencies or token counts they need) is
+        started and its status returned instead.
+
+        Args:
+            structattr: structure attribute holding the period, e.g.
+                'doc.year'.
+            trends_attr: positional attribute of the words.
+            usesubcorp: the subcorpus (opened by _corp); also returned.
+            trends_method: method of the trend computation, e.g.
+                'mkts_all'.
+            trends_re: regular expression the words must match.
+            trends_sort_by: 'w' (word), 't' (absolute trend), 'p'
+                (p-value) or 'f' (frequency).
+            trends_order: 'asc' or 'desc'.
+            filter_capitalized: leave out words starting with a capital.
+            filter_nonwords: leave out words matching NONWORDRE.
+            trends_maxp: maximum p-value.
+            trends_minfreq: minimum frequency.
+            trends_max_items: number of words; at most _trends_max_size
+                if that is set (0: unlimited), with a note.
+            filter_by_trend: positive for rising, negative for falling
+                trends only, 0 for both.
+
+        Request attributes:
+            wlfile or wlcache: if given, only these words (see
+                get_wl_words).
+
+        Returns:
+            Dict with result (list of [id, word, trend (slope), p-value,
+            frequency, simple trend from -2 to 2]), samples (ID: encoded
+            minigraph string), structattr, trends_attr, usesubcorp,
+            trends_attr_label, trends_maxp, trends_method, trends_sort_by
+            and note; {'result': [], 'message': ...} if no word passes
+            the filters.
+        """
 
         note = ''
         if self._trends_max_size and trends_max_items > self._trends_max_size: # _trends_max_size=0 (unlimited)
@@ -2015,6 +3212,27 @@ class ConcCGI (UserCGI):
 
     def poswordlist(self, wlpat='', wltype='simple', ref_corpname='',
             ref_usesubcorp='', wlpage=1, lpos=''):
+        """Return a word list restricted to one part of speech. API endpoint.
+
+        Runs wordlist on the first of the attributes lempos, wordpos and
+        stempos that the corpus has (its _lc variant if wlicase is set and
+        it exists), with the pattern wlpat followed by lpos, and removes
+        the two-character part-of-speech suffix (e.g. '-n') from the
+        items.
+
+        Args:
+            wlpat: regular expression for the word part ('.*' if empty).
+            lpos: part-of-speech suffix, e.g. '-n'.
+            wltype, ref_corpname, ref_usesubcorp, wlpage: passed to
+                wordlist.
+
+        Request attributes:
+            wlicase and the request attributes of wordlist.
+
+        Returns:
+            The dict of wordlist, or error if the corpus has none of the
+            attributes.
+        """
         attrlist = self._corp().get_conf('ATTRLIST').split(',')
         wlattr = None
         for attr in ['lempos', 'wordpos', 'stempos']:
@@ -2036,6 +3254,19 @@ class ConcCGI (UserCGI):
         return poswl
 
     def check_cql(self, cql=''):
+        """Check the syntax of a CQL query. API endpoint.
+
+        Evaluates cql on an empty corpus with the configuration of the
+        current corpus (cql_checker.check_cql), so that attribute and
+        structure names are checked too, without searching.
+
+        Args:
+            cql: the CQL query.
+
+        Returns:
+            {'result': 'ok'}; an invalid query raises an exception, which
+            gives the response {'error': message}.
+        """
         corpname = self._corp().get_confpath()
         cql_checker.check_cql(corpname, cql)
         return {"result": "ok"}

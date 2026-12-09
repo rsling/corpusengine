@@ -1,6 +1,26 @@
 #!/bin/bash
 # Copyright (c) 2003-2022  Pavel Rychly, Vojtech Kovar, Milos Jakubicek
 
+# Set up a Bonito installation for a web server.
+#
+# Usage: setupbonito CGIPATH DATAPATH [SRCPATH]
+#
+#   CGIPATH   directory for the CGI script run.cgi
+#   DATAPATH  Bonito data directory
+#   SRCPATH   directory with run.cgi (made by 'make local_install', or the
+#             installed template) and htaccess; default: the current
+#             directory ('make install' changes this default to the
+#             Bonito share directory)
+#
+# Environment: DESTDIR is prefixed to all paths written (for packaging);
+# MANATEE_REGISTRY becomes the default registry path in run.cgi.
+#
+# Creates CGIPATH and DATAPATH with the subdirectories cache, subcorp,
+# options and jobs; copies run.cgi to CGIPATH, filling in DATAPATH and
+# MANATEE_REGISTRY, unless a run.cgi exists there already; writes the
+# Apache configuration DATAPATH/bonito.conf from htaccess. Prints a
+# reminder of the remaining manual steps.
+
 cgipath=$1
 datapath=$2
 

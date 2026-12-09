@@ -4,6 +4,30 @@
 
 """JobRunner: simple job management module
 
+Runs long computations of Bonito (for example compiling frequency
+statistics or norms for a corpus or subcorpus) as background processes.
+The module holds both sides:
+
+* JobServer: request handler of a small HTTP server that starts jobs,
+  reports their progress, signals, renices and lists them, and mails the
+  users who asked for it (and the admin on failure) when a job ends. Run
+  this file as a script to start the server; see usage() for the options.
+* JobClient: sends requests to the server and starts the server if it
+  is not running.
+
+== Jobs ==
+
+A job ID is "<jobprefix>:<md5>", where the hash is taken over the sorted
+words of the command line, so the same command never runs twice at a time.
+The job directory holds for each job:
+
+* <jobid>.pid: one "key<TAB>value" line per job attribute (pid, starttime,
+  user, cmd, srv, desc, corpus, url, notify); when the job ends, endtime
+  and retcode are appended and the file is renamed to <jobid>.pid.done.
+* <jobid>.out, <jobid>.err: standard output and error of the job. The
+  progress is the last percentage ("18 %") in the .err file. Both files
+  are deleted when the job succeeds.
+
 == General ==
 
 * client/server model
@@ -31,12 +55,12 @@ new_job, list_user_jobs, list_all_jobs
 
 === Server side ===
 
-run ./jobserver.py -d /var/run/jobs -n localhost -p 8333 -l /var/log/jobs.log
+run ./jobrunner.py -d /var/run/jobs -n localhost -p 8333 -l /var/log/jobs.log
 
 === Client side ===
 
-jc = JobClient (job_server, job_port, job_dir, admin_email)
-jobid = jc.request ("new_job", {"user" : "someuser", "cmd" : "echo x", "corpus" : "bnc",
+jc = JobClient (job_server, job_port, job_dir, admin_email, jobprefix)
+jobid, status = jc.request ("new_job", {"user" : "someuser", "cmd" : "echo x", "corpus" : "bnc",
                                 "url" : "http://localhost/bonito/somewhere", "desc" : "Test"})
 jobs = jc.request ("list_all_jobs", {"finished" : finished})
 import json
@@ -55,6 +79,7 @@ import sys, os, re, signal, json, hashlib, shlex, time, smtplib, inspect
 from version import version
 import re
 
+# Server settings; the command-line options of the server override them.
 smtp_servers = 'localhost'
 server_name = 'localhost'
 server_port = 8333
@@ -63,11 +88,14 @@ job_log = None
 admin_email = 'root@localhost'
 jobprefix = "localhost"
 
+# Splits a start time "YYYY-MM-DD hh:mm:ss" into its numbers.
 td = re.compile('[- :]')
 
+# Signal number -> signal name, e.g. 9 -> "SIGKILL".
 sig_desc = dict((getattr(signal, n), n) \
            for n in dir(signal) if n.startswith('SIG') and '_' not in n )
 
+# Keys of the job information dict returned by JobServer.job_info().
 job_attrs = ["actions", "cgroup", "cpu", "esttime", "ionice", "mem", "nice",
              "pid", "progress", "retcode", "starttime", "status", "stderr",
              "stdout", "user", "cmd", "srv", "desc", "corpus", "url", "notify",
@@ -77,11 +105,27 @@ class JobServer (BaseHTTPRequestHandler):
     """Server class
 
     Run this module to start the server, see ./jobrunner.py --help
+
+    An HTTPServer creates one instance per request. A request
+    "GET /<command>?<key>=<value>;..." calls the method named <command>
+    with the parameters it accepts as keyword arguments; the method's
+    string return value is the response body. Methods that serve as
+    commands set the HTTP status themselves. The server object carries
+    `jobprefix` and `wannadie` (set to stop the server).
     """
+    # Open log file, shared by all requests (see log_event()).
     log_file = None
 
     def do_GET (self):
-        """Main GET method handler"""
+        """Main GET method handler
+
+        Parse the command and the parameters (separated by ";" or "&")
+        from the path, then dispatch the command. Respond 404 if there is
+        no query string, 400 for an unknown command and 401 if a "jobid"
+        is given and has_access() fails. If a "version" parameter differs
+        from this module's version, set the server's `wannadie` and return
+        without a response; JobClient then starts a new server.
+        """
         try:
             command, params = self.path[1:].split("?")
         except:
@@ -120,7 +164,12 @@ class JobServer (BaseHTTPRequestHandler):
 
     def has_access (self, user, superuser, jobid, command=''):
         """Returns True iff superuser is True or user is owner of jobid
-        or command just asks for progress"""
+        or command just asks for progress
+
+        `superuser` is the string "True" or "False" as sent by JobClient.
+        Also returns True if the job's .pid file cannot be read (the job
+        may have finished).
+        """
         try:
             job_user = JobServer.job_info (jobid)["user"]
         except IOError: #may have finished
@@ -131,6 +180,8 @@ class JobServer (BaseHTTPRequestHandler):
 
     @staticmethod
     def is_pid_alive (pid):
+        """Return True if the process `pid` exists and the server may
+        signal it."""
         try:
             os.kill(pid, 0)
         except OSError:
@@ -147,6 +198,12 @@ class JobServer (BaseHTTPRequestHandler):
             url: URL where the user can review result of this job
         Returns:
             A unique jobid to the command to be run.
+
+        The command runs in a new session (so signals can go to its whole
+        process group) with its output in the job's .out and .err files;
+        the job's .pid file records its attributes. If a job with the same
+        ID is still running, nothing is started and the response is 202
+        instead of 200.
         """
         JobServer.log_event (0, "going to run " + str(cmd))
         fd = None
@@ -191,10 +248,16 @@ class JobServer (BaseHTTPRequestHandler):
         """Change a job's attribute
         Args:
             jobid: ID of the job (string)
-            key: job attribute to change (string)
+            key: job attribute to change (string); "notify" adds
+                 user_email to the addresses notified when the job ends,
+                 "notifyrm" removes it
             value: new value of the key (string)
+            user_email: e-mail address for "notify" and "notifyrm"
         Returns:
             value
+
+        Edits the job's .pid file with sed; a failure (for example because
+        the job finished meanwhile) is ignored.
         """
         if not key or not jobid:
             self.send_error (400)
@@ -218,6 +281,8 @@ class JobServer (BaseHTTPRequestHandler):
 
     @staticmethod
     def cleanup_job (job_id):
+        """Delete the .pid, .out and .err files of the job `job_id`,
+        ignoring files that do not exist."""
         pidfile = "%s/%s" % (job_dir, job_id)
         try: os.unlink (pidfile + ".pid")
         except: pass
@@ -233,6 +298,13 @@ class JobServer (BaseHTTPRequestHandler):
             signame: name of the signal, one of ["KILL", "STOP", "CONT", "PURGE"]
                      except for the last one the semantic is that of the relevant
                      POSIX signal, "PURGE" means remove a stalled job record
+            pid: process ID of the job; read from its .pid file if not
+                 given
+        Returns:
+            "Job purged" or "Job signaled", or None after an error
+            response (400 bad arguments, 410 no such job, 500 failure).
+
+        POSIX signals go to the job's whole process group.
         """
         if not jobid or not signame:
             self.send_error (400)
@@ -277,8 +349,12 @@ class JobServer (BaseHTTPRequestHandler):
         Args:
             jobid: ID of the job (string)
             nice: one of ["min", "max", "minus", "plus"]
-                  min/max sets nice to minimum/maximum
-                  minus/plus lower/higher the nice level relatively to its current value
+                  min/max set the lowest/highest priority (nice value
+                  19/-20); minus/plus lower/raise the priority by one step
+                  (nice value +1/-1)
+        Returns:
+            "Job niced", "Nothing to do" (status 304) if the priority is
+            already at the limit, or None after an error response.
         """
         if not jobid or not nice:
             self.send_error (400)
@@ -317,9 +393,13 @@ class JobServer (BaseHTTPRequestHandler):
         """Change ionice (I/O priority) level
         Args:
             jobid: ID of the job (string)
-            nice: one of ["min", "max", "minus", "plus"]
-                  min/max sets nice to minimum/maximum
-                  minus/plus lower/higher the nice level relatively to its current value
+            ionice: one of ["min", "max", "minus", "plus"]
+                  min sets the idle class, max best-effort level 0;
+                  minus/plus lower/raise the priority by one best-effort
+                  level, moving between best-effort level 7 and idle
+        Returns:
+            "Job ioniced", "Nothing to do" (status 204), or None after an
+            error response.
         """
         if not jobid or not ionice:
             self.send_error (400)
@@ -366,6 +446,18 @@ class JobServer (BaseHTTPRequestHandler):
            Args:
                 jobid: ID of the job (string)
                 jobfile: used to retrieve jobid iff no jobid is given
+           Returns:
+                Dict with "jobid" and the keys in job_attrs: the values
+                of the .pid file; for a finished job (.pid.done) the
+                status ("-", "Completed") or ("err", "Failed"), the run
+                time as "esttime" and, on failure, the job's output; for
+                a running job the progress, the process state from ps as
+                (code, description), the actions possible on it, nice,
+                cgroup, CPU and memory use, ionice and the estimated
+                remaining time. All values are "err" if the file has no
+                pid.
+           Raises:
+                IOError if the job file does not exist.
         """
         if not jobid:
             jobf = open (jobfile)
@@ -461,9 +553,11 @@ class JobServer (BaseHTTPRequestHandler):
     def list_jobs (jobfiles, return_json=True):
         """Retrieve job info for a list of jobs
         Args:
-            jobfiles: list of job IDs
+            jobfiles: list of paths of .pid or .pid.done job files; files
+                      that have disappeared are skipped
+            return_json: whether to return JSON or a list of dicts
         Returns:
-            List of job information in JSON
+            List of job information (see job_info()) in JSON
         """
         jobs = []
         for jobf in jobfiles:
@@ -480,8 +574,12 @@ class JobServer (BaseHTTPRequestHandler):
         Args:
             jobid: ID of the job (string)
             user_email: address of the user who is asking
+            superuser: whether stdout and stderr of the job are included
         Returns:
-            List of non-sensitive job information in JSON
+            List of non-sensitive job information in JSON: one dict with
+            progress, jobid, notifyme (whether user_email is notified),
+            esttime, status, stdout and stderr for a running or failed
+            job; an empty list for a job that succeeded or is unknown
         """
         self.send_response (200, "Listing done")
         ji = None
@@ -531,10 +629,10 @@ class JobServer (BaseHTTPRequestHandler):
     def list_corpus_jobs (corpus, finished=False):
         """Retrieve job info for the given corpus
         Args:
-            corpus: corpus name name (string)
+            corpus: corpus name (string)
             finished: a string, if "true", returns finished jobs as well
         Returns:
-            List of job information in JSON
+            List of job information dicts (see job_info())
         """
         jobfiles = glob (job_dir + "/" + "*.pid")
         if finished == 'true':
@@ -573,7 +671,12 @@ class JobServer (BaseHTTPRequestHandler):
 
     @staticmethod
     def log_event (jobid, message):
-        """Log message to the server's log file"""
+        """Log message to the server's log file
+
+        Writes one line in the style of an HTTP access log. A log file
+        larger than 1 GB is renamed with a time stamp suffix and a new one
+        started, which then also receives stdout and stderr.
+        """
         if job_log is not None:
             if os.path.getsize(job_log) > 1000000000: # "rotate" when log is >1G
                 if JobServer.log_file:
@@ -588,7 +691,11 @@ class JobServer (BaseHTTPRequestHandler):
 
     @staticmethod
     def get_smtp (jobid):
-        """Return smtplib.SMTP (or None + write into log, if not possible)"""
+        """Return smtplib.SMTP (or None + write into log, if not possible)
+
+        Tries the servers in `smtp_servers` in order and returns a
+        connection to the first that accepts one.
+        """
         for server in smtp_servers.split():
             try:
                 return smtplib.SMTP(server)
@@ -599,7 +706,16 @@ class JobServer (BaseHTTPRequestHandler):
 
     @staticmethod
     def job_finished (signum, frame):
-        """SIGCHLD handler for finished jobs"""
+        """SIGCHLD handler for finished jobs
+
+        Reaps all ended child processes. For each one that belongs to a
+        job, appends endtime and retcode (exit code, or the signal number
+        if it was killed) to the .pid file and renames it to .pid.done.
+        On success, deletes the .out and .err files and mails the
+        addresses in "notify" the result URL. On failure, appends exit
+        information to the .err file and mails the notified users and the
+        admin (with the job's output).
+        """
         succ_msg = """
 Automatic notification from Sketch Engine:\n
 Your background computation\n'%s'
@@ -700,6 +816,11 @@ stderr: %s\n"""
             pass
 
 class JobClient():
+    """Client of the job server, acting for one Bonito user.
+
+    Every request carries the user's name, e-mail address and superuser
+    flag, which the server uses for authorization.
+    """
 
     def __init__ (self, name, port, jobdir, email, jobprefix, user_email='',
             user='', superuser=False, autostart=True, smtp_servers=''):
@@ -709,12 +830,15 @@ class JobClient():
             port: server port (int)
             jobdir: job directory (string)
             email: admin-email (string)
+            jobprefix: prefix of job IDs (string)
             user_email: user email (string)
             user: user name (string)
             superuser: whether the user is a superuser (bool)
             autostart: whether a server should be started if not running (bool)
+            smtp_servers: whitespace-separated SMTP servers (string)
 
-        jobdir and email are used to start the server by the client if it is not running
+        jobdir, email, jobprefix and smtp_servers are used to start the
+        server by the client if it is not running
 
         Returns:
             new JobClient instance
@@ -732,7 +856,15 @@ class JobClient():
         self.smtp_servers = smtp_servers
 
     def start_server (self):
-        """Starts the job server"""
+        """Starts the job server
+
+        Runs this file as a separate process with the client's settings
+        (log file jobs.log in the job directory) and waits until it
+        reports that it is listening.
+
+        Raises:
+            RuntimeError: if the server does not start.
+        """
         jobserver = Popen ([sys.executable, __file__, "-n", self.name, "-p",
                             str(self.port), "-d", self.jobdir, "-l",
                             self.jobdir + "/jobs.log", "-e", self.admin_email,
@@ -753,9 +885,15 @@ class JobClient():
         Args:
             cmd: command to the job server (string), see list of JobServer methods
                  for possible values
-            params: dictionary of GET parameters for the command
+            params: dictionary of GET parameters for the command, or an
+                    already encoded query string
         Returns:
-            output of the requested JobServer's method
+            (output of the requested JobServer's method, HTTP status code)
+
+        Adds user_email, user and superuser to the parameters, and the
+        module version if the server runs on localhost. If the request
+        fails with an IOError (which includes HTTP error statuses) and
+        autostart is set, starts the server and repeats the request once.
         """
         
         if type(params) == type({}):
@@ -783,6 +921,7 @@ class JobClient():
         return f.read().decode(), f.getcode()
 
 def usage (jobdir, name, port, email, jobprefix):
+    """Print the command-line help of the server with the given defaults."""
     print("""Usage: %s [ OPTIONS ]
 Options may be:
 -h, --help       Show this help
@@ -795,6 +934,9 @@ Options may be:
 -m, --mailservers SMTP    Whitespace separated list of SMTP servers""" % \
 (sys.argv[0], jobdir, name, port, email))
 
+# Server: set the module settings from the options, redirect stderr to the
+# log file, check that the job directory is writable, print "STARTED" for
+# JobClient.start_server() and handle requests until `wannadie` is set.
 if __name__ == '__main__':
     from getopt import getopt
     opts, _ = getopt (sys.argv[1:], "hn:p:d:l:e:f:m:", ["help", "name=", "port=", "dir=", "log=", "email=", "jobprefix=", "mailservers="])

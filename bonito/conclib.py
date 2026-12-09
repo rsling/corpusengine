@@ -2,6 +2,38 @@
 # Copyright (c) 2003-2024  Pavel Rychly, Vojtech Kovar, Milos Jakubicek,
 #                          Milos Husak, Vit Baisa
 
+"""Concordances for the API: computation, caching, KWIC lines.
+
+A concordance is described by a query chain q, a list of operation
+strings, each an operation code followed by its argument. The first one
+creates the concordance: 'q<CQL>' evaluates a CQL query, 'a<attr>,<CQL>' a
+CQL query with <attr> as default attribute; with an 'R' in front
+('Rq...', 'Ra...') a random sample of the whole result is taken. Each
+further operation changes the concordance, e.g. 's' sort, 'r' random
+sample, 'p'/'n' positive/negative filter; PyConc (pyconc.py) implements
+them as command_<code> methods.
+
+get_conc returns the concordance of a chain. It uses the concordance cache
+(conccache.py), in which every computed prefix of a chain is stored per
+corpus and subcorpus. A new concordance is computed either synchronously
+or, for a chain of one query with asyn set, in a forked background
+process. While the computation runs, the computing process serves the
+lines found so far through a ConcServer (concsrv.py): the first page can
+be shown before the query has finished, and other requests share the
+running computation.
+
+The other functions turn a concordance into KWIC lines (kwicpage,
+kwiclines), describe the operations of a chain (get_conc_desc), return the
+context and the references of a single hit (get_detail_context,
+get_full_ref), index a sorted concordance (get_sort_idx), and implement
+the FCS (CLARIN federated content search) operations searchRetrieve and
+scan (fcs_search, fcs_scan).
+
+API methods usually call these functions through
+CGIPublisher.call_function, which fills their keyword arguments from
+request parameters and settings (q, fromp, pagesize, _cache_dir ...).
+"""
+
 import manatee
 import os, re, sys
 from butils import set_proctitle
@@ -10,12 +42,27 @@ from conccache import add_to_map, del_from_map, load_map, get_cached_conc,\
 from pyconc import PyConc
 
 def tokens2strclass (tokens):
+    """Convert a KWICLines/CorpRegion token list to a list of dicts.
+
+    Args:
+        tokens: flat list alternating a text segment and its class (e.g.
+            'strc' for a structure tag, 'coll' for a collocate), the class
+            possibly enclosed in braces.
+
+    Returns:
+        List of {'str': text, 'class': class without braces}.
+    """
     return [{'str': tokens[i], 'class': tokens[i+1].strip ('{}')}
             for i in range(0, len(tokens), 2)]
 
 
 def printkwic (conc, froml=0, tol=5, leftctx='15#', rightctx='15#',
                attrs='word', refs='#', maxcontext=0):
+    """Print all lines of a concordance as plain-text KWIC to stdout.
+
+    Each line is 'refs left <kwic> right'. `froml` and `tol` are ignored;
+    the other arguments are passed to manatee.KWICLines (see kwiclines).
+    """
     def strip_tags (tokens):
         return ''.join ([tokens[i] for i in range(0, len(tokens), 2)])
     kl = manatee.KWICLines (conc.corp(), conc.RS (True), leftctx, rightctx,
@@ -27,6 +74,19 @@ def printkwic (conc, froml=0, tol=5, leftctx='15#', rightctx='15#',
 
 
 def pos_ctxs (min_hitlen, max_hitlen, max_ctx=3):
+    """Return labelled position specifications around a hit.
+
+    Args:
+        min_hitlen: ignored.
+        max_hitlen: length of the longest hit; positions inside the hit are
+            listed as 'Node 1', 'Node 2' ..., or as 'Node' for one-token
+            hits.
+        max_ctx: number of positions listed left and right of the hit.
+
+    Returns:
+        List of {'n': label such as '3L', 'Node', '1R', 'ctx': position
+        specification such as '-3<0', '0~0>0', '1>0'}.
+    """
     ctxs = [{'n': '%iL' % -c, 'ctx':'%i<0' % c} for c in range (-max_ctx, 0)]
     if max_hitlen == 1:
         ctxs.append ({'n': 'Node', 'ctx': '0~0>0'})
@@ -42,6 +102,25 @@ def kwicpage (conc, fromp=1, leftctx='40#', rightctx='40#', attrs='word',
               ctxattrs='word', refs='#', structs='p', pagesize=20,
               righttoleft=False,
               tbl_template='none', hidenone=0, viewmode='kwic', reflinks=[]):
+    """Return one page of KWIC lines of a concordance.
+
+    Args:
+        conc: the concordance (PyConc).
+        fromp: page number, counted from 1; invalid values mean 1.
+        pagesize: number of lines per page.
+        tbl_template: if not 'none', each line also gets its sentence
+            context (Sen_Left, Sen_Kwic, Sen_Right) and Tbl_refs, using
+            reference and structure settings of that name from the module
+            tbl_settings if it can be imported.
+        hidenone: if true, remove '===NONE===' from the texts.
+        leftctx, rightctx, attrs, ctxattrs, refs, structs, righttoleft,
+        viewmode, reflinks: see kwiclines.
+
+    Returns:
+        {'Lines': lines as returned by kwiclines, 'concsize': number of
+        lines of the concordance, 'fromp': page number (only if the
+        concordance has more than one page)}.
+    """
     try:
         fromp = int(fromp)
         if fromp < 1:
@@ -81,6 +160,34 @@ def kwicpage (conc, fromp=1, leftctx='40#', rightctx='40#', attrs='word',
 def kwiclines (conc, fromline, toline, leftctx='40#', rightctx='40#',
                attrs='word', ctxattrs='word', refs='#', structs='p',
                righttoleft=False, viewmode='kwic', reflinks=[]):
+    """Return KWIC lines of a concordance, in its current (sorted) order.
+
+    Args:
+        conc: the concordance (PyConc).
+        fromline, toline: line indices; toline is excluded.
+        leftctx, rightctx: context sizes for manatee.KWICLines, e.g. '40#'
+            (40 characters) or '-1:s' and '1:s' (to the start and to the
+            end of the sentence).
+        attrs: comma-separated positional attributes shown in the KWIC.
+        ctxattrs: positional attributes shown in the contexts.
+        refs: comma-separated references (structure attributes, '#' for
+            the token number), e.g. '=doc.id,#'.
+        structs: structures whose tags are shown.
+        righttoleft: the corpus is written right to left. In KWIC view
+            the keys Left and Right are swapped; the structure ltr is added
+            to `structs`, and if the KWIC is marked ltr, the adjacent ltr
+            tokens of both contexts change sides.
+        viewmode: 'kwic' or another value for sentence view; only used
+            with righttoleft.
+        reflinks: structure attributes with a URLTEMPLATE in the corpus
+            configuration; their values become links.
+
+    Returns:
+        List of dicts, one per line: toknum (position of the hit), hitlen,
+        Refs and Tbl_refs (values of `refs`), Left, Kwic and Right (lists
+        of {'str', 'class'}, see tokens2strclass), Links (list of {'url',
+        'mediatype'} from `reflinks`, skipping empty values).
+    """
     lines = []
     # TODO: should be probably refs and refs.count(',') + 1 or 0
     refslen = refs.count(',') + 1
@@ -149,6 +256,21 @@ def kwiclines (conc, fromline, toline, leftctx='40#', rightctx='40#',
 
 
 def get_sort_idx (conc, q=[], pagesize=20, enc='latin1'):
+    """Return an index of a sorted concordance for jumping to a sort key.
+
+    Uses the criterion of the last sort operation ('s', but not 's*') in
+    `q`. For a positional attribute the index lists the first letters of
+    the sort keys, for a structure attribute the whole values.
+
+    Args:
+        conc: the concordance.
+        q: the query chain.
+        pagesize, enc: ignored.
+
+    Returns:
+        List of {'pos': index of the first line with this key, 'label':
+        letter or value}; empty if `q` has no sort operation.
+    """
     crit = ''
     for qq in q:
         if qq.startswith('s') and not qq.startswith('s*'): crit = qq[1:]
@@ -167,10 +289,37 @@ def get_sort_idx (conc, q=[], pagesize=20, enc='latin1'):
     return [{'pos': p, 'label': v} for v, p in out]
 
 def get_conc_sizes (corp, q=[], _cache_dir="cache", server_port=None):
+    """Return the current sizes of a concordance that may be unfinished.
+
+    Asks the ConcServer on `server_port`, or reads the cached concordance
+    if that fails. See conccache.get_existing_conc_sizes.
+
+    Returns:
+        {'finished', 'concsize', 'fullsize', 'relconcsize' (hits per
+        million tokens)}.
+    """
     return get_existing_conc_sizes (corp, q, _cache_dir, server_port)
 
 def compute_conc (corp, q, _cache_dir, subchash, samplesize, fullsize, pid_dir,
                   save):
+    """Start computing the concordance of the first operation of `q`.
+
+    The result is limited to the first `samplesize` hits (0: no limit).
+    For an 'R' operation, `samplesize` hits are taken at random from the
+    whole result instead; if `fullsize` is -1, the full concordance is
+    computed first (get_sync_conc, using the cache if `save`) to learn its
+    size.
+
+    Args:
+        corp: the corpus or subcorpus.
+        q: the query chain; only q[0] is used here.
+        _cache_dir, pid_dir, subchash, save: see get_conc.
+        samplesize: maximum number of hits.
+        fullsize: size of the full result if known, else -1.
+
+    Returns:
+        A PyConc, possibly still being computed in a Manatee thread.
+    """
     q = tuple (q)
     if q[0][0] == "R": # online sample
         if fullsize == -1: # need to compute original conc first
@@ -186,6 +335,20 @@ def compute_conc (corp, q, _cache_dir, subchash, samplesize, fullsize, pid_dir,
 
 def get_sync_conc (corp, q, save, _cache_dir, pid_dir, subchash, samplesize,
                    fullsize):
+    """Compute the concordance of the first operation of `q` and wait.
+
+    With `save`, the concordance is registered in the cache map first. If
+    another process has registered it already, it is taken from that
+    process or from the cache. Otherwise this process computes it, serves
+    it to other processes through its ConcServer while doing so, then
+    saves it to the cache and records its size. On an error the map entry
+    is removed and the exception re-raised.
+
+    Args: see get_conc and compute_conc.
+
+    Returns:
+        The finished PyConc.
+    """
     conc = None
     if save: # save=0 => processes entirely independent
         cachefile, pidfile, server = add_to_map (_cache_dir, pid_dir,
@@ -217,6 +380,34 @@ def get_sync_conc (corp, q, save, _cache_dir, pid_dir, subchash, samplesize,
 
 def get_async_conc (corp, q, save, _cache_dir, pid_dir, subchash, samplesize,
                     fullsize, minsize):
+    """Compute a concordance in a forked process; return its first lines.
+
+    The child process closes stdin, stdout and stderr (so that the web
+    server can finish the response), sets its process title to
+    'conc;<corpus>;<operation>;<query>;' and registers `q` in the cache
+    map. If another process has registered it already, the child only
+    passes on that process's server port. Otherwise it computes the
+    concordance, passes on the port of its own ConcServer and serves
+    requests until the concordance is finished, then saves it to the cache
+    and records its size. An exception in the child is sent to the parent
+    (pickled with its traceback) and appended to the pid file, and the map
+    entry is removed.
+
+    The parent reads the port from the pipe and fetches the concordance
+    from that server (or from the cache) once it has `minsize` lines.
+
+    Args: see get_conc and compute_conc.
+
+    Returns:
+        A PyConc with the lines computed so far and `port` set to the
+        server port.
+
+    Raises:
+        ValueError: the child ended without passing on a port.
+        Exception: the computation failed in the child. The message is
+            that of the child's exception, followed by its traceback if
+            the message is shorter than three characters.
+    """
     r, w = os.pipe()
     r, w = os.fdopen(r,'rb'), os.fdopen(w,'wb')
     if os.fork() == 0: # child
@@ -283,6 +474,33 @@ def get_async_conc (corp, q, save, _cache_dir, pid_dir, subchash, samplesize,
 
 def get_conc (corp, minsize=None, q=[], fromp=0, pagesize=0, asyn=0, save=0, \
               _cache_dir='cache', samplesize=0, debug=False):
+    """Return the concordance of a query chain, using the cache.
+
+    With `save`, the longest prefix of `q` found in the cache is loaded
+    (or fetched from the process still computing it), and only the rest of
+    the chain is applied; the result of each further operation is added
+    to the cache. Without `save` the cache is not used and the
+    concordance is computed synchronously.
+
+    Args:
+        corp: the corpus or subcorpus (from CorpusManager.get_Corpus); its
+            subchash, if any, keys the cache entries.
+        minsize: number of lines needed before returning; -1: the finished
+            concordance. Default: -1 if `q` has more than one operation or
+            `asyn` is false, else fromp * pagesize.
+        q: the query chain (see the module docstring).
+        fromp, pagesize: page wanted, for the default of `minsize`.
+        asyn: compute a single query in a background process and return
+            as soon as `minsize` lines are there (only with `save`).
+        save: use the cache.
+        _cache_dir: root of the concordance cache; the corpus uses the
+            subdirectory named after corp.corpname.
+        samplesize: maximum number of hits of the query (0: no limit).
+        debug: ignored.
+
+    Returns:
+        The PyConc, or None if `q` is empty.
+    """
     if not q:
         return None
     q = tuple (q)
@@ -341,6 +559,25 @@ def get_conc (corp, minsize=None, q=[], fromp=0, pagesize=0, asyn=0, save=0, \
 
 
 def get_conc_desc (q=[], _cache_dir='cache', corpname='', subchash=None):
+    """Describe the operations of a query chain.
+
+    Operations without a description (e.g. 'd') are left out.
+
+    Args:
+        q: the query chain.
+        _cache_dir: root of the concordance cache, for the sizes.
+        corpname: corpus name (cache subdirectory).
+        subchash: subcorpus hash of the cache entries.
+
+    Returns:
+        List of tuples (operation name, argument, url1p, url2p, size,
+        form name, default attribute): size is the cached number of lines
+        after the operation ('' if not cached); url2p is a list of
+        ('q', operation) pairs reproducing the chain up to this
+        operation; url1p (for query and random sample operations, else
+        '') and form name refer to the form of the old HTML interface
+        that created the operation.
+    """
     desctext = {'q': 'Query',
                 'a': 'Query',
                 'R': 'Query',
@@ -397,6 +634,17 @@ def get_conc_desc (q=[], _cache_dir='cache', corpname='', subchash=None):
     return desc
 
 def get_full_ref (corp, pos):
+    """Return the full reference of a token position.
+
+    The reference consists of the attributes listed in FULLREF of the
+    corpus configuration ('#' is the token number), preceded by the token
+    number and the document number if FULLREF lacks them.
+
+    Returns:
+        {'Refs': list of {'name': label, 'id': attribute, 'val': value}},
+        plus one key per FULLREF attribute (dots replaced by underscores)
+        with its value.
+    """
     data = {}
     fullref = corp.get_conf('FULLREF').split(',')
     ds = corp.get_conf('DOCSTRUCTURE')
@@ -425,6 +673,30 @@ def get_full_ref (corp, pos):
 def get_detail_context (corp, pos, hitlen=1,
                         detail_left_ctx=40, detail_right_ctx=40,
                         addattrs=[], structs='', detail_ctx_incr=60):
+    """Return a wider context of a hit.
+
+    The contexts are limited by MAXDETAIL of the corpus configuration
+    (except for corpora whose name starts with 'user/') and by the start
+    of the corpus. If WRAPDETAIL names a structure, its tags are shown.
+
+    Args:
+        corp: the corpus.
+        pos: position of the first token of the hit.
+        hitlen: number of tokens of the hit.
+        detail_left_ctx, detail_right_ctx: context sizes in tokens.
+        addattrs: positional attributes shown besides word.
+        structs: comma-separated structures whose tags are shown.
+        detail_ctx_incr: by how many tokens the links extend a context.
+
+    Returns:
+        {'content': list of {'str', 'class'[, 'color']} segments of left
+        context, hit and right context (hit segments without a class get
+        'coll'), 'leftlink' and 'rightlink' (parameter strings for a wider
+        left or right context), 'wrapdetail' ('<structure>' or ''),
+        'deletewrap' (if WRAPDETAIL is not in `structs`), 'pos',
+        'maxcontext' (MAXDETAIL or 0), 'righttoleft' (if set for the
+        corpus)}.
+    """
     data = {}
     wrapdetail = corp.get_conf ('WRAPDETAIL')
     if wrapdetail:
@@ -480,7 +752,30 @@ def get_detail_context (corp, pos, hitlen=1,
 
 
 def fcs_search(corp, fcs_query, max_rec, start):
-    "aux function for federated content search: operation=searchRetrieve"
+    """Search for the FCS operation searchRetrieve.
+
+    The query is a term, a quoted phrase, 'attr=term', 'attr="phrase"' or
+    'attr exact term'. Without an attribute, lemma is used if the corpus
+    has it, else word. Each word of the term matches one token whose
+    attribute value contains the word or, with 'exact', equals it. The
+    records are taken from the first page of KWIC lines (kwicpage with its
+    default page size).
+
+    Args:
+        corp: the corpus.
+        fcs_query: the query; '+' is read as a space.
+        max_rec: maximum number of records.
+        start: index of the first record, counted from 0.
+
+    Returns:
+        List of (left context, KWIC, right context, references) tuples,
+        each context being the text of its first segment.
+
+    Raises:
+        Exception(code, details, message) with an SRU diagnostic code:
+        7 missing query, 10 query syntax error, 16 unsupported attribute,
+        61 start beyond the records.
+    """
     if not fcs_query:
         raise Exception(7, 'fcs_query', 'Mandatory parameter not supplied')
     query = fcs_query.replace('+', ' ') # convert URL spaces
@@ -546,7 +841,26 @@ def fcs_search(corp, fcs_query, max_rec, start):
 
 
 def fcs_scan(corpname, scan_query, max_ter, start):
-    "aux function for federated content search: operation=scan"
+    """List attribute values for the FCS operation scan.
+
+    The query is 'attr=value', 'attr="value"' or 'attr exact value'. The
+    value is used as a regular expression that must occur in the attribute
+    value or, with 'exact', match all of it. Of the matching values, the
+    100 most frequent ones with a frequency of at least 5 are listed.
+
+    Args:
+        corpname: corpus name.
+        scan_query: the query; '+' is read as a space.
+        max_ter: maximum number of values returned.
+        start: index of the first value returned, counted from 0.
+
+    Returns:
+        List of [value, frequency] (strings).
+
+    Raises:
+        Exception(code, details, message) with an SRU diagnostic code:
+        7 missing query, 10 query syntax error, 16 unsupported attribute.
+    """
     if not scan_query:
         raise Exception(7, 'scan_query', 'Mandatory parameter not supplied')
     query = scan_query.replace('+', ' ') # convert URL spaces

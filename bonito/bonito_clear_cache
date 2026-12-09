@@ -1,5 +1,16 @@
 #!/usr/bin/python3
 
+"""Empty the concordance cache of a Bonito installation.
+
+Usage: bonito_clear_cache BONITO_CGI_PATH
+
+BONITO_CGI_PATH is the path of the installation's run.cgi. The script
+loads it as a module, takes the cache directory from BonitoCGI._cache_dir
+and deletes everything in it, files and subdirectories. Meant to be run by
+cron (see misc/bonito_clear_cache.cron). Prints a usage message and exits
+with status 1 if the argument is missing.
+"""
+
 import os
 import shutil
 import sys

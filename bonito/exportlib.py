@@ -2,16 +2,40 @@
 
 ## Copyright (c) 2019 Vít Baisa
 
+"""Write API results in the requested output format.
+
+CGIPublisher hands the result dict of every API endpoint to export(), which
+looks up the formatter for the `format` request parameter in `map` and
+writes the result to the output stream:
+
+* json: the result dict, plus the request parameters under "request"; this
+  is the format of ordinary API responses.
+* csv, txt, xlsx, xml, tbx: download formats. Each formatter knows the
+  result structure of a fixed set of endpoints (concordance, frequency,
+  collocation, word list and keyword results among them), selected by the
+  endpoint name, and writes a short notice for any other endpoint. xml also
+  renders the SRU responses of the FCS endpoint; tbx handles keywords only.
+
+All formatters take the arguments of export() except `publisher` and
+`format`. The helpers at the top escape text for one format (n, nt: XML;
+c, ct: CSV; t: TXT), name result columns and format their values.
+"""
+
 import sys
 import re
 import corplib
 import json as jsonlib
 
 
+# Left-to-right and right-to-left marks put around concordance lines of
+# right-to-left corpora in CSV. Each string holds the three UTF-8 byte
+# values of the mark as three characters.
 LTR = '\xe2\x80\x8e'
 RTL = '\xe2\x80\x8f'
+# The CGIPublisher of the current request; set by export().
 cgi_publisher = None
 
+# Labels of the "simple trend" numbers in trends results.
 trend_dict = {2: 'sharp increase',
               1: 'increase',
               0: 'steady',
@@ -19,41 +43,70 @@ trend_dict = {2: 'sharp increase',
               -2: 'sharp decrease'}
 
 def scoll(o):
+    """Return the text of a concordance line segment like s(), but wrap
+    segments marked as collocates (key "coll") in <coll> tags."""
     if o.get('coll'):
         return f'<coll>' + o.get('str', o.get('strc', '')) + o.get('attr', '') + f'</coll>'
     else:
         return o.get('str', o.get('strc', '')) + o.get('attr', '')
 
 def s(o):
+    """Return the text of a concordance line segment: its token string
+    ("str") or structure tag string ("strc"), followed by its attribute
+    values ("attr")."""
     return o.get('str', o.get('strc', '')) + o.get('attr', '')
 
 def n(s):
+    """Escape `s` for XML text and attribute values; also replace each
+    double space by one space."""
     return s.replace('&', '&amp;').replace('<', '&lt;')\
             .replace('>', '&gt;').replace('"', '&quot;').replace('  ', ' ')
 
 def nt(s):
+    """Escape `s` for XML like n() and replace tabs by spaces."""
     return s.replace('&', '&amp;').replace('<', '&lt;') \
         .replace('>', '&gt;').replace('"', '&quot;').replace('  ', ' ').replace('\t', ' ')
 
 def c(s):
+    """Escape `s` for a quoted CSV field: double the double and single
+    quotes and replace each double space by one space."""
     return s.replace('"', '""').replace("'", "''").replace('  ', ' ')
 
 def ct(s):
+    """Escape `s` for a quoted CSV field: replace no-break spaces and tabs
+    by spaces, double the double quotes and double a leading single
+    quote."""
     s = s.replace('\xa0', ' ').replace('\t', ' ').replace('"', '""')
     if s.startswith("'"):
         s = "'" + s
     return s
 
 def t(s):
+    """Prepare `s` for TXT output: replace each double space by one space
+    and tabs by vertical tabs."""
     return s.replace('  ', ' ').replace('\t', '\v')
 
 def double_spaces(s):
+    """Replace each double space in `s` by one space."""
     return s.replace('  ', ' ')
 
 def double_spaces_tab(s):
+    """Replace each double space in `s` by one space, and tabs by spaces."""
     return s.replace('  ', ' ').replace('\t', ' ')
 
 def get_attr_name(attr, methodname=None):
+    """Return the column heading for the result key `attr`.
+
+    Args:
+        attr: key of a result item, e.g. "frq", "arf" or "rel_docf1"
+            (keys ending in 1 or 2 refer to the focus and the reference
+            corpus of keywords).
+        methodname: endpoint name; a heading registered as
+            "<methodname>___<attr>" takes precedence.
+
+    Returns:
+        The heading, or `attr` itself if none is known.
+    """
     attr_map = {
         'aldf': 'ALDF',
         'aldf1': 'ALDF (focus)',
@@ -102,6 +155,23 @@ def get_attr_name(attr, methodname=None):
         return attr
 
 def get_attr_formatted_value(attr, value, escape_function=None, format=None):
+    """Format the value of the result key `attr` as a cell or element text.
+
+    A trailing 1 or 2 (focus/reference corpus) is ignored when choosing the
+    format. Item strings are escaped with `escape_function` and, unless
+    `format` is "xlsx", put in double quotes; counts become integers,
+    relative frequencies and dispersion values get five decimals, scores
+    three and keyword scores ("star") two.
+
+    Args:
+        attr: result key, e.g. "str", "frq", "fpm", "score" or "star1".
+        value: its value (a number or numeric string; empty means 0).
+        escape_function: escape helper for item strings, e.g. ct or t.
+        format: "xlsx" to leave item strings unquoted.
+
+    Returns:
+        The formatted string, or None for a key not listed here.
+    """
     if attr.endswith('1') or attr.endswith('2'):
         attr = attr[:-1]
     if attr in ['item', 'str', 'ws_colloc']:
@@ -120,6 +190,17 @@ def get_attr_formatted_value(attr, value, escape_function=None, format=None):
 
 
 def get_frq_attrs(data):
+    """Return the result keys to export as value columns of a frequency
+    result `data`.
+
+    If every attribute in the frequency criteria ("FCrit") is a structure
+    attribute (listed in "ref_list"), the columns are frequency, relative
+    density ("rel") and frequency per million tokens of the text type
+    ("reltt"); otherwise frequency, frequency per million (left out if the
+    concordance is a sample, i.e. "concsize" < "fullsize") and percentage
+    of the concordance. "example" is always appended; callers keep only
+    keys present in the items.
+    """
     all_attrs = []
     for attr in data["FCrit"]:
         all_attrs += re.findall('([^ ]+)/.*?', attr['fcrit'])
@@ -135,6 +216,16 @@ def get_frq_attrs(data):
 
 
 def txt(methodname, data, outf, nl, params):
+    """Write `data` as plain text.
+
+    A header gives the export note, corpus, subcorpus, concordance size and
+    query. Then: concordance lines, one per line, with the references first
+    if the `refs` parameter is set and the KWIC between <<< and >>> if
+    `sepkwic` is set; frequency blocks (freq* endpoints and
+    struct_wordlist) as comma-separated lines; collocations with their
+    frequencies and scores. Other endpoints and error results get a notice.
+    Arguments as for export().
+    """
     export_note = params.get('export_note', '')
     if export_note:
         outf.write(export_note + nl + nl)
@@ -151,6 +242,7 @@ def txt(methodname, data, outf, nl, params):
         return
     if methodname == 'concordance':
         def printl(l):
+            """Write the concordance line `l` without line end."""
             if params.get('refs'):
                 outf.write('%s | ' % t(','.join(l.get('Refs', []))))
             outf.write(' '.join([t(scoll(x)) for x in l['Left']]) + ' ')
@@ -197,6 +289,18 @@ def txt(methodname, data, outf, nl, params):
         outf.write("Method %s doesn't support export to TXT." % methodname + nl)
 
 def csv(methodname, data, outf, nl, params):
+    """Write `data` as CSV, starting with a byte order mark.
+
+    Header rows give the export note, corpus, subcorpus, concordance size
+    and query. The table that follows depends on the endpoint:
+    concordance lines (reference, then left context, KWIC and right
+    context as separate fields in KWIC view or one sentence field
+    otherwise), frequency blocks, collocations, word lists (n-grams
+    nested under their parent with dashes if `usengrams` and `nest_ngrams`
+    are 1), keywords, trends, and the word sketch, thesaurus and word
+    sketch difference result formats. Other endpoints and error results
+    get a notice. Arguments as for export().
+    """
     outf.write('\ufeff')
     export_note = params.get('export_note', '')
     if export_note:
@@ -247,6 +351,8 @@ def csv(methodname, data, outf, nl, params):
 
     elif methodname == 'concordance':
         def printl(l):
+            """Write the concordance line `l` as CSV fields without line
+            end; swap the contexts of right-to-left corpora in `l`."""
             delimiter = '","' if params.get('viewmode') == 'kwic' else ' '
             if data.get('righttoleft', False):
                 l['Left'], l['Right'] = l['Right'], l['Left']
@@ -305,6 +411,8 @@ def csv(methodname, data, outf, nl, params):
         nest_ngrams = params.get('nest_ngrams', 0)
 
         def print_line(item, level=0):
+            """Write the word list item `item` as a CSV row, its first
+            field prefixed with `level` dashes."""
             if params.get('wlattr') == 'WSCOLLOC': # wordlist from collocations
                 hwd, rel, col = item['str'].split('\t')[:3]
                 value_list = [get_attr_formatted_value('str', hwd, ct),
@@ -317,6 +425,8 @@ def csv(methodname, data, outf, nl, params):
             outf.write(','.join(value_list) + nl)
 
         def nested(ngram, level=0):
+            """Write `ngram` (unless `level` is 0) and, recursively, its
+            "children", each one level deeper than its parent."""
             if level:
                 print_line(ngram, level)
             for ch in ngram.get('children', []):
@@ -377,6 +487,19 @@ def csv(methodname, data, outf, nl, params):
 
 
 def xlsx(methodname, data, outf, nl, params):
+    """Write `data` as an Excel workbook with one worksheet.
+
+    Covers the same endpoints as csv(). The sheet starts with header rows
+    (export note, endpoint, corpus, subcorpus, concordance size, query);
+    the table rows follow. Values that parse as numbers are stored as
+    numbers; in strings, control characters other than tab and line breaks
+    are removed and a leading +, -, @ or = gets a space in front so that
+    it is not read as a formula.
+    If a row cannot be added, the workbook is replaced by one that holds
+    only the corpus and query rows and an error message. Columns are as
+    wide as their longest value. The workbook bytes go to `outf.buffer`;
+    `nl` is not used. Arguments as for export().
+    """
     import openpyxl
     import re
     from io import BytesIO
@@ -461,6 +584,9 @@ def xlsx(methodname, data, outf, nl, params):
 
     elif methodname == 'concordance':
         def printl(l):
+            """Return the row for the concordance line `l`: reference, then
+            left context, KWIC and right context in KWIC view, or the
+            whole line otherwise."""
             value_list = []
             value_list.append(','.join(l.get('Refs', [])))
             left = ' '.join([scoll(x) for x in l['Left']])
@@ -519,6 +645,8 @@ def xlsx(methodname, data, outf, nl, params):
         nest_ngrams = params.get('nest_ngrams', "0")
 
         def print_line(item, workbook=None, level=0):
+            """Append the row for the word list item `item` to the list
+            `workbook`, its first cell prefixed with `level` dashes."""
             if params.get('wlattr') == 'WSCOLLOC': # wordlist from collocations
                 hwd, rel, col = item['str'].split('\t')[:3]
                 value_list = [get_attr_formatted_value('str', hwd, double_spaces_tab, format='xlsx'),
@@ -531,6 +659,8 @@ def xlsx(methodname, data, outf, nl, params):
             workbook.append(value_list)
 
         def nested(ngram, level=0):
+            """Add `ngram` (unless `level` is 0) and, recursively, its
+            "children", each one level deeper than its parent."""
             if level:
                 print_line(ngram, workbook=content, level=level)
             for ch in ngram.get('children', []):
@@ -624,6 +754,20 @@ def xlsx(methodname, data, outf, nl, params):
 
 
 def xml(methodname, data, outf, nl, params):
+    """Write `data` as XML.
+
+    For the FCS endpoint, write the SRU response of the requested
+    operation (data["operation"]): explainResponse for "explain",
+    searchRetrieveResponse with KWIC records for "searchRetrieve",
+    scanResponse with terms and frequencies for "scan" or with the corpus
+    list for "fcs.resource", each followed by SRU diagnostics if
+    data["error"] is set. For other endpoints, write an <export> document
+    with a <header> (export note, corpus, subcorpus, query operations)
+    and one element for the result: <concordance>, <frequency>,
+    <collocations> (also used for keywords), <wordlist>, <trends>, or the
+    word sketch, thesaurus and word sketch difference formats. Arguments
+    as for export().
+    """
     # =====================================================
     # FCS has special XML format
     if methodname == 'fcs':
@@ -632,6 +776,8 @@ def xml(methodname, data, outf, nl, params):
             outf.write('<?xml-stylesheet href="{xml_stylesheet}" type="text/xsl"?>'.format(xml_stylesheet=data.get("xml_stylesheet")) + nl)
 
         def error_message():
+            """Write SRU diagnostics from data["code"], ["details"] and
+            ["msg"]."""
             outf.write(' '*4 +'<sru:diagnostics xmlns:diag="http://www.loc.gov/zing/srw/diagnostic/">' + nl)
             outf.write(' '*8 + "<diag:diagnostic>" + nl)
             outf.write(' '*12 + "<diag:uri>info:srw/diagnostic/1/{code}</diag:uri>".format(code=data.get('code', 'UNKNOWN')) + nl )
@@ -870,6 +1016,8 @@ def xml(methodname, data, outf, nl, params):
             outf.write('<concordance>' + nl)
 
             def printl(ln, l):
+                """Write the concordance line `l` with number `ln` as a
+                <line> element."""
                 outf.write('  <line refs="{0}" num="{1}">'.format(n(','.join(l.get('Refs', []))), ln) + nl)
 
                 left = ' '.join([n(scoll(x)) for x in l['Left']])
@@ -929,6 +1077,8 @@ def xml(methodname, data, outf, nl, params):
             nest_ngrams = params.get('nest_ngrams', "0")
 
             def print_line(item, level=0):
+                """Write the word list item `item` as an <item> element,
+                its string prefixed with `level` dashes."""
                 if params.get('wlattr') == 'WSCOLLOC': # wordlist from collocations
                     hwd, rel, col = item['str'].split('\t')[:3]
                     outf.write('  <item>' + nl)
@@ -944,6 +1094,8 @@ def xml(methodname, data, outf, nl, params):
                 outf.write('  </item>' + nl)
 
             def nested(ngram, level=0):
+                """Write `ngram` (unless `level` is 0) and, recursively,
+                its "children", each one level deeper than its parent."""
                 if level:
                     print_line(ngram, level)
                 for ch in ngram.get('children', []):
@@ -983,6 +1135,8 @@ def xml(methodname, data, outf, nl, params):
         elif methodname == 'trends':
             # dict results = [_id, w, trend, p, f, simple_trend]
             def print_line(item, level=0):
+                """Write the trends result row `item` as an <item>
+                element."""
                 _id, w, trend, p, f, simple_trend = item
                 outf.write('  <item>' + nl)
                 outf.write(f'    <str>{c(w)}</str>' + nl)
@@ -1004,9 +1158,16 @@ def xml(methodname, data, outf, nl, params):
         outf.write("</export>" + nl)
 
 def tbx(methodname, data, outf, nl, params):
+    """Write keywords (extract_keywords results) as TBX (TermBase eXchange)
+    XML: <termEntry> elements numbered by keyword, holding <term> elements
+    and the keyword scores and frequencies as <termNote> elements. Other
+    endpoints get an error element. Arguments as for export().
+    """
     export_note = params.get('export_note', '')
     outf.write("<?xml version='1.0' encoding='UTF-8' ?>" + nl)
     def print_prefix():
+        """Write the <martif> header with the export note and the names of
+        the focus and reference corpus, and open the <body>."""
         outf.write('<martif type="TBX" xml:lang="">' + nl)
         outf.write('  <martifHeader>' + nl)
         outf.write('    <fileDesc>' + nl)
@@ -1058,6 +1219,12 @@ def tbx(methodname, data, outf, nl, params):
                 methodname + nl)
 
 def json(methodname, data, outf, nl, params):
+    """Write `data` as JSON after adding `params` to it under "request".
+
+    Raises:
+        Exception: with the result dict as message if it cannot be
+            serialised.
+    """
     data['request'] = params
     # this try-except block is an important debuging construction and will be gotten rid of
     try:
@@ -1065,6 +1232,7 @@ def json(methodname, data, outf, nl, params):
     except:
         raise Exception(str(data))
 
+# Formatter for each value of the `format` request parameter.
 map = {
     'csv': csv,
     'xml': xml,
@@ -1075,6 +1243,20 @@ map = {
 }
 
 def export(publisher, methodname, data, format='json', outf=sys.stdout, nl='\n', params={}):
+    """Write the API result `data` to `outf` in the output format `format`.
+
+    Args:
+        publisher: the CGIPublisher handling the request; stored in
+            cgi_publisher.
+        methodname: name of the API endpoint that produced `data`; selects
+            the layout within a format.
+        data: the endpoint's result dict.
+        format: key of `map`; an unknown format gives a one-line notice.
+        outf: text output stream (xlsx writes to its binary `buffer`).
+        nl: line separator.
+        params: the request parameters (export_note, corpname, usesubcorp,
+            viewmode, refs and endpoint parameters that affect the layout).
+    """
     global cgi_publisher
     cgi_publisher = publisher
     if format in map:

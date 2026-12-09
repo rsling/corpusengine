@@ -1,11 +1,39 @@
 # Copyright (c) 2004-2024  Pavel Rychly, Vojtech Kovar, Milos Jakubicek
 #                          Vit Baisa
 
+"""Users, user options and background jobs of the API.
+
+UserCGI extends CGIPublisher with what depends on the user of a request:
+
+- identification of the user from the X-Username header or REMOTE_USER
+  (Bonito does no authentication itself), superuser rights, and per-user
+  result limits from further X-... headers (_setup_user);
+- user options, stored per user in a file of name-value lines in
+  _options_dir, with options of a corpus prefixed by '<corpus>:' (the
+  endpoints get_user_options, set_user_options, reset_user_options);
+- background jobs (frequency statistics, n-grams, trends, FSA indexes),
+  run by the job server of jobrunner.py and reached through a JobClient
+  (endpoints jobs, all_jobs, jobproxy);
+- the session endpoint, which describes the user.
+
+Module functions: load_opt_file reads an options file, set_inner_value
+changes a value inside a nested option.
+"""
+
 import CGIPublisher
 import os, json, tempfile
 from jobrunner import JobClient
 
 def load_opt_file(filepath):
+    """Read a user options file.
+
+    Each line is 'name<TAB>value', where the value is JSON or, if it does
+    not parse, a plain string. Lines starting with '#' and lines without a
+    tab are skipped.
+
+    Returns:
+        Dict of option name to value; empty if the file does not exist.
+    """
     options = {}
     if not os.path.isfile (filepath):
         return options
@@ -24,6 +52,30 @@ def load_opt_file(filepath):
     return options
 
 def set_inner_value(options, path, new_value):
+    """Set a value inside a nested option addressed by a path.
+
+    The path is an option name followed by '|key' for a dict key and '[n]'
+    for a list index, e.g. 'susanne:opt|key[0]|name'. Missing dict keys are
+    created as empty dicts, and an empty value indexed as a list becomes
+    [{}]. The last element may be '__delete', which deletes the addressed
+    item (directly after the option name: sets the option to ''), or
+    '__append', which appends `new_value` to the addressed list (an empty
+    dict there is replaced by a list).
+
+    Only the top-level value is copied, so nested containers in `options`
+    are changed in place.
+
+    Args:
+        options: dict of all options of the user.
+        path: the path, see above.
+        new_value: value to set or append.
+
+    Returns:
+        Tuple (option name, new value of the whole option).
+
+    Raises:
+        IndexError, KeyError, TypeError: the path does not fit the value.
+    """
     # throws IndexError, KeyError, TypeError
     import copy
     path_list = path.split('|')
@@ -68,6 +120,33 @@ def set_inner_value(options, path, new_value):
 
 
 class UserCGI (CGIPublisher.CGIPublisher):
+    """API part that depends on the user: options, jobs, session.
+
+    The user name comes from the constructor, the X-Username header or
+    REMOTE_USER, in that order; without one the request is anonymous and
+    runs as the user _default_user. Bonito does not authenticate; it trusts
+    these names, and the X-Superuser header as well.
+
+    Attributes:
+        _options_dir: directory of the user options files, one per user.
+        _email: e-mail address of the user, passed to the job server.
+        _default_user: user name of anonymous requests; its options cannot
+            be changed.
+        _superuser: whether the user may list all jobs.
+        _superusers: user names that are superusers.
+        _admin_email: e-mail address of the job server administrator
+            (default: SERVER_ADMIN or root@localhost).
+        _job_server, _job_port: address of the job server.
+        _job_dir: job directory (default: 'jobs' next to _cache_dir).
+        _job_autostart: whether the job client starts the job server if
+            it does not answer.
+        _job_smtp_servers: SMTP servers for job notifications.
+        _job_prefix: prefix of job IDs.
+        _job: the JobClient.
+        _user: user name of the request.
+        _anonymous: whether the request has no user name.
+        api_key: value reported by session.
+    """
     _options_dir = ''
     _email = ''
     _default_user = 'defaults'
@@ -86,6 +165,12 @@ class UserCGI (CGIPublisher.CGIPublisher):
     attrs2save = []
 
     def __init__ (self, user=None):
+        """Set up the job client; create the job directory if missing.
+
+        Args:
+            user: user name; if None, _setup_user takes it from the
+                request.
+        """
         CGIPublisher.CGIPublisher.__init__ (self)
         self._user = user
         if not self._admin_email:
@@ -100,12 +185,26 @@ class UserCGI (CGIPublisher.CGIPublisher):
                                self._email, self._user, self._superuser, self._job_autostart, self._job_smtp_servers)
 
     def _user_defaults (self, user):
+        """Apply per-user settings; a hook, empty here.
+
+        Called at the end of _setup_user. BonitoCGI (run.cgi) adds the
+        user's subcorpus directory.
+        """
         pass
 
     api_key = ''
     user_options = {}
 
     def _setup_user (self):
+        """Identify the user and read the per-request settings headers.
+
+        Sets _user (see the class docstring) and _anonymous, makes the user
+        a superuser if listed in _superusers or if the header X-Superuser
+        is 'true', and takes the result limits _wordlist_max_size,
+        _keyword_max_size and _trends_max_size from the headers
+        X-Wordlist-Max-Size, X-Keyword-Max-Size and X-Trends-Max-Size.
+        Then calls _user_defaults.
+        """
         if not self._user:
             self._user = os.getenv('HTTP_X_USERNAME')
         if not self._user:
@@ -131,6 +230,15 @@ class UserCGI (CGIPublisher.CGIPublisher):
         self._user_defaults (user)
 
     def reset_user_options(self, corpus=''):
+        """Delete the user's options. API endpoint.
+
+        Args:
+            corpus: if given, delete only the options of this corpus;
+                otherwise all options.
+
+        Returns:
+            {'status': 'OK'}, or {'error': ...} for the anonymous user.
+        """
         if self._user == self._default_user:
             return {'error': 'it is not allowed to rewrite defaults'}
         opt_filepath = os.path.join(self._options_dir, self._user)
@@ -151,6 +259,15 @@ class UserCGI (CGIPublisher.CGIPublisher):
         return {'status': 'OK'}
 
     def get_user_options(self, options=[], corpus=''):
+        """Return some of the user's options. API endpoint.
+
+        Args:
+            options: names of the options to return.
+            corpus: if given, the options are those of this corpus.
+
+        Returns:
+            {'user': {name: value}} with the options that are set.
+        """
         opt_filepath = os.path.join(self._options_dir, self._user)
         full_options = load_opt_file(opt_filepath)
         user_opts = {}
@@ -164,6 +281,21 @@ class UserCGI (CGIPublisher.CGIPublisher):
         return {'user': user_opts}
 
     def set_user_options(self, options={}, corpus=''):
+        """Set options of the user. API endpoint.
+
+        The options file is rewritten through a temporary file.
+
+        Args:
+            options: dict of option name to value; pass it in the json
+                parameter. A name containing '|' or '[' is a path into a
+                nested option (see set_inner_value). Names are processed
+                in descending natural order.
+            corpus: if given, the options are those of this corpus.
+
+        Returns:
+            {'status': 'OK'}; {'error': ...} for the anonymous user;
+            {'error': name} if a path does not fit the stored value.
+        """
         import re
         def natural_key(x):
             return [ int(s) if s.isdigit() else s
@@ -196,6 +328,15 @@ class UserCGI (CGIPublisher.CGIPublisher):
         return {'status': 'OK'}
 
     def jobs (self, finished=False):
+        """List the background jobs of the user. API endpoint.
+
+        Args:
+            finished: 'true' to include finished jobs.
+
+        Returns:
+            {'jobs': list of job info dicts from the job server,
+            'view_type': 'user', 'no_corpus_show': 1}.
+        """
         jobs = self._job.request ("list_user_jobs",
                                   {"user" : self._user, "finished" : finished})
         jobs = json.loads(jobs[0])
@@ -203,6 +344,16 @@ class UserCGI (CGIPublisher.CGIPublisher):
         return out
 
     def all_jobs (self, finished=False):
+        """List the background jobs of all users. API endpoint.
+
+        Only for superusers; raises Exception otherwise.
+
+        Args:
+            finished: 'true' to include finished jobs.
+
+        Returns:
+            Like jobs, with 'view_type': 'all'.
+        """
         if not self._superuser:
             raise Exception('access denied: User "%s" is not a superuser' \
                              % self._user)
@@ -213,6 +364,21 @@ class UserCGI (CGIPublisher.CGIPublisher):
         return out
 
     def jobproxy (self, task=""):
+        """Forward a request to the job server. API endpoint.
+
+        Passes the query string of the request, without the task
+        parameter, to the job server command `task` (e.g. job_progress or
+        signal_job; new_job, list_all_jobs and list_user_jobs are
+        refused). The job client adds user, user_email and superuser. May
+        be called with sse (see CGIPublisher).
+
+        Args:
+            task: name of the job server command.
+
+        Returns:
+            {'signal': response body of the job server, 'code': its HTTP
+            status}.
+        """
         qs = self.__dict__["environ"]["QUERY_STRING"]
         disallowed_tasks = ["new_job", "list_all_jobs", "list_user_jobs"]
         if task in disallowed_tasks:
@@ -223,9 +389,18 @@ class UserCGI (CGIPublisher.CGIPublisher):
         return {'signal': jr[0], 'code': jr[1]}
 
     def get_url(self):
+        """Return the URL given to background jobs as the job's result URL.
+
+        That is the request parameter results_url if present, else the URL
+        of the current request.
+        """
         return getattr(self, 'results_url', '') or self.get_own_url()
 
     def get_own_url(self):
+        """Return the URL of the current request from the CGI environment.
+
+        Built from REQUEST_SCHEME (or HTTPS), SERVER_NAME and REQUEST_URI.
+        """
         scheme = self.environ.get ("REQUEST_SCHEME")
         if not scheme:
             scheme = self.environ.get ("HTTPS") and "https" or "http"
@@ -233,6 +408,14 @@ class UserCGI (CGIPublisher.CGIPublisher):
                                       self.environ["REQUEST_URI"])
 
     def session(self):
+        """Describe the user of the request. API endpoint.
+
+        Returns:
+            {'data': {...}} with user_type ('ANONYMOUS' or 'FULL_ACCOUNT'),
+            superuser and has_ske_licence; for a named user also 'user',
+            a dict with username, email and api_key and placeholder values
+            for the other account fields.
+        """
         dic = {
             'user_type': 'ANONYMOUS',
             'superuser': self._superuser,

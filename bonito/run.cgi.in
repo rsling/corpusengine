@@ -3,6 +3,31 @@
 # Copyright (c) 2003-2025  Pavel Rychly, Vojtech Kovar, Milos Jakubicek,
 #                          Vit Baisa
 
+"""CGI entry script of Bonito: site settings and request handling.
+
+This file is a template. 'make local_install' makes from it a run.cgi that
+uses the Bonito modules of the source directory; setupbonito copies run.cgi
+into the CGI directory, filling in the data directory and the default
+MANATEE_REGISTRY (the placeholders in at signs), unless a run.cgi exists
+there already, so local settings survive.
+
+BonitoCGI combines ConcCGI and UserCGI and holds the settings of a site:
+data directories, the corpora offered and the default corpus. For each
+request the web server runs the script, which creates a BonitoCGI and
+calls its run_unprotected; that reads the request from the CGI
+environment and writes the response (see CGIPublisher).
+
+For debugging the script can be run from the command line:
+
+    run.cgi URL [USERNAME [HTTP_METHOD]]
+
+The last path component of URL names the method, its query string holds
+the parameters; a POST body is read from stdin. HTTP_METHOD defaults to
+GET. With a parameter prof in the query string (not in the first place),
+the request runs under cProfile, its result is discarded, and the profile
+statistics are printed in a <pre> element.
+"""
+
 import cgitb
 
 cgitb.enable()
@@ -28,6 +53,19 @@ from usercgi import UserCGI
 
 
 class BonitoCGI(ConcCGI, UserCGI):
+    """The API with the settings of this site.
+
+    Attributes:
+        _data_dir: data directory with the subdirectories options, jobs,
+            cache, tmp and subcorp.
+        subcpath: subcorpus directories: subcorp/GLOBAL, shared by all
+            users, and for a named user the user's own directory (added
+            by _user_defaults), where new subcorpora are saved.
+        corplist: corpora listed by the API (endpoints corpora,
+            languages). Other corpora in MANATEE_REGISTRY can still be
+            opened by name.
+        corpname: default corpus.
+    """
 
     _anonymous = True
     _data_dir = "@datapath@"
@@ -48,14 +86,26 @@ class BonitoCGI(ConcCGI, UserCGI):
     err_types_select = False
 
     def __init__(self, user=None):
+        """Initialise both base classes.
+
+        Args:
+            user: user name given on the command line; None: take it from
+                the request.
+        """
         UserCGI.__init__(self, user)
         ConcCGI.__init__(self)
 
     def _user_defaults(self, user):
+        """Add the subcorpus directory of a named user to subcpath."""
         if user is not self._default_user:
             self.subcpath.append(self._data_dir + "/subcorp/%s" % user)
 
     def abs_corpname (self, corpname):
+        """Check a corpus name and return it unchanged for manatee.Corpus.
+
+        Names that start with '/' or '.' or contain '..' are refused with
+        RuntimeError, so that names are resolved in MANATEE_REGISTRY.
+        """
         if corpname.startswith(('/', '.')) or '..' in corpname:
             raise RuntimeError('Invalid corpname: %s' % corpname)
         return corpname
