@@ -25,7 +25,7 @@ HERE = Path(__file__).resolve().parent
 EXPECTED = HERE / "expected"
 
 # Keys whose values depend on the installation or on timing, not on behaviour.
-VOLATILE_KEYS = {"api_version", "manatee_version"}
+VOLATILE_KEYS = {"api_version", "manatee_version", "compiled"}
 
 
 def normalise(value):
