@@ -27,8 +27,7 @@ Done:
   gone. Bonito shrank from about 9,000 to about 6,700 lines. Every change
   of API output is listed in `removal.md`.
 - Pushed to `git@github.com:rsling/corpusengine.git` (`main`, `upstream`,
-  all tags) up to commit `e11831e`. The slimming pass (12 commits on
-  `main`) is local only and still to be pushed.
+  all tags), including the slimming pass.
 
 Not started:
 
