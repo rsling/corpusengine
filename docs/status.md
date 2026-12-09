@@ -123,9 +123,7 @@ Change these if they are wrong.
 
 For the user:
 
-- Merge `code-comments` into `main`? The comments touch nearly every
-  engine file, so later upstream releases will conflict in those files;
-  the move from merging to cherry-picking upstream comes sooner.
+- Merge `code-comments` into `main`?
 - Which of the suspected bugs in [suspected-bugs.md](suspected-bugs.md) to
   fix, and when. Most are in the engine, which has not been touched yet.
   One is a leftover of the slimming pass (`create_subcorp_under` in
