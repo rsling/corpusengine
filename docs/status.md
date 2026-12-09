@@ -17,31 +17,30 @@ Done:
   tarballs. See [../UPSTREAM.md](../UPSTREAM.md).
 - Reference build in a Fedora 44 container; engine, Bonito and the Susanne
   sample corpus build and run without patching upstream code.
-- 31 golden API tests (`make test`), first recorded from unmodified upstream
+- 37 golden API tests (`make test`), first recorded from unmodified upstream
   code and since updated only for intended changes.
 - First audit: [audit.md](audit.md).
 - Crystal (upstream web interface) removed from `main`.
-- Bonito slimming pass, done so far: gdex (the `gdex/` component and all
-  its uses), annotation, stored concordances, line groups, sketch
-  clustering, the features whose modules are not shipped (WIPO, nl2cql,
-  corpus comparison, dictionary drafting, WSEval), the Wikipedia lookup,
-  parallel corpora, the feedback mail, self-registration, the old HTML
-  helpers, word sketches and terms. Details in [removal.md](removal.md).
+- Bonito slimming pass ([removal.md](removal.md)): gdex, annotation, stored
+  concordances, line groups, parallel corpora, word sketches and terms, the
+  non-CQL query modes, self-registration and several smaller leftovers are
+  gone. Bonito shrank from about 9,000 to about 6,700 lines. Every change
+  of API output is listed in `removal.md`.
 - Pushed to `git@github.com:rsling/corpusengine.git` (`main`, `upstream`,
-  all tags).
+  all tags) up to commit `e11831e`. The slimming pass (12 commits on
+  `main`) is local only and still to be pushed.
 
 Not started:
 
-- Any change to the engine. Bonito differs from upstream only by what the
-  slimming pass has removed.
+- Any change to the engine.
 - The application server and the new web interface.
 - Documentation of the engine and of the API.
 - CI.
 
-**Next step: continue the Bonito slimming pass** with the "Remove" table in
-[removal.md](removal.md). One commit per removed feature,
-`make test` green after each; where output changes on purpose, run
-`make update-golden` and review the diff.
+**Next step: decide the open Bonito questions below** (user options,
+background jobs, `exportlib.py`, `poswordlist`); they are what is left of
+the slimming pass. Independent of them, the documentation of the Bonito API
+as it now stands can start.
 
 ## Decisions made
 
@@ -120,6 +119,12 @@ For the user:
 - A test corpus with dependency annotation; Susanne has none.
 - How the "other hierarchical structures" are encoded. seacow only covers
   dependencies.
+- User options in Bonito: they were to be removed as Crystal's display
+  settings, but subcorpus names are stored in them. Keep, hide, or move the
+  names to the application server? See `removal.md`.
+- The context filters of the old query form (`fc_lemword*`, `fc_pos*` in
+  `set_first_query`) and the error blocks that `freqs` adds for learner
+  corpora were left in place. Remove?
 - Background jobs in Bonito (`jobrunner.py`, about 900 lines): keep, or
   replace with one job mechanism in the application server.
 - `exportlib.py` (1,350 lines): remove once export lives in the application
@@ -137,8 +142,13 @@ Technical, to investigate:
 - `trends` and n-gram functions are untested (Susanne lacks the data).
 - Licences of bundled third-party code (`manatee/hat-trie`, `manatee/fsa3`)
   have not been checked.
-- The classification in `removal.md` comes from method names, imports and
-  opening lines, not from reading every method.
+- Removed code for parallel corpora, n-grams with terms and learner corpora
+  could not be tested: Susanne has none of these. What the tests cover is
+  that plain concordances, frequencies, collocations, word lists, keywords
+  and subcorpora still give the same output.
+- `get_conc_desc` in `conclib.py` still builds URLs for the old HTML
+  interface (`churl` in `Desc`), including a `queryselector` argument that
+  no longer exists.
 - An explicit seed for random samples needs a small engine change; samples
   are currently seeded with the sample size.
 - Engine leftovers of gdex: the `-g`/`-m` options of `manatee/api/corpquery`

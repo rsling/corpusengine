@@ -3,23 +3,16 @@
 Decided on 2026-12-09: the Crystal web interface is dropped, and with it
 annotation, parallel concordance, Wikipedia lookups and anything that serves
 lexicography only. This list marks what that makes dead in Bonito
-(bonito-open 5.87.9). What has been removed is listed under "Removed";
-the "Remove" table holds what is still in place.
+(bonito-open 5.87.9). The removal pass is done except for the items under
+"Still needs a decision". Bonito went from about 9,000 lines to about
+6,700.
 
-Classification is based on method names, imports, docstrings and the first
-lines of each method, not on a line-by-line reading. Each removal must keep
-`make test` green; "keep" methods are the ones the golden tests exercise.
-
-Line counts are approximate method lengths in `bonito/conccgi.py`.
-
-## Remove
-
-| What | Where | Lines | Why |
-|---|---|---|---|
-| Simple-query modes | non-CQL branches of `set_first_query` and `_compile_basic_query` (simple, lemma, phrase, word, char query types) | about 100 | the new interface is CQL only |
-| Interface settings | `get_user_options`, `set_user_options`, `reset_user_options` and the options files in `usercgi.py` | about 80 | store Crystal's per-user display settings |
-
-Total at the start: roughly 1,700 of Bonito's 9,000 lines.
+The original classification was based on method names, imports, docstrings
+and the first lines of each method. Reading the code during removal
+corrected it in two places, both noted below (`check_wl_compatibility` and
+the user options). Each removal kept `make test` green; where output
+changed on purpose, the golden files were updated and the difference is
+listed under "Changes in behaviour".
 
 ## Removed
 
@@ -104,6 +97,27 @@ Changes in behaviour: `corp_info` loses `gramrels`, `terms_compiled`,
 `corpora` loses `sketch_grammar_id`, `term_grammar_id`, `termdef` and
 `wsdef`.
 
+**Simple-query modes.** `_compile_basic_query` with its simple, lemma,
+phrase, word and character query types, and the `queryselector`, `iquery`,
+`lemma`, `lpos`, `phrase`, `word`, `wpos`, `char` and `qmcase` parameters.
+`_compile_query` now returns the `cql` parameter and nothing else.
+
+Gone with them, because it was built on the simple query: the query form
+for learner corpora with error annotation (`cup_err`, `cup_corr`,
+`cup_err_code`, `errcorr_switch`, `cup_hl`), which wrapped the query in
+`<err/>` and `<corr/>` structures. Such queries can still be written in
+CQL, and the error blocks that `freqs` adds for such corpora are untouched.
+
+Still in `set_first_query`: the context filters of the old query form
+(`fc_lemword*`, `fc_pos*`), which add positive or negative filters to a
+query. They work with CQL queries, so they were left; the `filter` method
+does the same more generally.
+
+Change in behaviour: `first`, `query` and `filter` take `cql` and ignore
+`queryselector`; a request without `queryselector` used to mean a simple
+query and now means CQL. Requests in another query mode get "No query
+entered."
+
 ## Decided on 2026-12-09 (second round)
 
 **gdex: removed.** The whole `gdex/` component is gone, and with it in
@@ -144,6 +158,7 @@ with an import error, and the `GDEXDEFAULTCONF` corpus option
 
 | What | Where | Lines | Question |
 |---|---|---|---|
+| User options | `get_user_options`, `set_user_options`, `reset_user_options`, the options files in `usercgi.py` | about 80 | Was listed for removal as Crystal's display settings. But `subcorp_rename` and the subcorpus list of `corp_info` store the names of subcorpora there (`subcorp_id2name`). Options: keep as is; keep the storage but stop exposing the three methods; or move subcorpus names to the application server's database. |
 | Part-of-speech word lists | `poswordlist` | 22 | needs `lempos`-style attributes |
 | Background jobs | `jobrunner.py`, `jobs`, `all_jobs`, `jobproxy`, `misc/skejobserver.*` | about 900 | Used for long computations (large word lists, keywords). Decide together with the export design: one job mechanism, not two. |
 | Export formats | `exportlib.py` | 1,350 | Mostly formatting of word-sketch, thesaurus and term output. If export moves to the new application server, nearly all of it can go. |

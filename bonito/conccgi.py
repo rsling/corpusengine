@@ -95,8 +95,8 @@ class ConcError (Exception):
 class ConcCGI (UserCGI):
 
     _global_vars = ['corpname', 'viewmode', 'attrs', 'attr_allpos', 'ctxattrs',
-                    'structs', 'refs', 'lemma', 'lpos', 'pagesize',
-                    'usesubcorp', 'iquery',
+                    'structs', 'refs', 'pagesize',
+                    'usesubcorp',
                     'complement_subc', 'attr_tooltip']
     error = ''
     fc_lemword_window_type = 'both'
@@ -168,19 +168,10 @@ class ConcCGI (UserCGI):
     files_path = '..'
     css_prefix = ''
     logo_prefix = ''
-    iquery = ''
-    queryselector = 'iqueryrow'
-    lemma = ''
-    lpos = ''
-    phrase = ''
-    char = ''
-    word = ''
-    wpos = ''
     cql = ''
     default_attr = None
     save = 1
     asyn = 1
-    qmcase = 0
     rlines = '250'
     attrs = 'word'
     ctxattrs = 'word'
@@ -192,7 +183,6 @@ class ConcCGI (UserCGI):
     pagesize = 20
     _avail_tbl_templates = ''
     wlsendmail = ''
-    cup_hl = 'q'
 
     sortlevel=1
     flimit = 0
@@ -591,182 +581,14 @@ class ConcCGI (UserCGI):
             return False
         return True
 
-    def _compile_basic_query (self, qtype=None, suff='', cname=''):
-        queryselector = getattr(self, 'queryselector' + suff)
-        iquery = ''
-        if queryselector == 'iqueryrow':
-            iquery = getattr(self, 'iquery' + suff, '').strip()
-            if iquery == '\\':
-                iquery = '\\\\'
-            iquery = re.sub(r'\\([^.?\\*])', r'\1', iquery)
-            iquery = iquery.replace('\\.', '\v')
-            iquery = iquery.replace('.', '\\.').replace('\v', '\\.')
-            iquery = iquery.replace('\\?', '\v').replace('?', '.')
-            iquery = iquery.replace('\v', '?').replace('\\*', '\v')
-            iquery = iquery.replace('*', '.*').replace('\v', '\\*')
-        lemma = getattr(self, 'lemma' + suff, '')
-        lpos = getattr(self, 'lpos' + suff, '')
-        phrase = getattr(self, 'phrase' + suff, '')
-        qmcase = getattr(self, 'qmcase' + suff, '')
-        word = getattr(self, 'word' + suff, '')
-        wpos = getattr(self, 'wpos' + suff, '')
-        char = getattr(self, 'char' + suff, '')
-        cql = getattr(self, 'cql' + suff, '')
-        queries = {
-            'cql': '%(cql)s',
-            'lemma': '[lempos="%(lemma)s%(lpos)s"]',
-            'wordform': '[%(wordattr)s="%(word)s" & tag="%(wpos)s.*"]',
-            'wordformonly': '[%(wordattr)s="%(word)s"]',
-            }
-        for a in ('iquery', 'word', 'lemma', 'phrase', 'cql', 'char'):
-            if queryselector == a + 'row':
-                if getattr(self, a+suff, ''):
-                    setattr (self, a+suff, getattr (self, a+suff).strip())
-                elif suff:
-                    return ''
-                else:
-                    raise ConcError('No query entered.')
-        if qtype:
-            return queries[qtype] % self.clone_self()
-        thecorp = cname and self.cm.get_Corpus (cname) or self._corp()
-        attrlist = thecorp.get_conf('ATTRLIST').split(',')
-        wposlist = dict (corpconf_pairs (thecorp, 'WPOSLIST'))
-        lposlist = dict (corpconf_pairs (thecorp, 'LPOSLIST'))
-        if queryselector == 'iqueryrow':
-            qitem = thecorp.get_conf('SIMPLEQUERY').replace('%s', '%(q)s')
-            if '--' not in iquery:
-                iqresult = ''
-                for iqpart in iquery.split('|'):
-                    if iqresult:
-                        iqresult += ' | '
-                    iqresult += ''.join([qitem % {'q':escape_nonwild(q)}
-                                         for q in iqpart.split()])
-                return iqresult
-            else:
-                def split_tridash (word, qitem):
-                    if '--' not in word:
-                          return qitem % {'q':word}
-                    w1,w2 = word.split('--',1)
-                    return "( %s | %s %s | %s )" % (qitem % {'q':w1+w2},
-                                                    qitem % {'q':w1},
-                                                    qitem % {'q':w2},
-                                                    qitem % {'q':w1+'-'+w2})
-                return ''.join([split_tridash(escape_nonwild(q), qitem)
-                                for q in iquery.split()])
-
-        if queryselector == 'lemmarow':
-            if not lpos:
-                if qmcase:
-                    return '[lemma="%s"]' % lemma
-                else:
-                    if 'lemma_lc' in attrlist:
-                        return '[lemma_lc="%s"]' % lemma
-                    else:
-                        return '[lemma="(?i)%s"]' % lemma
-            if 'lempos' in attrlist:
-                try:
-                    if not lpos in list(lposlist.values()):
-                        lpos = lposlist [lpos]
-                except KeyError:
-                    raise ConcError ('Undefined lemma PoS' + ' "%s"' % lpos)
-                if qmcase:
-                    return '[lempos="(%s)%s"]' % (lemma, lpos)
-                else:
-                    if 'lempos_lc' in attrlist:
-                        return '[lempos_lc="(%s)%s"]' % (lemma, lpos)
-                    else:
-                        return '[lempos="(?i)(%s)%s"]' % (lemma, lpos)
-            else: # XXX
-                try:
-                    if lpos in list(wposlist.values()):
-                        wpos = lpos
-                    else:
-                        wpos = wposlist [lpos]
-                except KeyError:
-                    raise ConcError ('Undefined word form PoS' + ' "%s"' % lpos)
-                if qmcase:
-                    return '[lemma="%s" & tag="%s"]' % (lemma, wpos)
-                else:
-                    if 'lemma_lc' in attrlist:
-                        return '[lemma_lc="%s" & tag="%s"]' % (lemma, wpos)
-                    else:
-                        return '[lemma="(?i)%s" & tag="%s"]' % (lemma, wpos)
-        if queryselector == 'phraserow':
-            if qmcase:
-                return ' | '.join(['"' + '" "'.join(phr.split()) + '"'
-                        for phr in phrase.split('|')])
-            else:
-                if "lc" in attrlist:
-                    return ' | '.join([" ".join(['[lc="%s"]' % x for x in phr.split()])
-                            for phr in phrase.split('|')])
-                else:
-                    return ' | '.join([" ".join(['[word="(?i)%s"]' % x for x in phr.split()])
-                            for phr in phrase.split('|')])
-        if queryselector == 'wordrow':
-            if qmcase:
-                wordattr = 'word="%s"' % word
-            else:
-                if 'lc' in attrlist:
-                    wordattr = 'lc="%s"' % word
-                else:
-                    wordattr = 'word="(?i)%s"' % word
-            if not wpos:
-                return '[%s]' % wordattr
-            try:
-                if not wpos in list(wposlist.values()):
-                    wpos = wposlist [wpos]
-            except KeyError:
-                raise ConcError ('Undefined word form PoS' + ' "%s"' % wpos)
-            return '[%s & tag="%s"]' % (wordattr, wpos)
-        if queryselector == 'charrow':
-            if not char: raise ConcError('No char entered')
-            return '[word=".*%s.*"]' % escape(char)
+    def _compile_query (self):
+        "the CQL query of the request"
+        cql = (self.cql or '').strip()
+        if not cql:
+            raise ConcError('No query entered.')
         return cql
 
-
-    def _compile_query(self, qtype=None, cname=''):
-        if not self.is_err_corpus():
-            return self._compile_basic_query(qtype, cname=cname)
-        err_code = getattr(self, 'cup_err_code', '')
-        err = getattr(self, 'cup_err', '')
-        corr = getattr(self, 'cup_corr', '')
-        switch = getattr(self, 'errcorr_switch', '')
-        if not err_code and not err and not corr:
-            cql = self._compile_basic_query(qtype)
-            if self.queryselector != 'cqlrow':
-                cql = cql.replace('][', '] (<corr/>)? [')
-                cql = cql.replace('](', '] (<corr/>)? (')
-                cql = cql.replace('] [', '] (<corr/>)? [')
-            return cql
-        # compute error query
-        # Achtung: Top error lists (method freq) depends on this -- do check it
-        # when changing the below
-        corr_restr = corr or (err_code and switch == 'c')
-        err_restr = err or (err_code and switch == 'e')
-        if err_code: corr_within = '<corr type="%s"/>' % err_code
-        else: corr_within = '<corr/>'
-        if err_code: err_within = '<err type="%s"/>' % err_code
-        else: err_within = '<err/>'
-        err_containing = ''; corr_containing = ''
-        if err:
-            self.iquery = err; self.queryselector = 'iqueryrow'
-            err_containing = ' containing ' + self._compile_basic_query(qtype)
-        if corr:
-            self.iquery = corr; self.queryselector = 'iqueryrow'
-            corr_containing = ' containing ' + self._compile_basic_query(qtype)
-        err_query =  '(%s%s)' % (err_within, err_containing)
-        corr_query = '(%s%s)' % (corr_within, corr_containing)
-        fullstruct = '(%s%s)' % (err_query, corr_query)
-        if self.cup_hl == 'e' or (self.cup_hl == 'q' and err_restr
-                                                     and not corr_restr):
-            return '%s within %s' % (err_query, fullstruct)
-        elif self.cup_hl == 'c' or (self.cup_hl == 'q' and corr_restr
-                                                       and not err_restr):
-            return '%s within %s' % (corr_query, fullstruct)
-        else: # highlight both
-            return fullstruct
-
-    def query (self, qtype='cql'):
+    def query (self):
         "perform query"
         if self.default_attr:
             qbase = 'a%s,' % self.default_attr
@@ -796,8 +618,6 @@ class ConcCGI (UserCGI):
         else:
             lemmaattr = 'word'
         wposlist = dict (corpconf_pairs (self._corp(), 'WPOSLIST'))
-        if self.queryselector == 'phraserow':
-            self.default_attr = 'word' # XXX to be removed with new first form
         if self.default_attr:
             qbase = 'a%s,' % self.default_attr
         else:
@@ -860,7 +680,7 @@ class ConcCGI (UserCGI):
         rank = self.partial_match
         texttypes = self._texttype_query()
         try:
-            query = self._compile_basic_query()
+            query = self._compile_query()
         except ConcError:
             if texttypes: query = '[]'; self.filfpos='0'; self.filtpos='0'
             else: raise ConcError ('No query entered.')
