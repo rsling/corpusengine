@@ -2494,19 +2494,6 @@ class ConcCGI (UserCGI):
         return {'wsposlist': [(x['n'], x['v'])\
                 for x in corplib.get_wsposlist(self._corp())]}
 
-    def wikisearch(self, query='', langid='en'):
-        import urllib.request, urllib.parse, urllib.error, urllib.request, urllib.error, urllib.parse, json
-        url = 'http://%s.wikipedia.org/w/api.php?action=query&list=search&'\
-                'format=json&srsearch=%s'#&srprop=titlesnippet'
-        h = {'User-Agent': 'Sketch Engine Terminology Extraction/1.0 '\
-                '(https://app.sketchengine.eu; support@sketchengine.co.uk)'}
-        req = urllib.request.Request(url % (langid, urllib.parse.quote_plus(query)),
-                headers=h)
-        f = urllib.request.urlopen(req)
-        d = f.read().decode()
-        f.close()
-        return json.loads(d)
-
     def check_cql(self, cql=''):
         corpname = self._corp().get_confpath()
         cql_checker.check_cql(corpname, cql)
