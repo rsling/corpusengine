@@ -21,9 +21,9 @@ SCRIPTS = bonito_clear_cache setupbonito
 BONITO_SOURCE_FILES := CGIPublisher.py version.py butils.py \
 		       corplib.py conclib.py conccgi.py usercgi.py daemonize.py \
 		       concsrv.py conccache.py pyconc.py jobrunner.py exportlib.py \
-		       registration.py cql_checker.py __init__.py
+		       cql_checker.py __init__.py
 LICENCE = files/NOSKE_COPYING
-EXTRA_FILES := misc/bonito_clear_cache.cron misc/skejobserver.conf misc/htaccess misc/skejobserver.service run.cgi.in registration.cgi.in
+EXTRA_FILES := misc/bonito_clear_cache.cron misc/skejobserver.conf misc/htaccess misc/skejobserver.service run.cgi.in
 TESTS := 
 
 # bonito (SkE) settings:
@@ -42,15 +42,14 @@ endif
 local_install: BONITO_SITEDIR=$(realpath .)
 local_install: $(SCRIPTS) $(BONITO_SOURCE_FILES) $(EXTRA_FILES) $(TESTS)
 	sed "s|^import bonito|#import bonito|;s|^bonito_path.*|bonito_path = '$(BONITO_SITEDIR)'|" run.cgi.in > run.cgi
-	sed "s|@PYTHON_SITELIB_BONITO@|$(BONITO_SITEDIR)|" registration.cgi.in > registration.cgi
-	chmod +x run.cgi registration.cgi
+	chmod +x run.cgi
 	@echo "To create run.cgi that uses bonito in this folder, use:"
 	@echo 'DESTDIR="$(DESTDIR)" MANATEE_REGISTRY="$(MANATEE_REGISTRY)" ./setupbonito <CGIPATH> <DATAPATH>'
 
 install:
 	mkdir -p "$(DESTDIR)$(BONITO_SHAREDIR)"
 	$(MAKE) local_install BONITO_SITEDIR="$(BONITO_SITEDIR)"
-	cp run.cgi* registration.cgi* "$(DESTDIR)$(BONITO_SHAREDIR)"
+	cp run.cgi* "$(DESTDIR)$(BONITO_SHAREDIR)"
 	
 	mkdir -p "$(DESTDIR)$(PREFIX)/bin"
 	sed -i "s|datadir=.*|datadir=$$\{3-$(BONITO_SHAREDIR)\}|" setupbonito
@@ -83,9 +82,7 @@ rpm_install: install
 	mkdir -p "$(DESTDIR)/etc"
 	sed 's|@BONITO_DATADIR@|$(BONITO_DATADIR)|' misc/skejobserver.conf > "$(DESTDIR)/etc/skejobserver";
 	
-	if [ -n "$(SKETCH_ENGINE)" ] ; then \
-rm -f "$(DESTDIR)$(CGIPATH)/registration.cgi"; \
-	else \
+	if [ -z "$(SKETCH_ENGINE)" ] ; then \
 		sed -i 's|Group=.*|Group=apache|' "$(DESTDIR)/usr/lib/systemd/system/skejobserver.service"; \
 	fi
 
