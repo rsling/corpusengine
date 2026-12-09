@@ -40,6 +40,8 @@ from unmodified upstream code. After an intended change, run
 
 ## Status
 
+Current state, decisions and open questions: [docs/status.md](docs/status.md).
+
 - Upstream history imported and verified ([UPSTREAM.md](UPSTREAM.md)).
 - Everything builds and runs in a Fedora container; 31 golden API tests pass.
 - First audit in [docs/audit.md](docs/audit.md).
