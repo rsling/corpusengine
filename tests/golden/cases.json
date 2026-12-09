@@ -72,5 +72,7 @@
  {"name": "texttypes_with_norms", "method": "texttypes_with_norms", "params": {}},
  {"name": "subcorp_list", "method": "subcorp", "params": {}},
  {"name": "corpora", "method": "corpora", "params": {}},
- {"name": "unknown_method", "method": "nosuchmethod", "params": {}}
+ {"name": "unknown_method", "method": "nosuchmethod", "params": {}},
+ {"name": "subcorp_create_query", "method": "subcorp", "headers": {"X-Username": "golden"}, "params": {"subcname": "house_docs", "create": "1", "struct": "doc", "q": "q[lemma=\"house\"]"}},
+ {"name": "subcorp_list_user", "method": "subcorp", "headers": {"X-Username": "golden"}, "params": {}}
 ]

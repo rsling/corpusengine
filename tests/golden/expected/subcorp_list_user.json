@@ -1,0 +1,14 @@
+{
+ "SubcorpList": [
+  {
+   "n": "house_docs",
+   "name": "house_docs",
+   "user": 1
+  }
+ ],
+ "request": {
+  "corpname": "susanne",
+  "format": "json"
+ },
+ "subcname": "house_docs"
+}

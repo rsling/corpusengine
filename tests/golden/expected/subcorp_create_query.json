@@ -1,0 +1,12 @@
+{
+ "message": "Subcorpus saved.",
+ "request": {
+  "corpname": "susanne",
+  "create": "1",
+  "format": "json",
+  "q": "q[lemma=\"house\"]",
+  "struct": "doc",
+  "subcname": "house_docs"
+ },
+ "subcorp": "house_docs"
+}

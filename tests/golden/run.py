@@ -3,6 +3,8 @@
 
 Each case in cases.json is one API request against the Susanne sample
 corpus. The JSON response is compared with the stored copy in expected/.
+Cases run in the order of cases.json, and a case may change server state
+(for example create a subcorpus) for the cases after it.
 The stored copies were first recorded from unmodified upstream code and are
 updated only for intended changes, so a
 difference means that behaviour changed, intended or not.
@@ -49,14 +51,17 @@ def fetch(base_url, case):
     """Request the API endpoint of `case` and return the response.
 
     The request goes to <base_url>/<method> with corpname=susanne,
-    format=json and the case's params. The body of an HTTP error response
-    is used like any other. Returns the normalised JSON value, or
-    {"__not_json__": body} if the body is not JSON.
+    format=json and the case's params, and with the case's headers (for
+    example X-Username, which makes the request come from a user). The body
+    of an HTTP error response is used like any other. Returns the
+    normalised JSON value, or {"__not_json__": body} if the body is not
+    JSON.
     """
     params = {"corpname": "susanne", "format": "json", **case.get("params", {})}
     url = f"{base_url.rstrip('/')}/{case['method']}?{urllib.parse.urlencode(params)}"
+    request = urllib.request.Request(url, headers=case.get("headers", {}))
     try:
-        with urllib.request.urlopen(url, timeout=60) as response:
+        with urllib.request.urlopen(request, timeout=60) as response:
             body = response.read()
     except urllib.error.HTTPError as error:
         body = error.read()
