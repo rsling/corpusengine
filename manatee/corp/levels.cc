@@ -1,6 +1,17 @@
 //  Copyright (c) 2010-2023  Pavel Rychly, Milos Jakubicek
 //  Multi Level Tokenization
 
+// Token levels (levels.hh): class TokenLevel with its file format and the
+// change stream MLTS_FromFile, ToLevelFStream behind tolevelfs, and
+// LevelPosAttr, a positional attribute seen through a level.
+//
+// A level is stored in two files. FILE holds the changes as a bit stream
+// (after a 32-byte header): per change its type (gamma code) and size
+// (delta code), for MORPH the new size (gamma), for CONCAT one value per
+// attribute. FILE.idx holds 64-bit triples (original position, new
+// position, bit offset in FILE) at regular intervals of changes and a
+// final triple whose new position is the size of the level.
+
 #include "levels.hh"
 #include "posattr.hh"
 #include "frstream.hh"
@@ -16,6 +27,7 @@ using namespace std;
 
 class TokenLevel {
 protected:
+    // An entry of FILE.idx: where a block of changes starts.
     struct IdxItem{
         int64_t orgp, newp, bits;
     };
@@ -24,6 +36,7 @@ protected:
     Position levelsize;  // number of tokens on this level
     int nattrs; // number of attributes stored
 public:
+    // Opens the level files `filename` and `filename`.idx.
     TokenLevel (const string &filename):
         idx (filename + ".idx"), changes (filename),
         levelsize (idx[idx.size()-1].newp) // XXX, nattrs()
@@ -31,6 +44,7 @@ public:
 
     friend class LevelPosAttr;
 
+    // The MLTStream that decodes the changes of `level` from its file.
     class MLTS_FromFile: public MLTStream {
         TokenLevel *level;
         change_type_t ctype;
@@ -41,6 +55,8 @@ public:
         int nextsegment;      // XXX staci int??
         typedef read_bits<BinCachedFile<unsigned char>::const_iterator> Bits;
         Bits *rb;
+        // Restarts decoding at index entry `nextsegment`-1 and reads its
+        // first change.
         void from_prevsegment () {
             int64_t seek = level->idx[nextsegment-1].bits;
             delete rb;
@@ -53,9 +69,11 @@ public:
             next();
         }
     public:
+        // Starts at the first change.
         MLTS_FromFile (TokenLevel *level) : level (level), rb (NULL) {
             reset();
         }
+        // Starts at the first change of index entry `segment`.
         MLTS_FromFile (TokenLevel *level, int segment)
             : level(level), csize(0), newsize(0), 
               opos(level->idx[segment].orgp), npos(level->idx[segment].newp), 
@@ -71,6 +89,7 @@ public:
         virtual int concat_value(int attrn) {return cvalue[attrn];}
         virtual Position orgpos() {return opos;}
         virtual Position newpos() {return npos;}
+        // Moves back to the first change.
         virtual void reset() {
             csize = newsize = opos = npos = 0;
             nextsegment = 1;
@@ -84,6 +103,7 @@ public:
         virtual Position newfinal() {
             return level->levelsize;
         }
+        // Reads the next change; at the end of the level nothing is read.
         virtual void next() {
             // read next change
             opos += csize;
@@ -118,6 +138,9 @@ public:
                 break;
             }
         }
+        // find_org and find_new restart from the first change unless `pos`
+        // lies after the start of the current change, and jump forward
+        // through the index entries.
         virtual Position find_org(Position pos) {
             if (opos >= pos)
                 reset();
@@ -150,6 +173,8 @@ public:
         }
     };
 protected:
+    // Returns a new change stream positioned at the change containing
+    // original (at_org) or new (at_new) item `pos`; the caller owns it.
     MLTStream *at_org (Position pos) {
         // XXX find segment directly
         MLTS_FromFile *s = new MLTS_FromFile(this);
@@ -163,6 +188,8 @@ protected:
         return s;
     }
 public:
+    // Returns a new change stream from the first change; the caller owns
+    // it.
     MLTStream *full() {
         return new MLTS_FromFile(this);
     }
@@ -175,13 +202,18 @@ MLTStream *full_level (TokenLevel *level) {return level->full();}
 TokenLevel *new_TokenLevel (const string &path) {return new TokenLevel (path);}
 void delete_TokenLevel (TokenLevel *level) {delete level;}
 
+// The stream behind tolevelfs (see levels.hh): the positions of `src`
+// mapped from original to new positions through the change stream
+// `levels`. Owns `src` and `levels`.
 class ToLevelFStream: public FastStream {
 protected:
     TokenLevel *level;
     MLTStream *levels;
     FastStream *src;
-    Position curr;
+    Position curr;  // current new position
 
+    // Sets `curr` to the new position for the current position of `src`,
+    // skipping deleted and inserted items; newfinal() at the end.
     void locate() {
         Position speek = src->peek();
         if (speek >= src->final() || levels->orgpos() >= src->final()) {
@@ -226,6 +258,8 @@ protected:
         curr = levels->newfinal();
     }
 public:
+    // Maps `src` through change stream `ls`, or through a new stream over
+    // all changes of `lev`.
     ToLevelFStream(MLTStream *ls, FastStream *src) 
         : level(NULL), levels(ls), src(src), curr(src->peek()) {locate();}
     ToLevelFStream(TokenLevel *lev, FastStream *src) 
@@ -272,6 +306,9 @@ FastStream *tolevelfs (TokenLevel *level, FastStream *src)
 
 //------------------- LevelPosAttr ------------------------
 
+// Appends values read from `ti` to a static string while `tokens` is
+// positive and returns the string; frees `ti` if `del`. The loop does not
+// decrease `tokens`, and the string is never cleared.
 static const char *concat_from_ti (TextIterator *ti, int tokens, bool del=false)
 {
     static string s = "";
@@ -282,10 +319,14 @@ static const char *concat_from_ti (TextIterator *ti, int tokens, bool del=false)
     return s.c_str();
 }
 
+// Positional attribute `src` seen through a level: values at new positions,
+// read from `src` at the original positions; a CONCAT change gives the
+// value selected by concat_value(attrnum). The constructor sets neither
+// `level` nor `attrnum`. Does not own `src`.
 class LevelPosAttr: public PosAttr {
     PosAttr *src;
     TokenLevel *level;
-    int attrnum;
+    int attrnum;  // index of the attribute in the CONCAT values
     
 public:
     LevelPosAttr (PosAttr *src)
@@ -293,6 +334,8 @@ public:
           src(src) {}
     virtual ~LevelPosAttr () {}
 protected:
+    // Iterates over the values at new positions from the start of change
+    // stream `mlts`, reading `src`; owns `mlts` and `src`.
     class TextIter: public TextIterator {
         MLTStream *mlts;
         TextIterator *src;
@@ -341,6 +384,9 @@ protected:
         }
     };
 public:
+    // The PosAttr interface at new positions: the lexicon is that of
+    // `src`; searches map the positions found in `src` to the level;
+    // posat throws NotImplemented.
     virtual int id_range () {return src->id_range();}
     virtual const char* id2str (int id) {return src->id2str(id);}
     virtual int str2id (const char *str) {return src->str2id(str);}

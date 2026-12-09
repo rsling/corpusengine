@@ -1,5 +1,9 @@
 //  Copyright (c) 2002,2003  Pavel Rychly
 
+// Implementation of the dispersion measures declared in fsstat.hh: average
+// reduced frequency (compute_ARF) and ALD-corrected frequency
+// (compute_fALD).
+
 #include "fstream.hh"
 #include <cmath>
 

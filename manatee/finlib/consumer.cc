@@ -1,5 +1,30 @@
 // Copyright (c) 2003-2016  Pavel Rychly, Milos Jakubicek
 
+// Writers of attribute texts (TextConsumer, declared in consumer.hh) in the
+// formats read by the classes in text.hh.
+//
+// Delta formats (DeltaTextConsumer): `<attr>.text` starts with the signature
+// "\243finDT" padded with zeros to 16 bytes, followed at byte 16 by the
+// Elias delta codes of segment size + 1 and text size (number of positions)
+// + 1. From byte 32 on, the ID of each position is stored as the delta code
+// of ID + 1 in one continuous bit stream. Every `segment size` positions
+// (128, or 64 for the giga format) the bit offset of the next code is
+// recorded in a segment index; after the last position, the end offset is
+// recorded too. The index files are
+// - tdelta:     `.text.seg`, uint32 bit offset (8 * byte + bit) per segment;
+// - tdeltabig:  `.text.seg`, uint32 byte offset, and `.text.seg2`, int8 bit
+//               within the byte, per segment;
+// - tdeltagiga: `.text.seg`, uint32 per group of 16 segments: the byte
+//               offset of the group's first segment divided by 2048
+//               (rounded down); `.text.off`, uint16 per segment: the bit
+//               offset relative to the group's base (that value * 2048).
+//
+// Int format (IntTextConsumer): `<attr>.text` starts with the signature
+// "\243finIT" padded with zeros to 16 bytes, followed by one int32 ID per
+// position.
+//
+// All integers are in host byte order.
+
 #include "seek.hh"
 #include "excep.hh"
 #include "consumer.hh"
@@ -14,19 +39,30 @@
 using namespace std;
 
 
+// Abstract writer of the segment index of a delta-coded text.
 class write_segfile {
 public:
+    // Appends an index entry: the next code starts at bit `bits` of byte
+    // `bytes` of the .text file. Throws std::overflow_error if the offset
+    // does not fit the format.
     virtual void write (off_t bytes, int bits) =0;
     virtual ~write_segfile () noexcept(false) {}
+    // Reads the last entry (the end of the data written so far) into `bytes`
+    // and `bits` and positions the index file(s) so that the next write()
+    // overwrites it. Used when appending; throws std::runtime_error if a
+    // read fails.
     virtual void get_last (off_t &bytes, int &bits) =0;
 };
 
+// Segment index of the tdelta format: one uint32 bit offset per segment in
+// `<filename>.seg`. Owns the file and closes it in the destructor.
 class write_oneseg : public write_segfile {
     string path;
 protected:
     FILE *segf;
     ToFile<uint32_t> seg;
 public:
+    // Opens `filename`.seg for writing, or for update if `append` is set.
     write_oneseg (const string &filename, bool append=false)
         : path (filename), segf (fopen ((filename + ".seg").c_str(), (append ? "rb+" : "wb"))),
         seg (segf) {}
@@ -49,11 +85,14 @@ public:
     }
 };
 
+// Segment index of the tdeltabig format: uint32 byte offsets in
+// `<filename>.seg` and int8 bit offsets in `<filename>.seg2`.
 class write_bigseg : public write_oneseg {
 protected:
     FILE *seg2f;
     ToFile<int8_t> seg2;
 public:
+    // Opens both files for writing, or for update if `append` is set.
     write_bigseg (const string &filename, bool append=false)
         : write_oneseg (filename, append), 
         seg2f (fopen ((filename + ".seg2").c_str(), (append ? "rb+" : "wb"))), 
@@ -84,15 +123,19 @@ public:
     }
 };
 
+// Segment index of the tdeltagiga format: one uint32 base (byte offset /
+// 2048) per 16 segments in `<filename>.seg` and one uint16 bit offset
+// relative to the current base per segment in `<filename>.off`.
 class write_gigaseg : public write_segfile {
 protected:
     FILE *offf;
     FILE *segf;
     ToFile<uint16_t> offsets;
     ToFile<uint32_t> segments;
-    off_t lastseg;
-    int segnum;
+    off_t lastseg;  // byte offset of the current base
+    int segnum;     // number of segments written since the current base
 public:
+    // Opens both files for writing, or for update if `append` is set.
     write_gigaseg (const string &filename, bool append=false)
         : offf (fopen ((filename + ".off").c_str(), (append ? "rb+" : "wb"))), 
           segf (fopen ((filename + ".seg").c_str(), (append ? "rb+" : "wb"))), 
@@ -131,6 +174,10 @@ public:
     }
 };
 
+// TextConsumer of the delta formats: writes the IDs as delta codes to
+// `path` and the segment index through `seg`. Owns `seg` and the open file;
+// the destructor writes the last index entry and the header (signature, only
+// for a new file; segment size and text size) and closes the files.
 class DeltaTextConsumer: public TextConsumer {
 protected:
     typedef write_bits<OutFileBits_tell&,unsigned char,unsigned char*> Writer;
@@ -144,6 +191,10 @@ protected:
     write_segfile *seg;
     string path;
 public:
+    // Creates `path`, or with `append` opens it and continues after the
+    // stored data; the segment size is then read from the existing header
+    // and `seg_size` is ignored. Throws FileAccessError if `path` cannot be
+    // opened or read.
     DeltaTextConsumer (const string &path, int seg_size, write_segfile *seg,
                        bool append)
         : seg_size (seg_size), append_to_end (append),
@@ -228,12 +279,17 @@ public:
 
 const char DeltaTextConsumer::signature[7] = "\243finDT";
 
+// TextConsumer of the tint format: writes one int32 per position after a
+// 16-byte header. Throws FileAccessError if the file cannot be opened or
+// written.
 class IntTextConsumer: public TextConsumer {
 protected:
     static const char signature[16];
     FILE *textf;
     string path;
 public:
+    // Creates `path` and writes the header, or with `append` opens it and
+    // continues at its end.
     IntTextConsumer (const string &path, bool append=false)
         : textf (fopen (path.c_str(), (append ? "rb+" : "wb"))), path (path)
     {

@@ -1,5 +1,28 @@
 // Copyright (c) 1999-2025  Pavel Rychly, Milos Jakubicek
 
+// Lexicon implementations and new_lexicon() (declared in lexicon.hh).
+//
+// gen_map_lexicon reads the lexicon files of attribute `<attr>`, all
+// memory-mapped:
+// - `.lex`:      the values as NUL-terminated strings, in ID order;
+// - `.lex.idx`:  uint32 per ID, the offset of its value in .lex modulo 2^32;
+// - `.lex.ovf`:  optional, for a .lex larger than 4 GB: ascending uint32 IDs;
+//                2^32 is added to the offset of an ID for every entry <= ID;
+// - `.lex.srt`:  uint32 IDs ordered by their values (byte-wise);
+// - `.fsa` and `.lex.isrt`: optional (builds with LEXICON_USE_FSA3, the
+//                default): a minimal automaton of the values (fsa3/) that
+//                numbers each value by its rank in sorted order, and uint32
+//                per ID, its rank (the inverse of .lex.srt). If present,
+//                str2id() and the prefix searches use the automaton.
+//
+// fsa_lexicon (LEXICON_USE_FSA3 builds) reads a lexicon stored only as
+// `.fsa`, with optional `.lex.srt` and `.lex.isrt` (without them, the ID of
+// a value is its rank) and optional `.tc.midx`/`.tc.lex`: uint32 per value,
+// 0 or the offset + 1 of a replacement string in .tc.lex returned instead of
+// the automaton's string.
+//
+// All integers are in host byte order.
+
 #include "lexicon.hh"
 #include "binfile.hh"
 #if defined(LEXICON_USE_FSA3)
@@ -11,6 +34,7 @@ extern "C" {
 #include <stdexcept>
 using namespace std;
 
+// Compares two strings like strcmp(), but as (possibly signed) `char`.
 int plain_strcmp (const char *a, const char *b)
 {
      while (*a && *a == *b) {
@@ -19,6 +43,8 @@ int plain_strcmp (const char *a, const char *b)
      return *a - *b;
 }
 
+// Returns 0 if `pref` is a prefix of `str`, otherwise the difference of the
+// first differing characters (as `char`).
 int prefstrcmp (const char *pref, const char *str)
 {
      while (*pref && *pref == *str) {
@@ -30,6 +56,8 @@ int prefstrcmp (const char *pref, const char *str)
 typedef uint32_t lexpos;
 typedef typename MapBinFile<lexpos>::const_iterator Iterator;
 
+// Generator of `c` consecutive IDs stored in a mapped lexpos file (a range of
+// .lex.srt), starting at `i`.
 class IdsIterator : public Generator<int> {
     Iterator it;
     int ids_count;
@@ -46,6 +74,13 @@ public:
 };
 
 #if defined(LEXICON_USE_FSA3)
+// IdStrGenerator of the values in automaton `a` that start with prefix `p`
+// (all values if `p` is empty), in sorted order, with their IDs.
+//   l: .lex.srt mapping ranks to IDs, or NULL if the ID is the rank
+//   m, t: optional .tc.midx and .tc.lex with replacement strings (see the
+//         file comment)
+// Does not own `a`, `l`, `m` or `t`. Throws std::runtime_error if the
+// search cannot be initialized.
 class FSAPrefixGenerator: public IdStrGenerator {
 protected:
     fsa *aut;
@@ -110,6 +145,8 @@ public:
     virtual ~FSAPrefixGenerator() {fsa_dump_search_close(&data);}
 };
 
+// Looks up `str` in automaton `f`. Returns its ID (its rank mapped through
+// `lsrtf` unless that is NULL), or -1 if it is not there.
 inline int str2id (fsa *f, MapBinFile<lexpos> *lsrtf, const char *str)
 {
     fsa_res r = find_number (f, (const unsigned char*) str);
@@ -120,6 +157,9 @@ inline int str2id (fsa *f, MapBinFile<lexpos> *lsrtf, const char *str)
     return r.pref_beg;
 }
 
+// Returns a generator (owned by the caller) of the IDs of the values in
+// automaton `lexa` that start with `str`, in sorted order; IDs are mapped
+// through `lsrtf` unless that is NULL.
 inline Generator<int> *pref2ids (fsa *lexa, MapBinFile<lexpos> *lsrtf, const char *str)
 {
     fsa_res r = find_number (lexa, (const unsigned char*) str);
@@ -135,10 +175,15 @@ inline Generator<int> *pref2ids (fsa *lexa, MapBinFile<lexpos> *lsrtf, const cha
 
 // --------------------- gen_map_lexicon ------------------------
 
+// Lexicon read from the .lex files (see the file comment); uses the
+// automaton for lookups if `filename`.fsa can be opened.
 class gen_map_lexicon : public lexicon
 {
 protected:
 public:
+    // Opens the lexicon with base name `filename`. Throws FileAccessError if
+    // .lex, .lex.idx or .lex.srt (or, if .fsa exists, .lex.isrt) cannot be
+    // opened.
     gen_map_lexicon (const string &filename);
     ~gen_map_lexicon();
     virtual const int size() const {return lidxf.size();}
@@ -160,14 +205,15 @@ public:
     virtual Generator<int> *pref2ids (const char *str);
     virtual IdStrGenerator *pref2strids (const char *str);
 protected:
+    // Returns the ID at position `sort_index_pos` of .lex.srt.
     int srtidx2id (int sort_index_pos) {return (*lsrtf) [sort_index_pos];}
     MapBinFile<char> lexf;
     MapBinFile<lexpos> lidxf;
-    MapBinFile<lexpos> *lovff;
+    MapBinFile<lexpos> *lovff;      // NULL if there is no .lex.ovf
     MapBinFile<lexpos> *lsrtf;
 #if defined(LEXICON_USE_FSA3)
     fsa lexa;
-    MapBinFile<lexpos> *lisrtf;
+    MapBinFile<lexpos> *lisrtf;     // NULL if the automaton is not used
 #endif
 };
 
@@ -288,11 +334,14 @@ gen_map_lexicon::pref2strids (const char *str)
 
 #if defined(LEXICON_USE_FSA3)
 
+// Lexicon stored only as an automaton (see the file comment).
 class fsa_lexicon : public lexicon {
     fsa lexa;
     MapBinFile<lexpos> *lsrtf = NULL, *lisrtf = NULL, *midx = NULL;
     MapBinFile<char> *tc = NULL;
 public:
+    // Opens `path`.fsa and the optional files. Throws FileAccessError if the
+    // automaton cannot be opened.
     fsa_lexicon (const string &path)  {
         if (fsa_init (&lexa, (path + ".fsa").c_str()))
             throw FileAccessError (path, "failed to open FSA lexicon");

@@ -1,5 +1,14 @@
 //  Copyright (c) 1999-2013  Pavel Rychly, Milos Jakubicek
 
+// Sort and frequency criteria (Concordance::criteria): the criterion classes
+// for an attribute value at a context position, the attribute values of a
+// range, a structure number and the line group; the string transformations
+// behind the criteria options (lower case, retrograde, locale sort key),
+// built on ICU, on PCRE locale tables or on the C library depending on the
+// configuration; and prepare_criteria(), which builds criteria from a
+// string. The transformation functions return static buffers that are
+// overwritten by the next call.
+
 
 #include "conccrit.hh"
 #include "utf8.hh"
@@ -21,6 +30,8 @@ using namespace icu;
 
 using namespace std;
 
+// Lower-cases UTF-8 string `str` with utf8_tolower(); the locale and
+// encoding arguments only match the signature of tolower_fn_t.
 static const char *utf82lower (const unsigned char *str, 
                                const char *, const char *)
 {
@@ -29,6 +40,8 @@ static const char *utf82lower (const unsigned char *str,
 
 #ifdef USE_ICU
 
+// Lower-cases `str`, encoded in `encoding`, by the rules of `locale` with
+// ICU.
 static const char *str2lower (const char *str, const char *locale,
                         const char *encoding)
 {
@@ -58,6 +71,8 @@ static const char *str2lower (const char *str, const char *locale,
 #elif defined BUILDIN_PCRE_TABLES
 #include "regpref.hh"
 
+// Variant with built-in PCRE tables: lower-cases `str` byte by byte with the
+// table of `locale`; returns `str` itself if there is no such table.
 static const char *str2lower (const char *str, const char *locale, 
                         const char *encoding)
 {
@@ -82,6 +97,8 @@ static const char *str2lower (const char *str, const char *locale,
 
 #else // BUILDIN_PCRE_TABLES
 
+// Variant with the C library: lower-cases `str` byte by byte with tolower()
+// under LC_CTYPE `locale`.
 static const char *str2lower (const char *str, const char *locale, 
                         const char *encoding)
 {
@@ -104,6 +121,7 @@ static const char *str2lower (const char *str, const char *locale,
 #endif //else BUILDIN_PCRE_TABLES
 
 #ifdef USE_ICU
+// Reverses `str`, encoded in `encoding`, character by character with ICU.
 static char *str2retro (const char *str, const char *encoding)
 {
     UErrorCode err = U_ZERO_ERROR;
@@ -127,6 +145,7 @@ static char *str2retro (const char *str, const char *encoding)
 
 #else
 
+// Variant without ICU: reverses `str` byte by byte.
 static char *str2retro (const char *str, const char *)
 {
     static char *buff = NULL;
@@ -146,6 +165,9 @@ static char *str2retro (const char *str, const char *)
 #endif
 
 #ifdef USE_ICU
+// Returns the ICU collation key (primary strength) of `str` for `locale`,
+// so that comparing keys with strcmp() follows the locale's alphabetical
+// order. Returns "xx1" or "xx2" if ICU fails.
 static const char *str2locale (const char *str, const char *locale,
                          const char *encoding)
 {
@@ -178,6 +200,9 @@ static const char *str2locale (const char *str, const char *locale,
 // ICU_LOCALE
 #elif BUILDIN_PCRE_TABLES
 
+// Variant with built-in PCRE tables: replaces each byte of `str` by its
+// entry (up to 16 bytes) in the collation table of `locale`; returns `str`
+// itself if there is no such table.
 static const char *str2locale (const char *str, const char *locale,
                          const char *encoding)
 {
@@ -207,6 +232,8 @@ static const char *str2locale (const char *str, const char *locale,
 
 #else //BUILDIN_PCRE_TABLES
 
+// Variant with the C library: transforms `str` with strxfrm() under
+// LC_COLLATE `locale`.
 static const char *str2locale (const char *str, const char *locale,
                          const char *encoding)
 {
@@ -239,19 +266,25 @@ PosAttr *Concordance::criteria::get_attr()
     return NULL;
 }
 
+// Signature of the lower-casing functions: (string, locale, encoding).
 typedef const char * tolower_fn_t(const char *, const char *, const char *);
 
+// Base of the attribute-based criteria: parses the options after '/' in the
+// attribute name (see prepare_criteria()), looks up the attribute and
+// applies the options to the raw values supplied by get_str().
 class criteria_base : public Concordance::criteria {
 protected:
     bool ignore_case;
     bool retrograde;
     bool empty_endbeg;
     bool output_ids;
-    const char *locale;
+    const char *locale; // collation locale; default: that of the attribute
     const char *encoding;
     PosAttr *pa;
-    tolower_fn_t *tolower_fn;
+    tolower_fn_t *tolower_fn; // set with ignore_case, by encoding
 
+    // Parses `attr_opt` ("ATTR/OPTIONS") and looks up ATTR in `c`; throws
+    // AttrNotFound for an unknown attribute.
     criteria_base (Corpus *c, RangeStream *r, string attr_opt)
         : ignore_case (false), retrograde (false), empty_endbeg (false),
         output_ids (false), locale (NULL),
@@ -260,14 +293,19 @@ protected:
         pa = c->get_attr (attr_opt);
         locale = pa->locale; // set default attribute locale
     }
+    // For a criterion without attribute and options.
     criteria_base (): ignore_case (false), retrograde (false), locale (NULL),
                       encoding (NULL), pa (NULL) {}
 public:
     virtual ~criteria_base() {}
+    // Returns the raw value for the current line of `r`.
     virtual const char *get_str (RangeStream *r) =0;
+    // Appends get(r) as a single sort key.
     virtual void push (RangeStream *r, vector<string> &v) {
         v.push_back (get (r));
     }
+    // Sets the option flags from the part of `attr_opt` after '/' and
+    // removes that part; unknown options are reported on stderr.
     void strip_options (string &attr_opt) {
         int slash = attr_opt.find ('/');
         if (slash >= 0) {
@@ -302,10 +340,14 @@ public:
             attr_opt.replace (slash, attr_opt.length() - slash, "");
         }
     }
+    // Returns apply_opts() of the raw value.
     virtual const char *get (RangeStream *r, bool case_retro=false)
     {
         return apply_opts (get_str(r), case_retro);
     }
+    // Applies the ignore-case and retrograde options to `str` and, unless
+    // `case_retro`, turns the result into a sort key for the locale (if
+    // any). Returns `str` or a static buffer.
     const char *apply_opts (const char *str, bool case_retro=false) {
         if (ignore_case)
             str = tolower_fn (str, locale, encoding);
@@ -323,9 +365,13 @@ public:
 };
 
 // -------------------- crit_struct_nr -------------------
+// Criterion "STRUCT CTX": the number of the structure STRUCT containing the
+// KWIC beginning, as "STRUCT#N", empty outside the structure; CTX is not
+// used.
 class crit_struct_nr: public criteria_base {
     Structure *str;
 public:
+    // Throws AttrNotFound if the corpus has no structure `str`.
     crit_struct_nr (Corpus *c, RangeStream *r, const string &str) :
         str(c->get_struct (str)) {}
     virtual ~crit_struct_nr() {}
@@ -344,6 +390,9 @@ public:
 };
 
 // -------------------- crit_pos_attr --------------------
+// Criterion "ATTR CTX": the value of attribute ATTR (or its ID with option
+// n) at the position given by context CTX. Sets `multisep` for a multivalue
+// attribute. Owns the context.
 class crit_pos_attr : public criteria_base {
     Concordance::context *ctx;
 public:
@@ -357,6 +406,7 @@ public:
         else
             return pa->pos2str (pos);
     }
+    // Throws AttrNotFound for an unknown attribute.
     crit_pos_attr (Corpus *c, RangeStream *r, const string &attr,
                    const char *ctxstr)
         : criteria_base (c, r, attr),
@@ -370,6 +420,11 @@ public:
 };
 
 // -------------------- crit_range --------------------
+// Criterion "ATTR FROM~TO": the values of attribute ATTR at all positions
+// from context FROM to context TO; if TO lies before FROM, the values run
+// from FROM leftwards to TO (empty with option e). get_str() joins the
+// values with `separator`; push() adds one sort key per position. Owns the
+// contexts.
 class crit_range : public criteria_base {
     Concordance::context *beg;
     Concordance::context *end;
@@ -465,6 +520,9 @@ public:
 };
 
 // -------------------- crit_linegroup --------------------
+// Criterion "^": the line group of the current line, read from the
+// Concordance::lngroup_labidx label of the stream, as a two-character
+// string ("?" for no group).
 class crit_linegroup : public criteria_base {
 public:
     virtual const char *get_str (RangeStream *r) {

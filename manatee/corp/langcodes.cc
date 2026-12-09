@@ -23,6 +23,15 @@ and modified manually:
 {"-- other (UTF-8) --"] = "C"},
 */
 
+// Table of language names and their typical locales (langcodes), derived
+// as described above. The file is not compiled on its own: corpconf.cc
+// includes it and, if an attribute has no LOCALE and the corpus no
+// DEFAULTLOCALE, uses the locale of the corpus LANGUAGE (with "." and the
+// corpus ENCODING appended) when the system provides it. The function
+// languages (declared in corpconf.hh) lists the known language names in
+// no particular order. Of names listed more than once, only one entry is
+// used.
+
 #include <config.hh>
 #include <string>
 #include <cstdio>
@@ -33,6 +42,7 @@ and modified manually:
 using namespace std;
 typedef unordered_map <string, const string> ss_map;
 
+// Language name -> locale name without encoding (e.g. "Czech" -> "cs_CZ").
 static const ss_map langcodes({
     {"Afar", "aa_ET"},
     {"Abkhazian", "ab_GE"},

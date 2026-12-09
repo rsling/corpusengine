@@ -1,4 +1,11 @@
 // Copyright (c) 1999-2020  Pavel Rychly, Milos Jakubicek, Ondrej Herman
+
+// Exception classes of the engine, all derived from std::exception:
+// FileAccessError (a file operation failed), MemoryAllocationError,
+// CorpInfoNotFound (no corpus configuration file), AttrNotFound (unknown
+// attribute, structure or attribute type) and NotImplemented with its
+// NOTIMPLEMENTED macro. Each builds its what() message in the constructor.
+
 #pragma once
 #include <string>
 #include <exception>
@@ -8,12 +15,15 @@
 
 // -------------------- FileAccessError --------------------
 
+// A file could not be opened, read, written or mapped. Throw it right after
+// the failing call: the constructor captures errno, and what() reads
+// "FileAccessError (<filename>) in <where> [<strerror(errno)>]".
 class FileAccessError: public std::exception {
     const std::string _what;
 public:
     const std::string filename;
-    const std::string where;
-    const int err;
+    const std::string where;    // operation or function that failed
+    const int err;              // errno at construction, e.g. ENOENT
     FileAccessError (const std::string &filename, const std::string &where)
 	:_what ("FileAccessError (" + filename + ") in " + where 
 		+ " [" + strerror (errno) + ']'), 
@@ -24,6 +34,7 @@ public:
 
 // -------------------- MemoryAllocationError --------------------
 
+// Memory could not be allocated; `where` names the function or buffer.
 class MemoryAllocationError: public std::exception {
     const std::string _what;
 public:
@@ -34,6 +45,8 @@ public:
     virtual ~MemoryAllocationError() throw () {};
 };
 
+// The corpus configuration (registry) file of a corpus could not be found
+// or opened; `name` holds the path that was tried.
 class CorpInfoNotFound: public std::exception {
     const std::string _what;
 public:
@@ -44,6 +57,9 @@ public:
     virtual ~CorpInfoNotFound() throw() {}
 };
 
+// A requested attribute or structure does not exist in the corpus, or an
+// attribute has an unknown storage or dynamic type; `name` holds the
+// attribute name, path or a short description.
 class AttrNotFound: public std::exception {
     const std::string _what;
 public:
@@ -54,6 +70,8 @@ public:
     virtual ~AttrNotFound() throw() {}
 };
 
+// A method is not implemented for this kind of object; the message names
+// the function and its source location.
 class NotImplemented: public std::exception {
     std::string _what;
 public:
@@ -65,6 +83,8 @@ public:
     virtual const char* what () const throw () {return _what.c_str();}
     virtual ~NotImplemented() throw () {}
 };
+// Throws NotImplemented for the enclosing function (statement, includes the
+// semicolon).
 #define NOTIMPLEMENTED throw NotImplemented(__func__,__FILE__,__LINE__);
 
 // vim: ts=4 sw=4 sta et sts=4 si cindent tw=80:

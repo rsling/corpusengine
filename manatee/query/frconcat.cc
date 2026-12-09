@@ -1,5 +1,11 @@
 // Copyright (c) 1999-2011  Pavel Rychly, Milos Jakubicek
 
+// Range-stream operations of frsop.hh that concern order: the
+// concatenation RQConcatLeftEndSorted, the re-sorting streams RQSortBeg and
+// RQSortEnd, and the backwards-seekable buffer RSFindBack. The classes are
+// described in frsop.hh; the comments here cover what is specific to a
+// method.
+
 #include <assert.h>
 #include "frsop.hh"
 
@@ -8,6 +14,7 @@
 //     -- MilosJ, 2011: pro find_end to zacykli
 using namespace std;
 
+// Returns the larger of `a` and `b`.
 template <class T>
 T inline_max (T a, T b)
 {
@@ -95,6 +102,8 @@ finished:
     return finval;
 }
 
+// Moves to the next end for the current beginning, then to the next
+// beginning, and after the last combination to the next connecting position.
 bool RQConcatLeftEndSorted::next()
 {
     if (++currend >= ends.size()) {
@@ -121,6 +130,8 @@ void RQConcatLeftEndSorted::add_labels (Labels &lab) const
     lab.insert (labs2 [currend].begin(), labs2 [currend].end());
 }
 
+// Moves within the current group if one of its beginnings is >= `pos`;
+// otherwise seeks src1 to `pos` and locates the next group.
 Position RQConcatLeftEndSorted::find_beg (Position pos)
 {
     if (begs [currbeg] >= pos)
@@ -136,6 +147,8 @@ Position RQConcatLeftEndSorted::find_beg (Position pos)
     return locate();
 }
 
+// Moves within the current group if one of its ends is >= `pos`; otherwise
+// seeks src2 to `pos` and locates the next group. Returns the beginning.
 Position RQConcatLeftEndSorted::find_end (Position pos)
 {
     if (ends [ends.size() -1] >= pos) {
@@ -147,6 +160,8 @@ Position RQConcatLeftEndSorted::find_end (Position pos)
     return locate();
 }
 
+// rest_min() and rest_max() estimate from the current group and, for the
+// maximum, the product of the sources' maxima.
 NumOfPos RQConcatLeftEndSorted::rest_min () const
 {
     return begs[0] == finval ? 0 :
@@ -191,6 +206,7 @@ void RQSortBeg::updatefirst()
         que.push (PosPair (finval, finval));
 }
 
+// Pops the current range and its repetitions and refills the queue.
 bool RQSortBeg::next ()
 {
     Position prev_beg = que.top().beg;
@@ -249,6 +265,8 @@ Position RQSortBeg::find_end (Position pos)
     return que.top().beg;
 }
 
+// rest_min() and rest_max() add the number of queued ranges to the
+// estimate of the source.
 NumOfPos RQSortBeg::rest_min () const 
 {
     return src->rest_min() + que.size();
@@ -275,6 +293,7 @@ bool RQSortBeg::epsilon() const
 }
 
 //-------------------- RQSortEnd --------------------
+// The code of RQSortEnd is that of RQSortBeg; only the queue order differs.
 void RQSortEnd::updatefirst()
 {
     while (src->peek_beg() < finval &&
@@ -389,6 +408,10 @@ void RSFindBack::strip_buff (Position pos)
     curridx = buff.size() -1;
 }
 
+// Moves to the next buffered range and returns true. Past the buffer, it
+// appends the current source range, makes it current, advances the source
+// and returns the result of the source's next(); false if the source was
+// exhausted already.
 bool RSFindBack::next ()
 {
     if (++curridx < buff.size()) {
@@ -419,6 +442,10 @@ void RSFindBack::add_labels (Labels &lab) const
 {
 }
 
+// Searches the buffer if `pos` is not after the last buffered beginning;
+// otherwise reads the source on, first re-seeking it with an empty buffer if
+// `pos` is more than MAX_RANGE_SIZE ahead. Returns the beginning of the new
+// current range.
 Position RSFindBack::find_beg (Position pos) 
 {
     if (pos <= buff.back().beg) {
@@ -445,6 +472,9 @@ Position RSFindBack::find_beg (Position pos)
     }
 }
 
+// Like find_beg() for the first range ending at or after `pos`; the source
+// is re-seeked if `pos` is more than 2 * MAX_RANGE_SIZE after the last
+// buffered beginning.
 Position RSFindBack::find_end (Position pos) 
 {
     if (pos >= finval)

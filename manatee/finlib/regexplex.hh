@@ -1,5 +1,15 @@
 // Copyright (c) 1999-2026  Pavel Rychly, Milos Jakubicek
 
+// Regular-expression and comparison lookups in a lexicon: find the IDs of
+// the values matching a pattern (regexp2ids(), regexp2strids(), implemented
+// in regexplex.cc) or the positions of these values in the corpus through
+// the reverse index (regexp2poss(), compare2poss()). A pattern always has to
+// match the whole value. The lookups use the analysis of regexp_pattern
+// (regpref.hh) to avoid matching every value of the lexicon: an exact
+// lookup for a literal pattern or a disjunction of literals, and a prefix
+// search for a pattern with a literal prefix. Callers may pass a stream of
+// candidate IDs (e.g. from optimize_regex(), regexopt.hh) instead.
+
 #ifndef REGEXPLEX_HH
 #define REGEXPLEX_HH
 
@@ -14,6 +24,18 @@
 #include <libiberty.h>
 #endif
 
+// Returns a stream (owned by the caller) of the positions of all values of
+// lexicon `lex` that match `pattern`, merged from the reverse index `rev`.
+//   rev:        reverse index with id2poss() and maxpos(), e.g. delta_revidx
+//   locale:     locale for the regular expression library, or NULL
+//   encoding:   encoding of the values; "utf-8" enables UTF-8 matching
+//   ignorecase: match case-insensitively; not applied to a pattern without
+//               metacharacters (looked up exactly) or to the literal prefix
+//               used to select candidates
+//   filter_fs:  stream of candidate IDs in ascending order, or NULL to use
+//               all values with the pattern's literal prefix; always deleted
+// A pattern that matches anything (".*") yields all positions; an invalid
+// pattern yields an empty stream.
 template <class Revidx>
 FastStream *regexp2poss (Revidx &rev, lexicon *lex, const char *pattern,
                          const char *locale = NULL, const char *encoding = NULL, 
@@ -70,6 +92,12 @@ FastStream *regexp2poss (Revidx &rev, lexicon *lex, const char *pattern,
     return QOrVNode::create (fsv);
 }
 
+// Returns a stream (owned by the caller) of the positions of all values of
+// `lex` that compare to `pattern` as requested, using strverscmp() (numbers
+// within the strings are compared by value).
+//   order:      < 0 for values <= `pattern`, > 0 for values >= `pattern`;
+//               0 yields an empty stream
+//   ignorecase: not used
 template <class Revidx>
 FastStream *compare2poss (Revidx &rev, lexicon *lex, const char *pattern,
                          int order, bool ignorecase = false)
@@ -87,11 +115,26 @@ FastStream *compare2poss (Revidx &rev, lexicon *lex, const char *pattern,
     return QOrVNode::create (fsv);
 }
 
+// Returns a generator (owned by the caller) of the IDs of the values of
+// `lex` that match `pattern`. The order of the IDs depends on the pattern:
+// ascending, or in sorted order of the values for a prefix search.
+//   locale, encoding: as in regexp2poss()
+//   ignorecase:       match case-insensitively (all values are then tested,
+//                     unless the pattern matches anything)
+//   filter_pattern:   if not NULL or empty, exclude the values matching it
+//   filter_fs:        stream of candidate IDs in ascending order, used
+//                     instead of the prefix search if the pattern has a
+//                     literal prefix; always deleted
+// An invalid pattern or filter pattern yields an empty generator.
 Generator<int> *regexp2ids (lexicon *lex, const char *pattern,
         const char *locale = NULL, const char *encoding = NULL,
         bool ignorecase = false, const char *filter_pattern = NULL,
         FastStream *filter_fs = NULL);
 
+// Like regexp2ids(), but the generator also yields the values, mostly in
+// sorted order of the values (in ascending ID order for a disjunction of
+// literals or with `filter_fs`). Unlike regexp2ids(), an empty
+// `filter_pattern` is compiled too (it excludes only the empty value).
 IdStrGenerator *regexp2strids (lexicon *lex, const char *pattern,
         const char *locale = NULL, const char *encoding = NULL,
         bool ignorecase = false, const char *filter_pattern = NULL, FastStream *filter_fs = NULL);

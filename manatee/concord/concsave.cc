@@ -1,5 +1,9 @@
 //  Copyright (c) 2003-2024  Pavel Rychly, Milos Jakubicek
 
+// Concordance files (used as the concordance cache of Bonito): the
+// constructors and load_from_*() methods that read them, and save(). The
+// binary format is described below; numbers are stored in host byte order.
+
 #include "fromtof.hh"
 #include <cstdlib>
 #include <fcntl.h>
@@ -7,8 +11,10 @@
 
 using namespace std;
 
+// File signature; 14 bytes including the terminating NUL.
 static const char concsignature[] = "\230ManateeConc\0";
 
+// Values of the "is finished" header byte.
 enum {conctype_creating, conctype_ok};
 
 /*
@@ -28,9 +34,10 @@ enum {conctype_creating, conctype_ok};
  * [9]  ...     [8]*4         ConcIndex   view mapping        ___                              |
  * [10] ...     4             ConcIndex   collocation #1 size    |*1)                          |
  * [11] ...     [10]*2        collocitem  collocation #1 data ___|                             |
- * [12] ...     1             ConcIndex   a zero terminating colloc section                    |
+ * [12] ...     4             ConcIndex   a zero terminating colloc section                    |
  * [13] ...     2             int16_t     number of aligned corpora                    ___     |
  * [14] ...     len(cfile)+1  char        NULL terminated aligned corpus reg. filename    |    |
+ *                                        (+1: '\1' before the NULL if added_align)       |    |
  * [15] ...     4             ConcIndex   aligned #1 concordance segment size             |*3) |
  * [16] ...     [6]*2*8       ConcItem    aligned #1 concordance ranges  ___              |    |
  * [17] ...     4             ConcIndex   aligned #1 collocation #1 size    |*1)          |    |
@@ -63,6 +70,8 @@ void Concordance::load_from_fileno(Corpus *corp, int fileno) {
     load_file (corp, fdopen (fileno,  "rb"), fname.str());
 }
 
+// FREAD_OR_THROW reads NMEMB items or throws FileAccessError for the
+// variable `filename`, naming the source location (built by WHERE).
 #define STR_HELPER(x) #x
 #define STR(x) STR_HELPER(x)
 #define WHERE(x) string(x __FILE__ ": " STR(__LINE__) " in ") + __func__
@@ -266,6 +275,8 @@ void Concordance::save (const char *filename, bool save_linegroup, bool partial,
     save (fopen (filename, "wb"), filename, save_linegroup, partial, append);
 }
 
+// Writes header fields [1] to [5] (everything after the signature) at the
+// current position of `f`; field [4] is written as 0.
 void write_header (FILE *f, bool added_align, bool finished, NumOfPos fullsize,
                    ConcIndex size) {
     char add = (added_align ? '\1' : '\0');

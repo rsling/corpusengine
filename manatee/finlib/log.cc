@@ -1,5 +1,9 @@
 // Copyright (c) 2013  Milos Jakubicek
 
+// Implementation of the logging helpers declared in log.hh: the timestamp
+// prefix currtime() and finlib_version(), which holds the finlib version
+// number.
+
 #include "config.hh"
 #include <ctime>
 #include <iostream>

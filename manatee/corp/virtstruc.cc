@@ -1,12 +1,27 @@
 //  Copyright (c) 2012-2026  Pavel Rychly, Milos Jakubicek
 
+// Structures of virtual corpora (virtcorp.hh): VirtualRanges, the ranges of
+// a structure combined from the same structure in the source corpora, and
+// virtcorp2virtstruc, which derives the virtual corpus of structure
+// numbers used for the structure attributes. Nested structures are not
+// supported.
+
 #include "corpus.hh"
 #include "virtcorp.hh"
 #include <iostream>
 
+// The ranges of structure `name` in a virtual corpus. For each segment it
+// keeps the source structure's ranges and the transitions of the virtual
+// corpus, extended by the mapping of structure numbers: the structures
+// whose end lies within the interval of a transition belong to it, and the
+// structures of all transitions are numbered consecutively. Positions and
+// numbers are translated between source and virtual values on the fly.
+// Does not own the source ranges.
 class VirtualRanges: public ranges
 {
 public:
+    // A transition of positions, as VirtualCorpus::PosTrans, with the
+    // corresponding transition of structure numbers.
     struct Trans {
         // transition from original positions to new positions,
         // the size of the included region is computed as a difference of
@@ -21,6 +36,8 @@ public:
             : orgpos(op), newpos(np), orgnum(on), newnum(nn) {}
     };
 
+    // A source corpus: the ranges of its structure (NULL if it has none)
+    // and the transitions (empty then); owns `postrans`.
     struct Segment {
         ranges *src;
         vector<Trans> *postrans;
@@ -30,7 +47,10 @@ public:
         }
     };
     vector<Segment> segs;
-    Position finval;
+    Position finval;  // size of the virtual corpus
+    // org2newpos, new2orgpos, org2newnum, new2orgnum: convert positions
+    // and structure numbers in transition `tr` of segment `sg` between
+    // source (org) and virtual (new) values.
     inline Position org2newpos (Position pos, size_t sg, size_t tr) {
         Trans &t  = (*segs[sg].postrans)[tr];
         return pos - t.orgpos + t.newpos;
@@ -53,6 +73,8 @@ public:
         return pos >= t->orgpos && pos < t->orgpos - t->newpos + (t+1)->newpos;
     }
 public:
+    // Builds the ranges of structure `name` of virtual corpus `vc`. Throws
+    // AttrNotFound if a source corpus lacks the structure.
     VirtualRanges (VirtualCorpus *vc, const string &name)
         : segs (vc->segs.size()), finval (vc->size()), size_cached (-1)
     {
@@ -91,7 +113,10 @@ public:
     }
     virtual ~VirtualRanges() {}
 protected:
-    NumOfPos size_cached;
+    NumOfPos size_cached;  // size(), -1 until computed
+    // Sets `segnum` and `trannum` to the transition containing virtual
+    // position `pos` and returns the source position, or -1 if `pos` is
+    // beyond the end.
     Position locate_tran_pos (Position pos, unsigned &segnum, unsigned &trannum) {
         // locate transition containing newpos pos, returns original position
         // XXX don't start from 0 for big postrans vectors
@@ -109,6 +134,8 @@ protected:
         return new2orgpos (pos, segnum, trannum);
     }
 
+    // Like locate_tran_pos for virtual structure number `idx`; returns the
+    // source structure number, or -1.
     Position locate_tran_num (NumOfPos idx, unsigned &segnum, unsigned &trannum) {
         // locate transition containing newpos pos, returns original position
         // XXX don't start from 0 for big postrans vectors
@@ -126,11 +153,17 @@ protected:
         return new2orgnum (idx, segnum, trannum);
     }
 
+    // All ranges of the structure in virtual positions: walks the source
+    // ranges of each segment, keeping those that start inside a
+    // transition.
     class WholeRStream: public RangeStream {
     protected:
         VirtualRanges *vr;
         unsigned sg, tr;
-        RangeStream *curr;
+        RangeStream *curr;  // the source ranges of segment `sg`
+        // Moves to the next source range that starts inside a transition,
+        // going on to the following segments; sets `curr` to NULL at the
+        // end.
         void locate () {
             do {
                 if (curr->end() || tr >= vr->segs[sg].postrans->size()) {
@@ -226,13 +259,17 @@ protected:
         virtual bool epsilon () const {return false;}
     };
 
+    // The ranges of the structures whose virtual numbers are given by
+    // stream `filter`, which it owns.
     class PartRStream: public RangeStream {
     protected:
         VirtualRanges *vr;
         unsigned sg, tr;
         FastStream *filter;
         Position filterlast;
-        NumOfPos currnum;
+        NumOfPos currnum;  // current virtual structure number
+        // Moves to the next number of `filter` at or after `currnum` and
+        // to its segment and transition; returns false at the end.
         bool locate () {
             if (currnum >= filterlast)
                 return false;
@@ -321,6 +358,7 @@ protected:
     };
 
 public:
+    // The ranges interface with virtual positions and structure numbers.
     virtual NumOfPos size () {
         if (size_cached != -1)
             return size_cached;

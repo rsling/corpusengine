@@ -1,5 +1,9 @@
 //  Copyright (c) 2003-2008  Pavel Rychly
 
+// Line groups of a concordance (manual annotation of lines with group
+// numbers): setting, copying, counting and deleting groups, and
+// make_grouping(), whose clustering code is disabled at compile time.
+
 #include "concord.hh"
 #include "bgrstat.hh"
 #include <algorithm>
@@ -130,8 +134,11 @@ void Concordance::delete_linegroups (const char *grps, bool invert)
     linegroup = newlineg;
 }
 
+// Enables the unfinished clustering code of make_grouping().
 #define CLUST 0
 #if CLUST
+// Returns the root of the cluster of line `id` in the union-find array `cl`
+// (positive entries point to the parent line) and shortens the path.
 int static locateclust (vector<int> &cl, int id)
 {
     vector<int> path;

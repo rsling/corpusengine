@@ -1,5 +1,11 @@
 // Copyright (c) 2013  Pavel Rychly
 
+// Minimal replacement for getopt() and its variables optarg and optind
+// (declared in fingetopt.hh), compiled only on systems without getopt()
+// (HAVE_GETOPT unset). Each call examines one argument and returns -1 if it
+// does not start with '-' or its option is not in the option string.
+// Grouped options, "--" and error messages are not supported.
+
 #include <config.hh>
 #include "fingetopt.hh"
 

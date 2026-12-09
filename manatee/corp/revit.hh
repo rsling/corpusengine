@@ -1,9 +1,18 @@
 //  Copyright (c) 2002-2020  Pavel Rychly, Milos Jakubicek
 
+// IDPosIteratorFromRevs: an IDPosIterator built from a reverse index
+// instead of an attribute text, for word lists that have no text
+// (wordlist.cc).
+
 #include "posattr.hh"
 
+// Iterates over the pairs of position and ID of `rev` in position order by
+// merging the position streams id2poss(ID) of all IDs. Requires RevClass to
+// provide id_range() and id2poss(). With many IDs this opens one stream
+// per ID.
 template <class RevClass>
 class IDPosIteratorFromRevs : public IDPosIterator {
+    // A position stream that carries the ID it belongs to.
     class FastStreamWithID : public FastStream {
         FastStream *src;
         int id;
@@ -19,6 +28,8 @@ class IDPosIteratorFromRevs : public IDPosIterator {
         Position final() {return src->final();}
         int get_id() {return id;}
     };
+    // The union of the ID streams (keeping duplicate positions); peek_id()
+    // returns the ID of the stream with the lowest current position.
     class QOrVNodeWithID : public QOrVNode {
     public:
         QOrVNodeWithID (std::vector<FastStream*> *source): QOrVNode (source, false){}
@@ -26,6 +37,7 @@ class IDPosIteratorFromRevs : public IDPosIterator {
     };
     QOrVNodeWithID *fsnode;
 public:
+    // Starts at the first position >= `pos`.
     IDPosIteratorFromRevs (RevClass *rev, Position pos) {
         int maxid = rev->id_range();
         std::vector<FastStream*> *fsv = new std::vector<FastStream*> (maxid);

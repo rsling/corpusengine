@@ -1,5 +1,38 @@
 // Copyright (c) 1999-2019  Pavel Rychly, Milos Jakubicek
 
+// Writers of reverse indexes (RevFileConsumer, CollRevFileConsumer and
+// finish_rev_files(), declared in consumer.hh), read by delta_revidx in
+// revidx.hh.
+//
+// The (ID, position) pairs given to a consumer are sorted in runs by
+// SortedRuns and written by tempdeltarev to temporary files `<path>#0`,
+// `<path>#1`, ...; finish_rev_files() merges them ID by ID into `<path>`.
+//
+// `.rev` starts with a version byte and "finDR". Then follows a bit stream
+// in which the positions of each ID form a block starting at a byte
+// boundary: the Elias delta code of the first position + 1, then the delta
+// codes of the differences to the previous position. In a collocation
+// reverse index every entry is the delta code of the difference + 1 (the
+// first: position + 1), followed by the Elias gamma code of z + 1, where z
+// encodes the offset d of the collocation position from the position as 2d
+// (d >= 0) or 2|d| + 1 (d < 0).
+//
+// Version byte '\243' (temporary files; final files unless align is -1):
+// the delta code of align + 1 follows the signature, and each block starts
+// at a multiple of align bytes. `.rev.idx` holds a uint32 per ID, the
+// block's offset divided by align; `.rev.cnt` a uint32 per ID, the number
+// of positions, or 0 if the number does not fit, in which case `.rev.cnt64`
+// holds an (int64 ID, int64 count) pair for it.
+//
+// Version byte '\250' (final files with align -1): `.rev.idx1` is a bit
+// stream with one byte-aligned group per 64 IDs; per ID it holds the delta
+// code of the block's byte offset in `.rev` (absolute for the first ID of a
+// group, relative to the previous ID otherwise) and the gamma code of the
+// number of positions + 1. `.rev.idx0` holds a uint32 per group, the byte
+// offset of the group in `.rev.idx1`, and finally the number of IDs.
+//
+// All fixed-size integers are in host byte order.
+
 #include <config.hh>
 #include "consumer.hh"
 #include "srtruns.hh"
@@ -14,6 +47,8 @@
 
 using namespace std;
 
+// Writes the signature of a .rev file: `version` and "finDR". Clears the
+// next byte, where the bit stream starts, without advancing `ofb` past it.
 static void write_signature (OutFileBits_tell &ofb, char version)
 {
     static const char drevsignature[6] = "finDR";
@@ -25,8 +60,12 @@ static void write_signature (OutFileBits_tell &ofb, char version)
 }
 
 
+// An (ID, position) pair; the sort key of a reverse index.
 typedef pair<int,Position> idpos;
 
+// An (ID, position, collocation position) triple, ordered by ID, then
+// position, then collocation position; the sort key of a collocation reverse
+// index.
 struct idposcoll {
     int first;
     Position second, coll;
@@ -55,6 +94,7 @@ struct idposcoll {
     }
 };
 
+// Returns the name of temporary file number `num`: "`base`#`num`".
 static string numbered_name (const string &base, int num)
 {
     char s[12];
@@ -62,6 +102,9 @@ static string numbered_name (const string &base, int num)
     return base + s;
 }
 
+// Renames the reverse index files of the '\243' format (.rev, .rev.cnt,
+// .rev.cnt64, .rev.idx) from base name `frombase` to `tobase`. Throws
+// std::runtime_error if one of them cannot be renamed (e.g. is missing).
 static void rename_rev_files (string frombase, string tobase)
 {
     checked_rename((frombase + ".rev.cnt").c_str(), (tobase + ".rev.cnt").c_str());
@@ -70,21 +113,32 @@ static void rename_rev_files (string frombase, string tobase)
     checked_rename((frombase + ".rev").c_str(),     (tobase + ".rev").c_str());
 }
 
+// Bit stream writer for the .rev and .rev.idx1 files.
 typedef write_bits<OutFileBits_tell&,unsigned char, OutFileBits_tell&, 
                    Position> PosWriter;
 
+// Output of SortedRuns: writes a sorted stream of idpos or idposcoll values
+// to temporary reverse index files `<filebase>#N` in the '\243' format. A
+// new file is started when the stream starts a new sorted run (the ID
+// decreases, or the position decreases within an ID) and when a block offset
+// would no longer fit in 32 bits. Consecutive duplicates are skipped in the
+// idpos variant.
+// Copies made with the copy constructor share the state of the original
+// and do not own it; only the original (`origin`) finishes the last file and
+// frees the state when destroyed.
 template <typename Value>
 class tempdeltarev {
+    // State shared by an object and its copies.
     struct uniq_data {
-        int filenum;
-        Value prev;
+        int filenum;            // number of files opened so far
+        Value prev;             // last value written; ID -1 before the first
         ToFile<uint32_t> *cntf, *idxf;
         ToFile<int64_t> *cntf64;
         FILE *revf;
         OutFileBits_tell *fiter;
         PosWriter *crevs;
-        int nextid;
-        NumOfPos id_count;
+        int nextid;             // next ID without an index entry
+        NumOfPos id_count;      // positions written for ID prev.first
         uniq_data () :filenum (0), prev (-1,0), cntf (NULL), idxf(NULL),
             cntf64(NULL), nextid (0), id_count (0) {}
     };
@@ -93,14 +147,29 @@ class tempdeltarev {
     const int alignmult;
     bool origin;
 
+    // Closes the current temporary file, if any, and opens the next one,
+    // writing its header.
     void open_next ();
+    // Finishes the block of the previous ID (stores its count), aligns the
+    // bit stream and stores the offset as the start of the next block. With
+    // `open_new`, then switches to a new temporary file if `newid` does not
+    // exceed the previous ID or the offset does not fit in 32 bits. Finally
+    // adds count 0 and the same offset for the IDs before `newid` that have
+    // no positions.
     void write_id (int newid, bool open_new=true);
 
 public:
+    // Returns the number of temporary files written.
     int num_of_files() const {return data->filenum;}
+    // Creates a non-owning copy sharing the state of `c`.
     tempdeltarev (tempdeltarev &c) 
         : data (c.data), filename (c.filename), alignmult (c.alignmult), 
           origin (false) {}
+    // Opens the first temporary file `filebase`#0. With `append`, the
+    // existing reverse index files `filebase`.rev* ('\243' format) are
+    // first renamed to `filebase`#0, so that they are merged with the new
+    // data, and writing starts with #1.
+    //   align: block alignment in bytes (values < 1 mean 1)
     tempdeltarev (const char *filebase, int align, bool append=false)
         : data (new uniq_data), filename (filebase),
           alignmult (max(1, align)), origin (true)
@@ -119,8 +188,13 @@ public:
             delete data;
         }
     }
+    // Writes the next value of the sorted stream.
     void operator() (Value x);
+    // Called by SortedRuns at the start of a new run; does nothing, as runs
+    // are detected from the values.
     void nextRun() {}
+    // Pads the bit stream with zero bytes to the next multiple of the
+    // alignment and returns the offset in units of the alignment.
     off_t get_curr_seek();
 };
 
@@ -217,9 +291,14 @@ off_t tempdeltarev<Value>::get_curr_seek()
     return seeko / alignmult;
 }
 
+// Open temporary files being merged.
 typedef vector<mfile_mfile_delta_revidx*> Revs;
 typedef vector<mfile_mfile_delta_collrevidx*> CollRevs;
 
+// With `open`, creates (truncates) the final files `outfilename`.rev,
+// .rev.cnt, .rev.cnt64 and .rev.idx and keeps them open, so that the file
+// descriptors they take remain available for writing the merged files while
+// as many temporary files as possible are opened; otherwise closes them.
 void revs_reservation (const string &outfilename, bool open) {
     static FILE *revf = NULL, *cntf = NULL, *cntf64 = NULL, *idxf = NULL;
     if (open) {
@@ -234,9 +313,13 @@ void revs_reservation (const string &outfilename, bool open) {
         fclose (idxf);
     }
 }
+// Reserve and release the file descriptors for the output files.
 #define RESERVE_REVS(x) revs_reservation(x, true)
 #define UNRESERVE_REVS(x) revs_reservation(x, false)
 
+// Reads the next position from `s` and writes its difference to `lastpos`
+// to `crevs`. A position not greater than `lastpos` (a duplicate) is skipped
+// and `total` decremented. Updates `lastpos`.
 inline void write_pos (FastStream *s, Position &lastpos, NumOfPos &total,
                        PosWriter &crevs)
 {
@@ -248,6 +331,10 @@ inline void write_pos (FastStream *s, Position &lastpos, NumOfPos &total,
     lastpos = d;
 }
 
+// Like write_pos(), for a collocation reverse index: reads the next position
+// and its collocation position (label 1) from `s` and writes both. Only an
+// entry equal to the previous one in both positions is skipped. Updates
+// `lastpos` and `lastcoll`.
 inline void write_collpos (FastStream *s, Position &lastpos, Position &lastcoll,
                            NumOfPos &total, PosWriter &crevs)
 {
@@ -274,6 +361,10 @@ inline void write_collpos (FastStream *s, Position &lastpos, Position &lastcoll,
 
 // without collocation
 
+// Writes the positions of ID `id` from all temporary files in `inrevs` to
+// `crevs`, merging them in position order. Files whose IDs are all done
+// (maxid() <= id) are deleted and removed from `inrevs`.
+// Returns the number of positions written.
 static NumOfPos join_id_part_sort (int id, Revs &inrevs, PosWriter &crevs)
 {
     vector<FastStream*> *fsv = new vector<FastStream*>(inrevs.size());
@@ -315,6 +406,7 @@ static NumOfPos join_id_part_sort (int id, Revs &inrevs, PosWriter &crevs)
 
 // with collocation
 
+// Same as above, for collocation reverse indexes.
 static NumOfPos join_id_part_sort (int id, CollRevs &inrevs, PosWriter &crevs)
 {
     vector<FastStream*> *fsv = new vector<FastStream*>(inrevs.size());
@@ -361,6 +453,10 @@ static NumOfPos join_id_part_sort (int id, CollRevs &inrevs, PosWriter &crevs)
 
 // without collocation
 
+// Writes the positions of ID `id` from all temporary files in `inrevs` to
+// `crevs`, file after file. Files whose IDs are all done (maxid() <= id) are
+// deleted and removed from `inrevs`.
+// Returns the number of positions written.
 static NumOfPos join_id_total_sort (int id, Revs &inrevs, PosWriter &crevs)
 {
     NumOfPos total = 0;
@@ -386,6 +482,7 @@ static NumOfPos join_id_total_sort (int id, Revs &inrevs, PosWriter &crevs)
 
 // with collocation
 
+// Same as above, for collocation reverse indexes.
 static NumOfPos join_id_total_sort (int id, CollRevs &inrevs, PosWriter &crevs)
 {
     NumOfPos total = 0;
@@ -409,6 +506,13 @@ static NumOfPos join_id_total_sort (int id, CollRevs &inrevs, PosWriter &crevs)
     return total;
 }
 
+// Merges the temporary files `inrevs` into `outfilename`.rev, .rev.idx,
+// .rev.cnt and .rev.cnt64 in the '\243' format and deletes the readers.
+//   alignmult:        block alignment; raised so that all offsets divided by
+//                     it fit in 31 bits (also when -1 is given)
+//   partially_sorted: merge the positions of each ID across files
+//                     (join_id_part_sort) instead of concatenating them
+// The output has an entry with count 0 for one ID past the last one.
 template <class RevClass>
 static void joinrevfiles (vector<RevClass*> &inrevs, const string &outfilename,
                           int alignmult, bool partially_sorted)
@@ -461,6 +565,9 @@ static void joinrevfiles (vector<RevClass*> &inrevs, const string &outfilename,
     fclose (revf);
 }
 
+// Like joinrevfiles(), but writes `outfilename`.rev, .rev.idx0 and
+// .rev.idx1 in the '\250' format and removes .rev.idx, .rev.cnt and
+// .rev.cnt64.
 template <class RevClass>
 static void joinrevfiles_idx1 (vector<RevClass*> &inrevs,
                                const string &outfilename, bool partially_sorted)
@@ -566,6 +673,10 @@ void finish_rev_files (const string &outname, int num_of_files, int align,
     }
 }
 
+// CollRevFileConsumer implementation: sorts the triples with SortedRuns into
+// temporary files written by tempdeltarev; the destructor merges them with
+// finish_rev_files(). Owns the SortedRuns object, which owns the
+// tempdeltarev.
 class DeltaCollRevFileConsumer : public CollRevFileConsumer
 {
     tempdeltarev<idposcoll> *oi;
@@ -574,6 +685,7 @@ class DeltaCollRevFileConsumer : public CollRevFileConsumer
     const int alignmult;
     bool part_sorted;
 public:
+    // The parameters are those of RevFileConsumer::create().
     DeltaCollRevFileConsumer (const char *filename, int buff_size, int align,
                           bool append=false, bool part_sort=false)
         : oi (new tempdeltarev<idposcoll> (filename, align, append)),
@@ -600,6 +712,7 @@ CollRevFileConsumer::create (const string &path, int buff_size, int align,
            (path.c_str(), buff_size, align, append, part_sort);
 }
 
+// RevFileConsumer implementation; see DeltaCollRevFileConsumer.
 class DeltaRevFileConsumer : public RevFileConsumer
 {
     tempdeltarev<idpos> *oi;
@@ -608,6 +721,7 @@ class DeltaRevFileConsumer : public RevFileConsumer
     const int alignmult;
     bool part_sorted;
 public:
+    // The parameters are those of RevFileConsumer::create().
     DeltaRevFileConsumer (const char *filename, int buff_size, int align,
                           bool append=false, bool part_sort=false)
         : oi (new tempdeltarev<idpos> (filename, align, append)),

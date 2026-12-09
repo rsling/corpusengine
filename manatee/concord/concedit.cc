@@ -1,5 +1,12 @@
 //  Copyright (c) 1999-2015  Pavel Rychly, Milos Jakubicek
 
+// Concordance methods that change the lines: random reduction, positive and
+// negative filters, swapping or extending the KWIC with a collocation,
+// shuffling, deletion of nested hits and of repeated hits in a structure,
+// and the handling of aligned corpora (switch, add, filter). Deleting lines
+// rebuilds the arrays of the primary and the aligned data; the view is
+// carried over through a reverse view (line number -> view index).
+
 #include "concord.hh"
 #include "levels.hh"
 #include <algorithm>
@@ -9,6 +16,8 @@
 
 using namespace std;
 
+// Pointers to the line arrays of the primary or of one aligned corpus, so
+// that reduce_lines() can process them alike. Owns nothing.
 struct ConcData {
     ConcData (vector<collocitem*> * c, vector<ConcIndex> * cc, ConcItem **r):
         colls(c), coll_count(cc), rng(r) {}

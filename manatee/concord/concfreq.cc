@@ -1,5 +1,10 @@
 //  Copyright (c) 1999-2024  Pavel Rychly, Milos Jakubicek
 
+// Frequency distributions by sort criteria: Corpus::freq_dist() and
+// Corpus::freq_dist_docf(), which count the values of criteria over the
+// ranges of a RangeStream (usually the lines of a concordance) and split
+// the values of multivalue attributes, and Concordance::sort_idx().
+
 #include "config.hh"
 #include "concord.hh"
 #include "conccrit.hh"
@@ -14,11 +19,15 @@
 
 using namespace std;
 
+// Value -> first view index, used by sort_idx().
 typedef unordered_map<string,NumOfPos> data_t;
 
+// Frequency and document frequency of one value. Each document counts once
+// as long as the hits come in corpus order.
 struct freq_docf {
     NumOfPos frq, docf;
-    Position last_begdoc;
+    Position last_begdoc; // beginning of the last document counted
+    // Counts a hit in the document beginning at `curr_begdoc`.
     void increment (Position curr_begdoc) {
         frq++;
         if (curr_begdoc > last_begdoc) {
@@ -28,20 +37,25 @@ struct freq_docf {
     }
 };
 
+// Value -> freq_docf map with the increment() interface used by
+// combine_multivalue_attrs().
 class unordered_map_freq_docf
 {
     unordered_map<string, freq_docf> map;
     public:
-    Position curr_begdoc;
+    Position curr_begdoc; // beginning of the document of the current hit
     unordered_map_freq_docf () : curr_begdoc(-1) {}
     typedef typename unordered_map<string, freq_docf>::iterator iterator;
     iterator begin() { return map.begin(); }
     iterator end() { return map.end(); }
+    // Counts a hit of `key` in the current document.
     void increment (const string &key) {
         map[key].increment(curr_begdoc);
     }
 };
 
+// Value -> frequency map with the increment() interface used by
+// combine_multivalue_attrs().
 class unordered_map_freq
 {
     unordered_map<string, NumOfPos> map;
@@ -60,6 +74,9 @@ template <class FrqData>
 void combine_multivalue_attrs(const string *tocomp, vector<Concordance::criteria*> *cr,
        FrqData* data, int cr_idx, vector<string> *multival);
 
+// Appends value `attr` of criterion `cr_idx` to the key prefix `tocomp`
+// (joined by a tab) and continues with the next criterion; after the last
+// criterion, counts the key in `data` (a map with increment(key)).
 template <class FrqData>
 void process_attr(const string *tocomp, vector<Concordance::criteria*> *cr,
        FrqData* data, size_t cr_idx, vector<string> *multival, const string *attr) {
@@ -77,6 +94,13 @@ void process_attr(const string *tocomp, vector<Concordance::criteria*> *cr,
     }
 }
 
+// Counts the values of criteria cr_idx and following for one hit: splits
+// the value of criterion `cr_idx` in `multival` (one value per criterion)
+// at the MULTISEP of a multivalue attribute (into single bytes if MULTISEP
+// is empty) and calls process_attr() for each part, so that each
+// combination of parts of all criteria is counted. Values of other
+// criteria are used whole.
+//   tocomp: key built from the preceding criteria
 template <class FrqData>
 void combine_multivalue_attrs(const string *tocomp, vector<Concordance::criteria*> *cr,
                               FrqData* data, int cr_idx, vector<string> *multival) {

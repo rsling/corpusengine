@@ -1,11 +1,24 @@
 // Copyright (c) 1999-2013  Pavel Rychly, Milos Jakubicek
 
+// Implementation of the ranges interface (range.hh) for range files and of
+// create_ranges().
+//
+// A range file (`<structure>.rng`, also a subcorpus `.subc` file) is an
+// array of (begin, end) records of two signed 32-bit or 64-bit integers in
+// host byte order, ordered by begin position. A range nested in another
+// range of the same structure follows the outermost enclosing range and is
+// stored with a negated end. The whole file is memory-mapped.
+//
+// int_ranges implements ranges on such a file; whole_range and part_range
+// are its RangeStreams over all ranges and over selected ranges.
+
 #include "binfile.hh"
 #include "range.hh"
 #include "fromtof.hh"
 #include <cstdio>
 
 
+// One record of a range file.
 //IntType = int32_t, int64_t
 //    - have to be signed, negative end means it is a nested range
 template <class IntType>
@@ -16,19 +29,22 @@ struct rangeitem {
     rangeitem (IntType b, IntType e): beg(b), end(e) {}
 };
 
+// Returns the absolute value of `v`; used to get the end of a nested range.
 template <class IntType>
 IntType abs(IntType v)
 {
     return v < 0 ? -v : v;
 }
 
-//RngStorage = BinFile<rangeitem> 
+// The ranges of a range file.
+//RngStorage = MapBinFile<rangeitem<IntType> >
 template <class RngStorage>
 class int_ranges : public ranges {
 public:
     RngStorage rngf;
     typedef typename RngStorage::const_iterator rng_iter;
 
+    // Opens the range file `filename`; throws FileAccessError on failure.
     int_ranges (const std::string &filename)
         : rngf (filename) {}
     virtual ~int_ranges() {}
@@ -48,6 +64,8 @@ public:
 
 
 
+// RangeStream over consecutive records [curr, last) of an int_ranges file,
+// with nested ranges included in file order. Does not own the ranges.
 template <class IntRanges>
 class whole_range: public RangeStream {
 protected:
@@ -55,7 +73,11 @@ public:
     typename IntRanges::rng_iter curr, last;
     Position finval;
     int nestval;
+    // Stream over all ranges of `r`; its end marker is the end of the last
+    // range + 1.
+    //   nest: value returned by nesting()
     whole_range (IntRanges *r, int nest = 0);
+    // Stream over the records [`from`, `to`) with end marker `fin`.
     whole_range (typename IntRanges::rng_iter from, 
                  typename IntRanges::rng_iter to,
                  Position fin = 2000000000, int nest = 0);
@@ -74,17 +96,24 @@ public:
 };
 
 
+// RangeStream over the ranges of `rng` whose numbers the stream `pos`
+// yields. Owns `pos`, not `rng`.
 template <class IntRanges>
 class part_range: public RangeStream {
 protected:
-    NumOfPos curr;
+    NumOfPos curr;      // number of the current range
     IntRanges *rng;
     FastStream *pos;
     Position finval;
-    NumOfPos last;
+    NumOfPos last;      // min(number of ranges, pos->final())
     int nestval;
+    // Moves to the first number of `pos` >= `curr` (advancing `pos` if
+    // needed) and makes it current. Returns false at the end.
     bool locate();
 public:
+    // Stream over the ranges of `r` numbered by `p`; its end marker is the
+    // end of the last range of `r` + 1.
+    //   nest: value returned by nesting()
     part_range (IntRanges *r, FastStream *p, int nest = 0);
     ~part_range() {delete pos;}
     virtual bool next ();
@@ -247,6 +276,7 @@ Position whole_range<IntRanges>::find_end (Position pos)
 }
 
 //-------------------- part_range --------------------
+// Returns the smaller of `x` and `y`.
 template<class T>
 inline T mymin (T x, T y) { return x < y ? x : y; }
 

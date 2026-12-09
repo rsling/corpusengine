@@ -1,5 +1,11 @@
 //  Copyright (c) 2007-2020  Pavel Rychly, Milos Jakubicek
 
+// Aligned (parallel) corpora: the Corpus methods get_aligned,
+// get_aligned_level and map_aligned (corpus.hh), which open the corpora
+// listed in ALIGNED and map hits between them through their alignment
+// structures (ALIGNSTRUCT) and, with ALIGNDEF, alignment mapping files
+// (levels.hh).
+
 #include "corpus.hh"
 #include "frsop.hh"
 #include "levels.hh"

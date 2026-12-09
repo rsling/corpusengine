@@ -1,5 +1,11 @@
 //  Copyright (c) 1999-2026  Pavel Rychly, Milos Jakubicek
 
+// Context specifications (Concordance::context): the context classes that
+// compute a position from the KWIC or a collocation of the current line
+// (token offsets, structure boundaries, alignment segments, minimum and
+// maximum of two contexts) and prepare_context(), which builds a context
+// from a context string (syntax in conccrit.hh).
+
 #include "concord.hh"
 #include "levels.hh"
 #include <cstdlib>
@@ -9,8 +15,14 @@ using std::min;
 using std::max;
 
 //-------------------- simple_context --------------------
+// A context computed by a context_fun from a base position: the first
+// (`begin`) or last position of the range of the current line, i.e. of the
+// KWIC or, if `collnum` > 0, of that collocation (taken from the labels of
+// the stream). Owns the context_fun.
 class simple_context : public Concordance::context {
 public:
+    // Maps the base position `pos` to the context position; `size` is the
+    // length of the base range minus one (-1 for an empty range).
     class context_fun {
     public:
         virtual Position operator() (Position pos, NumOfPos size) = 0;
@@ -21,9 +33,14 @@ protected:
     int collnum;
     context_fun *fun;
 public:
+    //   b:    base on the first (true) or last position of the range
+    //   f:    function applied to the base position
+    //   coll: collocation number, 0 = KWIC
+    //   ch:   width in characters for "N#" contexts
     simple_context (bool b, context_fun *f, int coll=0, int ch=0) 
         : context(ch), begin(b), collnum(coll), fun(f) {}
     virtual ~simple_context () {delete fun;};
+    // Returns `fun` applied to the base position of the current line of `r`.
     virtual Position get (RangeStream *r);
 };
 
@@ -46,12 +63,14 @@ Position simple_context::get (RangeStream *r)
 
 //-------------------- ctx_* --------------------
 
+// Returns the base position unchanged.
 class ctx_identity : public simple_context::context_fun {
 public:
     ctx_identity () {}
     virtual Position operator() (Position pos, NumOfPos size) {return pos;}
 };
 
+// Adds the fixed offset `delta` to the base position.
 class ctx_add_pos : public simple_context::context_fun {
     int delta;
 public:
@@ -59,6 +78,11 @@ public:
     virtual Position operator() (Position pos, NumOfPos size) {return pos + delta;}
 };
 
+// Beginning of the structure `delta` structures after (negative: before)
+// the one containing the base position, clamped to the existing
+// structures; 15 tokens before the position if it lies outside the
+// structure. For an empty base range at the beginning of the found
+// structure, the structure containing the previous position is used.
 class ctx_struct_beg : public simple_context::context_fun {
     ranges *rng;
     int delta;
@@ -81,6 +105,11 @@ public:
     }
 };
 
+// Last position of the structure `delta` structures after (negative:
+// before) the one containing the base position, clamped to the existing
+// structures; 15 tokens after the position if it lies outside the
+// structure. For an empty base range at the end of the found structure,
+// the structure containing the next position is used.
 class ctx_struct_end : public simple_context::context_fun {
     ranges *rng;
     int delta;
@@ -103,12 +132,19 @@ public:
     }
 };
 
+// First (`begin`) or last position of the alignment segment (ALIGNSTRUCT)
+// of corpus `to_corp` at or after the base position. If aligned corpus `fc`
+// has an ALIGNDEF mapping to `to_corp`, the segment range is widened to all
+// segments that the mapping changes together; past the end of the mapping
+// the corpus size is returned. Owns `map`.
 class ctx_aligned : public simple_context::context_fun {
     Corpus *to_corp;
     Structure *to_align;
     MLTStream *map;
     bool begin;
 public:
+    //   fc: registry name of the aligned corpus
+    //   tc: corpus of the concordance
     ctx_aligned (const char *fc, Corpus *tc, bool begin)
         : to_corp (tc), map (NULL), begin (begin) {
         to_align = to_corp->get_struct(to_corp->get_conf("ALIGNSTRUCT"));
@@ -145,6 +181,8 @@ public:
 
 //-------------------- max,min_context --------------------
 
+// The larger of the positions of two contexts; used to limit a structure
+// context with N < 0 to maxctx tokens.
 class max_context: public Concordance::context 
 {
     Concordance::context *ctx1;
@@ -158,6 +196,8 @@ public:
     }
 };
 
+// The smaller of the positions of two contexts; used to limit a structure
+// context with N > 0 to maxctx tokens. Owns both contexts.
 class min_context: public Concordance::context 
 {
     Concordance::context *ctx1;

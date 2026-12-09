@@ -1,5 +1,17 @@
 %{
 //  Copyright (c) 2016-2026 Radoslav Rabara, Ondrej Herman, Milos Jakubicek
+
+// Bison grammar of the regular-expression optimizer (see regexopt.hh),
+// compiled to regexopt.cc. It contains:
+//   - a hand-written lexer (yylex) that splits a regular expression into
+//     characters, bracket expressions, quantifiers and other tokens;
+//   - a grammar that builds a syntax tree of Node objects
+//     (regexoptwalker.cc, included below) for the parts of the pattern
+//     that matter for the optimization: alternatives, concatenations,
+//     repetitions and runs of known characters;
+//   - optimize_regex, which parses a pattern and lets TreeWalker turn the
+//     tree into a stream of candidate IDs.
+// The parser keeps its state in global variables and is not reentrant.
 %}
 
 %define api.prefix {regexopt}
@@ -22,34 +34,52 @@
 using namespace std;
 #include "regexoptwalker.cc"
 
-string pattern;
-size_t pos;
-string regexoptErrMsg;
+string pattern;         // the pattern being parsed
+size_t pos;             // byte offset of the lexer in `pattern`
+string regexoptErrMsg;  // message of the last parse error
 
 extern "C" {
      int yyparse(void);
      int yylex(void);
+     // Stores `msg` with the current character position (1-based) in
+     // regexoptErrMsg.
      void yyerror(const char *msg) {
         ostringstream oss;
         oss << "regex optimization parsing error at position " << utf8pos(pattern.c_str(), pos) << ": " << msg;
         regexoptErrMsg = oss.str();
      }
+     // Tells the parser that there is no further input.
      int yywrap() {
         return 1;
      }
 
 }
 
-Node *root;
+Node *root;  // syntax tree of the last parsed pattern
 
 %}
 
 
+/* Semantic values: strings of character tokens (allocated with new[]) and
+   syntax tree nodes. */
 %union {
     const char *str;
     Node *node;
 }
 
+/* Tokens produced by yylex:
+     ENUM         bracket expression, e.g. "[a-z]"
+     ESC          backslash and metacharacter, e.g. "\."
+     NOMETA       any other single (UTF-8) character
+     BACKREF      backslash and digit
+     SPECIAL      backslash and another character, e.g. "\w"
+     ZEROANDMORE  "{0}", "{0,}", "{0,n}" or "{,n}"
+     ONEANDMORE   "{1}", "{1,}" or "{1,n}"
+     MORETHANONE  "{m}", "{m,}" or "{m,n}" with m >= 2
+   The rest are the single metacharacters. The grammar does not use
+   LBRACE, RBRACE, LBRACKET and RBRACKET (a "{" or "[" that does not start
+   a quantifier or bracket expression), so they make the parse fail.
+   BISON_OLD_ERR replaces the error token with old bison versions. */
 %token ENUM ESC NOMETA BACKREF SPECIAL
 %token ONEANDMORE ZEROANDMORE MORETHANONE
 %token QUEST STAR PLUS CARET DOLLAR
@@ -69,6 +99,8 @@ Node *root;
 %%
 
 
+/* The whole pattern. Stores its tree in `root`; an OR node with a single
+   alternative is replaced by that alternative. */
 program:
     regex
     {
@@ -82,6 +114,9 @@ program:
     }
 ;
 
+/* Alternatives separated by "|" at the top level (regex) or inside
+   parentheses (nested). Value: an OR node with one AND node per
+   alternative. */
 regex:
     regAlt
     {
@@ -94,6 +129,8 @@ regex:
     }
 ;
 
+/* One alternative: a concatenation of parts. Value: an AND node with one
+   child per part. */
 regAlt:
     regPart
     {
@@ -106,6 +143,9 @@ regAlt:
     }
 ;
 
+/* A term with an optional quantifier. Value: the term; a TWO node for
+   "{m,...}" with m >= 2; a ONE node for "+" and "{1,...}"; a separator
+   for "?", "*" and "{0,...}", since the term may then be absent. */
 regPart:
     regTerm
     {
@@ -126,6 +166,10 @@ regPart:
     }
 ;
 
+/* A single term. Value: for a group, its OR node (or its only
+   alternative); a separator for "()"; a STR node for a bracket
+   expression (isRegex true) or a character; a separator for the
+   separator tokens. */
 regTerm:
     LPAREN nested RPAREN
     {
@@ -157,6 +201,7 @@ regTerm:
     }
 ;
 
+/* A literal or escaped character. Value: its string from the lexer. */
 reStr:
     NOMETA
     {
@@ -168,6 +213,8 @@ reStr:
     }
 ;
 
+/* Tokens that match unknown text and interrupt a run of known
+   characters. */
 separator:
     DOT
 |   CARET
@@ -176,6 +223,8 @@ separator:
 |   SPECIAL
 ;
 
+/* Quantifiers requiring at least one occurrence (repetOne) or allowing
+   none (repetZero). */
 repetOne:
     PLUS
 |   ONEANDMORE
@@ -219,14 +268,19 @@ FastStream *optimize_regex (WordList *attr, const char *regexPattern, const char
     return f;
 }
 
+// Returns the byte at the lexer position.
 char currChar() {
      return pattern[pos];
 }
 
+// Returns whether `c` is an ASCII digit.
 bool isNumber(char c) {
     return c >= '0' && c <= '9';
 }
 
+// If a POSIX character class such as "[:alpha:]" starts at the lexer
+// position, moves the position past it and returns true; otherwise
+// returns false.
 bool tryToReadCharClass() {
     if (pos+1 < pattern.size() && pattern[pos+1] == ':') {
         const int n = 12;
@@ -247,6 +301,9 @@ bool tryToReadCharClass() {
 #define REGEXOPTerror BISON_OLD_ERR
 #endif
 
+// Reads the decimal number at the lexer position, moves past it and
+// returns its value. Returns the error token (and sets regexoptErrMsg) if
+// there is no digit at the position.
 int parseNumber() {
     if (!isNumber(currChar())) {
         regexoptErrMsg = "invalid number";
@@ -260,11 +317,20 @@ int parseNumber() {
     return atoi(numStr.c_str());
 }
 
+// Returns whether `c` starts a UTF-8 character (is no continuation byte).
 inline bool is_utf8char_begin (const unsigned char c)
 {
     return (c & 0xc0) != 0x80;
 }
 
+// Returns the next token of `pattern` from the lexer position, or 0 at the
+// end. For ENUM, ESC and NOMETA, sets yylval.str to the token text,
+// allocated with new[] and freed by the grammar. A "[" starts an ENUM if a
+// "]" follows after at least one character (POSIX classes and "\]" are
+// skipped in the search); a "{" starts a quantifier token if it has the
+// form of one; otherwise both are returned as single metacharacters. A
+// backslash forms BACKREF, ESC or SPECIAL with the next character. A
+// NOMETA token is one whole UTF-8 character.
 int yylex() {
     if (pos == pattern.size()) {
         return 0;

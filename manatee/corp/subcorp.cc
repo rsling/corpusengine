@@ -1,5 +1,9 @@
 //  Copyright (c) 2002-2026  Pavel Rychly, Milos Jakubicek
 
+// Subcorpora (subcorp.hh): class SubCorpus, the attribute wrapper
+// SubCorpPosAttr that gives subcorpus statistics, and the functions that
+// create, find and merge .subc files.
+
 #include "subcorp.hh"
 #include "frsop.hh"
 #include "cqpeval.hh"
@@ -11,6 +15,10 @@
 #include <memory>
 #include <algorithm>
 
+// Passes on the pairs of `it` whose position lies inside a range of `rs`.
+// get_delta() returns the number of positions outside the ranges before
+// the current one, so that peek_pos() - get_delta() numbers the subcorpus
+// positions from 0. Owns `it` and `rs`.
 class FilterIDPosIterator: public IDPosIterator {
     IDPosIterator *it;
     RangeStream *rs;
@@ -26,6 +34,9 @@ public:
     int peek_id() {return it->peek_id();}
     bool end() {return is_end || it->end();}
 protected:
+    // Advances `rs` to the range that ends after the current position and
+    // `it` to the first position inside it; sets `is_end` after the last
+    // range.
     void locate() {
         if (it->end())
             return;
@@ -108,6 +119,7 @@ WordList *SubCorpus::get_wordlist (const string &path) {
 }
 
 
+// True if `path` exists and is a directory.
 static inline bool isDir (const char *path)
 {
     struct stat st;
@@ -184,6 +196,10 @@ void find_subcorpora (const char *subcdir,
 
 // -------------------SubCorpPosAttr -----------------------
 
+// A positional attribute of a subcorpus (see createSubCorpPosAttr in
+// posattr.hh): forwards everything to the full-corpus attribute `attr`,
+// which it owns, except the statistics, which are read from the files
+// `subcpath` + name (`freq_path`).
 class SubCorpPosAttr : public PosAttr
 {
     PosAttr *attr;
@@ -219,6 +235,9 @@ public:
             {return attr->regexp2strids (pat, ignorecase, filter_pat);}
     virtual NumOfPos size() {return attr->size();}
     // non-forwarding methods follow
+    // Returns statistics `frqtype` of the subcorpus; for a complement
+    // subcorpus, those of the full corpus minus those stored for the
+    // subcorpus.
     virtual Frequency *get_stat (const char *frqtype) {
         Frequency *freq = ::get_stat(get_freqpath(), frqtype);
         if (complement)

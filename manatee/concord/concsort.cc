@@ -1,5 +1,10 @@
 //  Copyright (c) 1999-2024  Pavel Rychly, Milos Jakubicek
 
+// Sorting of concordances: sort() by criteria, reverse(), count_sort() and
+// relfreq_sort() by frequencies in a context range, linegroup_sort() and
+// set_sorted_view(). Sorting reorders the view; the lines themselves stay
+// in place.
+
 #include "concord.hh"
 #include "conccrit.hh"
 #include "regpref.hh"
@@ -11,6 +16,7 @@ using namespace std;
 // ==================== Concordance::sort ====================
 typedef pair<vector<string>,ConcIndex> PVI;
 typedef vector<PVI> VSI;
+// Compares pairs (sort key, line number) by the key only.
 template <class P>
 struct compare_first_only {
     inline bool operator() (const P &x, const P &y)
@@ -84,12 +90,16 @@ void Concordance::sort (const char *crit, bool uniq)
 
 
 // ==================== Concordance::count_sort ====================
+// Frequency scores of the values of attribute `pa` in the range from
+// context `beg` to `end` of the current line of `concrs`, for count_sort()
+// and relfreq_sort(). Owns the contexts, not the stream.
 class count_crit {
     PosAttr *pa;
     RangeStream *concrs;
     Concordance::context *beg;
     Concordance::context *end;
 public:
+    // Throws AttrNotFound for an unknown attribute `attr`.
     count_crit (RangeStream *concrs, Corpus *corp, const string &attr,
                 const char *ctxbeg, const char *ctxend)
         : pa (corp->get_attr(attr)), concrs (concrs),
@@ -101,6 +111,9 @@ public:
         delete beg;
         delete end;
     }
+    // Returns minus the mean of log(corpus frequency + 1) of the values in
+    // the range, counting only values matching `only` if it is given; 0 if
+    // the range is empty or nothing matches.
     double count_freq (regexp_pattern *only)
     {
         Position b = beg->get (concrs);
@@ -129,6 +142,8 @@ public:
         } else 
             return 0.0;
     }
+    // Returns minus the mean of `score` (value ID -> score) over the
+    // values in the range, skipping values with score 0; 0 if none is left.
     double count_score (map<int,double> &score)
     {
         Position b = beg->get (concrs);
@@ -149,6 +164,7 @@ public:
         } else 
             return 0.0;
     }
+    // Adds 1 to `score` for each value in the range.
     void prepare_score (map<int,double> &score)
     {
         Position b = beg->get (concrs);

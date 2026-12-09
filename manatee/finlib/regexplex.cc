@@ -1,9 +1,15 @@
 // Copyright (c) 1999-2023  Pavel Rychly, Milos Jakubicek
 
+// Implementation of regexp2ids() and regexp2strids() (declared in
+// regexplex.hh) and the generators that filter IDs by a regular expression.
+
 #include <finlib/regexplex.hh>
 #include <algorithm>
 #include <iostream>
 
+// Generator of the IDs from `li` whose values in `l` match `p` (with
+// `negative`: do not match). Owns `li` and `p`, not `l`. size() is the size
+// of `li`, an upper bound.
 class regexp2idsStream : public Generator<int>
 {
 protected:
@@ -13,6 +19,8 @@ protected:
     int currid;
     bool finished;
     bool negative;
+    // Advances `lexit` to the next accepted ID and stores it in `currid`;
+    // sets `finished` if there is none.
     void locate () {
         finished = true;
         while (!lexit->end()) {
@@ -38,6 +46,8 @@ public:
     virtual ~regexp2idsStream() {delete lexit; delete pat;}
 };
 
+// IdStrGenerator of the (ID, value) pairs from `li` whose values match `p`
+// (with `negative`: do not match). Owns `li` and `p`, not `l`.
 class regexp2idstrStream : public IdStrGenerator
 {
 protected:
@@ -48,6 +58,8 @@ protected:
     std::string currstr;
     bool finished;
     bool negative;
+    // Reads pairs from `lexit` until one is accepted and stores it in
+    // `currid` and `currstr`; sets `finished` if there is none.
     void locate () {
         finished = true;
         while (!lexit->end()) {

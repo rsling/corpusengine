@@ -1,5 +1,8 @@
 // Copyright (c) 2001-2019  Pavel Rychly, Milos Jakubicek, Pavel Smerk
 
+// Implementation of the lexicon writers write_lexicon, write_unique_lexicon
+// and write_fsalex and of make_lex_srt_file() (declared in writelex.hh).
+
 #ifdef USE_CREATEFILE
 #undef USE_CREATEFILE
 #endif
@@ -145,6 +148,8 @@ int write_lexicon::pop_added_load()
     return 0;
 }
 
+// Orders IDs by their values in lexicon `lex` (strcmp()). Does not own
+// `lex`.
 struct compare_lex_items {
     lexicon *lex;
     compare_lex_items (lexicon *l) :lex (l) {}

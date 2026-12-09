@@ -1,3 +1,6 @@
+// Implementation of the file-system helper declared in util.hh
+// (checked_rename).
+
 #include "util.hh"
 #include <unistd.h>
 #include <string.h>

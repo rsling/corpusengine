@@ -1,5 +1,11 @@
 //  Copyright (c) 1999-2020  Pavel Rychly, Milos Jakubicek
 
+// Core of class Corpus (corpus.hh): opening and caching positional
+// attributes and structures, the corpus configuration options it reads,
+// INFO and sizes, word lists; also the function wordlist() that computes
+// word lists and manatee_version(). Structures, alignment and statistics
+// are in struct.cc, calign.cc and corpstat.cc.
+
 #include "config.hh"
 #include "subcorp.hh"
 #include "dynattr.hh"
@@ -14,6 +20,15 @@
 
 using namespace std;
 
+// Creates the dynamic attribute described by the attribute options `ao`
+// (DYNAMIC, DYNLIB, FUNTYPE, ARG1, ARG2, DYNTYPE, LOCALE, TRANSQUERY).
+//   apath: path of its data files (PATH + name)
+//   n:     attribute name
+//   from:  the source attribute (FROMATTR)
+//   ownedByCorpus: `from` belongs to the corpus and is not freed with the
+//          dynamic attribute
+// If the files `apath`.regex exist, they are opened as the regex
+// optimization index of the attribute. Returns the new attribute.
 inline PosAttr *createDynAttr (CorpInfo::MSS &ao, const string &apath, 
                                const string &n, PosAttr *from,
                                bool ownedByCorpus = true)
@@ -231,6 +246,8 @@ WordList *Corpus::get_wordlist (const string &path)
     return ::get_wordlist (path, "", name, get_conf("LOCALE"), get_conf("ENCODING"));
 }
 
+// A word list item. Ordered by descending frequency, so that a heap of
+// items keeps the least frequent one at the front.
 struct freqitem {
     double freq;
     int id;
@@ -240,6 +257,11 @@ struct freqitem {
     }
 };
 
+// Offers item `id`/`str` with frequency `frq` to the word list in `out`, a
+// heap of at most `wlmaxitems` items: if `frq` is within the limits
+// `wlminfreq` and `wlmaxfreq` (0: no maximum), counts the item in
+// `out_count` and `out_total_frq` and keeps it if it is among the
+// `wlmaxitems` most frequent ones so far.
 inline void get_top (vector<freqitem> &out, int id, const string &str, NumOfPos frq, NumOfPos &out_count,
                      NumOfPos &out_total_frq, NumOfPos wlminfreq, NumOfPos wlmaxfreq, NumOfPos wlmaxitems)
 {

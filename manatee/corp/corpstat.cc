@@ -1,5 +1,23 @@
 //  Copyright (c) 1999-2020  Pavel Rychly, Milos Jakubicek
 
+// Computation of per-value frequency statistics of an attribute, written
+// to files next to the attribute (in SUBCPATH for a subcorpus) and read
+// back through WordList::get_stat:
+//   Corpus::compile_frq   .frq   number of occurrences
+//   Corpus::compile_docf  .docf  number of documents (structures)
+//                                containing the value
+//   Corpus::compile_arf   .arf   average reduced frequency: with v = N / f,
+//                                the sum over the distances d between
+//                                consecutive occurrences of min (d, v) / v
+//   Corpus::compile_aldf  .aldf  average logarithmic distance frequency:
+//                                2 ^ -(sum over d of d/N * log2 (d/N))
+//   Corpus::compile_star  .star  average of a numeric structure attribute
+//                                over the documents containing the value
+// (N: corpus size, f: frequency; the distance from the last occurrence
+// around the end to the first one counts too.) Values of multivalue
+// attributes are also counted for each of their parts. The file also has
+// calc_average_structattr.
+
 #include "corpus.hh"
 #include "config.hh"
 #include "util.hh"
@@ -14,26 +32,38 @@
 #include <cstring>
 #include <functional>
 
+// Document frequency counter of one value.
 struct DocFreq {
-    NumOfPos freq, docnum;
+    NumOfPos freq, docnum;  // documents counted; number of the last one
     DocFreq () : freq(0), docnum(0) {}
     operator NumOfPos() const {return freq;}
 };
 
+// Accumulator for the average structure attribute value of one value.
 struct StarFreq {
-    double sum;
-    NumOfPos freq, docnum;
+    double sum;             // sum of the numeric attribute values
+    NumOfPos freq, docnum;  // documents with a numeric value; last document
     StarFreq () : sum(0.0), freq(0), docnum(0) {}
+    // Returns the average, 0 if no document had a numeric value.
     operator float() const {return (freq ? sum/double(freq) : 0);}
 };
 
+// Accumulator for ARF and ALDF of one value.
 struct RedFreq { // Reduced Frequency
     double sum;
-    Position prev, first;
+    Position prev, first;   // last and first occurrence, -1 if none yet
     RedFreq () : sum(0.0), prev(-1), first(-1) {}
     operator float() const {return sum;}
 };
 
+// Writes the statistic of every ID to the file `path`, converting the
+// FreqArray elements to ValueType. If a value exceeds the range of
+// ValueType, the whole file is written as Value64Type to `path`64
+// instead. Files are written as .tmp files and renamed at the end.
+//   size:   number of IDs (elements of `freqs`)
+//   freqs:  the statistics, indexed by ID; deleted by this function
+//   mapsize, mapid: if mapid is not NULL, element i is stored under ID
+//           mapid[i] in an array of mapsize elements; mapid is deleted
 template <typename FreqArray, typename ValueType, typename Value64Type>
 void write_freqs (NumOfPos size, const string &path, FreqArray *freqs, int mapsize, MapBinFile<uint32_t> *mapid) {
     ToFile<ValueType> *freqfile = new ToFile<ValueType> (path + ".tmp");
@@ -67,6 +97,13 @@ void write_freqs (NumOfPos size, const string &path, FreqArray *freqs, int mapsi
     delete mapid;
 }
 
+// Opens the word list for which statistics are computed: normally the
+// positional attribute `attr` of `c` (owned by the corpus), with the
+// multivalue map prepared for MULTIVALUE attributes. In the Sketch Engine
+// build, `attr` may also be an n-gram list ("*.ngr"), "WSCOLLOC" or
+// "TERM"; these word lists are new objects.
+//   mapsize, mapid: set for n-gram lists only (see write_freqs)
+//   shouldDelete:   set to whether the caller must delete the result
 WordList * open_attr (const char *attr, Corpus *c, int *mapsize,
                       MapBinFile<uint32_t> **mapid, bool *shouldDelete) {
 #ifdef SKETCH_ENGINE

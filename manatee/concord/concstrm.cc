@@ -1,19 +1,32 @@
 //  Copyright (c) 1999-2016  Pavel Rychly, Milos Jakubicek
 
+// ConcStream, the RangeStream over the lines of a concordance returned by
+// Concordance::RS().
+
 #include "concord.hh"
 
+// RangeStream over the lines [curr, endidx) of a concordance, counted in the
+// view if `useview`. Its ranges are the KWIC ranges; its labels are the
+// collocations (i = beginning, -i = end of collocation i) and the line
+// group (Concordance::lngroup_labidx). find_beg() and find_end() search
+// binarily and so assume ranges in corpus order. Does not own the
+// concordance.
 class ConcStream : public RangeStream {
     Concordance *conc;
     bool useview;
     ConcIndex curr, endidx;
-    Position finval;
+    Position finval; // corpus size
 public:
+    //   beg, end: lines (view indices with a view) to stream; end 0 means
+    //             up to the last line
     ConcStream (Concordance *conc, bool useview = false,
                 ConcIndex beg = 0, ConcIndex end = 0);
     virtual ~ConcStream () {}
     virtual bool next () {return ++curr < endidx;}
     virtual Position peek_beg () const;
     virtual Position peek_end () const;
+    // Move forward to the first line whose KWIC begins (find_beg) or ends
+    // (find_end) at or after `pos`; return its KWIC beginning.
     virtual Position find_beg (Position pos);
     virtual Position find_end (Position pos);
     virtual NumOfPos rest_min () const {return endidx - curr;}
@@ -24,6 +37,8 @@ public:
     virtual void add_labels (Labels &lab) const;
     virtual bool end() const {return curr >= endidx;}
 protected:
+    // Line number of stream index `pos` (-1: the current one), mapped
+    // through the view if it is used.
     virtual Position get_curr (Position pos = -1) const;
 };
 

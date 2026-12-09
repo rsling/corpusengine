@@ -1,5 +1,9 @@
 // Copyright (c) 2016-2026  Milos Jakubicek
 
+// Implementation of the word lists declared in wordlist.hh, plus
+// CustomFrequency (statistics read from files) and WordListWithLexAndRev
+// (the word list returned by get_wordlist).
+
 #include "wordlist.hh"
 #include "revit.hh"
 #include <set>
@@ -7,6 +11,8 @@
 using std::unordered_set;
 using std::unordered_map;
 
+// Grows the malloc'ed buffer `ptr` of `allocsize` bytes to at least
+// `needed` bytes. Throws MemoryAllocationError, naming `where`, on failure.
 inline void ensuresize (char *&ptr, int &allocsize, int needed,
                         const char *where)
 {
@@ -18,6 +24,7 @@ inline void ensuresize (char *&ptr, int &allocsize, int needed,
     ptr = p;
 }
 
+// The strings handed out by locale2c_str.
 static std::set<string> locale_strings;
 
 const char *locale2c_str (const string &locale)
@@ -25,6 +32,7 @@ const char *locale2c_str (const string &locale)
     return (*locale_strings.insert (locale).first).c_str();
 }
 
+// The strings handed out by encoding2c_str.
 static std::set<string> encoding_strings;
 
 const char *encoding2c_str (const string &encoding)
@@ -32,11 +40,14 @@ const char *encoding2c_str (const string &encoding)
     return (*encoding_strings.insert (encoding).first).c_str();
 }
 
+// Statistic read from the memory-mapped file `freqpath`.`n`, an array of
+// Format values indexed by ID.
 template <class Format>
 class CustomFrequency : public Frequency {
     string name;
     MapBinFile<Format> freqfile;
 public:
+    // Throws FileAccessError if the file does not exist.
     CustomFrequency(const char *freqpath, const char *n):
         name (n), freqfile (string(freqpath) + "." + name) {}
     double freq (int id) {return freqfile[id];}
@@ -155,6 +166,9 @@ IdStrGenerator* WLWL::dump_str() {return lex->pref2strids("");}
 
 // --------------------- WordListWithLexAndRev ---------------------
 
+// Stand-alone word list with a lexicon and a reverse index at the same
+// path, created by get_wordlist (see there for the parameters). Owns
+// complement_wordlist.
 class WordListWithLexAndRev : public WordListWithLex
 {
 protected:
@@ -167,9 +181,13 @@ public:
                            const string &enc, bool subcorp, WordList *complement_wordlist)
         : WordListWithLex (path, freqpath, name, loc, enc), rev (path), is_subcorp(subcorp), complement_wordlist(complement_wordlist) {}
     virtual FastStream *id2poss (int id) {return rev.id2poss (id);}
+    // Builds the (position, ID) sequence from the reverse index.
     virtual IDPosIterator *idposat (Position pos) {
         return new IDPosIteratorFromRevs<WordList> (this, pos);
     }
+    // Counts "frq" in the reverse index unless this is a subcorpus word
+    // list; other statistics come from files. For a complement, returns
+    // the whole-corpus statistic minus this one.
     virtual Frequency* get_stat(const char *frqtype) {
         if (!is_subcorp && !strcmp(frqtype, "frq"))
             return new RevCntFreq<map_colldelta_revidx> (this, &rev);

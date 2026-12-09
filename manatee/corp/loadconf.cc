@@ -67,7 +67,7 @@
 
 
 /* First part of user prologue.  */
-#line 3 "corpconf.y"
+#line 19 "corpconf.y"
 
 #include <fstream>
 #include <iostream>
@@ -79,16 +79,20 @@
 
 using namespace std;
 
+// The node that options are currently added to: the corpus node, or the
+// node of the definition whose { } block is being parsed.
 CorpInfo* result;
 
-string s;
-static size_t pos;
-static size_t lineno;
-string fname;
-string corpConfErrMsg;
+string s;               // content of the file being parsed
+static size_t pos;      // lexer position in `s`
+static size_t lineno;   // current line number, from 1
+string fname;           // path of the file being parsed
+string corpConfErrMsg;  // message of the last syntax error
 
 const int errorCtxLen = 30; // length of printed context
 
+// Returns the text before the error position for an error message: up to
+// `errorCtxLen` characters, cut at the start of the line if that is closer.
 string errorLeftCtx() {
     size_t ctxStart = 0;
     if (pos > errorCtxLen) {
@@ -105,6 +109,8 @@ string errorLeftCtx() {
     return u;
 }
 
+// Returns the text from the error position for an error message: up to
+// `errorCtxLen` characters, cut at the end of the line if that is closer.
 string errorRightCtx() {
     size_t ctxLen = s.size() - pos;
     if (pos+errorCtxLen < s.size()) {
@@ -117,6 +123,8 @@ string errorRightCtx() {
     return s.substr(pos, ctxLen);
 }
 
+// Stores the error message for error `s` in `corpConfErrMsg`: file name,
+// line number and the context, with "<*>" marking the error position.
 void setErrorMsg(const char *s) {
     stringstream ss;
     ss << "error '" << s << "' while parsing corp conf " << fname
@@ -128,15 +136,17 @@ void setErrorMsg(const char *s) {
 extern "C" {
      int yyparse(void);
      int yylex(void);
+     // Called by the parser on a syntax error; records the message.
      void yyerror(const char* s) {
          setErrorMsg(s);
      }
+     // Returns 1 (no further input), like a flex yywrap function.
      int corpconfwrap() {
         return 1;
      }
 }
 
-#line 140 "loadconf.cc"
+#line 150 "loadconf.cc"
 
 # ifndef YY_CAST
 #  ifdef __cplusplus
@@ -196,12 +206,12 @@ extern int yydebug;
 #if ! defined YYSTYPE && ! defined YYSTYPE_IS_DECLARED
 union YYSTYPE
 {
-#line 72 "corpconf.y"
+#line 100 "corpconf.y"
 
     CorpInfo* ci;
     const char* val;
 
-#line 205 "loadconf.cc"
+#line 215 "loadconf.cc"
 
 };
 typedef union YYSTYPE YYSTYPE;
@@ -629,8 +639,8 @@ static const yytype_int8 yytranslate[] =
 /* YYRLINE[YYN] -- Source line where rule number YYN was defined.  */
 static const yytype_uint8 yyrline[] =
 {
-       0,    92,    92,    92,    98,   100,   101,   102,   106,   112,
-     118,   127,   135,   136,   140,   146,   150,   154,   158
+       0,   126,   126,   126,   133,   135,   136,   137,   144,   150,
+     156,   167,   179,   180,   184,   190,   197,   201,   205
 };
 #endif
 
@@ -1212,39 +1222,39 @@ yydestruct (const char *yymsg,
   switch (yykind)
     {
     case YYSYMBOL_PATH: /* PATH  */
-#line 85 "corpconf.y"
+#line 118 "corpconf.y"
             { delete[] ((*yyvaluep).val); }
-#line 1218 "loadconf.cc"
+#line 1228 "loadconf.cc"
         break;
 
     case YYSYMBOL_ATTR: /* ATTR  */
-#line 85 "corpconf.y"
+#line 118 "corpconf.y"
             { delete[] ((*yyvaluep).val); }
-#line 1224 "loadconf.cc"
+#line 1234 "loadconf.cc"
         break;
 
     case YYSYMBOL_STR: /* STR  */
-#line 85 "corpconf.y"
+#line 118 "corpconf.y"
             { delete[] ((*yyvaluep).val); }
-#line 1230 "loadconf.cc"
+#line 1240 "loadconf.cc"
         break;
 
     case YYSYMBOL_statement: /* statement  */
-#line 84 "corpconf.y"
+#line 117 "corpconf.y"
             { delete ((*yyvaluep).ci); }
-#line 1236 "loadconf.cc"
+#line 1246 "loadconf.cc"
         break;
 
     case YYSYMBOL_outerBlock: /* outerBlock  */
-#line 84 "corpconf.y"
+#line 117 "corpconf.y"
             { delete ((*yyvaluep).ci); }
-#line 1242 "loadconf.cc"
+#line 1252 "loadconf.cc"
         break;
 
     case YYSYMBOL_value: /* value  */
-#line 85 "corpconf.y"
+#line 118 "corpconf.y"
             { delete[] ((*yyvaluep).val); }
-#line 1248 "loadconf.cc"
+#line 1258 "loadconf.cc"
         break;
 
       default:
@@ -1515,88 +1525,88 @@ yyreduce:
   switch (yyn)
     {
   case 2: /* $@1: %empty  */
-#line 92 "corpconf.y"
+#line 126 "corpconf.y"
     {
         result = new CorpInfo();
     }
-#line 1523 "loadconf.cc"
+#line 1533 "loadconf.cc"
     break;
 
   case 8: /* statement: KW_ATTRIBUTE value  */
-#line 107 "corpconf.y"
+#line 145 "corpconf.y"
     {
         (yyval.ci) = new CorpInfo();
         result->attrs.push_back (std::pair<std::string,CorpInfo*>((yyvsp[0].val), (yyval.ci)));
         delete [] (yyvsp[0].val);
     }
-#line 1533 "loadconf.cc"
+#line 1543 "loadconf.cc"
     break;
 
   case 9: /* statement: KW_STRUCTURE value  */
-#line 113 "corpconf.y"
+#line 151 "corpconf.y"
     {
         (yyval.ci) = new CorpInfo();
         result->structs.push_back (std::pair<std::string,CorpInfo*>((yyvsp[0].val), (yyval.ci)));
         delete [] (yyvsp[0].val);
     }
-#line 1543 "loadconf.cc"
+#line 1553 "loadconf.cc"
     break;
 
   case 10: /* statement: KW_PROCESS value  */
-#line 119 "corpconf.y"
+#line 157 "corpconf.y"
     {
         (yyval.ci) = new CorpInfo();
         result->procs.push_back (std::pair<std::string,CorpInfo*>((yyvsp[0].val), (yyval.ci)));
         delete [] (yyvsp[0].val);
     }
-#line 1553 "loadconf.cc"
+#line 1563 "loadconf.cc"
     break;
 
   case 11: /* outerBlock: statement  */
-#line 128 "corpconf.y"
+#line 168 "corpconf.y"
     {
         (yyval.ci) = result;
         result = (yyvsp[0].ci);
     }
-#line 1562 "loadconf.cc"
+#line 1572 "loadconf.cc"
     break;
 
   case 13: /* line: outerBlock LBRACE NL block RBRACE  */
-#line 137 "corpconf.y"
+#line 181 "corpconf.y"
     {
         result = (yyvsp[-4].ci);
     }
-#line 1570 "loadconf.cc"
+#line 1580 "loadconf.cc"
     break;
 
   case 14: /* line: ATTR value  */
-#line 141 "corpconf.y"
+#line 185 "corpconf.y"
     {
         result->opts[(yyvsp[-1].val)] = (yyvsp[0].val);
         delete [] (yyvsp[-1].val);
         delete [] (yyvsp[0].val);
     }
-#line 1580 "loadconf.cc"
+#line 1590 "loadconf.cc"
     break;
 
   case 16: /* value: PATH  */
-#line 151 "corpconf.y"
+#line 198 "corpconf.y"
     {
         (yyval.val) = (yyvsp[0].val);
     }
-#line 1588 "loadconf.cc"
+#line 1598 "loadconf.cc"
     break;
 
   case 17: /* value: STR  */
-#line 155 "corpconf.y"
+#line 202 "corpconf.y"
     {
         (yyval.val) = (yyvsp[0].val);
     }
-#line 1596 "loadconf.cc"
+#line 1606 "loadconf.cc"
     break;
 
   case 18: /* value: KW_AT PATH  */
-#line 159 "corpconf.y"
+#line 206 "corpconf.y"
     {
         char* c = new char[strlen((yyvsp[0].val))+2];
         c[0] = '@';
@@ -1605,11 +1615,11 @@ yyreduce:
         delete [] (yyvsp[0].val);
         (yyval.val) = c;//"@" + $2;
     }
-#line 1609 "loadconf.cc"
+#line 1619 "loadconf.cc"
     break;
 
 
-#line 1613 "loadconf.cc"
+#line 1623 "loadconf.cc"
 
       default: break;
     }
@@ -1833,21 +1843,26 @@ yyreturnlab:
   return yyresult;
 }
 
-#line 169 "corpconf.y"
+#line 216 "corpconf.y"
 
 
+// Returns the character at the lexer position.
 char corpconfCurrChar() {
      return s[pos];
 }
 
+// True for an ASCII letter.
 bool corpconfIsAlpha(char c) {
      return ('a' <= c && c <= 'z') || ('A' <= c && c <= 'Z');
 }
 
+// True for an ASCII digit.
 bool corpconfIsNumber(char c) {
      return '0' <= c && c <= '9';
 }
 
+// If `keyword` follows at the lexer position and is not followed by a
+// letter (nor by the end of the file), moves past it and returns true.
 bool tryToReadKeyword(string keyword) {
      size_t end = pos + keyword.size();
      if (end < s.size() && s.substr(pos, keyword.size()) == keyword && !corpconfIsAlpha(s[end])) {
@@ -1857,6 +1872,7 @@ bool tryToReadKeyword(string keyword) {
      return false;
 }
 
+// Returns a copy of `str` allocated with new[].
 char* copyStr(string str) {
     char* cstr = new char[str.size()+1];
     str.copy(cstr, str.size());
@@ -1864,6 +1880,12 @@ char* copyStr(string str) {
     return cstr;
 }
 
+// The lexer: returns the next token of `s` from the lexer position and
+// sets `yylval` for tokens with a value (a new[] string). Skips blanks and
+// comments and counts lines. Returns 0 at the end of the input and the
+// error token YYerror, with an error message set, for an unterminated
+// string or an unexpected character. With bison before 3.6 (BISON_OLD),
+// BISON_OLD_ERR is returned instead of YYerror.
 #ifdef BISON_OLD
 #define YYerror BISON_OLD_ERR
 #endif
@@ -1954,6 +1976,8 @@ int yylex() {
     return YYerror;
 }
 
+// Returns the content of file `filename`; throws errno (an int) if it
+// cannot be opened.
 string getFileContent(const char *filename) {
     ifstream in(filename, ios::in | ios::binary);
     if (in) {
@@ -1968,6 +1992,8 @@ string getFileContent(const char *filename) {
     throw(errno);
 }
 
+// Default registry directory list, used if MANATEE_REGISTRY is not set;
+// configure can set it.
 #ifndef MANATEE_REGISTRY_STR
 #define MANATEE_REGISTRY_STR "/corpora/registry"
 #endif

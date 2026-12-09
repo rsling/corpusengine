@@ -1,5 +1,13 @@
 //  Copyright (c) 1999-2015  Pavel Rychly, Milos Jakubicek
 
+// Core of Concordance: constructors (except loading from files), copying,
+// destruction and locking, the background thread that evaluates a query
+// into concordance lines (with random sampling and counting of the whole
+// result), and the evaluation of collocations for positive and negative
+// filters (set_collocation()). The thread and mutex macros map to pthreads
+// if HAVE_PTHREAD is defined; otherwise the query is evaluated
+// synchronously in load_from_rs().
+
 #include "config.hh"
 #include "concord.hh"
 #include "cqpeval.hh"
@@ -47,6 +55,9 @@ using namespace std;
 
 const int Concordance::lngroup_labidx = 1000000; // 1M;
 
+// Used in eval_query_thread(): reallocates `pointer` to `size` elements of
+// `type`; if that fails, ends the evaluation and returns NULL from the
+// thread function.
 #define REALLOC(type, pointer, size) \
 type *p = (type *) realloc (pointer, size * sizeof (type)); \
 if (p) \
@@ -58,6 +69,10 @@ else { \
     return NULL; /* XXX pthread_setcancelstate */ \
 }
 
+// Ends the evaluation of `concordance` (a Concordance*): unlocks and frees
+// the line mutex, deletes the query stream and marks the concordance
+// finished. Called at the end of eval_query_thread() and as its
+// cancellation cleanup handler.
 void free_rngmutex(void *concordance)
 {
     Concordance *conc = static_cast <Concordance*> (concordance);
@@ -112,6 +127,15 @@ void generate_random (vector <ConcIndex> &result, ConcIndex add,
     make_heap (result.begin(), result.end(), greater <ConcIndex>());
 }
 
+// Thread function that evaluates the query of `concordance` (a
+// Concordance*) into its lines. For each range of the query it appends a
+// line, turns labels 1-99 into collocations (single positions) and the
+// labels 100*n+i / -(100*n+i) of aligned corpus n into its CorpData, and
+// grows the arrays in steps of 512 lines under the mutex. It stops after
+// sample_size lines; for an online sample (0 < sample_size < full_size) it
+// takes random hits from successive segments of the result; if full_size
+// is -1, it then counts the remaining hits into full_size. Cancellation is
+// possible only between lines. Returns NULL.
 void *eval_query_thread (void *concordance) {
     int oldstate;
     thread_setcancelstate(PTHREAD_CANCEL_DISABLE, &oldstate);
@@ -395,6 +419,9 @@ void Concordance::ensure_view ()
 //XXX void Concordance::ensure_compact ()
 //        vyhazet -1
 
+// Arguments of evaluate_colloc(): the collocation query, the collocation
+// index (0-based), the concordance, the rank and the context window, see
+// Concordance::set_collocation(). Owns and deletes the two contexts.
 struct Concordance::set_collocation_data {
     string query;
     int collnum;
@@ -409,8 +436,12 @@ struct Concordance::set_collocation_data {
     ~set_collocation_data() {delete leftctx; delete rightctx;}
 };
 
+// End of the current match of `src`, limited to MAXKWIC tokens.
 #define PEEK_END (conc->maxkwic ? (min(src->peek_beg() + conc->maxkwic, src->peek_end())) : (src->peek_end()))
 
+// Stores match [b, e) in `ci` as offsets from the KWIC beginning `cbeg` and
+// increments *coll_count; if an offset exceeds 127 in absolute value,
+// stores `def` (not defined) instead.
 inline void set_ci (Position b, Position e, Position cbeg, int *coll_count,
                     collocitem *ci, int def) {
     Position beg = b - cbeg, end = e - cbeg;
@@ -422,6 +453,10 @@ inline void set_ci (Position b, Position e, Position cbeg, int *coll_count,
         ci->beg = ci->end = def;
 }
 
+// Evaluates the collocation query of `data` and stores, as collocation
+// data->collnum of data->conc, the match selected by data->rank within the
+// context window of each line (see Concordance::set_collocation()). Deletes
+// `data`. Returns NULL.
 void *evaluate_colloc (Concordance::set_collocation_data *data)
 {
     Concordance *conc = data->conc;

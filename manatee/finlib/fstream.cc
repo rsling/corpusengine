@@ -1,5 +1,14 @@
 // Copyright (c) 1999-2017  Pavel Rychly, Milos Jakubicek
 
+// Implementation of the FastStream classes declared in fsop.hh: the label
+// wrappers AddLabel and ChangeLabel, FastBuffStream (buffers recently read
+// positions), FileFastStream (positions stored in a file), and the query
+// operation nodes QNotNode (complement), QAndNode (intersection), QOrNode and
+// QOrVNode (union of two or of many streams), QMoveNode (shift by a fixed
+// offset), QFilterNode and QFilterFnNode (filtering by a predicate) and
+// SwapKwicColl (exchanges the hit positions with the positions of a label).
+// The classes are documented in fsop.hh.
+
 #include "fsop.hh"
 #include <algorithm>
 #include <functional>
@@ -164,12 +173,14 @@ Position FileFastStream::final ()
 }
 
 // -------------------- Query operations --------------------
+// Returns the greater of `a` and `b`.
 template <class T>
 T inline_max (T a, T b)
 {
     return a >= b ? a : b;
 }
 
+// Returns the smaller of `a` and `b`.
 template <class T>
 T inline_min (T a, T b)
 {
@@ -420,6 +431,7 @@ void QOrNode::add_labels (Labels &lab)
 
 // -------------------- QOrVNode --------------------
 
+// Compares two (position, stream) pairs of a QOrVNode heap by position.
 struct less_peek_struct
     : public binary_function<pos_stream_pair,pos_stream_pair, bool> {
     bool operator() (const pos_stream_pair &a, 
@@ -427,6 +439,7 @@ struct less_peek_struct
         const {return a.first < b.first;}
 };
 
+// The comparison object used for the QOrVNode heap.
 static less_peek_struct less_peek;
 
 QOrVNode::QOrVNode (vector<FastStream*> *source, bool skip_duplicates)
@@ -684,7 +697,7 @@ Position QFilterNode::final ()
     return finval;
 }
 
-// -------------------- QFilterNode --------------------
+// -------------------- QFilterFnNode --------------------
 
 QFilterFnNode::QFilterFnNode (FastStream *source, filterfn *fn)
     : QFilterNode (source), corrfn (fn)
@@ -703,6 +716,9 @@ bool QFilterFnNode::correct_pos (Position pos)
 
 //-------------------- SwapKwicColl --------------------
 
+// Read-ahead distance of SwapKwicColl: updatefirst() keeps reading hits from
+// the source while the queue is empty or the source's next position is more
+// than this distance after the smallest queued collocation position.
 #define MAX_COLL_DISTANCE 128
 
 void SwapKwicColl::updatefirst()

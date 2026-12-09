@@ -1,5 +1,10 @@
 //  Copyright (c) 1999-2026  Pavel Rychly, Milos Jakubicek
 
+// Structures (class Structure, corpus.hh): constructors, the stream of
+// structure numbers behind Structure::part_nums, and StructPosAttr, the
+// positional view of a structure attribute returned by
+// Corpus::get_attr("STRUCT.ATTR").
+
 #include "corpus.hh"
 
 Structure::Structure (CorpInfo *i, const string &path, const string &n, Corpus *c)
@@ -16,12 +21,15 @@ Structure::Structure (CorpInfo *i, const string &n, VirtualCorpus *vc)
     virt = virtcorp2virtstruc (vc, n);
 }
 
+// The numbers of the structures in `rng` that contain the ranges of `src`
+// (see Structure::part_nums), as a FastStream; final() is the number of
+// structures. Owns `src`.
 class StructNums: public FastStream {
 protected:
     ranges *rng;
     RangeStream *src;
-    Position currnum;
-    Position blockend;
+    Position currnum;   // current structure number
+    Position blockend;  // last structure number of the current range
     NumOfPos finval;
 public:
     StructNums (ranges *rngi, RangeStream *srci)
@@ -34,6 +42,8 @@ public:
             find (currnum);
         return ret;
     }
+    // Moves to the first number >= `pos` belonging to a range of `src`
+    // that starts at or after the start of structure `pos`.
     virtual Position find (Position pos) {
         if (currnum == finval || src->end() || pos >= rng->size()) {
             currnum = blockend = finval;
@@ -58,14 +68,23 @@ public:
 
 FastStream *Structure::part_nums (RangeStream *r) {return new StructNums(rng, r);}
 
+// The positional view of structure attribute `pa` of structure `st`: the
+// value at a token position is the value of the structure containing it,
+// "" (ID -1) outside the structure. For nested structures pos2str joins
+// the values of all structures containing the position with the MULTISEP
+// character of the attribute. Searching by value (id2poss, regexp2poss,
+// compare2poss) and textat throw NotImplemented. Does not own `pa`, which
+// belongs to the structure.
 class StructPosAttr : public PosAttr
 {
     Structure *st;
     PosAttr *pa;
-    Position lastrng;
-    bool nested;
+    Position lastrng;    // last structure found, cached for non-nested ones
+    bool nested;         // NESTED option of the structure
     char multisep;
     NumOfPos corpsize;
+    // Returns the number of the structure containing `pos` (the smallest
+    // one for nested structures), or -1.
     Position locate_rng (Position pos) {
         if (!nested && // no cache for nested structures
             st->rng->beg_at (lastrng) <= pos && st->rng->end_at (lastrng) > pos)
@@ -78,6 +97,9 @@ class StructPosAttr : public PosAttr
         }
     }
 public:
+    // Iterates over the positions from `from` on, returning the ID of the
+    // structure containing each one, or -1. Throws NotImplemented for a
+    // nested structure.
     class IDIter : public IDIterator {
         RangeStream *rs;
         PosAttr *pa;
@@ -106,6 +128,9 @@ public:
         }
     };
 
+    // Creates the view of attribute `pa` of `st` for a corpus of
+    // `corpsize` positions, named "STRUCT.ATTR"; `fpath` is the path of
+    // its statistics files if not that of `pa` (in a subcorpus).
     StructPosAttr (Structure *st, PosAttr *pa, NumOfPos corpsize,
                    const std::string &fpath)
         : PosAttr (pa->attr_path, (st->name + '.' + pa->name), pa->locale, pa->encoding, fpath),
@@ -115,6 +140,8 @@ public:
           corpsize(corpsize)
     {}
     virtual ~StructPosAttr () {}
+    // The lexicon methods are those of `pa`; pos2str of a nested structure
+    // returns a static buffer, valid until the next call.
     virtual int id_range () {return pa->id_range();}
     virtual const char* id2str (int id) {return pa->id2str (id);}
     virtual int str2id(const char *str) {return pa->str2id (str);}
@@ -158,6 +185,8 @@ public:
         {return pa->regexp2strids (pat,ignorecase,filter_pat);}
     virtual NumOfPos size () {return corpsize;}
     virtual IdStrGenerator *dump_str() {return pa->dump_str();}
+    // Returns the statistics of `pa` or, in a subcorpus, those stored
+    // under the statistics path given to the constructor.
     virtual Frequency* get_stat (const char *frqtype) {
         if (freq_path == pa->attr_path)
             return pa->get_stat(frqtype);

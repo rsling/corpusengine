@@ -1,5 +1,9 @@
 //  Copyright (c) 1999-2011  Pavel Rychly, Milos Jakubicek
 
+// Statistics on concordances: Concordance::distribution(), redfreq(),
+// compute_ARF(), begs_FS() with its stream class Conc_BegsFS, find_coll(),
+// and the collocation candidates of CollocItems.
+
 #include "config.hh"
 #include "concord.hh"
 #include "conccrit.hh"
@@ -42,6 +46,9 @@ int Concordance::distribution (vector<int> &vals, vector<int> &beginnings,
 }
 
 
+// FastStream over the KWIC beginnings of the lines of a concordance in line
+// order (the view is not used); `curridx` is the current line. Labels are
+// the collocation beginnings. Does not own the concordance.
 class Conc_BegsFS: public FastStream {
     Concordance *conc;
     Position curridx;
@@ -50,6 +57,8 @@ public:
         : conc(c), curridx(0) {}
     virtual ~Conc_BegsFS() {}
 
+    // FastStream interface; the final position is the corpus size and
+    // find() searches linearly.
     virtual Position peek() {
         if (curridx < conc->size())
             return conc->beg_at(curridx);
@@ -105,6 +114,9 @@ double Concordance::compute_ARF()
 
 
 // ==================== Concordance::find_coll ====================
+// A collocation candidate of find_coll(): attribute ID, score of the sort
+// measure, corpus frequency and co-occurrence count; with comparators for
+// descending score and descending count.
 struct statdata {
     int id;
     double cmp;
@@ -124,6 +136,7 @@ struct statdata {
 
 
 
+// The measure 'f' of find_coll(): the co-occurrence count f_AB.
 double static bgr_pure_freq (double f_AB, double, double, double)
 {
     return f_AB;
@@ -220,6 +233,8 @@ void Concordance::find_coll (ostream &out, const string &attr,
 
 //==================== CollocItems ====================
 
+// A collocation candidate of CollocItems: attribute ID, score, corpus
+// frequency and number of lines; ordered by score.
 struct CollItem {
     int id;
     double cmp;

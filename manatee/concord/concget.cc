@@ -1,5 +1,14 @@
 //  Copyright (c) 1999-2015  Pavel Rychly, Milos Jakubicek
 
+// Display of concordance lines and corpus regions: KWICLines and
+// CorpRegion, the helpers that parse lists of attributes, structures and
+// references, and the Concordance output methods tcl_get(),
+// tcl_get_reflist() and poss_of_selected_lines(). A line is built from
+// position events (context and KWIC boundaries, structure tags, beginnings
+// and ends of classes such as collocations) sorted by position and
+// priority; the text between two events is read from the attributes and
+// merged into segments of equal class.
+
 #include "concget.hh"
 #include "conccrit.hh"
 #include "utf8.hh"
@@ -13,9 +22,13 @@ using namespace std;
 
 
 //-------------------- pos_event --------------------
+// Kinds of events: beginning and end of the context and of the KWIC, a
+// structure tag (text), beginning and end of a class, literal text.
 typedef enum {ev_BEG, ev_END, ev_BKW, ev_EKW, ev_STRUCT, 
               ev_BTAG, ev_ETAG, ev_TEXT} event_t;
 
+// An event at corpus position `pos`; events at the same position are
+// ordered by `sub`. `value` is the tag text, class name or literal text.
 class pos_event {
 public:
     Position pos;
@@ -24,15 +37,22 @@ public:
     std::string value;
     pos_event (event_t t, Position pos, int sub, const std::string &val="") 
         :pos (pos), sub(sub), type(t), value (val) {}
+    // Creates a structure tag event (ev_STRUCT) with text `val`.
     pos_event (Position pos, int sub, const std::string &val)
         :pos (pos), sub (sub), type (ev_STRUCT), value (val) {}
 };
 
 //-------------------- OutStruct --------------------
+// A structure shown in KWIC lines: creates the events for its tags (with
+// the selected structure attributes) and for the display settings of its
+// configuration: DISPLAYTAG (show tags unless "0"), DISPLAYCLASS (class of
+// the text inside), DISPLAYBEGIN and DISPLAYEND (text at the beginning and
+// end, with "%(attr)" replaced by structure attribute values; DISPLAYBEGIN
+// "_EMPTY_" adds an empty text event instead).
 class OutStruct {
 protected:
     Structure *str;
-    Corpus::VSA attrs;
+    Corpus::VSA attrs; // structure attributes shown in the start tags
     bool display_tag, display_empty;
     string display_class, display_begin, display_end;
     list< pair< pair<int, int>, PosAttr*> > display_begin_attrs, display_end_attrs;
@@ -81,6 +101,10 @@ public:
         }
         return display_text;
     }
+    // Appends to `events` the start events of the structures beginning in
+    // [fpos, tpos] and the end events of those ending in it. `priority`
+    // orders the events of different structures at the same position;
+    // nesting levels are taken into account.
     void add_struct_events (int priority, Position fpos, Position tpos, vector<pos_event> &events) {
         for (Position num = str->rng->num_next_pos (fpos); 
              num < str->rng->size(); num++) {
@@ -125,12 +149,16 @@ public:
             }
         }
     }
+    // Returns the start tag of structure number `idx` with the selected
+    // attributes, "<NAME attr=value ...", without the closing '>'.
     string begstr (ConcIndex idx) {
          string ret = '<' + str->name;
          for (Corpus::VSA::iterator i = attrs.begin(); i != attrs.end(); i++)
              ret += ' ' + (*i).first + '=' + (*i).second->pos2str (idx);
          return ret;
     }
+    // Shows structure attribute `aname` in the start tags (once); throws
+    // AttrNotFound for an unknown attribute.
     void add_attr (const string &aname) {
         for (Corpus::VSA::iterator i = attrs.begin(); i != attrs.end(); i++)
             if ((*i).first == aname)
@@ -138,6 +166,7 @@ public:
         PosAttr *a = str->get_attr (aname);
         attrs.push_back (make_pair (aname, a));
     }
+    // Shows all attributes of the structure in the start tags.
     void add_all () {
         attrs.clear();
         for (CorpInfo::VSC::iterator i = str->conf->attrs.begin();
@@ -151,6 +180,10 @@ public:
 
 //-------------------- split_structures --------------------
 
+// Parses the comma-separated structure list `astr` (see `struca` of
+// KWICLines) and appends one new OutStruct per structure to `attrs`; the
+// caller deletes them. Unknown structures and attributes are skipped if
+// `ignore_nondef`, otherwise AttrNotFound is thrown.
 void split_structures (Corpus *corp, const char *astr, OSvec &attrs, 
                        bool ignore_nondef)
 {
@@ -186,6 +219,8 @@ void split_structures (Corpus *corp, const char *astr, OSvec &attrs,
 
 
 //-------------------- OutRef --------------------
+// A reference shown with each KWIC line (see `refa` of KWICLines); output()
+// writes it for the KWIC beginning `pos`.
 class OutRef {
 public:
     // return true if there was any output
@@ -193,6 +228,7 @@ public:
     virtual ~OutRef() {}
 };
 
+// Placeholder for an unknown reference; writes nothing.
 class ORdummy: public OutRef {
 public:
     ORdummy() {}
@@ -202,6 +238,7 @@ public:
     virtual ~ORdummy() {}
 };
 
+// Reference "#": the corpus position as "#N".
 class ORpossion: public OutRef {
 public:
     ORpossion() {}
@@ -212,6 +249,8 @@ public:
     }
 };
 
+// Reference "STRUCT": the number of the structure at the position as
+// "STRUCT#N".
 class ORstructnum: public OutRef {
     Structure *str;
 public:
@@ -226,6 +265,9 @@ public:
     }
 };
 
+// Reference "STRUCT.ATTR": the value of the structure attribute at the
+// position, prefixed by "p=" if a label `p` is given, by "STRUCT.ATTR="
+// otherwise, or by nothing if `value_only`.
 class ORstructval: public OutRef {
     Structure *str;
     PosAttr *attr;
@@ -246,6 +288,8 @@ public:
     }
 };
 
+// Reference "STRUCT.*": "<STRUCT a=v ...>" with all attributes of the
+// structure at the position.
 class ORstructall: public OutRef {
     Structure *str;
 public:
@@ -265,6 +309,10 @@ public:
     }
 };
 
+// Parses the comma-separated reference list `astr` (see `refa` of
+// KWICLines) and appends one new OutRef per item to `refs`; the caller
+// deletes them. Unknown references become ORdummy if `ignore_nondef`,
+// otherwise AttrNotFound or CorpInfoNotFound is thrown.
 void split_references (Corpus *corp, const char *astr, ORvec &refs, 
                        bool ignore_nondef)
 {
@@ -306,6 +354,9 @@ void split_references (Corpus *corp, const char *astr, ORvec &refs,
     }
 }
 
+// Appends the attributes named in the comma-separated list `astr` to
+// `attrs`. Unknown attributes are skipped if `ignore_nondef`, otherwise
+// AttrNotFound is thrown.
 void split_attributes (Corpus *corp, const char *astr, PAvec &attrs, 
                        bool ignore_nondef)
 {
@@ -324,6 +375,11 @@ void split_attributes (Corpus *corp, const char *astr, PAvec &attrs,
 }
 
 
+// Appends the text of positions [fpos, tpos) to `strs` and the class of
+// each piece to the parallel list `tags`: per position the value of the
+// first attribute (class `currtags`), then the values of the other
+// attributes, each preceded by `attrdelim` (class "attr"). Positions are
+// separated by `posdelim`, by a space if there is only one attribute.
 void get_corp_text (PAvec &attrs, string currtags, Position fpos, Position tpos,
                     vector<string> &strs, vector<string> &tags,
                     char posdelim = ' ', char attrdelim = '/')
@@ -370,9 +426,11 @@ void get_corp_text (PAvec &attrs, string currtags, Position fpos, Position tpos,
 // -------------------- *_get_* --------------------
 
 
+// The classes active at a point of a line, in the order of insertion.
 class tags_set: public list<string> {
 public:
     void insert (string x) {push_back (x);}
+    // Removes the first occurrence of `x`.
     void remove (string x) {
         for (iterator i = begin(); i != end(); i++)
             if (*i == x) {
@@ -381,6 +439,8 @@ public:
             }
     }
 
+    // Returns the class string: "{}" for no class, the class itself for
+    // one, "{a b ...}" for several.
     string join () {
         switch (size()) {
         case 0:
@@ -398,6 +458,9 @@ public:
 };
 
 
+// Escapes `str` as an element of a Tcl list: a backslash before spaces,
+// quotes, backslashes, braces, brackets, ';' and '$'; "{}" for an empty
+// string. Returns a static buffer, overwritten by the next call.
 static const char *str2tcl (const string &str)
 {
     static char *buff = NULL;
@@ -464,6 +527,9 @@ KWICLines::~KWICLines()
 }
 
 
+// Appends the text pieces `partstr` with their classes `parttag` to
+// `output` as text/class pairs, merging consecutive pieces of the same
+// class, and clears both input lists.
 static void fill_segment (Tokens &partstr, Tokens &parttag, Tokens &output)
 {
     if (!parttag.empty()) {
@@ -486,6 +552,7 @@ static void fill_segment (Tokens &partstr, Tokens &parttag, Tokens &output)
     partstr.clear();
 }
 
+// Orders events by position, then by priority.
 bool less_pos_event (const pos_event &x, const pos_event &y) {
     return x.pos < y.pos || (x.pos == y.pos && x.sub < y.sub);
 }
@@ -682,6 +749,8 @@ string KWICLines::get_refs()
     return out.str();
 }
 
+// Writes a tab and then the tokens `toks` separated by spaces: the text
+// tokens escaped by str2tcl(), the class tokens as they are.
 void tcl_output_tokens (ostream &out, const Tokens &toks)
 {
     out << '\t';

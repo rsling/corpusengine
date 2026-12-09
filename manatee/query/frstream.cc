@@ -1,17 +1,27 @@
 // Copyright (c) 1999-2015  Pavel Rychly, Milos Jakubicek
 
+// Most range-stream operations of frsop.hh: Pos2Range; within and
+// containing (RQinNode, RQnotInNode, RQcontainNode, RQnotContainNode);
+// complement (RQoutsideNode); union (RQUnionNode); repetition
+// (RQRepeatFSNode, RQRepeatNode, RQOptionalNode); BegsOfRStream,
+// EndsOfRStream, AddRSLabel, NonEmptyRS and FlattenRS. The classes are
+// described in frsop.hh; the comments here cover what is specific to a
+// method. The order-related operations are in frconcat.cc.
+
 #include "frstream.hh"
 #include "frsop.hh"
 #include <iostream>
 
 using namespace std;
 
+// Returns the larger of `a` and `b`.
 template <class T>
 T inline_max (T a, T b)
 {
     return a >= b ? a : b;
 }
 
+// Returns the smaller of `a` and `b`.
 template <class T>
 T inline_min (T a, T b)
 {
@@ -109,6 +119,8 @@ Position RQinNode::locate ()
     }
 }
 
+// next(), find_beg() and find_end() move `inside` and then locate the next
+// match.
 bool RQinNode::next ()
 {
     if (finished)
@@ -227,6 +239,7 @@ void RQoutsideNode::locate ()
     }
 }
 
+// Moves to the gap after the next merged block of source ranges.
 bool RQoutsideNode::next ()
 {
     if (curr_end >= finval - 1) {
@@ -261,6 +274,7 @@ Position RQoutsideNode::find_beg (Position pos)
     return curr_beg;
 }
 
+// Returns the end, not the beginning, of the new current gap.
 Position RQoutsideNode::find_end (Position pos)
 {
     while (curr_end < pos && curr_beg < finval)
@@ -324,6 +338,8 @@ Position RQcontainNode::locate ()
     }
 }
 
+// next(), find_beg() and find_end() move `outside` and then locate the next
+// match.
 bool RQcontainNode::next ()
 {
     if (finished)
@@ -452,6 +468,8 @@ RQUnionNode::RQUnionNode (RangeStream *s1, RangeStream *s2)
     updatefirst();
 }
 
+// Advances the source of the current range, or both sources if they share
+// it.
 bool RQUnionNode::next ()
 {
     if (peek_s[0] == peek_s[1])
@@ -471,6 +489,7 @@ Position RQUnionNode::peek_end () const
     return peek_s [first].end;
 }
 
+// Adds the labels of the current range, from both sources if both have it.
 void RQUnionNode::add_labels (Labels &lab) const
 {
     src [first]->add_labels (lab);
@@ -478,6 +497,7 @@ void RQUnionNode::add_labels (Labels &lab) const
         src [!first]->add_labels(lab);
 }
 
+// find_beg() and find_end() seek both sources.
 Position RQUnionNode::find_beg (Position pos)
 {
     src [0]->find_beg (pos);
@@ -547,6 +567,9 @@ void RQRepeatFSNode::locate ()
     nextend = repbeg + minr;
 }
 
+// Extends the current range by one position if the run and maxr allow it;
+// otherwise moves to the shortest range at the next beginning in the run,
+// or to the next run.
 bool RQRepeatFSNode::next ()
 {
     if (nextend < repend && repbeg + maxr > nextend)
@@ -567,6 +590,9 @@ bool RQRepeatFSNode::next ()
     return repbeg < finval;
 }
 
+// Does nothing if `pos` is not after the current beginning. Otherwise it
+// stays in the current run if a range of minr positions fits from `pos`
+// on, or seeks the source and locates the next run.
 Position RQRepeatFSNode::find_beg (Position pos)
 {
     if (pos <= repbeg)
@@ -581,6 +607,8 @@ Position RQRepeatFSNode::find_beg (Position pos)
     return repbeg;
 }
 
+// Seeks the beginning `pos` - maxr and, if the run reaches `pos`, extends
+// the current range to end there.
 Position RQRepeatFSNode::find_end (Position pos) {
     Position beg = find_beg (pos - maxr);
     if (peek_end() < pos && pos <= repend)
@@ -655,6 +683,8 @@ void RQRepeatNode::locate()
     }
 }
 
+// Drops the current end; when no end is left for the current beginning,
+// locates the next beginning with results.
 bool RQRepeatNode::next()
 {
     if (output.empty())
@@ -669,6 +699,9 @@ bool RQRepeatNode::next()
     }
 }
 
+// Drops the beginnings before `pos` from the pool, or empties the pool and
+// seeks the source if `pos` is after all of them, and locates the next
+// results. Returns `pos` itself if it is not after the current beginning.
 Position RQRepeatNode::find_beg (Position pos)
 {
     if (output.empty())
@@ -691,6 +724,8 @@ Position RQRepeatNode::find_beg (Position pos)
     return peek_beg();
 }
 
+// Seeks the beginning `pos` - MAX_RANGE_SIZE, then steps to the first
+// range ending at or after `pos`.
 Position RQRepeatNode::find_end (Position pos) {
     find_beg (pos - MAX_RANGE_SIZE);
     while (!output.empty() && *output.begin() < pos)
@@ -767,6 +802,7 @@ Position EndsOfRStream::next ()
     return p;
 }
 
+// Seeks the input with find_end(), then steps to the first end >= `pos`.
 Position EndsOfRStream::find (Position pos)
 {
     in->find_end (pos);
@@ -797,6 +833,8 @@ bool AddRSLabel::epsilon() const {return src->epsilon();}
 
 
 //--------------------- NonEmptyRS --------------------
+// The methods forward to the source and skip empty ranges after moving;
+// find_end() returns the end, not the beginning, of the new current range.
 void NonEmptyRS::skip_empty() {
     while (src->peek_beg() == src->peek_end() && !src->end())
         src->next();
@@ -814,6 +852,9 @@ int NonEmptyRS::nesting() const {return src->nesting();}
 bool NonEmptyRS::epsilon() const {return src->epsilon();}
 
 //--------------------- FlattenRS --------------------
+// Makes the next merged range current: the next source range extended by
+// the following source ranges that begin at or before its end. Returns
+// false at the end.
 bool FlattenRS::next() {
     if(src->end()) {
         if(!end()) curbeg = curend = final();

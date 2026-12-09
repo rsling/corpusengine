@@ -1,5 +1,9 @@
 //  Copyright (c) 1999-2021  Pavel Rychly, Milos Jakubicek
 
+// The indexed positional attributes stored on disk: template GenPosAttr,
+// its instances for the storage types selectable with the TYPE option of
+// an attribute, and createPosAttr, which opens an attribute by type code.
+
 #include "lexicon.hh"
 #include "revidx.hh"
 #include "text.hh"
@@ -13,16 +17,25 @@ using namespace std;
 
 //-------------------- GenPosAttr<RevClass,TextClass> --------------------
 
+// A positional attribute stored in three parts under `path`: the lexicon
+// (PATH.lex*, value <-> ID), the attribute text (PATH.text*, position ->
+// ID) and the reverse index (PATH.rev*, ID -> positions, with the
+// frequencies). RevClass and TextClass select the formats of the reverse
+// index and the text (finlib/revidx.hh, finlib/text.hh). If the files
+// PATH.regex* exist (made by mkregexattr), they are opened as an index
+// that speeds up regular expression matching over the lexicon.
 template <class RevClass, class TextClass>
 class GenPosAttr : public PosAttr
 {
 public:
+    // Iterates over the IDs of the attribute text.
     class IDIter: public IDIterator {
         typename TextClass::const_iterator it;
     public:
         IDIter (const typename TextClass::const_iterator &i): it(i) {}
         virtual int next() {return it.next();}
     };
+    // Iterates over the values of the attribute text.
     class TextIter: public TextIterator {
         typename TextClass::const_iterator it;
         lexicon *lex;
@@ -34,8 +47,10 @@ public:
     lexicon *lex;
     TextClass txt;
     RevClass rev;
-    PosAttr *regex;
+    PosAttr *regex;  // the PATH.regex index or NULL; owned
     
+    // Opens the attribute files under `path`; throws FileAccessError if
+    // one is missing.
     GenPosAttr (const string &path, const string &n, const string &locale, 
                 const string &encoding, NumOfPos text_size=0)
         :PosAttr (path, n, locale, encoding), lex (new_lexicon (path)),
@@ -50,6 +65,9 @@ public:
     virtual ~GenPosAttr ()
         {delete regex; delete lex;}
 
+    // The PosAttr interface on lexicon, text and reverse index. The regular
+    // expression methods narrow the search with the regex index if there
+    // is one; the "frq" statistics are the counts of the reverse index.
     virtual int id_range () {return lex->size();}
     virtual const char* id2str (int id) {return lex->id2str (id);}
     virtual int str2id (const char *str) {return lex->str2id (str);}
@@ -101,6 +119,13 @@ public:
 
 //-------------------- GenPosAttr instances --------------------
 
+// The storage types by TYPE code REV_TEXT. REV is the delta-compressed
+// reverse index (D; FFD is the same format). TEXT is the delta-compressed
+// text (D), its big (BD) or giga (GD) variant for larger corpora, or one
+// integer per position (I, the default for structure attributes). The
+// prefixes M (memory) and F (file) once selected the access method; all
+// types now use memory-mapped files, so codes differing only in M/F are
+// the same type.
 typedef GenPosAttr<map_delta_revidx, giga_delta_text<MapBinFile<uint8_t> > >
         MD_MGD_PosAttr;
 typedef GenPosAttr<map_delta_revidx, map_delta_text>

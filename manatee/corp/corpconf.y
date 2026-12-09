@@ -1,3 +1,19 @@
+/* Bison grammar and hand-written lexer of the corpus configuration
+   (registry) file; bison generates loadconf.cc from it.
+
+   The file consists of option lines "NAME value" and definitions
+   "ATTRIBUTE name", "STRUCTURE name" and "PROCESS name", each optionally
+   followed by a block: "{", a newline, nested lines and "}". NAME is
+   [A-Z][A-Za-z0-9]*. A value is an unquoted word
+   [a-z0-9/.][a-zA-Z0-9/._-]*, a string in double or single quotes that
+   contains no such quote and no newline, or "AT word", which stands for
+   "@word". "#" starts a comment up to the end of the line. The options are
+   described in manatee/doc/corpconf.txt.
+
+   loadCorpInfo (declared in corpconf.hh) finds the file, parses it into a
+   tree of CorpInfo nodes and fills in default option values. The parser
+   keeps its state in global variables and is not reentrant. */
+
 %define parse.error verbose
 
 %{
@@ -11,16 +27,20 @@
 
 using namespace std;
 
+// The node that options are currently added to: the corpus node, or the
+// node of the definition whose { } block is being parsed.
 CorpInfo* result;
 
-string s;
-static size_t pos;
-static size_t lineno;
-string fname;
-string corpConfErrMsg;
+string s;               // content of the file being parsed
+static size_t pos;      // lexer position in `s`
+static size_t lineno;   // current line number, from 1
+string fname;           // path of the file being parsed
+string corpConfErrMsg;  // message of the last syntax error
 
 const int errorCtxLen = 30; // length of printed context
 
+// Returns the text before the error position for an error message: up to
+// `errorCtxLen` characters, cut at the start of the line if that is closer.
 string errorLeftCtx() {
     size_t ctxStart = 0;
     if (pos > errorCtxLen) {
@@ -37,6 +57,8 @@ string errorLeftCtx() {
     return u;
 }
 
+// Returns the text from the error position for an error message: up to
+// `errorCtxLen` characters, cut at the end of the line if that is closer.
 string errorRightCtx() {
     size_t ctxLen = s.size() - pos;
     if (pos+errorCtxLen < s.size()) {
@@ -49,6 +71,8 @@ string errorRightCtx() {
     return s.substr(pos, ctxLen);
 }
 
+// Stores the error message for error `s` in `corpConfErrMsg`: file name,
+// line number and the context, with "<*>" marking the error position.
 void setErrorMsg(const char *s) {
     stringstream ss;
     ss << "error '" << s << "' while parsing corp conf " << fname
@@ -60,20 +84,28 @@ void setErrorMsg(const char *s) {
 extern "C" {
      int yyparse(void);
      int yylex(void);
+     // Called by the parser on a syntax error; records the message.
      void yyerror(const char* s) {
          setErrorMsg(s);
      }
+     // Returns 1 (no further input), like a flex yywrap function.
      int corpconfwrap() {
         return 1;
      }
 }
 %}
 
+/* Semantic values: `ci` a CorpInfo node, `val` a string allocated with
+   new[]. */
 %union{
     CorpInfo* ci;
     const char* val;
 }
 
+/* Tokens: the keywords ATTRIBUTE, STRUCTURE, PROCESS and AT; braces;
+   PATH an unquoted word, ATTR an option name, STR the content of a quoted
+   string; NL a newline. BISON_OLD_ERR stands in for the error token YYerror
+   of bison versions before 3.6 (see BISON_OLD below). */
 %token KW_ATTRIBUTE KW_STRUCTURE KW_PROCESS KW_AT
 %token LBRACE RBRACE PATH ATTR STR NL
 %token BISON_OLD_ERR
@@ -81,6 +113,7 @@ extern "C" {
 %type <val> value PATH ATTR STR
 %type <ci> statement outerBlock
 
+/* Free semantic values that the parser discards during error recovery. */
 %destructor { delete $$; } <ci>
 %destructor { delete[] $$; } <val>
 
@@ -88,6 +121,7 @@ extern "C" {
 
 %%
 
+/* The whole file; creates the corpus node in `result`. */
 config:
     {
         result = new CorpInfo();
@@ -95,6 +129,7 @@ config:
     block
 ;
 
+/* A sequence of lines separated by newlines; empty lines are allowed. */
 block:
     /* empty */
 |   line
@@ -102,6 +137,9 @@ block:
 |   NL block
 ;
 
+/* A definition "ATTRIBUTE name", "STRUCTURE name" or "PROCESS name": adds
+   a new node to the attributes, structures or processes of `result`; the
+   semantic value is the new node. */
 statement:
     KW_ATTRIBUTE value
     {
@@ -123,6 +161,8 @@ statement:
     }
 ;
 
+/* A definition followed by "{": makes the new node the current `result`;
+   the semantic value is the previous `result`, restored after the block. */
 outerBlock: // block before nested block: outerBlock { block }
     statement
     {
@@ -131,6 +171,10 @@ outerBlock: // block before nested block: outerBlock { block }
     }
 ;
 
+/* A definition, a definition with a { } block, or an option "NAME value",
+   which sets option NAME of `result`. On a syntax error inside a { }
+   block, error recovery skips the rest of the line and parsing goes on; a
+   syntax error outside blocks makes the parse fail. */
 line:
     statement
 |   outerBlock LBRACE NL block RBRACE
@@ -146,6 +190,9 @@ line:
 |   error // consume error
 ;
 
+/* An option value or definition name: an unquoted word, the content of a
+   quoted string, or "AT word" giving "@word". The semantic value is a new
+   string allocated with new[]. */
 value:
     PATH
     {
@@ -168,18 +215,23 @@ value:
 
 %%
 
+// Returns the character at the lexer position.
 char corpconfCurrChar() {
      return s[pos];
 }
 
+// True for an ASCII letter.
 bool corpconfIsAlpha(char c) {
      return ('a' <= c && c <= 'z') || ('A' <= c && c <= 'Z');
 }
 
+// True for an ASCII digit.
 bool corpconfIsNumber(char c) {
      return '0' <= c && c <= '9';
 }
 
+// If `keyword` follows at the lexer position and is not followed by a
+// letter (nor by the end of the file), moves past it and returns true.
 bool tryToReadKeyword(string keyword) {
      size_t end = pos + keyword.size();
      if (end < s.size() && s.substr(pos, keyword.size()) == keyword && !corpconfIsAlpha(s[end])) {
@@ -189,6 +241,7 @@ bool tryToReadKeyword(string keyword) {
      return false;
 }
 
+// Returns a copy of `str` allocated with new[].
 char* copyStr(string str) {
     char* cstr = new char[str.size()+1];
     str.copy(cstr, str.size());
@@ -196,6 +249,12 @@ char* copyStr(string str) {
     return cstr;
 }
 
+// The lexer: returns the next token of `s` from the lexer position and
+// sets `yylval` for tokens with a value (a new[] string). Skips blanks and
+// comments and counts lines. Returns 0 at the end of the input and the
+// error token YYerror, with an error message set, for an unterminated
+// string or an unexpected character. With bison before 3.6 (BISON_OLD),
+// BISON_OLD_ERR is returned instead of YYerror.
 #ifdef BISON_OLD
 #define YYerror BISON_OLD_ERR
 #endif
@@ -286,6 +345,8 @@ int yylex() {
     return YYerror;
 }
 
+// Returns the content of file `filename`; throws errno (an int) if it
+// cannot be opened.
 string getFileContent(const char *filename) {
     ifstream in(filename, ios::in | ios::binary);
     if (in) {
@@ -300,6 +361,8 @@ string getFileContent(const char *filename) {
     throw(errno);
 }
 
+// Default registry directory list, used if MANATEE_REGISTRY is not set;
+// configure can set it.
 #ifndef MANATEE_REGISTRY_STR
 #define MANATEE_REGISTRY_STR "/corpora/registry"
 #endif

@@ -1,5 +1,10 @@
 //  Copyright (c) 2004-2021  Pavel Rychly, Milos Jakubicek
 
+// Virtual corpora (virtcorp.hh): reading the definition file, combining
+// position streams of the source corpora (CombineFS), and VirtualPosAttr,
+// the positional attribute of a virtual corpus, with SingleValueAttr for
+// source corpora that lack an attribute.
+
 #include "corpus.hh"
 #include "virtcorp.hh"
 #include "lexicon.hh"
@@ -95,6 +100,8 @@ VirtualCorpus::~VirtualCorpus() {
     }
 }
 
+// Returns the file name suffix ".segNUM" + `suffix` of segment `num`, in a
+// static buffer valid until the next call.
 static const char* n2str (int num, const char *suffix)
 {
     static char str[16];
@@ -102,6 +109,7 @@ static const char* n2str (int num, const char *suffix)
     return str;
 }
 
+// Statistics of a SingleValueAttr: `size` for ID 0, 0 for any other ID.
 class SingleValueFrequency : public Frequency {
     string name;
     NumOfPos default_size;
@@ -111,12 +119,17 @@ public:
     double freq (int id) {return id == 0 ? default_size : 0;}
 };
 
+// The attribute of a source corpus that lacks an attribute of the virtual
+// corpus: every one of its `size` positions has the value `defvalue`, with
+// ID 0. Its "docf" statistics are `docsize` (the number of documents),
+// all others the corpus size.
 class SingleValueAttr : public PosAttr
 {
-    static int id;
-    vector<string> def;
+    static int id;          // 0, the ID array for dump_str
+    vector<string> def;     // the single value
     NumOfPos corpsize;
     NumOfPos docsize;
+    // Returns all positions; all IDs from 0 to corpsize-1.
     FastStream *full_fs() {return new SequenceStream (0, corpsize-1, corpsize);}
     Generator<int> *full_gen() {return new SequenceGenerator<int> (0, corpsize-1);}
 public:
@@ -126,6 +139,8 @@ public:
                      NumOfPos docsize) :
         PosAttr(path, name, locale, enc), def (1, defvalue), corpsize (size),
         docsize (docsize) {}
+    // The PosAttr interface for the single value; in regexp2ids a value
+    // matching `filter_pat` is left out.
     virtual int id_range () {return 1;}
     virtual const char* id2str (int id) {return id == 0 ? def[0].c_str() : "";}
     virtual int str2id (const char *str) {return !strcmp(str, def[0].c_str()) ? 0 : -1;}
@@ -177,13 +192,21 @@ public:
 };
 int SingleValueAttr::id = 0;
 
+// Combines streams of source positions, one per segment, into one stream of
+// virtual positions: the positions of each source stream that lie in an
+// included interval of its segment, translated by the transitions `pt`;
+// segments follow each other in order. final() is `pa`->size(). Owns the
+// source streams.
 class CombineFS: public FastStream {
     std::vector<const std::vector<VirtualCorpus::PosTrans>*> pt;
     PosAttr *pa;
     vector<FastStream*> srcs; // for each segment one FastStream*
-    size_t sg, tr;
-    NumOfPos currdelta;
-    Position tranend;
+    size_t sg, tr;            // current segment and transition
+    NumOfPos currdelta;       // virtual minus source position in `tr`
+    Position tranend;         // source end of transition `tr`
+    // Moves to the first source position at or after the current one that
+    // lies inside a transition, advancing streams, transitions and
+    // segments as needed.
     void locate () {
         Position pe, org, trsize;
         while (sg < srcs.size()) {
@@ -216,6 +239,9 @@ class CombineFS: public FastStream {
         }
     }
 
+    // Sets `segnum` and `trannum` to the transition containing virtual
+    // position `pos` and returns the corresponding source position, or -1
+    // if `pos` is beyond the end.
     Position locate_tran (Position pos, size_t &segnum, size_t &trannum) {
         // locate transition containing newpos pos, returns original position
         // XXX don't start from 0 for big postrans vectors
@@ -233,6 +259,8 @@ class CombineFS: public FastStream {
     }
 
 public:
+    // `pt`: the transitions of each segment; `src`: one source stream per
+    // segment.
     CombineFS (std::vector<const std::vector<VirtualCorpus::PosTrans>*> pt,
              PosAttr *pa, const vector<FastStream*> &src) 
         : pt (pt), pa (pa), srcs (src), sg (0), tr (0), tranend(-1) {
@@ -242,6 +270,8 @@ public:
         for (sg=0; sg < srcs.size(); sg++)
             delete srcs[sg];
     }
+    // The FastStream interface in virtual positions; find() takes a
+    // virtual position.
     virtual Position peek() {
         if (sg >= srcs.size())
             return pa->size();
@@ -302,10 +332,19 @@ FastStream* VirtualCorpus::combine_poss (PosAttr *pa, vector<FastStream*> &fsv)
     return new CombineFS (pt, pa, fsv);
 }
 
+// The positional attribute of a virtual corpus (see setup_virtposattr). It
+// has its own lexicon and frequencies under `path` (made by mkvirt); the
+// values at positions and the positions of values come from the
+// attributes of the source corpora, with positions translated by the
+// segment transitions and IDs by the files PATH.segN.nid (source ID to
+// virtual ID) and PATH.segN.oid (virtual ID to source ID).
 template <class NormClass, class FreqClass, class FloatFreqClass>
 class VirtualPosAttr : public PosAttr
 {
 protected:
+    // A source corpus: its attribute, the ID mappings and the transitions
+    // of the VirtualCorpus segment. Frees `src` unless it belongs to the
+    // source corpus.
     struct Segment {
         PosAttr *src;
         MapBinFile<int> *toorgid, *tonewid;
@@ -325,8 +364,10 @@ protected:
     vector<Segment> segs;
     friend class VirtualCorpus;
     friend class IDIter;
-    Frequency *frqf;
+    Frequency *frqf;  // the "frq" statistics
 
+    // Combines one stream of source positions per segment into a stream of
+    // virtual positions (see CombineFS); takes ownership of the streams.
     FastStream *combine_poss (vector<FastStream*> &fsv) {
         std::vector<const std::vector<VirtualCorpus::PosTrans>*> pt;
         pt.reserve(segs.size());
@@ -335,6 +376,9 @@ protected:
         return new CombineFS(pt, this, fsv);
     }
 public:
+    // Opens the attribute; see setup_virtposattr for the parameters. A
+    // source corpus without attribute `name` gets a SingleValueAttr with
+    // value `def`.
     VirtualPosAttr (const string &path, const string &name, 
                     const vector<VirtualCorpus::Segment> &corpsegs,
                     const string &locale, const string &enc,
@@ -364,7 +408,11 @@ public:
     }
     virtual ~VirtualPosAttr() {delete lex; delete frqf;}
 protected:
-    NumOfPos size_cached = -1;
+    NumOfPos size_cached = -1;  // size(), -1 until computed
+    // Sets `segnum` and `trannum` to the transition containing virtual
+    // position `pos` and returns the corresponding source position, or -1
+    // if `pos` is beyond the end. Segments without transitions are
+    // skipped.
     Position locate_tran (Position pos, size_t &segnum, size_t &trannum) {
         // locate transition containing newpos pos, returns original position
         // XXX don't start from 0 for big postrans vectors
@@ -381,6 +429,9 @@ protected:
         return pos - (*segs[segnum].postrans)[trannum].newpos
             + (*segs[segnum].postrans)[trannum].orgpos;
     }
+    // Iterates over the virtual IDs from virtual position `pos` on,
+    // reading the source attributes transition by transition; returns -1
+    // after the end.
     class IDIter: public IDIterator {
         VirtualPosAttr *vpa;
         IDIterator *curr;
@@ -424,6 +475,8 @@ protected:
             return (*vpa->segs[sg].tonewid)[curr->next()];
         }
     };
+    // Iterates over the values from virtual position `pos` on, like
+    // IDIter; returns "" after the end.
     class TextIter: public TextIterator {
         VirtualPosAttr *vpa;
         TextIterator *curr;
@@ -465,6 +518,11 @@ protected:
         }
     };
 public:
+    // The PosAttr interface. Lexicon lookups use the virtual lexicon;
+    // pos2id, pos2str and the iterators read the source attribute at the
+    // translated position; id2poss, compare2poss and regexp2poss search
+    // every source attribute and combine the results. The "frq"
+    // statistics are read as 64-bit values.
     virtual int id_range () {return lex->size();}
     virtual const char* id2str (int id) {return lex->id2str (id);}
     virtual int str2id (const char *str) {return lex->str2id (str);}

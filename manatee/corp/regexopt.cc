@@ -78,7 +78,19 @@
 #line 1 "regexopt.y"
 
 //  Copyright (c) 2016-2026 Radoslav Rabara, Ondrej Herman, Milos Jakubicek
-#line 9 "regexopt.y"
+
+// Bison grammar of the regular-expression optimizer (see regexopt.hh),
+// compiled to regexopt.cc. It contains:
+//   - a hand-written lexer (yylex) that splits a regular expression into
+//     characters, bracket expressions, quantifiers and other tokens;
+//   - a grammar that builds a syntax tree of Node objects
+//     (regexoptwalker.cc, included below) for the parts of the pattern
+//     that matter for the optimization: alternatives, concatenations,
+//     repetitions and runs of known characters;
+//   - optimize_regex, which parses a pattern and lets TreeWalker turn the
+//     tree into a stream of candidate IDs.
+// The parser keeps its state in global variables and is not reentrant.
+#line 21 "regexopt.y"
 
 
 #include "config.hh"
@@ -95,28 +107,31 @@
 using namespace std;
 #include "regexoptwalker.cc"
 
-string pattern;
-size_t pos;
-string regexoptErrMsg;
+string pattern;         // the pattern being parsed
+size_t pos;             // byte offset of the lexer in `pattern`
+string regexoptErrMsg;  // message of the last parse error
 
 extern "C" {
      int yyparse(void);
      int yylex(void);
+     // Stores `msg` with the current character position (1-based) in
+     // regexoptErrMsg.
      void yyerror(const char *msg) {
         ostringstream oss;
         oss << "regex optimization parsing error at position " << utf8pos(pattern.c_str(), pos) << ": " << msg;
         regexoptErrMsg = oss.str();
      }
+     // Tells the parser that there is no further input.
      int yywrap() {
         return 1;
      }
 
 }
 
-Node *root;
+Node *root;  // syntax tree of the last parsed pattern
 
 
-#line 120 "regexopt.cc"
+#line 135 "regexopt.cc"
 
 # ifndef YY_CAST
 #  ifdef __cplusplus
@@ -195,12 +210,12 @@ extern int regexoptdebug;
 #if ! defined REGEXOPTSTYPE && ! defined REGEXOPTSTYPE_IS_DECLARED
 union REGEXOPTSTYPE
 {
-#line 48 "regexopt.y"
+#line 65 "regexopt.y"
 
     const char *str;
     Node *node;
 
-#line 204 "regexopt.cc"
+#line 219 "regexopt.cc"
 
 };
 typedef union REGEXOPTSTYPE REGEXOPTSTYPE;
@@ -643,9 +658,9 @@ static const yytype_int8 yytranslate[] =
 /* YYRLINE[YYN] -- Source line where rule number YYN was defined.  */
 static const yytype_uint8 yyrline[] =
 {
-       0,    73,    73,    86,    90,    98,   102,   110,   114,   118,
-     122,   130,   140,   144,   149,   154,   161,   165,   172,   173,
-     174,   175,   176,   180,   181,   185,   186,   187,   191,   195
+       0,   105,   105,   121,   125,   135,   139,   150,   154,   158,
+     162,   174,   184,   188,   193,   198,   206,   210,   219,   220,
+     221,   222,   223,   229,   230,   234,   235,   236,   240,   244
 };
 #endif
 
@@ -1236,57 +1251,57 @@ yydestruct (const char *yymsg,
   switch (yykind)
     {
     case YYSYMBOL_ENUM: /* ENUM  */
-#line 64 "regexopt.y"
+#line 94 "regexopt.y"
             { delete[] ((*yyvaluep).str); }
-#line 1242 "regexopt.cc"
+#line 1257 "regexopt.cc"
         break;
 
     case YYSYMBOL_ESC: /* ESC  */
-#line 64 "regexopt.y"
+#line 94 "regexopt.y"
             { delete[] ((*yyvaluep).str); }
-#line 1248 "regexopt.cc"
+#line 1263 "regexopt.cc"
         break;
 
     case YYSYMBOL_NOMETA: /* NOMETA  */
-#line 64 "regexopt.y"
+#line 94 "regexopt.y"
             { delete[] ((*yyvaluep).str); }
-#line 1254 "regexopt.cc"
+#line 1269 "regexopt.cc"
         break;
 
     case YYSYMBOL_regex: /* regex  */
-#line 63 "regexopt.y"
+#line 93 "regexopt.y"
             { delete ((*yyvaluep).node); }
-#line 1260 "regexopt.cc"
+#line 1275 "regexopt.cc"
         break;
 
     case YYSYMBOL_regAlt: /* regAlt  */
-#line 63 "regexopt.y"
+#line 93 "regexopt.y"
             { delete ((*yyvaluep).node); }
-#line 1266 "regexopt.cc"
+#line 1281 "regexopt.cc"
         break;
 
     case YYSYMBOL_regPart: /* regPart  */
-#line 63 "regexopt.y"
+#line 93 "regexopt.y"
             { delete ((*yyvaluep).node); }
-#line 1272 "regexopt.cc"
+#line 1287 "regexopt.cc"
         break;
 
     case YYSYMBOL_regTerm: /* regTerm  */
-#line 63 "regexopt.y"
+#line 93 "regexopt.y"
             { delete ((*yyvaluep).node); }
-#line 1278 "regexopt.cc"
+#line 1293 "regexopt.cc"
         break;
 
     case YYSYMBOL_reStr: /* reStr  */
-#line 64 "regexopt.y"
+#line 94 "regexopt.y"
             { delete[] ((*yyvaluep).str); }
-#line 1284 "regexopt.cc"
+#line 1299 "regexopt.cc"
         break;
 
     case YYSYMBOL_nested: /* nested  */
-#line 63 "regexopt.y"
+#line 93 "regexopt.y"
             { delete ((*yyvaluep).node); }
-#line 1290 "regexopt.cc"
+#line 1305 "regexopt.cc"
         break;
 
       default:
@@ -1557,7 +1572,7 @@ yyreduce:
   switch (yyn)
     {
   case 2: /* program: regex  */
-#line 74 "regexopt.y"
+#line 106 "regexopt.y"
     {
         root = (yyvsp[0].node);
         if (root->first == root->last) {
@@ -1567,78 +1582,78 @@ yyreduce:
             delete origRoot;
         }
     }
-#line 1571 "regexopt.cc"
+#line 1586 "regexopt.cc"
     break;
 
   case 3: /* regex: regAlt  */
-#line 87 "regexopt.y"
+#line 122 "regexopt.y"
     {
         (yyval.node) = Node::createOr((yyvsp[0].node));
     }
-#line 1579 "regexopt.cc"
+#line 1594 "regexopt.cc"
     break;
 
   case 4: /* regex: regex OR regAlt  */
-#line 91 "regexopt.y"
+#line 126 "regexopt.y"
     {
         (yyval.node) = (yyvsp[-2].node);
         (yyval.node)->addChild((yyvsp[0].node));
     }
-#line 1588 "regexopt.cc"
+#line 1603 "regexopt.cc"
     break;
 
   case 5: /* regAlt: regPart  */
-#line 99 "regexopt.y"
+#line 136 "regexopt.y"
     {
         (yyval.node) = Node::createAnd((yyvsp[0].node));
     }
-#line 1596 "regexopt.cc"
+#line 1611 "regexopt.cc"
     break;
 
   case 6: /* regAlt: regAlt regPart  */
-#line 103 "regexopt.y"
+#line 140 "regexopt.y"
     {
         (yyval.node) = (yyvsp[-1].node);
         (yyval.node)->addChild((yyvsp[0].node));
     }
-#line 1605 "regexopt.cc"
+#line 1620 "regexopt.cc"
     break;
 
   case 7: /* regPart: regTerm  */
-#line 111 "regexopt.y"
+#line 151 "regexopt.y"
     {
         (yyval.node) = (yyvsp[0].node);
     }
-#line 1613 "regexopt.cc"
+#line 1628 "regexopt.cc"
     break;
 
   case 8: /* regPart: regTerm MORETHANONE  */
-#line 115 "regexopt.y"
+#line 155 "regexopt.y"
     {
         (yyval.node) = Node::createTwoAndMore((yyvsp[-1].node));
     }
-#line 1621 "regexopt.cc"
+#line 1636 "regexopt.cc"
     break;
 
   case 9: /* regPart: regTerm repetOne  */
-#line 119 "regexopt.y"
+#line 159 "regexopt.y"
     {
         (yyval.node) = Node::createOneAndMore((yyvsp[-1].node));
     }
-#line 1629 "regexopt.cc"
+#line 1644 "regexopt.cc"
     break;
 
   case 10: /* regPart: regTerm repetZero  */
-#line 123 "regexopt.y"
+#line 163 "regexopt.y"
     {
         delete (yyvsp[-1].node);
         (yyval.node) = Node::createSeparator();
     }
-#line 1638 "regexopt.cc"
+#line 1653 "regexopt.cc"
     break;
 
   case 11: /* regTerm: LPAREN nested RPAREN  */
-#line 131 "regexopt.y"
+#line 175 "regexopt.y"
     {
         if ((yyvsp[-1].node)->first == (yyvsp[-1].node)->last) {
             (yyval.node) = (yyvsp[-1].node)->first;
@@ -1648,78 +1663,78 @@ yyreduce:
             (yyval.node) = (yyvsp[-1].node);
         }
     }
-#line 1652 "regexopt.cc"
+#line 1667 "regexopt.cc"
     break;
 
   case 12: /* regTerm: LPAREN RPAREN  */
-#line 141 "regexopt.y"
+#line 185 "regexopt.y"
     {
         (yyval.node) = Node::createSeparator();
     }
-#line 1660 "regexopt.cc"
+#line 1675 "regexopt.cc"
     break;
 
   case 13: /* regTerm: ENUM  */
-#line 145 "regexopt.y"
+#line 189 "regexopt.y"
     {
         (yyval.node) = Node::createStr((yyvsp[0].str), true);
         delete[] (yyvsp[0].str);
     }
-#line 1669 "regexopt.cc"
+#line 1684 "regexopt.cc"
     break;
 
   case 14: /* regTerm: reStr  */
-#line 150 "regexopt.y"
+#line 194 "regexopt.y"
     {
         (yyval.node) = Node::createStr((yyvsp[0].str), false);
         delete[] (yyvsp[0].str);
     }
-#line 1678 "regexopt.cc"
+#line 1693 "regexopt.cc"
     break;
 
   case 15: /* regTerm: separator  */
-#line 155 "regexopt.y"
+#line 199 "regexopt.y"
     {
         (yyval.node) = Node::createSeparator();
     }
-#line 1686 "regexopt.cc"
+#line 1701 "regexopt.cc"
     break;
 
   case 16: /* reStr: NOMETA  */
-#line 162 "regexopt.y"
+#line 207 "regexopt.y"
     {
         (yyval.str) = (yyvsp[0].str);
     }
-#line 1694 "regexopt.cc"
+#line 1709 "regexopt.cc"
     break;
 
   case 17: /* reStr: ESC  */
-#line 166 "regexopt.y"
+#line 211 "regexopt.y"
     {
         (yyval.str) = (yyvsp[0].str);
     }
-#line 1702 "regexopt.cc"
+#line 1717 "regexopt.cc"
     break;
 
   case 28: /* nested: regAlt  */
-#line 192 "regexopt.y"
+#line 241 "regexopt.y"
     {
         (yyval.node) = Node::createOr((yyvsp[0].node));
     }
-#line 1710 "regexopt.cc"
+#line 1725 "regexopt.cc"
     break;
 
   case 29: /* nested: nested OR regAlt  */
-#line 196 "regexopt.y"
+#line 245 "regexopt.y"
     {
         (yyval.node) = (yyvsp[-2].node);
         (yyval.node)->addChild((yyvsp[0].node));
     }
-#line 1719 "regexopt.cc"
+#line 1734 "regexopt.cc"
     break;
 
 
-#line 1723 "regexopt.cc"
+#line 1738 "regexopt.cc"
 
       default: break;
     }
@@ -1943,7 +1958,7 @@ yyreturnlab:
   return yyresult;
 }
 
-#line 202 "regexopt.y"
+#line 251 "regexopt.y"
 
 
 FastStream *optimize_regex (WordList *attr, const char *regexPattern, const char *encoding) {
@@ -1964,14 +1979,19 @@ FastStream *optimize_regex (WordList *attr, const char *regexPattern, const char
     return f;
 }
 
+// Returns the byte at the lexer position.
 char currChar() {
      return pattern[pos];
 }
 
+// Returns whether `c` is an ASCII digit.
 bool isNumber(char c) {
     return c >= '0' && c <= '9';
 }
 
+// If a POSIX character class such as "[:alpha:]" starts at the lexer
+// position, moves the position past it and returns true; otherwise
+// returns false.
 bool tryToReadCharClass() {
     if (pos+1 < pattern.size() && pattern[pos+1] == ':') {
         const int n = 12;
@@ -1992,6 +2012,9 @@ bool tryToReadCharClass() {
 #define REGEXOPTerror BISON_OLD_ERR
 #endif
 
+// Reads the decimal number at the lexer position, moves past it and
+// returns its value. Returns the error token (and sets regexoptErrMsg) if
+// there is no digit at the position.
 int parseNumber() {
     if (!isNumber(currChar())) {
         regexoptErrMsg = "invalid number";
@@ -2005,11 +2028,20 @@ int parseNumber() {
     return atoi(numStr.c_str());
 }
 
+// Returns whether `c` starts a UTF-8 character (is no continuation byte).
 inline bool is_utf8char_begin (const unsigned char c)
 {
     return (c & 0xc0) != 0x80;
 }
 
+// Returns the next token of `pattern` from the lexer position, or 0 at the
+// end. For ENUM, ESC and NOMETA, sets yylval.str to the token text,
+// allocated with new[] and freed by the grammar. A "[" starts an ENUM if a
+// "]" follows after at least one character (POSIX classes and "\]" are
+// skipped in the search); a "{" starts a quantifier token if it has the
+// form of one; otherwise both are returned as single metacharacters. A
+// backslash forms BACKREF, ESC or SPECIAL with the next character. A
+// NOMETA token is one whole UTF-8 character.
 int yylex() {
     if (pos == pattern.size()) {
         return 0;

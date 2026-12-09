@@ -75,7 +75,7 @@
 #define yychar          cqlchar
 
 /* First part of user prologue.  */
-#line 4 "cqpeval.y"
+#line 64 "cqpeval.y"
 
 
 #include "config.hh"
@@ -90,8 +90,11 @@
 
 using namespace std;
 
+// Message of the last error, set by yyerror().
 string errMsg;
 
+// Lexer state: the query being parsed, the current byte offsets in it and
+// the mode (true: attribute expression only, see eval_cqponepos()).
 string query;
 static ssize_t pos = -1;  // position after the current lexer token
 static ssize_t startpos = -1;  // position before the current lexer token
@@ -100,30 +103,44 @@ static bool onepos = false;
 extern "C" {
      int yyparse(void);
      int yylex(void);
+     // Stores the error message `s` in errMsg, extended by the character
+     // (not byte) position of the current token in the query.
      void yyerror(char const* s) {
           stringstream ss;
           ss << s << " near position " << utf8pos(query.c_str(), startpos);
           errMsg = ss.str();
      }
+     // yywrap() hook of flex lexers: returns 1, i.e. no further input.
      int cqlwrap() {
           return 1;
      }
 }
 
+// Evaluation state. defaultCorp is the queried corpus and lastPosition its
+// last token position. currCorp is the corpus in which names are resolved:
+// defaultCorp, the aligned corpus alCorp inside an aligned part (tmpCorp
+// keeps the corpus to return to), or the structure currStruc inside a
+// structure tag.
 Corpus* currCorp, *alCorp, *tmpCorp;
 Corpus* defaultCorp;
 Structure* currStruc;
 Position lastPosition;
 
+// Returns the attribute `name` of currCorp: a positional attribute, or a
+// structure attribute inside a structure tag. Throws if there is none.
 PosAttr* getAttr(string name) {
      return currCorp->get_attr(name);
 }
 
+// Same as getAttr(string).
 PosAttr* getAttr(const char* name) {
      string s(name);
      return getAttr(s);
 }
 
+// Copies the first `len` bytes of `s`, replacing the escapes \" and \\ by
+// the characters they stand for; other backslashes are kept for the regular
+// expression engine. Returns a NUL-terminated string allocated with new[].
 char* unescapeString(const char* s, size_t len) {
      char* unescaped = new char[len+1];
      size_t i, j;
@@ -136,29 +153,46 @@ char* unescapeString(const char* s, size_t len) {
      return unescaped;
 }
 
+// Direction arguments of PosAttr::compare2poss() for `<=` and `>=`.
 const int WORD_LESS_OR_EQUALS = -1;
 const int WORD_GREATER_OR_EQUALS = 1;
+// All attribute matches are case-sensitive; the grammar has no case flag.
 const bool ignoreCase = false;
 
+// Comparison of a frequency condition `f(N.attr) OP number`: the operator
+// and whether its result is negated.
 struct globOp {
      FilterCondFreq::Op op;
      int neg;
 };
 
+// Bounds of a repetition operator; max -1 means unbounded.
 struct rep {
      int min, max;
 };
 
+// Value of a (part of a) token sequence. Exactly one of the two streams is
+// set:
+// - f: the start positions of the matches of a sequence of fixed length,
+//   which is fcount tokens;
+// - r: the matches as ranges, for everything else (variable length,
+//   structures, within, alternatives of different lengths, ...).
+// The value owns its stream until it is handed on to another stream.
 struct evalResult {
      RangeStream* r;
      FastStream* f;
      int fcount;
+     // Returns the matches as a range stream: `r`, or `f` wrapped in a
+     // Pos2Range yielding [p, p + fcount). The returned stream takes over
+     // `f`, so call this at most once per value.
      RangeStream* toRangeStream() {
           if (f != NULL) {
                return new Pos2Range(f, 0, fcount);
           }
           return r;
      }
+     // Returns the complement (`!seq`): the stretches of the queried corpus
+     // between the matches, as ranges (RQoutsideNode). Consumes this value.
      evalResult complement() {
           RangeStream* r = toRangeStream();
           evalResult ret;
@@ -169,6 +203,7 @@ struct evalResult {
      }
 };
 
+// Returns a value for the start positions `f` of matches of `count` tokens.
 evalResult createEvalResult(FastStream* f, int count=1) {
      evalResult ret;
      ret.r = NULL;
@@ -177,6 +212,7 @@ evalResult createEvalResult(FastStream* f, int count=1) {
      return ret;
 }
 
+// Returns a value for the matches `r` given as ranges.
 evalResult createEvalResult(RangeStream* r) {
      evalResult ret;
      ret.r = r;
@@ -185,6 +221,12 @@ evalResult createEvalResult(RangeStream* r) {
      return ret;
 }
 
+// Concatenates two sequences (`A B`): the matches of e1 directly followed
+// by a match of e2. Two fixed-length values stay a FastStream (positions p
+// of e1 with e2 at p + e1.fcount); otherwise the result is a range stream
+// built by RQConcatNodeUnsort(); if e1 is a range stream, its ranges are
+// first sorted by end and the result is sorted by beginning again.
+// Consumes both values.
 evalResult concat(evalResult e1, evalResult e2) {
      RangeStream* r1 = e1.r;
      RangeStream* r2 = e2.r;
@@ -209,6 +251,10 @@ evalResult concat(evalResult e1, evalResult e2) {
      return createEvalResult(c, e1.fcount + e2.fcount);
 }
 
+// Returns the alternatives `A | B`: the matches of either value. Two
+// fixed-length values of the same length stay a FastStream (QOrNode);
+// otherwise the result is the union of their ranges (RQUnionNode).
+// Consumes both values.
 evalResult operationOr(evalResult e1, evalResult e2) {
      RangeStream* r1 = e1.r;
      RangeStream* r2 = e2.r;
@@ -225,13 +271,21 @@ evalResult operationOr(evalResult e1, evalResult e2) {
 }
 
 
+// Returns the positions p of f1 with a position of f2 at p + 1; takes over
+// both streams.
 FastStream* concatFs(FastStream* f1, FastStream* f2) {
      return new QAndNode(f1, new QMoveNode(f2, -1));
 }
 
+// Result of the last successful parse, set by the start rule.
 evalResult queryResult;
+// Seek string ("n:n:...") collected by the wsseek rules for ws().
 stringstream seek;
 
+// Helpers for the actions: DEL and DELA free a semantic value and reset it.
+// An action wrapped in TRY ... CATCH turns an exception (e.g. an unknown
+// attribute or structure) into a parse error; CATCH1 and CATCH2 also free
+// the given lexer strings, which the action would otherwise free itself.
 #define DEL(X) delete X; X=NULL;
 #define DELA(X) delete[] X; X=NULL;
 #define TRY try {
@@ -239,7 +293,7 @@ stringstream seek;
 #define CATCH1(X) } catch (exception &e) {DELA(X); yyerror(e.what()); YYABORT;}
 #define CATCH2(X,Y) } catch (exception &e) {DELA(X); DELA(Y); yyerror(e.what()); YYABORT;}
 
-#line 243 "cqpeval.cc"
+#line 297 "cqpeval.cc"
 
 # ifndef YY_CAST
 #  ifdef __cplusplus
@@ -336,7 +390,7 @@ extern int cqldebug;
 #if ! defined CQLSTYPE && ! defined CQLSTYPE_IS_DECLARED
 union CQLSTYPE
 {
-#line 168 "cqpeval.y"
+#line 283 "cqpeval.y"
 
      long long num;
      const char* str;
@@ -348,7 +402,7 @@ union CQLSTYPE
      int i;
      FilterCond *fc;
 
-#line 352 "cqpeval.cc"
+#line 406 "cqpeval.cc"
 
 };
 typedef union CQLSTYPE CQLSTYPE;
@@ -836,19 +890,19 @@ static const yytype_int8 yytranslate[] =
 /* YYRLINE[YYN] -- Source line where rule number YYN was defined.  */
 static const yytype_int16 yyrline[] =
 {
-       0,   211,   211,   212,   215,   216,   217,   220,   225,   226,
-     229,   230,   233,   234,   235,   240,   245,   251,   252,   253,
-     254,   255,   256,   257,   258,   261,   263,   265,   267,   269,
-     271,   273,   276,   278,   280,   284,   285,   286,   289,   295,
-     295,   309,   309,   323,   324,   325,   326,   329,   330,   333,
-     334,   350,   354,   357,   364,   365,   366,   369,   370,   371,
-     372,   373,   374,   375,   378,   379,   379,   383,   384,   387,
-     388,   389,   390,   391,   397,   406,   415,   424,   436,   437,
-     440,   441,   459,   460,   463,   466,   467,   470,   471,   473,
-     473,   473,   473,   473,   473,   474,   474,   474,   474,   478,
-     479,   482,   483,   483,   486,   491,   497,   503,   510,   515,
-     521,   526,   532,   535,   538,   541,   544,   556,   571,   582,
-     588,   595
+       0,   333,   333,   334,   339,   340,   341,   347,   357,   358,
+     361,   362,   365,   366,   367,   372,   377,   386,   387,   388,
+     389,   390,   391,   392,   393,   403,   405,   407,   409,   411,
+     413,   415,   418,   420,   422,   429,   430,   431,   436,   450,
+     450,   464,   464,   480,   481,   482,   483,   487,   488,   498,
+     499,   515,   519,   522,   531,   532,   533,   539,   540,   541,
+     542,   543,   544,   545,   554,   555,   555,   561,   562,   568,
+     569,   570,   571,   572,   581,   590,   599,   608,   621,   622,
+     629,   630,   649,   650,   654,   660,   661,   664,   665,   669,
+     669,   669,   669,   669,   669,   670,   670,   670,   670,   676,
+     677,   680,   681,   681,   700,   705,   711,   717,   724,   729,
+     735,   740,   746,   749,   752,   755,   758,   770,   785,   796,
+     802,   809
 };
 #endif
 
@@ -1595,219 +1649,219 @@ yydestruct (const char *yymsg,
   switch (yykind)
     {
     case YYSYMBOL_WORD: /* WORD  */
-#line 204 "cqpeval.y"
-            { DELA(((*yyvaluep).str)); }
-#line 1601 "cqpeval.cc"
-        break;
-
-    case YYSYMBOL_REGEXP: /* REGEXP  */
-#line 204 "cqpeval.y"
-            { DELA(((*yyvaluep).str)); }
-#line 1607 "cqpeval.cc"
-        break;
-
-    case YYSYMBOL_KW_MEET: /* KW_MEET  */
-#line 204 "cqpeval.y"
-            { DELA(((*yyvaluep).str)); }
-#line 1613 "cqpeval.cc"
-        break;
-
-    case YYSYMBOL_KW_UNION: /* KW_UNION  */
-#line 204 "cqpeval.y"
-            { DELA(((*yyvaluep).str)); }
-#line 1619 "cqpeval.cc"
-        break;
-
-    case YYSYMBOL_KW_WITHIN: /* KW_WITHIN  */
-#line 204 "cqpeval.y"
-            { DELA(((*yyvaluep).str)); }
-#line 1625 "cqpeval.cc"
-        break;
-
-    case YYSYMBOL_KW_CONTAINING: /* KW_CONTAINING  */
-#line 204 "cqpeval.y"
-            { DELA(((*yyvaluep).str)); }
-#line 1631 "cqpeval.cc"
-        break;
-
-    case YYSYMBOL_KW_WS: /* KW_WS  */
-#line 204 "cqpeval.y"
-            { DELA(((*yyvaluep).str)); }
-#line 1637 "cqpeval.cc"
-        break;
-
-    case YYSYMBOL_KW_SWAP: /* KW_SWAP  */
-#line 204 "cqpeval.y"
-            { DELA(((*yyvaluep).str)); }
-#line 1643 "cqpeval.cc"
-        break;
-
-    case YYSYMBOL_KW_CCOLL: /* KW_CCOLL  */
-#line 204 "cqpeval.y"
-            { DELA(((*yyvaluep).str)); }
-#line 1649 "cqpeval.cc"
-        break;
-
-    case YYSYMBOL_KW_FREQ: /* KW_FREQ  */
-#line 204 "cqpeval.y"
+#line 324 "cqpeval.y"
             { DELA(((*yyvaluep).str)); }
 #line 1655 "cqpeval.cc"
         break;
 
-    case YYSYMBOL_KW_TERM: /* KW_TERM  */
-#line 204 "cqpeval.y"
+    case YYSYMBOL_REGEXP: /* REGEXP  */
+#line 324 "cqpeval.y"
             { DELA(((*yyvaluep).str)); }
 #line 1661 "cqpeval.cc"
         break;
 
-    case YYSYMBOL_query: /* query  */
-#line 206 "cqpeval.y"
-            { delete ((*yyvaluep).evalRes).toRangeStream(); }
+    case YYSYMBOL_KW_MEET: /* KW_MEET  */
+#line 324 "cqpeval.y"
+            { DELA(((*yyvaluep).str)); }
 #line 1667 "cqpeval.cc"
         break;
 
-    case YYSYMBOL_globCond: /* globCond  */
-#line 205 "cqpeval.y"
-            { DEL(((*yyvaluep).rs)); }
+    case YYSYMBOL_KW_UNION: /* KW_UNION  */
+#line 324 "cqpeval.y"
+            { DELA(((*yyvaluep).str)); }
 #line 1673 "cqpeval.cc"
         break;
 
-    case YYSYMBOL_condExpr: /* condExpr  */
-#line 205 "cqpeval.y"
-            { DEL(((*yyvaluep).fc)); }
+    case YYSYMBOL_KW_WITHIN: /* KW_WITHIN  */
+#line 324 "cqpeval.y"
+            { DELA(((*yyvaluep).str)); }
 #line 1679 "cqpeval.cc"
         break;
 
-    case YYSYMBOL_condConj: /* condConj  */
-#line 205 "cqpeval.y"
-            { DEL(((*yyvaluep).fc)); }
+    case YYSYMBOL_KW_CONTAINING: /* KW_CONTAINING  */
+#line 324 "cqpeval.y"
+            { DELA(((*yyvaluep).str)); }
 #line 1685 "cqpeval.cc"
         break;
 
-    case YYSYMBOL_condAtom: /* condAtom  */
-#line 205 "cqpeval.y"
-            { DEL(((*yyvaluep).fc)); }
+    case YYSYMBOL_KW_WS: /* KW_WS  */
+#line 324 "cqpeval.y"
+            { DELA(((*yyvaluep).str)); }
 #line 1691 "cqpeval.cc"
         break;
 
-    case YYSYMBOL_within_containing: /* within_containing  */
-#line 205 "cqpeval.y"
-            { DEL(((*yyvaluep).rs)); }
+    case YYSYMBOL_KW_SWAP: /* KW_SWAP  */
+#line 324 "cqpeval.y"
+            { DELA(((*yyvaluep).str)); }
 #line 1697 "cqpeval.cc"
         break;
 
-    case YYSYMBOL_within_containing_sufix: /* within_containing_sufix  */
-#line 205 "cqpeval.y"
-            { DEL(((*yyvaluep).rs)); }
+    case YYSYMBOL_KW_CCOLL: /* KW_CCOLL  */
+#line 324 "cqpeval.y"
+            { DELA(((*yyvaluep).str)); }
 #line 1703 "cqpeval.cc"
         break;
 
-    case YYSYMBOL_within_number: /* within_number  */
-#line 205 "cqpeval.y"
-            { DEL(((*yyvaluep).rs)); }
+    case YYSYMBOL_KW_FREQ: /* KW_FREQ  */
+#line 324 "cqpeval.y"
+            { DELA(((*yyvaluep).str)); }
 #line 1709 "cqpeval.cc"
         break;
 
-    case YYSYMBOL_aligned_part_labels: /* aligned_part_labels  */
-#line 205 "cqpeval.y"
-            { DEL(((*yyvaluep).rs)); }
+    case YYSYMBOL_KW_TERM: /* KW_TERM  */
+#line 324 "cqpeval.y"
+            { DELA(((*yyvaluep).str)); }
 #line 1715 "cqpeval.cc"
         break;
 
-    case YYSYMBOL_aligned_part_no_labels: /* aligned_part_no_labels  */
-#line 205 "cqpeval.y"
-            { DEL(((*yyvaluep).rs)); }
+    case YYSYMBOL_query: /* query  */
+#line 326 "cqpeval.y"
+            { delete ((*yyvaluep).evalRes).toRangeStream(); }
 #line 1721 "cqpeval.cc"
         break;
 
-    case YYSYMBOL_sequence: /* sequence  */
-#line 206 "cqpeval.y"
-            { delete ((*yyvaluep).evalRes).toRangeStream(); }
+    case YYSYMBOL_globCond: /* globCond  */
+#line 325 "cqpeval.y"
+            { DEL(((*yyvaluep).rs)); }
 #line 1727 "cqpeval.cc"
         break;
 
-    case YYSYMBOL_seq: /* seq  */
-#line 206 "cqpeval.y"
-            { delete ((*yyvaluep).evalRes).toRangeStream(); }
+    case YYSYMBOL_condExpr: /* condExpr  */
+#line 325 "cqpeval.y"
+            { DEL(((*yyvaluep).fc)); }
 #line 1733 "cqpeval.cc"
         break;
 
-    case YYSYMBOL_repetition: /* repetition  */
-#line 206 "cqpeval.y"
-            { delete ((*yyvaluep).evalRes).toRangeStream(); }
+    case YYSYMBOL_condConj: /* condConj  */
+#line 325 "cqpeval.y"
+            { DEL(((*yyvaluep).fc)); }
 #line 1739 "cqpeval.cc"
         break;
 
-    case YYSYMBOL_atomQuery: /* atomQuery  */
-#line 206 "cqpeval.y"
-            { delete ((*yyvaluep).evalRes).toRangeStream(); }
+    case YYSYMBOL_condAtom: /* condAtom  */
+#line 325 "cqpeval.y"
+            { DEL(((*yyvaluep).fc)); }
 #line 1745 "cqpeval.cc"
         break;
 
-    case YYSYMBOL_structure: /* structure  */
-#line 205 "cqpeval.y"
+    case YYSYMBOL_within_containing: /* within_containing  */
+#line 325 "cqpeval.y"
             { DEL(((*yyvaluep).rs)); }
 #line 1751 "cqpeval.cc"
         break;
 
-    case YYSYMBOL_position: /* position  */
-#line 205 "cqpeval.y"
-            { DEL(((*yyvaluep).fs)); }
+    case YYSYMBOL_within_containing_sufix: /* within_containing_sufix  */
+#line 325 "cqpeval.y"
+            { DEL(((*yyvaluep).rs)); }
 #line 1757 "cqpeval.cc"
         break;
 
-    case YYSYMBOL_oneposition: /* oneposition  */
-#line 205 "cqpeval.y"
-            { DEL(((*yyvaluep).fs)); }
+    case YYSYMBOL_within_number: /* within_number  */
+#line 325 "cqpeval.y"
+            { DEL(((*yyvaluep).rs)); }
 #line 1763 "cqpeval.cc"
         break;
 
-    case YYSYMBOL_thesaurus_default: /* thesaurus_default  */
-#line 205 "cqpeval.y"
-            { DEL(((*yyvaluep).fs)); }
+    case YYSYMBOL_aligned_part_labels: /* aligned_part_labels  */
+#line 325 "cqpeval.y"
+            { DEL(((*yyvaluep).rs)); }
 #line 1769 "cqpeval.cc"
         break;
 
-    case YYSYMBOL_muPart: /* muPart  */
-#line 205 "cqpeval.y"
-            { DEL(((*yyvaluep).fs)); }
+    case YYSYMBOL_aligned_part_no_labels: /* aligned_part_no_labels  */
+#line 325 "cqpeval.y"
+            { DEL(((*yyvaluep).rs)); }
 #line 1775 "cqpeval.cc"
         break;
 
-    case YYSYMBOL_meetOp: /* meetOp  */
-#line 205 "cqpeval.y"
-            { DEL(((*yyvaluep).fs)); }
+    case YYSYMBOL_sequence: /* sequence  */
+#line 326 "cqpeval.y"
+            { delete ((*yyvaluep).evalRes).toRangeStream(); }
 #line 1781 "cqpeval.cc"
         break;
 
-    case YYSYMBOL_unionOp: /* unionOp  */
-#line 205 "cqpeval.y"
-            { DEL(((*yyvaluep).fs)); }
+    case YYSYMBOL_seq: /* seq  */
+#line 326 "cqpeval.y"
+            { delete ((*yyvaluep).evalRes).toRangeStream(); }
 #line 1787 "cqpeval.cc"
         break;
 
-    case YYSYMBOL_attvallist: /* attvallist  */
-#line 205 "cqpeval.y"
-            { DEL(((*yyvaluep).fs)); }
+    case YYSYMBOL_repetition: /* repetition  */
+#line 326 "cqpeval.y"
+            { delete ((*yyvaluep).evalRes).toRangeStream(); }
 #line 1793 "cqpeval.cc"
         break;
 
-    case YYSYMBOL_attvaland: /* attvaland  */
-#line 205 "cqpeval.y"
-            { DEL(((*yyvaluep).fs)); }
+    case YYSYMBOL_atomQuery: /* atomQuery  */
+#line 326 "cqpeval.y"
+            { delete ((*yyvaluep).evalRes).toRangeStream(); }
 #line 1799 "cqpeval.cc"
         break;
 
-    case YYSYMBOL_word: /* word  */
-#line 204 "cqpeval.y"
-            { DELA(((*yyvaluep).str)); }
+    case YYSYMBOL_structure: /* structure  */
+#line 325 "cqpeval.y"
+            { DEL(((*yyvaluep).rs)); }
 #line 1805 "cqpeval.cc"
         break;
 
-    case YYSYMBOL_attval: /* attval  */
-#line 205 "cqpeval.y"
+    case YYSYMBOL_position: /* position  */
+#line 325 "cqpeval.y"
             { DEL(((*yyvaluep).fs)); }
 #line 1811 "cqpeval.cc"
+        break;
+
+    case YYSYMBOL_oneposition: /* oneposition  */
+#line 325 "cqpeval.y"
+            { DEL(((*yyvaluep).fs)); }
+#line 1817 "cqpeval.cc"
+        break;
+
+    case YYSYMBOL_thesaurus_default: /* thesaurus_default  */
+#line 325 "cqpeval.y"
+            { DEL(((*yyvaluep).fs)); }
+#line 1823 "cqpeval.cc"
+        break;
+
+    case YYSYMBOL_muPart: /* muPart  */
+#line 325 "cqpeval.y"
+            { DEL(((*yyvaluep).fs)); }
+#line 1829 "cqpeval.cc"
+        break;
+
+    case YYSYMBOL_meetOp: /* meetOp  */
+#line 325 "cqpeval.y"
+            { DEL(((*yyvaluep).fs)); }
+#line 1835 "cqpeval.cc"
+        break;
+
+    case YYSYMBOL_unionOp: /* unionOp  */
+#line 325 "cqpeval.y"
+            { DEL(((*yyvaluep).fs)); }
+#line 1841 "cqpeval.cc"
+        break;
+
+    case YYSYMBOL_attvallist: /* attvallist  */
+#line 325 "cqpeval.y"
+            { DEL(((*yyvaluep).fs)); }
+#line 1847 "cqpeval.cc"
+        break;
+
+    case YYSYMBOL_attvaland: /* attvaland  */
+#line 325 "cqpeval.y"
+            { DEL(((*yyvaluep).fs)); }
+#line 1853 "cqpeval.cc"
+        break;
+
+    case YYSYMBOL_word: /* word  */
+#line 324 "cqpeval.y"
+            { DELA(((*yyvaluep).str)); }
+#line 1859 "cqpeval.cc"
+        break;
+
+    case YYSYMBOL_attval: /* attval  */
+#line 325 "cqpeval.y"
+            { DEL(((*yyvaluep).fs)); }
+#line 1865 "cqpeval.cc"
         break;
 
       default:
@@ -2078,245 +2132,245 @@ yyreduce:
   switch (yyn)
     {
   case 2: /* list: START_QUERY query  */
-#line 211 "cqpeval.y"
+#line 333 "cqpeval.y"
                        { queryResult = (yyvsp[0].evalRes); }
-#line 2084 "cqpeval.cc"
+#line 2138 "cqpeval.cc"
     break;
 
   case 3: /* list: START_ONEPOS attvallist  */
-#line 212 "cqpeval.y"
+#line 334 "cqpeval.y"
                              { queryResult = createEvalResult((yyvsp[0].fs)); }
-#line 2090 "cqpeval.cc"
+#line 2144 "cqpeval.cc"
     break;
 
   case 4: /* query: sequence  */
-#line 215 "cqpeval.y"
+#line 339 "cqpeval.y"
               { (yyval.evalRes) = (yyvsp[0].evalRes); }
-#line 2096 "cqpeval.cc"
+#line 2150 "cqpeval.cc"
     break;
 
   case 5: /* query: globCond  */
-#line 216 "cqpeval.y"
+#line 340 "cqpeval.y"
               { (yyval.evalRes) = createEvalResult((yyvsp[0].rs)); }
-#line 2102 "cqpeval.cc"
+#line 2156 "cqpeval.cc"
     break;
 
   case 6: /* query: within_containing  */
-#line 217 "cqpeval.y"
+#line 341 "cqpeval.y"
                        { (yyval.evalRes) = createEvalResult((yyvsp[0].rs)); }
-#line 2108 "cqpeval.cc"
+#line 2162 "cqpeval.cc"
     break;
 
   case 7: /* globCond: sequence BIN_AND condExpr  */
-#line 220 "cqpeval.y"
+#line 347 "cqpeval.y"
                                {
           (yyval.rs) = new RQFilterCond((yyvsp[-2].evalRes).toRangeStream(), (yyvsp[0].fc));
      }
-#line 2116 "cqpeval.cc"
+#line 2170 "cqpeval.cc"
     break;
 
   case 8: /* condExpr: condExpr BIN_OR condConj  */
-#line 225 "cqpeval.y"
+#line 357 "cqpeval.y"
                               { (yyval.fc) = new FilterCondOr((yyvsp[-2].fc), (yyvsp[0].fc)); }
-#line 2122 "cqpeval.cc"
+#line 2176 "cqpeval.cc"
     break;
 
   case 9: /* condExpr: condConj  */
-#line 226 "cqpeval.y"
+#line 358 "cqpeval.y"
               { (yyval.fc) = (yyvsp[0].fc); }
-#line 2128 "cqpeval.cc"
+#line 2182 "cqpeval.cc"
     break;
 
   case 10: /* condConj: condConj BIN_AND condAtom  */
-#line 229 "cqpeval.y"
+#line 361 "cqpeval.y"
                                { (yyval.fc) = new FilterCondAnd((yyvsp[-2].fc), (yyvsp[0].fc)); }
-#line 2134 "cqpeval.cc"
+#line 2188 "cqpeval.cc"
     break;
 
   case 11: /* condConj: condAtom  */
-#line 230 "cqpeval.y"
+#line 362 "cqpeval.y"
               { (yyval.fc) = (yyvsp[0].fc); }
-#line 2140 "cqpeval.cc"
+#line 2194 "cqpeval.cc"
     break;
 
   case 12: /* condAtom: LPAREN condExpr RPAREN  */
-#line 233 "cqpeval.y"
+#line 365 "cqpeval.y"
                             { (yyval.fc) = (yyvsp[-1].fc); }
-#line 2146 "cqpeval.cc"
+#line 2200 "cqpeval.cc"
     break;
 
   case 13: /* condAtom: NOT LPAREN condExpr RPAREN  */
-#line 234 "cqpeval.y"
+#line 366 "cqpeval.y"
                                 { (yyval.fc) = new FilterCondNot((yyvsp[-1].fc)); }
-#line 2152 "cqpeval.cc"
+#line 2206 "cqpeval.cc"
     break;
 
   case 14: /* condAtom: NUMBER DOT word EQ NUMBER DOT word  */
-#line 235 "cqpeval.y"
+#line 367 "cqpeval.y"
                                         {TRY
          (yyval.fc) = new FilterCondVal(currCorp, getAttr((yyvsp[-4].str)), getAttr((yyvsp[0].str)),
               (yyvsp[-6].num), (yyvsp[-2].num), FilterCondVal::F_EQ);
          DELA((yyvsp[-4].str)); DELA((yyvsp[0].str));
      CATCH2((yyvsp[-4].str),(yyvsp[0].str))}
-#line 2162 "cqpeval.cc"
+#line 2216 "cqpeval.cc"
     break;
 
   case 15: /* condAtom: NUMBER DOT word NEQ NUMBER DOT word  */
-#line 240 "cqpeval.y"
+#line 372 "cqpeval.y"
                                          {TRY
          (yyval.fc) = new FilterCondVal(currCorp, getAttr((yyvsp[-4].str)), getAttr((yyvsp[0].str)),
                (yyvsp[-6].num), (yyvsp[-2].num), FilterCondVal::F_NEQ);
          DELA((yyvsp[-4].str)); DELA((yyvsp[0].str));
      CATCH2((yyvsp[-4].str),(yyvsp[0].str))}
-#line 2172 "cqpeval.cc"
+#line 2226 "cqpeval.cc"
     break;
 
   case 16: /* condAtom: KW_FREQ LPAREN NUMBER DOT word RPAREN globCondCmp NUMBER  */
-#line 245 "cqpeval.y"
+#line 377 "cqpeval.y"
                                                               {TRY
          (yyval.fc) = new FilterCondFreq(getAttr((yyvsp[-3].str)), (yyvsp[-5].num), (yyvsp[0].num), (yyvsp[-1].globop).op, (yyvsp[-1].globop).neg);
          DELA((yyvsp[-7].str)); DELA((yyvsp[-3].str));
      CATCH2((yyvsp[-7].str),(yyvsp[-3].str))}
-#line 2181 "cqpeval.cc"
-    break;
-
-  case 17: /* globCondCmp: EQ  */
-#line 251 "cqpeval.y"
-        { (yyval.globop).op = FilterCondFreq::F_EQ; (yyval.globop).neg = 0; }
-#line 2187 "cqpeval.cc"
-    break;
-
-  case 18: /* globCondCmp: NEQ  */
-#line 252 "cqpeval.y"
-         { (yyval.globop).op = FilterCondFreq::F_EQ; (yyval.globop).neg = 1; }
-#line 2193 "cqpeval.cc"
-    break;
-
-  case 19: /* globCondCmp: LEQ  */
-#line 253 "cqpeval.y"
-         { (yyval.globop).op = FilterCondFreq::F_LEQ; (yyval.globop).neg = 0; }
-#line 2199 "cqpeval.cc"
-    break;
-
-  case 20: /* globCondCmp: GEQ  */
-#line 254 "cqpeval.y"
-         { (yyval.globop).op = FilterCondFreq::F_GEQ; (yyval.globop).neg = 0; }
-#line 2205 "cqpeval.cc"
-    break;
-
-  case 21: /* globCondCmp: LSTRUCT  */
-#line 255 "cqpeval.y"
-             { (yyval.globop).op = FilterCondFreq::F_GEQ; (yyval.globop).neg = 1; }
-#line 2211 "cqpeval.cc"
-    break;
-
-  case 22: /* globCondCmp: NOT GEQ  */
-#line 256 "cqpeval.y"
-             { (yyval.globop).op = FilterCondFreq::F_GEQ; (yyval.globop).neg = 1; }
-#line 2217 "cqpeval.cc"
-    break;
-
-  case 23: /* globCondCmp: RSTRUCT  */
-#line 257 "cqpeval.y"
-             { (yyval.globop).op = FilterCondFreq::F_LEQ; (yyval.globop).neg = 1; }
-#line 2223 "cqpeval.cc"
-    break;
-
-  case 24: /* globCondCmp: NOT LEQ  */
-#line 258 "cqpeval.y"
-             { (yyval.globop).op = FilterCondFreq::F_LEQ; (yyval.globop).neg = 1; }
-#line 2229 "cqpeval.cc"
-    break;
-
-  case 25: /* within_containing: query KW_WITHIN within_containing_sufix  */
-#line 262 "cqpeval.y"
-     {TRY (yyval.rs) = new RQinNode((yyvsp[-2].evalRes).toRangeStream(), (yyvsp[0].rs)); DELA((yyvsp[-1].str)); CATCH1((yyvsp[-1].str))}
 #line 2235 "cqpeval.cc"
     break;
 
-  case 26: /* within_containing: query NOT KW_WITHIN within_containing_sufix  */
-#line 264 "cqpeval.y"
-     {TRY (yyval.rs) = new RQnotInNode((yyvsp[-3].evalRes).toRangeStream(), (yyvsp[0].rs)); DELA((yyvsp[-1].str)); CATCH1((yyvsp[-1].str))}
+  case 17: /* globCondCmp: EQ  */
+#line 386 "cqpeval.y"
+        { (yyval.globop).op = FilterCondFreq::F_EQ; (yyval.globop).neg = 0; }
 #line 2241 "cqpeval.cc"
     break;
 
-  case 27: /* within_containing: query KW_CONTAINING within_containing_sufix  */
-#line 266 "cqpeval.y"
-     {TRY (yyval.rs) = new RQcontainNode((yyvsp[-2].evalRes).toRangeStream(), (yyvsp[0].rs)); DELA((yyvsp[-1].str)); CATCH1((yyvsp[-1].str))}
+  case 18: /* globCondCmp: NEQ  */
+#line 387 "cqpeval.y"
+         { (yyval.globop).op = FilterCondFreq::F_EQ; (yyval.globop).neg = 1; }
 #line 2247 "cqpeval.cc"
     break;
 
-  case 28: /* within_containing: query NOT KW_CONTAINING within_containing_sufix  */
-#line 268 "cqpeval.y"
-     {TRY (yyval.rs) = new RQnotContainNode((yyvsp[-3].evalRes).toRangeStream(), (yyvsp[0].rs)); DELA((yyvsp[-1].str)); CATCH1((yyvsp[-1].str))}
+  case 19: /* globCondCmp: LEQ  */
+#line 388 "cqpeval.y"
+         { (yyval.globop).op = FilterCondFreq::F_LEQ; (yyval.globop).neg = 0; }
 #line 2253 "cqpeval.cc"
     break;
 
-  case 29: /* within_containing: query KW_WITHIN aligned_part_labels  */
-#line 270 "cqpeval.y"
-     {TRY (yyval.rs) = new RQinNode((yyvsp[-2].evalRes).toRangeStream(), (yyvsp[0].rs)); DELA((yyvsp[-1].str)); CATCH1((yyvsp[-1].str))}
+  case 20: /* globCondCmp: GEQ  */
+#line 389 "cqpeval.y"
+         { (yyval.globop).op = FilterCondFreq::F_GEQ; (yyval.globop).neg = 0; }
 #line 2259 "cqpeval.cc"
     break;
 
-  case 30: /* within_containing: query KW_WITHIN NOT aligned_part_no_labels  */
-#line 272 "cqpeval.y"
-     {TRY (yyval.rs) = new RQnotInNode((yyvsp[-3].evalRes).toRangeStream(), (yyvsp[0].rs)); DELA((yyvsp[-2].str)); CATCH1((yyvsp[-2].str))}
+  case 21: /* globCondCmp: LSTRUCT  */
+#line 390 "cqpeval.y"
+             { (yyval.globop).op = FilterCondFreq::F_GEQ; (yyval.globop).neg = 1; }
 #line 2265 "cqpeval.cc"
     break;
 
-  case 31: /* within_containing: query NOT KW_WITHIN aligned_part_no_labels  */
-#line 274 "cqpeval.y"
-     {TRY (yyval.rs) = new RQnotInNode((yyvsp[-3].evalRes).toRangeStream(), (yyvsp[0].rs)); DELA((yyvsp[-1].str)); CATCH1((yyvsp[-1].str))}
+  case 22: /* globCondCmp: NOT GEQ  */
+#line 391 "cqpeval.y"
+             { (yyval.globop).op = FilterCondFreq::F_GEQ; (yyval.globop).neg = 1; }
 #line 2271 "cqpeval.cc"
     break;
 
-  case 32: /* within_containing: query KW_CONTAINING aligned_part_labels  */
-#line 277 "cqpeval.y"
-     {TRY (yyval.rs) = new RQcontainNode((yyvsp[-2].evalRes).toRangeStream(), (yyvsp[0].rs)); DELA((yyvsp[-1].str)); CATCH1((yyvsp[-1].str))}
+  case 23: /* globCondCmp: RSTRUCT  */
+#line 392 "cqpeval.y"
+             { (yyval.globop).op = FilterCondFreq::F_LEQ; (yyval.globop).neg = 1; }
 #line 2277 "cqpeval.cc"
     break;
 
-  case 33: /* within_containing: query KW_CONTAINING NOT aligned_part_no_labels  */
-#line 279 "cqpeval.y"
-     {TRY (yyval.rs) = new RQnotContainNode((yyvsp[-3].evalRes).toRangeStream(), (yyvsp[0].rs)); DELA((yyvsp[-2].str)); CATCH1((yyvsp[-2].str))}
+  case 24: /* globCondCmp: NOT LEQ  */
+#line 393 "cqpeval.y"
+             { (yyval.globop).op = FilterCondFreq::F_LEQ; (yyval.globop).neg = 1; }
 #line 2283 "cqpeval.cc"
     break;
 
-  case 34: /* within_containing: query NOT KW_CONTAINING aligned_part_no_labels  */
-#line 281 "cqpeval.y"
-     {TRY (yyval.rs) = new RQnotContainNode((yyvsp[-3].evalRes).toRangeStream(), (yyvsp[0].rs)); DELA((yyvsp[-1].str)); CATCH1((yyvsp[-1].str))}
+  case 25: /* within_containing: query KW_WITHIN within_containing_sufix  */
+#line 404 "cqpeval.y"
+     {TRY (yyval.rs) = new RQinNode((yyvsp[-2].evalRes).toRangeStream(), (yyvsp[0].rs)); DELA((yyvsp[-1].str)); CATCH1((yyvsp[-1].str))}
 #line 2289 "cqpeval.cc"
     break;
 
-  case 35: /* within_containing_sufix: within_number  */
-#line 284 "cqpeval.y"
-                   { (yyval.rs) = (yyvsp[0].rs); }
+  case 26: /* within_containing: query NOT KW_WITHIN within_containing_sufix  */
+#line 406 "cqpeval.y"
+     {TRY (yyval.rs) = new RQnotInNode((yyvsp[-3].evalRes).toRangeStream(), (yyvsp[0].rs)); DELA((yyvsp[-1].str)); CATCH1((yyvsp[-1].str))}
 #line 2295 "cqpeval.cc"
     break;
 
-  case 36: /* within_containing_sufix: NOT within_number  */
-#line 285 "cqpeval.y"
-                       { (yyval.rs) = new RQoutsideNode((yyvsp[0].rs), defaultCorp->size()); }
+  case 27: /* within_containing: query KW_CONTAINING within_containing_sufix  */
+#line 408 "cqpeval.y"
+     {TRY (yyval.rs) = new RQcontainNode((yyvsp[-2].evalRes).toRangeStream(), (yyvsp[0].rs)); DELA((yyvsp[-1].str)); CATCH1((yyvsp[-1].str))}
 #line 2301 "cqpeval.cc"
     break;
 
-  case 37: /* within_containing_sufix: sequence  */
-#line 286 "cqpeval.y"
-              { (yyval.rs) = (yyvsp[0].evalRes).toRangeStream(); }
+  case 28: /* within_containing: query NOT KW_CONTAINING within_containing_sufix  */
+#line 410 "cqpeval.y"
+     {TRY (yyval.rs) = new RQnotContainNode((yyvsp[-3].evalRes).toRangeStream(), (yyvsp[0].rs)); DELA((yyvsp[-1].str)); CATCH1((yyvsp[-1].str))}
 #line 2307 "cqpeval.cc"
     break;
 
+  case 29: /* within_containing: query KW_WITHIN aligned_part_labels  */
+#line 412 "cqpeval.y"
+     {TRY (yyval.rs) = new RQinNode((yyvsp[-2].evalRes).toRangeStream(), (yyvsp[0].rs)); DELA((yyvsp[-1].str)); CATCH1((yyvsp[-1].str))}
+#line 2313 "cqpeval.cc"
+    break;
+
+  case 30: /* within_containing: query KW_WITHIN NOT aligned_part_no_labels  */
+#line 414 "cqpeval.y"
+     {TRY (yyval.rs) = new RQnotInNode((yyvsp[-3].evalRes).toRangeStream(), (yyvsp[0].rs)); DELA((yyvsp[-2].str)); CATCH1((yyvsp[-2].str))}
+#line 2319 "cqpeval.cc"
+    break;
+
+  case 31: /* within_containing: query NOT KW_WITHIN aligned_part_no_labels  */
+#line 416 "cqpeval.y"
+     {TRY (yyval.rs) = new RQnotInNode((yyvsp[-3].evalRes).toRangeStream(), (yyvsp[0].rs)); DELA((yyvsp[-1].str)); CATCH1((yyvsp[-1].str))}
+#line 2325 "cqpeval.cc"
+    break;
+
+  case 32: /* within_containing: query KW_CONTAINING aligned_part_labels  */
+#line 419 "cqpeval.y"
+     {TRY (yyval.rs) = new RQcontainNode((yyvsp[-2].evalRes).toRangeStream(), (yyvsp[0].rs)); DELA((yyvsp[-1].str)); CATCH1((yyvsp[-1].str))}
+#line 2331 "cqpeval.cc"
+    break;
+
+  case 33: /* within_containing: query KW_CONTAINING NOT aligned_part_no_labels  */
+#line 421 "cqpeval.y"
+     {TRY (yyval.rs) = new RQnotContainNode((yyvsp[-3].evalRes).toRangeStream(), (yyvsp[0].rs)); DELA((yyvsp[-2].str)); CATCH1((yyvsp[-2].str))}
+#line 2337 "cqpeval.cc"
+    break;
+
+  case 34: /* within_containing: query NOT KW_CONTAINING aligned_part_no_labels  */
+#line 423 "cqpeval.y"
+     {TRY (yyval.rs) = new RQnotContainNode((yyvsp[-3].evalRes).toRangeStream(), (yyvsp[0].rs)); DELA((yyvsp[-1].str)); CATCH1((yyvsp[-1].str))}
+#line 2343 "cqpeval.cc"
+    break;
+
+  case 35: /* within_containing_sufix: within_number  */
+#line 429 "cqpeval.y"
+                   { (yyval.rs) = (yyvsp[0].rs); }
+#line 2349 "cqpeval.cc"
+    break;
+
+  case 36: /* within_containing_sufix: NOT within_number  */
+#line 430 "cqpeval.y"
+                       { (yyval.rs) = new RQoutsideNode((yyvsp[0].rs), defaultCorp->size()); }
+#line 2355 "cqpeval.cc"
+    break;
+
+  case 37: /* within_containing_sufix: sequence  */
+#line 431 "cqpeval.y"
+              { (yyval.rs) = (yyvsp[0].evalRes).toRangeStream(); }
+#line 2361 "cqpeval.cc"
+    break;
+
   case 38: /* within_number: NUMBER  */
-#line 289 "cqpeval.y"
+#line 436 "cqpeval.y"
             {
           FastStream* f = new SequenceStream(0, lastPosition, defaultCorp->size());
           (yyval.rs) = new RQRepeatFSNode(f, (yyvsp[0].num), (yyvsp[0].num));
      }
-#line 2316 "cqpeval.cc"
+#line 2370 "cqpeval.cc"
     break;
 
   case 39: /* $@1: %empty  */
-#line 295 "cqpeval.y"
+#line 450 "cqpeval.y"
                 {TRY
           tmpCorp = currCorp;
           alCorp = currCorp->get_aligned((yyvsp[-1].str));
@@ -2325,20 +2379,20 @@ yyreduce:
           DELA((yyvsp[-1].str));
           CATCH1((yyvsp[-1].str));
      }
-#line 2329 "cqpeval.cc"
+#line 2383 "cqpeval.cc"
     break;
 
   case 40: /* aligned_part_labels: word COLON $@1 sequence  */
-#line 302 "cqpeval.y"
+#line 457 "cqpeval.y"
                 {
           currCorp = tmpCorp;
           (yyval.rs) = currCorp->map_aligned(alCorp, (yyvsp[0].evalRes).toRangeStream(), true);
      }
-#line 2338 "cqpeval.cc"
+#line 2392 "cqpeval.cc"
     break;
 
   case 41: /* $@2: %empty  */
-#line 309 "cqpeval.y"
+#line 464 "cqpeval.y"
                 {TRY
           tmpCorp = currCorp;
           alCorp = currCorp->get_aligned((yyvsp[-1].str));
@@ -2347,62 +2401,62 @@ yyreduce:
           DELA((yyvsp[-1].str));
           CATCH1((yyvsp[-1].str));
      }
-#line 2351 "cqpeval.cc"
+#line 2405 "cqpeval.cc"
     break;
 
   case 42: /* aligned_part_no_labels: word COLON $@2 sequence  */
-#line 316 "cqpeval.y"
+#line 471 "cqpeval.y"
                 {
           currCorp = tmpCorp;
           (yyval.rs) = currCorp->map_aligned(alCorp, (yyvsp[0].evalRes).toRangeStream(), false);
      }
-#line 2360 "cqpeval.cc"
+#line 2414 "cqpeval.cc"
     break;
 
   case 43: /* sequence: seq  */
-#line 323 "cqpeval.y"
+#line 480 "cqpeval.y"
          { (yyval.evalRes) = (yyvsp[0].evalRes); }
-#line 2366 "cqpeval.cc"
+#line 2420 "cqpeval.cc"
     break;
 
   case 44: /* sequence: NOT seq  */
-#line 324 "cqpeval.y"
+#line 481 "cqpeval.y"
              { (yyval.evalRes) = (yyvsp[0].evalRes).complement(); }
-#line 2372 "cqpeval.cc"
+#line 2426 "cqpeval.cc"
     break;
 
   case 45: /* sequence: sequence BIN_OR seq  */
-#line 325 "cqpeval.y"
+#line 482 "cqpeval.y"
                          { (yyval.evalRes) = operationOr((yyvsp[-2].evalRes), (yyvsp[0].evalRes)); }
-#line 2378 "cqpeval.cc"
+#line 2432 "cqpeval.cc"
     break;
 
   case 46: /* sequence: sequence BIN_OR NOT seq  */
-#line 326 "cqpeval.y"
+#line 483 "cqpeval.y"
                              { (yyval.evalRes) = operationOr((yyvsp[-3].evalRes), (yyvsp[0].evalRes).complement()); }
-#line 2384 "cqpeval.cc"
+#line 2438 "cqpeval.cc"
     break;
 
   case 47: /* seq: repetition  */
-#line 329 "cqpeval.y"
+#line 487 "cqpeval.y"
                 { (yyval.evalRes) = (yyvsp[0].evalRes); }
-#line 2390 "cqpeval.cc"
+#line 2444 "cqpeval.cc"
     break;
 
   case 48: /* seq: seq repetition  */
-#line 330 "cqpeval.y"
+#line 488 "cqpeval.y"
                     { (yyval.evalRes) = concat((yyvsp[-1].evalRes), (yyvsp[0].evalRes)); }
-#line 2396 "cqpeval.cc"
+#line 2450 "cqpeval.cc"
     break;
 
   case 49: /* repetition: atomQuery  */
-#line 333 "cqpeval.y"
+#line 498 "cqpeval.y"
                { (yyval.evalRes) = (yyvsp[0].evalRes); }
-#line 2402 "cqpeval.cc"
+#line 2456 "cqpeval.cc"
     break;
 
   case 50: /* repetition: atomQuery repOpt  */
-#line 334 "cqpeval.y"
+#line 499 "cqpeval.y"
                       {
           RangeStream* r = NULL;
           if ((yyvsp[0].repData).min == 0 && (yyvsp[0].repData).max == 1) {
@@ -2419,159 +2473,159 @@ yyreduce:
           }
           (yyval.evalRes) = createEvalResult(r);
      }
-#line 2423 "cqpeval.cc"
+#line 2477 "cqpeval.cc"
     break;
 
   case 51: /* repetition: LSTRUCT structure RSTRUCT  */
-#line 350 "cqpeval.y"
+#line 515 "cqpeval.y"
                                {
           FastStream* begs = new BegsOfRStream((yyvsp[-1].rs));
           (yyval.evalRes) = createEvalResult(new Pos2Range(begs, 0, 0));
      }
-#line 2432 "cqpeval.cc"
+#line 2486 "cqpeval.cc"
     break;
 
   case 52: /* repetition: LSTRUCT structure SLASH RSTRUCT  */
-#line 354 "cqpeval.y"
+#line 519 "cqpeval.y"
                                      {
           (yyval.evalRes) = createEvalResult((yyvsp[-2].rs));
      }
-#line 2440 "cqpeval.cc"
+#line 2494 "cqpeval.cc"
     break;
 
   case 53: /* repetition: LSTRUCT SLASH structure RSTRUCT  */
-#line 357 "cqpeval.y"
+#line 522 "cqpeval.y"
                                      {
           FastStream* ends = new EndsOfRStream((yyvsp[-1].rs));
           (yyval.evalRes) = createEvalResult(new Pos2Range(ends, 0, 0));
      }
-#line 2449 "cqpeval.cc"
-    break;
-
-  case 54: /* atomQuery: position  */
-#line 364 "cqpeval.y"
-              { (yyval.evalRes) = createEvalResult((yyvsp[0].fs)); }
-#line 2455 "cqpeval.cc"
-    break;
-
-  case 55: /* atomQuery: LPAREN sequence RPAREN  */
-#line 365 "cqpeval.y"
-                            { (yyval.evalRes) = (yyvsp[-1].evalRes); }
-#line 2461 "cqpeval.cc"
-    break;
-
-  case 56: /* atomQuery: LPAREN within_containing RPAREN  */
-#line 366 "cqpeval.y"
-                                     { (yyval.evalRes) = createEvalResult((yyvsp[-1].rs)); }
-#line 2467 "cqpeval.cc"
-    break;
-
-  case 57: /* repOpt: STAR  */
-#line 369 "cqpeval.y"
-          { (yyval.repData).min = 0; (yyval.repData).max = -1; }
-#line 2473 "cqpeval.cc"
-    break;
-
-  case 58: /* repOpt: PLUS  */
-#line 370 "cqpeval.y"
-          { (yyval.repData).min = 1; (yyval.repData).max = -1; }
-#line 2479 "cqpeval.cc"
-    break;
-
-  case 59: /* repOpt: QUEST  */
-#line 371 "cqpeval.y"
-           { (yyval.repData).min = 0; (yyval.repData).max = 1; }
-#line 2485 "cqpeval.cc"
-    break;
-
-  case 60: /* repOpt: LBRACE NUMBER RBRACE  */
-#line 372 "cqpeval.y"
-                          { (yyval.repData).min = (yyvsp[-1].num); (yyval.repData).max = (yyvsp[-1].num); }
-#line 2491 "cqpeval.cc"
-    break;
-
-  case 61: /* repOpt: LBRACE NUMBER COMMA NUMBER RBRACE  */
-#line 373 "cqpeval.y"
-                                       { (yyval.repData).min = (yyvsp[-3].num); (yyval.repData).max = (yyvsp[-1].num); }
-#line 2497 "cqpeval.cc"
-    break;
-
-  case 62: /* repOpt: LBRACE COMMA NUMBER RBRACE  */
-#line 374 "cqpeval.y"
-                                { (yyval.repData).min = 0; (yyval.repData).max = (yyvsp[-1].num); }
 #line 2503 "cqpeval.cc"
     break;
 
-  case 63: /* repOpt: LBRACE NUMBER COMMA RBRACE  */
-#line 375 "cqpeval.y"
-                                { (yyval.repData).min = (yyvsp[-2].num); (yyval.repData).max = -1; }
+  case 54: /* atomQuery: position  */
+#line 531 "cqpeval.y"
+              { (yyval.evalRes) = createEvalResult((yyvsp[0].fs)); }
 #line 2509 "cqpeval.cc"
     break;
 
-  case 64: /* structure: word  */
-#line 378 "cqpeval.y"
-          {TRY (yyval.rs) = currCorp->get_struct((yyvsp[0].str))->rng->whole(); DELA((yyvsp[0].str)); CATCH1((yyvsp[0].str))}
+  case 55: /* atomQuery: LPAREN sequence RPAREN  */
+#line 532 "cqpeval.y"
+                            { (yyval.evalRes) = (yyvsp[-1].evalRes); }
 #line 2515 "cqpeval.cc"
     break;
 
-  case 65: /* $@3: %empty  */
-#line 379 "cqpeval.y"
-          {TRY currStruc = currCorp->get_struct((yyvsp[0].str)); currCorp = currStruc; DELA((yyvsp[0].str)); CATCH1((yyvsp[0].str))}
+  case 56: /* atomQuery: LPAREN within_containing RPAREN  */
+#line 533 "cqpeval.y"
+                                     { (yyval.evalRes) = createEvalResult((yyvsp[-1].rs)); }
 #line 2521 "cqpeval.cc"
     break;
 
-  case 66: /* structure: word $@3 attvallist  */
-#line 380 "cqpeval.y"
-                { (yyval.rs) = currStruc->rng->part((yyvsp[0].fs)); currCorp = defaultCorp; }
+  case 57: /* repOpt: STAR  */
+#line 539 "cqpeval.y"
+          { (yyval.repData).min = 0; (yyval.repData).max = -1; }
 #line 2527 "cqpeval.cc"
     break;
 
-  case 67: /* position: oneposition  */
-#line 383 "cqpeval.y"
-                 { (yyval.fs) = (yyvsp[0].fs); }
+  case 58: /* repOpt: PLUS  */
+#line 540 "cqpeval.y"
+          { (yyval.repData).min = 1; (yyval.repData).max = -1; }
 #line 2533 "cqpeval.cc"
     break;
 
-  case 68: /* position: NUMBER COLON oneposition  */
-#line 384 "cqpeval.y"
-                              { (yyval.fs) = new AddLabel((yyvsp[0].fs), (yyvsp[-2].num)); }
+  case 59: /* repOpt: QUEST  */
+#line 541 "cqpeval.y"
+           { (yyval.repData).min = 0; (yyval.repData).max = 1; }
 #line 2539 "cqpeval.cc"
     break;
 
-  case 69: /* oneposition: REGEXP  */
-#line 387 "cqpeval.y"
-            { (yyval.fs) = currCorp->get_default_attr()->regexp2poss((yyvsp[0].str), ignoreCase); DELA((yyvsp[0].str)); }
+  case 60: /* repOpt: LBRACE NUMBER RBRACE  */
+#line 542 "cqpeval.y"
+                          { (yyval.repData).min = (yyvsp[-1].num); (yyval.repData).max = (yyvsp[-1].num); }
 #line 2545 "cqpeval.cc"
     break;
 
-  case 70: /* oneposition: LBRACKET attvallist RBRACKET  */
-#line 388 "cqpeval.y"
-                                  { (yyval.fs) = (yyvsp[-1].fs); }
+  case 61: /* repOpt: LBRACE NUMBER COMMA NUMBER RBRACE  */
+#line 543 "cqpeval.y"
+                                       { (yyval.repData).min = (yyvsp[-3].num); (yyval.repData).max = (yyvsp[-1].num); }
 #line 2551 "cqpeval.cc"
     break;
 
-  case 71: /* oneposition: thesaurus_default  */
-#line 389 "cqpeval.y"
-                       { (yyval.fs) = (yyvsp[0].fs); }
+  case 62: /* repOpt: LBRACE COMMA NUMBER RBRACE  */
+#line 544 "cqpeval.y"
+                                { (yyval.repData).min = 0; (yyval.repData).max = (yyvsp[-1].num); }
 #line 2557 "cqpeval.cc"
     break;
 
-  case 72: /* oneposition: muPart  */
-#line 390 "cqpeval.y"
-            { (yyval.fs) = (yyvsp[0].fs); }
+  case 63: /* repOpt: LBRACE NUMBER COMMA RBRACE  */
+#line 545 "cqpeval.y"
+                                { (yyval.repData).min = (yyvsp[-2].num); (yyval.repData).max = -1; }
 #line 2563 "cqpeval.cc"
     break;
 
+  case 64: /* structure: word  */
+#line 554 "cqpeval.y"
+          {TRY (yyval.rs) = currCorp->get_struct((yyvsp[0].str))->rng->whole(); DELA((yyvsp[0].str)); CATCH1((yyvsp[0].str))}
+#line 2569 "cqpeval.cc"
+    break;
+
+  case 65: /* $@3: %empty  */
+#line 555 "cqpeval.y"
+          {TRY currStruc = currCorp->get_struct((yyvsp[0].str)); currCorp = currStruc; DELA((yyvsp[0].str)); CATCH1((yyvsp[0].str))}
+#line 2575 "cqpeval.cc"
+    break;
+
+  case 66: /* structure: word $@3 attvallist  */
+#line 556 "cqpeval.y"
+                { (yyval.rs) = currStruc->rng->part((yyvsp[0].fs)); currCorp = defaultCorp; }
+#line 2581 "cqpeval.cc"
+    break;
+
+  case 67: /* position: oneposition  */
+#line 561 "cqpeval.y"
+                 { (yyval.fs) = (yyvsp[0].fs); }
+#line 2587 "cqpeval.cc"
+    break;
+
+  case 68: /* position: NUMBER COLON oneposition  */
+#line 562 "cqpeval.y"
+                              { (yyval.fs) = new AddLabel((yyvsp[0].fs), (yyvsp[-2].num)); }
+#line 2593 "cqpeval.cc"
+    break;
+
+  case 69: /* oneposition: REGEXP  */
+#line 568 "cqpeval.y"
+            { (yyval.fs) = currCorp->get_default_attr()->regexp2poss((yyvsp[0].str), ignoreCase); DELA((yyvsp[0].str)); }
+#line 2599 "cqpeval.cc"
+    break;
+
+  case 70: /* oneposition: LBRACKET attvallist RBRACKET  */
+#line 569 "cqpeval.y"
+                                  { (yyval.fs) = (yyvsp[-1].fs); }
+#line 2605 "cqpeval.cc"
+    break;
+
+  case 71: /* oneposition: thesaurus_default  */
+#line 570 "cqpeval.y"
+                       { (yyval.fs) = (yyvsp[0].fs); }
+#line 2611 "cqpeval.cc"
+    break;
+
+  case 72: /* oneposition: muPart  */
+#line 571 "cqpeval.y"
+            { (yyval.fs) = (yyvsp[0].fs); }
+#line 2617 "cqpeval.cc"
+    break;
+
   case 73: /* oneposition: LBRACKET RBRACKET  */
-#line 391 "cqpeval.y"
+#line 572 "cqpeval.y"
                        {
            (yyval.fs) = new SequenceStream(0, lastPosition, defaultCorp->size());
      }
-#line 2571 "cqpeval.cc"
+#line 2625 "cqpeval.cc"
     break;
 
   case 74: /* thesaurus_default: TEQ NUMBER REGEXP  */
-#line 397 "cqpeval.y"
+#line 581 "cqpeval.y"
                        {
           #ifdef SKETCH_ENGINE
           (yyval.fs) = id2thesposs(currCorp, (yyvsp[0].str), (yyvsp[-1].num), true);
@@ -2581,11 +2635,11 @@ yyreduce:
           YYABORT;
           #endif
      }
-#line 2585 "cqpeval.cc"
+#line 2639 "cqpeval.cc"
     break;
 
   case 75: /* thesaurus_default: TEQ REGEXP  */
-#line 406 "cqpeval.y"
+#line 590 "cqpeval.y"
                 {
           #ifdef SKETCH_ENGINE
           (yyval.fs) = id2thesposs(currCorp, (yyvsp[0].str), 0, true);
@@ -2595,11 +2649,11 @@ yyreduce:
           YYABORT;
           #endif
      }
-#line 2599 "cqpeval.cc"
+#line 2653 "cqpeval.cc"
     break;
 
   case 76: /* thesaurus_default: TEQ TEQ NUMBER REGEXP  */
-#line 415 "cqpeval.y"
+#line 599 "cqpeval.y"
                            {
           #ifdef SKETCH_ENGINE
           (yyval.fs) = id2thesposs(currCorp, (yyvsp[0].str), (yyvsp[-1].num), false);
@@ -2609,11 +2663,11 @@ yyreduce:
           YYABORT;
           #endif
      }
-#line 2613 "cqpeval.cc"
+#line 2667 "cqpeval.cc"
     break;
 
   case 77: /* thesaurus_default: TEQ TEQ REGEXP  */
-#line 424 "cqpeval.y"
+#line 608 "cqpeval.y"
                     {
           #ifdef SKETCH_ENGINE
           (yyval.fs) = id2thesposs(currCorp, (yyvsp[0].str), 0, false);
@@ -2623,29 +2677,29 @@ yyreduce:
           YYABORT;
           #endif
      }
-#line 2627 "cqpeval.cc"
+#line 2681 "cqpeval.cc"
     break;
 
   case 78: /* muPart: LPAREN meetOp RPAREN  */
-#line 436 "cqpeval.y"
+#line 621 "cqpeval.y"
                           { (yyval.fs) = (yyvsp[-1].fs); }
-#line 2633 "cqpeval.cc"
+#line 2687 "cqpeval.cc"
     break;
 
   case 79: /* muPart: LPAREN unionOp RPAREN  */
-#line 437 "cqpeval.y"
+#line 622 "cqpeval.y"
                            { (yyval.fs) = (yyvsp[-1].fs); }
-#line 2639 "cqpeval.cc"
+#line 2693 "cqpeval.cc"
     break;
 
   case 80: /* meetOp: KW_MEET position position  */
-#line 440 "cqpeval.y"
+#line 629 "cqpeval.y"
                                { (yyval.fs) = concatFs((yyvsp[-1].fs), (yyvsp[0].fs)); DELA((yyvsp[-2].str));}
-#line 2645 "cqpeval.cc"
+#line 2699 "cqpeval.cc"
     break;
 
   case 81: /* meetOp: KW_MEET position position integer integer  */
-#line 441 "cqpeval.y"
+#line 630 "cqpeval.y"
                                                {
           int num1 = (yyvsp[-1].num);
           int num2 = (yyvsp[0].num);
@@ -2661,103 +2715,103 @@ yyreduce:
           }
           DELA((yyvsp[-4].str));
      }
-#line 2665 "cqpeval.cc"
-    break;
-
-  case 82: /* integer: NUMBER  */
-#line 459 "cqpeval.y"
-            { (yyval.num) = (yyvsp[0].num); }
-#line 2671 "cqpeval.cc"
-    break;
-
-  case 83: /* integer: NNUMBER  */
-#line 460 "cqpeval.y"
-             { (yyval.num) = (yyvsp[0].num); }
-#line 2677 "cqpeval.cc"
-    break;
-
-  case 84: /* unionOp: KW_UNION position position  */
-#line 463 "cqpeval.y"
-                                { (yyval.fs) = new QOrNode((yyvsp[-1].fs), (yyvsp[0].fs)); DELA((yyvsp[-2].str));}
-#line 2683 "cqpeval.cc"
-    break;
-
-  case 85: /* attvallist: attvaland  */
-#line 466 "cqpeval.y"
-               { (yyval.fs) = (yyvsp[0].fs); }
-#line 2689 "cqpeval.cc"
-    break;
-
-  case 86: /* attvallist: attvallist BIN_OR attvaland  */
-#line 467 "cqpeval.y"
-                                 { (yyval.fs) = new QOrNode((yyvsp[-2].fs), (yyvsp[0].fs)); }
-#line 2695 "cqpeval.cc"
-    break;
-
-  case 87: /* attvaland: attval  */
-#line 470 "cqpeval.y"
-            { (yyval.fs) = (yyvsp[0].fs); }
-#line 2701 "cqpeval.cc"
-    break;
-
-  case 88: /* attvaland: attvaland BIN_AND attval  */
-#line 471 "cqpeval.y"
-                              { (yyval.fs) = new QAndNode((yyvsp[-2].fs), (yyvsp[0].fs)); }
-#line 2707 "cqpeval.cc"
-    break;
-
-  case 99: /* wsseekpart: NUMBER  */
-#line 478 "cqpeval.y"
-            { seek << (yyvsp[0].num); }
-#line 2713 "cqpeval.cc"
-    break;
-
-  case 100: /* wsseekpart: %empty  */
-#line 479 "cqpeval.y"
-     { /* empty */ }
 #line 2719 "cqpeval.cc"
     break;
 
-  case 102: /* $@4: %empty  */
-#line 483 "cqpeval.y"
-                  { seek << ":"; }
+  case 82: /* integer: NUMBER  */
+#line 649 "cqpeval.y"
+            { (yyval.num) = (yyvsp[0].num); }
 #line 2725 "cqpeval.cc"
     break;
 
+  case 83: /* integer: NNUMBER  */
+#line 650 "cqpeval.y"
+             { (yyval.num) = (yyvsp[0].num); }
+#line 2731 "cqpeval.cc"
+    break;
+
+  case 84: /* unionOp: KW_UNION position position  */
+#line 654 "cqpeval.y"
+                                { (yyval.fs) = new QOrNode((yyvsp[-1].fs), (yyvsp[0].fs)); DELA((yyvsp[-2].str));}
+#line 2737 "cqpeval.cc"
+    break;
+
+  case 85: /* attvallist: attvaland  */
+#line 660 "cqpeval.y"
+               { (yyval.fs) = (yyvsp[0].fs); }
+#line 2743 "cqpeval.cc"
+    break;
+
+  case 86: /* attvallist: attvallist BIN_OR attvaland  */
+#line 661 "cqpeval.y"
+                                 { (yyval.fs) = new QOrNode((yyvsp[-2].fs), (yyvsp[0].fs)); }
+#line 2749 "cqpeval.cc"
+    break;
+
+  case 87: /* attvaland: attval  */
+#line 664 "cqpeval.y"
+            { (yyval.fs) = (yyvsp[0].fs); }
+#line 2755 "cqpeval.cc"
+    break;
+
+  case 88: /* attvaland: attvaland BIN_AND attval  */
+#line 665 "cqpeval.y"
+                              { (yyval.fs) = new QAndNode((yyvsp[-2].fs), (yyvsp[0].fs)); }
+#line 2761 "cqpeval.cc"
+    break;
+
+  case 99: /* wsseekpart: NUMBER  */
+#line 676 "cqpeval.y"
+            { seek << (yyvsp[0].num); }
+#line 2767 "cqpeval.cc"
+    break;
+
+  case 100: /* wsseekpart: %empty  */
+#line 677 "cqpeval.y"
+     { /* empty */ }
+#line 2773 "cqpeval.cc"
+    break;
+
+  case 102: /* $@4: %empty  */
+#line 681 "cqpeval.y"
+                  { seek << ":"; }
+#line 2779 "cqpeval.cc"
+    break;
+
   case 104: /* attval: word EQ REGEXP  */
-#line 486 "cqpeval.y"
+#line 700 "cqpeval.y"
                     {TRY
           (yyval.fs) = getAttr((yyvsp[-2].str))->regexp2poss((yyvsp[0].str), ignoreCase);
           DELA((yyvsp[-2].str));
           DELA((yyvsp[0].str));
      CATCH2((yyvsp[-2].str),(yyvsp[0].str))}
-#line 2735 "cqpeval.cc"
+#line 2789 "cqpeval.cc"
     break;
 
   case 105: /* attval: word NEQ REGEXP  */
-#line 491 "cqpeval.y"
+#line 705 "cqpeval.y"
                      {TRY
           FastStream* f = getAttr((yyvsp[-2].str))->regexp2poss((yyvsp[0].str), ignoreCase);
           (yyval.fs) = new QNotNode(f, defaultCorp->size());
           DELA((yyvsp[-2].str));
           DELA((yyvsp[0].str));
      CATCH2((yyvsp[-2].str),(yyvsp[0].str))}
-#line 2746 "cqpeval.cc"
+#line 2800 "cqpeval.cc"
     break;
 
   case 106: /* attval: word EQ EQ REGEXP  */
-#line 497 "cqpeval.y"
+#line 711 "cqpeval.y"
                        {TRY
           PosAttr *pa = getAttr((yyvsp[-3].str));
           (yyval.fs) = pa->id2poss((pa->str2id((yyvsp[0].str))));
           DELA((yyvsp[-3].str));
           DELA((yyvsp[0].str));
      CATCH2((yyvsp[-3].str),(yyvsp[0].str))}
-#line 2757 "cqpeval.cc"
+#line 2811 "cqpeval.cc"
     break;
 
   case 107: /* attval: word NEQ EQ REGEXP  */
-#line 503 "cqpeval.y"
+#line 717 "cqpeval.y"
                         {TRY
           PosAttr *pa = getAttr((yyvsp[-3].str));
           FastStream *f = pa->id2poss((pa->str2id((yyvsp[0].str))));
@@ -2765,85 +2819,85 @@ yyreduce:
           DELA((yyvsp[-3].str));
           DELA((yyvsp[0].str));
      CATCH2((yyvsp[-3].str),(yyvsp[0].str))}
-#line 2769 "cqpeval.cc"
+#line 2823 "cqpeval.cc"
     break;
 
   case 108: /* attval: word LEQ REGEXP  */
-#line 510 "cqpeval.y"
+#line 724 "cqpeval.y"
                      {TRY
           (yyval.fs) = getAttr((yyvsp[-2].str))->compare2poss((yyvsp[0].str), WORD_LESS_OR_EQUALS, ignoreCase);
           DELA((yyvsp[-2].str));
           DELA((yyvsp[0].str));
      CATCH2((yyvsp[-2].str),(yyvsp[0].str))}
-#line 2779 "cqpeval.cc"
+#line 2833 "cqpeval.cc"
     break;
 
   case 109: /* attval: word NOT LEQ REGEXP  */
-#line 515 "cqpeval.y"
+#line 729 "cqpeval.y"
                          {TRY
           FastStream* f = getAttr((yyvsp[-3].str))->compare2poss((yyvsp[0].str), WORD_LESS_OR_EQUALS, ignoreCase);
           (yyval.fs) = new QNotNode(f, defaultCorp->size());
           DELA((yyvsp[-3].str));
           DELA((yyvsp[0].str));
      CATCH2((yyvsp[-3].str),(yyvsp[0].str))}
-#line 2790 "cqpeval.cc"
+#line 2844 "cqpeval.cc"
     break;
 
   case 110: /* attval: word GEQ REGEXP  */
-#line 521 "cqpeval.y"
+#line 735 "cqpeval.y"
                      {TRY
           (yyval.fs) = getAttr((yyvsp[-2].str))->compare2poss((yyvsp[0].str), WORD_GREATER_OR_EQUALS, ignoreCase);
           DELA((yyvsp[-2].str));
           DELA((yyvsp[0].str));
      CATCH2((yyvsp[-2].str),(yyvsp[0].str))}
-#line 2800 "cqpeval.cc"
+#line 2854 "cqpeval.cc"
     break;
 
   case 111: /* attval: word NOT GEQ REGEXP  */
-#line 526 "cqpeval.y"
+#line 740 "cqpeval.y"
                          {TRY
           FastStream* f = getAttr((yyvsp[-3].str))->compare2poss((yyvsp[0].str), WORD_GREATER_OR_EQUALS, ignoreCase);
           (yyval.fs) = new QNotNode(f, defaultCorp->size());
           DELA((yyvsp[-3].str));
           DELA((yyvsp[0].str));
      CATCH2((yyvsp[-3].str),(yyvsp[0].str))}
-#line 2811 "cqpeval.cc"
+#line 2865 "cqpeval.cc"
     break;
 
   case 112: /* attval: POSNUM NUMBER  */
-#line 532 "cqpeval.y"
+#line 746 "cqpeval.y"
                    {
           (yyval.fs) = new SequenceStream((yyvsp[0].num), (yyvsp[0].num), defaultCorp->size());
      }
-#line 2819 "cqpeval.cc"
+#line 2873 "cqpeval.cc"
     break;
 
   case 113: /* attval: POSNUM NUMBER NNUMBER  */
-#line 535 "cqpeval.y"
+#line 749 "cqpeval.y"
                            {
           (yyval.fs) = new SequenceStream((yyvsp[-1].num), -1*(yyvsp[0].num), defaultCorp->size());
      }
-#line 2827 "cqpeval.cc"
+#line 2881 "cqpeval.cc"
     break;
 
   case 114: /* attval: NOT attval  */
-#line 538 "cqpeval.y"
+#line 752 "cqpeval.y"
                 {
           (yyval.fs) = new QNotNode((yyvsp[0].fs), defaultCorp->size());
      }
-#line 2835 "cqpeval.cc"
+#line 2889 "cqpeval.cc"
     break;
 
   case 115: /* attval: LPAREN attvallist RPAREN  */
-#line 541 "cqpeval.y"
+#line 755 "cqpeval.y"
                               { 
           (yyval.fs) = (yyvsp[-1].fs);
      }
-#line 2843 "cqpeval.cc"
+#line 2897 "cqpeval.cc"
     break;
 
   case 116: /* attval: KW_WS LPAREN NUMBER COMMA wsseek RPAREN  */
-#line 544 "cqpeval.y"
+#line 758 "cqpeval.y"
                                              {
           #ifdef SKETCH_ENGINE
           int level = (yyvsp[-3].num);
@@ -2856,11 +2910,11 @@ yyreduce:
           #endif
           DELA((yyvsp[-5].str));
      }
-#line 2860 "cqpeval.cc"
+#line 2914 "cqpeval.cc"
     break;
 
   case 117: /* attval: KW_WS LPAREN REGEXP COMMA REGEXP COMMA REGEXP RPAREN  */
-#line 556 "cqpeval.y"
+#line 770 "cqpeval.y"
                                                           {
           #ifdef SKETCH_ENGINE
           const char* gr = (yyvsp[-3].str);
@@ -2876,11 +2930,11 @@ yyreduce:
           DELA((yyvsp[-3].str));
           DELA((yyvsp[-1].str));
      }
-#line 2880 "cqpeval.cc"
+#line 2934 "cqpeval.cc"
     break;
 
   case 118: /* attval: KW_TERM LPAREN REGEXP RPAREN  */
-#line 571 "cqpeval.y"
+#line 785 "cqpeval.y"
                                   {
           #ifdef SKETCH_ENGINE
           const char *term = (const char *) (yyvsp[-1].str);
@@ -2892,22 +2946,22 @@ yyreduce:
           DELA((yyvsp[-3].str));
           DELA((yyvsp[-1].str));
      }
-#line 2896 "cqpeval.cc"
+#line 2950 "cqpeval.cc"
     break;
 
   case 119: /* attval: KW_SWAP LPAREN NUMBER COMMA attvallist RPAREN  */
-#line 582 "cqpeval.y"
+#line 796 "cqpeval.y"
                                                    {
           FastStream* src = (yyvsp[-1].fs);
           int coll = (yyvsp[-3].num);
           (yyval.fs) = new SwapKwicColl(src, coll);
           DELA((yyvsp[-5].str));
      }
-#line 2907 "cqpeval.cc"
+#line 2961 "cqpeval.cc"
     break;
 
   case 120: /* attval: KW_CCOLL LPAREN NUMBER COMMA NUMBER COMMA attvallist RPAREN  */
-#line 588 "cqpeval.y"
+#line 802 "cqpeval.y"
                                                                  {
           FastStream* src = (yyvsp[-1].fs);
           int from = (yyvsp[-5].num);
@@ -2915,19 +2969,19 @@ yyreduce:
           (yyval.fs) = new ChangeLabel(src, from, to);
           DELA((yyvsp[-7].str));
      }
-#line 2919 "cqpeval.cc"
+#line 2973 "cqpeval.cc"
     break;
 
   case 121: /* attval: thesaurus_default  */
-#line 595 "cqpeval.y"
+#line 809 "cqpeval.y"
                        {
           (yyval.fs) = (yyvsp[0].fs);
      }
-#line 2927 "cqpeval.cc"
+#line 2981 "cqpeval.cc"
     break;
 
 
-#line 2931 "cqpeval.cc"
+#line 2985 "cqpeval.cc"
 
       default: break;
     }
@@ -3151,17 +3205,21 @@ yyreturnlab:
   return yyresult;
 }
 
-#line 599 "cqpeval.y"
+#line 813 "cqpeval.y"
 
 
+// Bison before 3.6 has no CQLerror token for the lexer to return; use a
+// token that no rule accepts instead.
 #ifdef BISON_OLD
 #define CQLerror BISON_OLD_ERR
 #endif
 
+// Returns the query character at the lexer position.
 char cqlCurrChar() {
      return query[pos];
 }
 
+// Returns the character after the current one, or 0 at the end of the query.
 char cqlNextChar() {
      if (pos+1 == (ssize_t) query.size()) {
           return 0;
@@ -3169,6 +3227,10 @@ char cqlNextChar() {
      return query[pos+1];
 }
 
+// Reads a string literal whose opening quote has been consumed: up to the
+// next `"` not escaped by a backslash, or to the end of the query if there
+// is none. Moves the lexer position past the closing quote and returns the
+// contents unescaped by unescapeString(), allocated with new[].
 char* readRegexp() {
      // read until another apostrophe (without backslash) is reached
      int from = pos;
@@ -3186,20 +3248,25 @@ char* readRegexp() {
      return unescapeString(&(query[from]), size);
 }
 
+// Tells whether `c` is an ASCII letter.
 bool cqlIsAlpha(char c) {
      return ('a' <= c && c <= 'z') || ('A' <= c && c <= 'Z');
 }
 
+// Tells whether `c` is an ASCII digit.
 bool cqlIsNumber(char c) {
      return '0' <= c && c <= '9';
 }
 
+// Moves the lexer position past spaces and tabs.
 void skipSpaces() {
      while (pos < (ssize_t) query.size() && (cqlCurrChar() == ' ' || cqlCurrChar() == '\t')) {
           pos++;
      }
 }
 
+// Reads a number: the current character (a digit) and the digits after
+// it. Moves the lexer position past it and returns its value.
 long long readNumber() {
      int from = pos++;
      while (pos < (ssize_t) query.size() && cqlIsNumber(cqlCurrChar())) {
@@ -3209,6 +3276,8 @@ long long readNumber() {
      return atoll(numStr.c_str());
 }
 
+// Reads a name: the current character and the ASCII letters, digits, `_`
+// and `@` after it. Moves the lexer position past it and returns it.
 string readWord() {
      int from = pos++;
      while (pos < (ssize_t) query.size() && (cqlIsAlpha(cqlCurrChar()) ||
@@ -3218,6 +3287,17 @@ string readWord() {
      return query.substr(from, pos-from);
 }
 
+// The lexer called by the parser: returns the next token of `query` and
+// sets its value in yylval. The first call returns START_QUERY or
+// START_ONEPOS according to `onepos`. Tokens:
+// - NUMBER; NNUMBER for a `-` directly followed by digits (negative value);
+// - names starting with a letter or `_`: a keyword token (f, meet, union,
+//   within, containing, ws, term, swap, ccoll) or WORD; REGEXP for a
+//   double-quoted string. All three carry a string allocated with new[].
+// - punctuation; `<`, `>` and `!` combine with a following `=`.
+// Spaces and tabs separate tokens. Returns 0 at the end of the query or at a
+// `;` that is its last character; after any other character it reports an
+// error through yyerror() and returns CQLerror.
 int yylex() {
      if (pos < 0) {
           pos = 0;
@@ -3356,6 +3436,10 @@ int yylex() {
      return CQLerror;
 }
 
+// Resets the parser state and parses `cqpQuery` against `corp`: as a full
+// query, or with `eval_onepos` as an attribute expression.
+// Returns the result, owned by the caller. Throws EvalQueryException for a
+// NULL or empty argument and when parsing fails.
 evalResult eval(const char* cqpQuery, Corpus *corp, bool eval_onepos) {
      if (!corp)
           throw EvalQueryException ("Internal Error: eval_cqpquery(corp==NULL)");

@@ -1,5 +1,15 @@
 //  Copyright (c) 1999-2024  Pavel Rychly, Milos Jakubicek
 
+// Implementations of DynFun (dynfun.hh), the transformation functions of
+// dynamic attributes:
+//   DynFun_pipe        runs a shell command for every value (DYNLIB "pipe")
+//   DynFun_base        looks up a function by name, either among the
+//                      built-in functions of stddynfun.c (DYNLIB
+//                      "internal", included below) or in a shared library
+//   DynFun_0/_1/_2     call such a function with zero, one or two fixed
+//                      extra arguments of the types given by FUNTYPE
+// and createDynFun, which picks the right class.
+
 #include "dynfun.hh"
 #include "utf8.hh"
 #include "excep.hh"
@@ -9,6 +19,7 @@
 
 //-------------------- internal_funs --------------------
 
+// Name and address of a built-in transformation function.
 struct fun_item {
     const char *name;
     void *fn;
@@ -29,6 +40,8 @@ extern "C" {
 #include "stddynfun.c"
 }
 
+// The built-in functions available with DYNLIB "internal", terminated by
+// a NULL entry.
 #define DEFFN(x) {#x, (void *)x}
 static fun_item internal_funs [] = {
     DEFFN(getnchar),
@@ -53,14 +66,22 @@ static fun_item internal_funs [] = {
 
 //-------------------- DynFun_pipe --------------------
 
+// Transformation by an external command: each value is passed to the
+// shell command `cmd` on standard input (as `echo 'value' | cmd`, with
+// single quotes in the value escaped) and the first line of its output is
+// the result. Starts one process per call.
 class DynFun_pipe: public DynFun {
     std::string cmd;
-    char *line = 0;
+    char *line = 0;       // output buffer, reused by every call
     size_t linesize = 0;
     std::regex quote_re;
 public:
     DynFun_pipe(const char *command) : cmd(command), quote_re("'") {};
 
+    // Returns the first output line of the command for `x`, without the
+    // newline; the buffer is overwritten by the next call. Throws
+    // std::system_error if the command cannot be started or reading fails,
+    // std::runtime_error if it prints nothing.
     virtual const char *operator() (const char *x) {
 #if GCC_VERSION < 40900
         std::string replace = "'\\''", search = "'", escaped = x;
@@ -93,11 +114,18 @@ public:
 
 //-------------------- DynFun_base --------------------
 
+// Base of the classes that call a C function by address. Resolves the
+// function and keeps a loaded shared library open until destruction.
 class DynFun_base: public DynFun {
 protected:
-    void *fn;
-    void *dllhandle;
+    void *fn;          // the function to call
+    void *dllhandle;   // shared library handle, 0 for internal functions
 public:
+    // Finds `funname` in internal_funs if `libpath` is "internal" (throws
+    // CorpInfoNotFound if it is not there), otherwise loads it from the
+    // shared library `libpath` with dlopen/dlsym. Load errors do not
+    // throw: a missing function is reported on stderr, a library that
+    // cannot be opened not at all; the object is then not usable.
     DynFun_base (const char *libpath, const char *funname);
     virtual ~DynFun_base();
     const char * operator () (const char *x) = 0;
@@ -144,11 +172,14 @@ DynFun_base::~DynFun_base()
 
 //-------------------- DynFun_* --------------------
 
+// Converts a stored extra argument to the type the function takes: the
+// identity, except that a std::string is passed as const char*.
 template <class ArgType, class ArgTypeConv>
 inline ArgTypeConv conv (ArgType arg) {return arg;}
 template <>
 inline const char * conv<std::string, const char*> (std::string arg) {return arg.c_str();}
 
+// Calls a function `const char *f(const char *value)` (FUNTYPE 0).
 class DynFun_0: public DynFun_base {
 public:
     typedef const char * (*type)(const char *);
@@ -158,6 +189,9 @@ public:
         {return type(fn)(x);}
 };
 
+// Calls a function `const char *f(const char *value, ArgTypeConv arg)`
+// with the fixed argument `op` (FUNTYPE c, i or s). ArgType is the type
+// in which the argument is stored, ArgTypeConv the type passed.
 template <class ArgType, class ArgTypeConv=ArgType>
 class DynFun_1: public DynFun_base {
 public:
@@ -169,6 +203,8 @@ public:
         {return type(fn)(x, conv<ArgType,ArgTypeConv>(op));}
 };
 
+// Calls a function with two fixed extra arguments `op1` and `op2`
+// (two-letter FUNTYPE); type parameters as for DynFun_1.
 template <class Arg1Type, class Arg2Type, class Arg1TypeConv=Arg1Type, class Arg2TypeConv=Arg2Type>
 class DynFun_2: public DynFun_base {
 public:
@@ -182,6 +218,7 @@ public:
         {return type(fn)(x, conv<Arg1Type,Arg1TypeConv>(op1), conv<Arg2Type,Arg2TypeConv>(op2));}
 };
 
+// One class per FUNTYPE; the suffix letters are the argument types.
 typedef DynFun_1<int> DynFun_i;
 typedef DynFun_1<char> DynFun_c;
 typedef DynFun_1<std::string, const char *> DynFun_s;

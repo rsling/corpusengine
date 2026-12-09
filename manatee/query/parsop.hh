@@ -1,23 +1,42 @@
 //  Copyright (c) 2003-2022  Pavel Rychly, Milos Jakubicek
+
+// Global conditions of CQL (`1:[] 2:[] & 1.tag = 2.tag`): RQFilterCond
+// filters a range stream by a condition over the labelled positions of
+// each match. The condition is a tree of FilterCond objects (FilterCondAnd,
+// FilterCondOr, FilterCondNot, FilterCondVal, FilterCondFreq) built by the
+// CQL parser (cqpeval.y). This header also defines the methods of
+// RQFilterCond (not inline), so only one translation unit can include it.
 #pragma once
 #include "frstream.hh"
 #include "corpus.hh"
 
+// A condition on the labels of a match.
 class FilterCond {
 public:
+    // Returns whether the condition holds for a match whose labels are
+    // `labs` (label number -> token position).
     virtual bool eval (Labels &labs) = 0;
     virtual ~FilterCond () {};
 };
 
+// Yields the ranges of `rs` whose labels satisfy `fc` (CQL global
+// condition). Owns both and deletes them with itself.
 class RQFilterCond: public RangeStream {
 protected:
     RangeStream *src;
     FilterCond *fc;
-    bool active;
+    bool active;  // whether the source has a current range
+    // Advances the source from its current range to the next one that
+    // satisfies the condition; sets `active` to false at its end.
     void locate();
 public:
     RQFilterCond (RangeStream *rs, FilterCond *fc);
     ~RQFilterCond();
+    // RangeStream interface: next(), find_beg() and find_end() move the
+    // source and then skip the ranges that fail the condition; find_end()
+    // returns the beginning of the new current range. The other methods
+    // forward to the source, so rest_min() and rest_max() are its
+    // estimates.
     virtual bool next ();
     virtual Position peek_beg () const;
     virtual Position peek_end () const;
@@ -31,6 +50,7 @@ public:
     virtual bool epsilon() const;
 };
 
+// Conjunction `l & r` of two conditions; owns both.
 class FilterCondAnd : public FilterCond {
     FilterCond *lop, *rop;
 public:
@@ -41,6 +61,7 @@ public:
     virtual ~FilterCondAnd () { delete lop; delete rop; }
 };
 
+// Disjunction `l | r` of two conditions; owns both.
 class FilterCondOr : public FilterCond {
     FilterCond *lop, *rop;
 public:
@@ -51,6 +72,7 @@ public:
     virtual ~FilterCondOr () { delete lop; delete rop; }
 };
 
+// Negation `!(o)` of a condition; owns it.
 class FilterCondNot : public FilterCond {
     FilterCond *op;
 public:
@@ -61,6 +83,9 @@ public:
     virtual ~FilterCondNot () { delete op; }
 };
 
+// Frequency condition `f(lab.attr) OP lim`: compares the corpus frequency
+// of the value of attribute `pa` at the position labelled `lab` with `lim`
+// by `op` (=, <= or >=); `ne` negates the result.
 class FilterCondFreq : public FilterCond {
 public:
     typedef enum {F_EQ, F_LEQ, F_GEQ} Op;
@@ -85,14 +110,22 @@ public:
     virtual ~FilterCondFreq () {}
 };
 
+// Value condition `lab1.attr1 = lab2.attr2` (F_EQ) or `!=` (F_NEQ):
+// compares the values of two attributes at two labelled positions, by ID
+// if both are the same attribute, by string otherwise. Values of multivalue
+// attributes (MULTIVALUE in the corpus configuration) are split at
+// MULTISEP, and `=` holds if any part of one value equals any part of the
+// other; `!=` is its negation.
 class FilterCondVal : public FilterCond {
 public:
     typedef enum {F_EQ, F_NEQ} Op;
 private:
     PosAttr *attr1, *attr2;
-    int arg1, arg2;
+    int arg1, arg2;  // the labels
     Op op;
 public:
+    // Looks up the attributes in the configuration of corpus `c` and
+    // prepares the multivalue maps of multivalue attributes.
     FilterCondVal (Corpus *c, PosAttr *pa1, PosAttr *pa2, int lab1, int lab2, Op binop)
         : attr1 (pa1), attr2 (pa2), arg1 (lab1), arg2 (lab2), op (binop)
     {

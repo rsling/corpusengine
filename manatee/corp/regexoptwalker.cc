@@ -1,7 +1,30 @@
+// Syntax tree and tree walker of the regular-expression optimizer
+// (regexopt.hh). Not compiled on its own: regexopt.y includes it in its
+// prologue, after the standard headers and "using namespace std".
+//   Node        node of the syntax tree built by the grammar
+//   TreeWalker  turns the tree into a stream of candidate IDs, intersecting
+//               (QAndNode) the ID lists of the character n-grams that every
+//               match must contain and uniting (QOrNode) alternatives
+
 #include "regexopt.hh"
 
+// Kinds of syntax tree nodes.
+//   STR_TYPE        one character: a literal, an escaped character such as
+//                   "\." or a bracket expression such as "[a-z]"; also the
+//                   "^" and "$" value boundaries added by TreeWalker
+//   OR_TYPE         alternatives (children separated by "|")
+//   AND_TYPE        concatenation of the children
+//   ONE_TYPE        the child repeated one or more times ("+", "{1,n}")
+//   TWO_TYPE        the child repeated two or more times ("{2,}" etc.)
+//   SEPARATOR_TYPE  anything that matches unknown text (".", "^", "$",
+//                   back references, "\w" etc., optional parts, "()"),
+//                   which interrupts the sequence of known characters
 enum NodeType { STR_TYPE, OR_TYPE, AND_TYPE, ONE_TYPE, TWO_TYPE, SEPARATOR_TYPE };
 
+// Node of the syntax tree. Children form a singly linked list (first,
+// next, ..., last). A node owns its children and deletes them; parent
+// nodes are created with their first child by the static create
+// functions.
 class Node {
 private:
 	Node() {
@@ -21,15 +44,18 @@ public:
 		}
 	}
 	NodeType type;
-	Node *first, *last, *next;
-	string str;
-	bool isRegex;
+	Node *first, *last, *next;  // first and last child, next sibling
+	string str;                 // STR_TYPE: the character as written
+	bool isRegex;               // STR_TYPE: str is a bracket expression
 
+	// Appends `child` to the children; there must be a first child.
 	void addChild(Node *child) {
 		last->next = child;
 		last = child;
 	}
 
+	// Each create function returns a new node: a STR_TYPE leaf, or a node
+	// of the given type with `firstChild` (or `child`) as only child.
 	static Node *createStr(string str, bool isRegex) {
 		Node *n = new Node(STR_TYPE);
 		n->str = str;
@@ -55,6 +81,8 @@ public:
 	friend std::ostream &operator<<(std::ostream &os, Node const &m);
 };
 
+// Writes the tree rooted at `m` in a compact form for debugging, e.g.
+// "AND(STR<a>STRre<[bc]>SEP)".
 std::ostream &operator<<(std::ostream &os, Node const &m) {
 	switch(m.type) {
 	case STR_TYPE:
@@ -99,11 +127,18 @@ std::ostream &operator<<(std::ostream &os, Node const &m) {
 	return os;
 }
 
+// Converts a syntax tree into a stream of candidate IDs. Walking the tree,
+// it collects runs of consecutive known characters (STR_TYPE nodes, with
+// "^" and "$" added where the run starts or ends the pattern); each run
+// becomes the intersection of the ID lists of its n-grams in the ".regex"
+// attribute. Runs are intersected along a concatenation and united over
+// alternatives. A NULL stream means "no restriction". Used only through
+// the static walk function.
 class TreeWalker {
 private:
-	Node *firstNode, *lastNode;
-	vector<Node*> nodes;
-	WordList *a;
+	Node *firstNode, *lastNode;  // the "^" and "$" boundary nodes, owned
+	vector<Node*> nodes;         // current run of characters, not owned
+	WordList *a;                 // the ".regex" n-gram attribute
 
 	TreeWalker(WordList *a) : a(a) {
 		nodes.reserve (32);
@@ -117,14 +152,18 @@ private:
 		delete lastNode;
 	}
 
+	// Appends a character node to the current run.
 	void add(Node *n) {
 		nodes.push_back(n);
 	}
 
+	// Returns whether the current run is not empty.
 	bool hasNodes() {
 		return !nodes.empty();
 	}
 
+	// Converts the current run into a stream and clears it: one lookup for
+	// up to 3 characters, else the intersection of all its trigrams.
 	FastStream *nodes2fs () {
 	    size_t len = nodes.size();
 	    FastStream *f = NULL;
@@ -139,6 +178,12 @@ private:
 	    return f;
 	}
 
+	// Returns the IDs of the values containing the n-gram formed by the
+	// run nodes from `from` to `to` (exclusive). Without bracket
+	// expressions, the n-gram is looked up directly (escapes removed);
+	// otherwise it is matched as a regular expression ("^" and "$"
+	// escaped) against the n-gram lexicon and the ID lists of all
+	// matching n-grams are united.
 	FastStream *str2fs (int from, int to) {
 		bool isRegex = false;
 	    vector<Node*>::const_iterator end = nodes.begin() + to;
@@ -173,6 +218,10 @@ private:
 	    return QOrVNode::create (fsv);
 	}
 
+	// Walks the subtree `tree`, adding its characters to the current run
+	// and returning the stream of the runs it completes (NULL if none).
+	//   isFirst, isLast: whether the subtree is at the start or the end of
+	//                    the whole pattern, so that "^" or "$" is added
 	FastStream *walk(Node *tree, bool isFirst, bool isLast) {
 		FastStream *f = NULL;
 		switch (tree->type) {
@@ -240,6 +289,8 @@ private:
 		}
 		return f;
 	}
+	// Walks each alternative of `orNode` and returns the union of their
+	// streams; alternatives that yield NULL are left out.
 	FastStream *walkOrNode(Node *orNode, bool isFirst, bool isLast) {
 		FastStream *f = NULL;
 		for(Node *curr = orNode->first; curr != NULL; curr = curr->next) {
@@ -253,6 +304,9 @@ private:
 		return f;
 	}
 public:
+	// Returns the candidate ID stream for the syntax tree `tree` using the
+	// n-gram attribute `a`, or NULL if the tree yields no restriction. The
+	// tree is not deleted.
 	static FastStream *walk(WordList *a, Node *tree) {
 		TreeWalker t(a);
 		// std::cerr << *tree << std::endl;

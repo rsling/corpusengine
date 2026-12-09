@@ -1,5 +1,12 @@
 //  Copyright (c) 1999-2016  Pavel Rychly, Milos Jakubicek
 
+// Class CorpInfo (corpconf.hh): the parsed corpus configuration (registry)
+// file. Copying, dumping in configuration syntax, adding and removing
+// attributes and structures, option lookup with computed list and
+// reference options, and set_defaults, which holds the default values of
+// the configuration options. Includes langcodes.cc, the table from
+// LANGUAGE names to locales. The parser itself is in corpconf.y.
+
 #include <config.hh>
 #include "corpconf.hh"
 #include "langcodes.cc"
@@ -37,6 +44,8 @@ CorpInfo::~CorpInfo () {
         delete (*i).second;
 }
 
+// Writes " VALUE" and a newline to `oss`, with `val` in double quotes, or
+// in single quotes if it contains a double quote.
 inline void enquote (ostringstream &oss, const string &val)
 {
     bool has_quotes = false;
@@ -67,6 +76,8 @@ string CorpInfo::dump (int indent) {
     return oss.str();
 }
 
+// Sets each empty option in `opts` to its default from `opt_defs`, a
+// NULL-terminated array of name/value pairs.
 static void set_defs_from_array (CorpInfo::MSS &opts, 
                                  const char * const *opt_defs)
 {
@@ -77,6 +88,9 @@ static void set_defs_from_array (CorpInfo::MSS &opts,
     }
 }
 
+// If option `opt` starts with '.', prefixes it with the directory of the
+// configuration file `conffile` (resolved with realpath). Throws
+// std::runtime_error if `conffile` cannot be resolved.
 static void update_relative_path (CorpInfo::MSS &opts, string conffile, const char *opt)
 {
     if (!opts[opt].empty() && opts[opt][0] == '.') {

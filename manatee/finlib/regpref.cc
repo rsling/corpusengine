@@ -1,5 +1,10 @@
 // Copyright (c) 1999-2015 Pavel Rychly, Milos Jakubicek
 
+// Implementation of regexp_pattern and, for PCRE builds, of the locale
+// character tables (declared in regpref.hh). For whole-string matching the
+// pattern is wrapped as "^(?:PATTERN)$" for PCRE and PCRE2 and as
+// "^(PATTERN)$" for POSIX regex; ICU matches the whole string by itself.
+
 #include "regpref.hh"
 #include <cstring>
 #include <cstdlib>
@@ -20,9 +25,13 @@ using namespace std;
 #endif
 
 
+// The characters that make a pattern more than a literal string, without
+// and with the alternation bar.
 #define META_NOPIPE "\\^$.[(?*+{"
 #define METACHARS META_NOPIPE"|"
 
+// Compile flags of the library: always set, for ignorecase, and for UTF-8
+// strings.
 #if defined USE_REGEX
     #define REGPAT_OPTS 0
     #define REGPAT_ICASE REG_ICASE
@@ -48,6 +57,8 @@ using namespace std;
 
 #ifdef USE_PCRE
 
+// Cache of PCRE character tables by locale name. Owns the tables and frees
+// them with pcre_free() when destroyed.
 class pcre_locale_tables
 {
     typedef const unsigned char * tab_t;
@@ -55,6 +66,8 @@ class pcre_locale_tables
     CT loc2tab;
 
 public:
+    // Maps "", "C" and "POSIX" to NULL (the default tables of PCRE) and, with
+    // BUILDIN_PCRE_TABLES, installs the built-in tables.
     pcre_locale_tables () : loc2tab() {
         loc2tab.insert (CT::value_type ("", NULL));
         loc2tab.insert (CT::value_type ("C", NULL));
@@ -68,6 +81,9 @@ public:
         for (const auto& l : loc2tab)
             pcre_free((void*) l.second);
     }
+    // Returns the tables for `locale`, making them with pcre_maketables()
+    // under that LC_CTYPE when first requested (with BUILDIN_PCRE_TABLES:
+    // NULL for a locale without built-in tables); NULL for a NULL `locale`.
     tab_t operator [] (const char *locale) {
         if (locale == NULL)
             return NULL;
@@ -89,6 +105,7 @@ public:
     }
 };
 
+// The tables of all locales used in the process.
 pcre_locale_tables locale_tabs;
 
 //==================================================

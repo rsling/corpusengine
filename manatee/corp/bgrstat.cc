@@ -1,5 +1,8 @@
 // Copyright (c) 2000-2016  Pavel Rychly, Milos Jakubicek
 
+// Association measures declared in bgrstat.hh, a few more that are only
+// reachable through code2bigram_fun, and code2bigram_fun itself.
+
 #include "bgrstat.hh"
 #include <cmath>
 
@@ -39,6 +42,7 @@ double bgr_mi3_score (double f_AB, double f_A, double f_B, double N)
 // Ted Dunning, Accurate Methods for the Statistics of Surprise and
 // Coincidence, 1993
 
+// Returns x * log (x), or 0 for x <= 0.
 static inline double xlx (double x) {
     return x <= 0.0 ? 0.0 : x * log (x);
 }
@@ -76,11 +80,13 @@ double bgr_minimum_sensitivity_bf (double f_AB, double f_A, double f_B, double)
     return bgr_minimum_sensitivity (f_AB, f_A, f_B);
 }
 
+// Dice coefficient in percent: 100 * 2 * f_AB / (f_A + f_B).
 double bgr_dice (double f_AB, double f_A, double f_B, double)
 {
     return 100.0 * 2.0 * f_AB / (f_A + f_B);
 }
 
+// 5 + log10 of the Dice coefficient.
 double bgr_log10_dice (double f_AB, double f_A, double f_B, double)
 {
     return 5.0 + log(2.0 * f_AB / (f_A + f_B)) / log(10.0);
@@ -102,6 +108,7 @@ double bgr_prod_mi_log_freq (double f_AB, double f_A, double f_B, double N)
 }
 
 // TODO: find appropriate name
+// MI-score * log (1.5 + f_AB per million tokens).
 double bgr_prod_mi_rel (double f_AB, double f_A, double f_B, double N)
 {
     // MI * log (freq per 1M tokens)
@@ -113,16 +120,19 @@ double bgr_relative_freq (double f_AB, double f_A, double, double)
     return (f_AB / f_A) * 100.0;
 }
 
+// Returns the pair frequency f_AB.
 double bgr_abs_freq (double f_AB, double, double, double)
 {
     return f_AB;
 }
 
+// Returns f_A (in concordance collocation lists: the collocate frequency).
 double bgr_abs_freq_coll (double, double f_A, double, double)
 {
     return f_A;
 }
 
+// Returns 0; the measure for unknown codes.
 double bgr_null (double, double, double, double)
 {
     return 0.0;

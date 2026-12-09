@@ -1,9 +1,14 @@
 //  Copyright (c) 2016-2023  Milos Jakubicek
 
+// Keyword list computation (class Keyword, see keyword.hh).
+
 #include <finlib/regpref.hh>
 #include "subcorp.hh"
 #include "keyword.hh"
 
+// Returns whether `str` passes all filters: matches no pattern of
+// `neg_filters` and every pattern of `pos_filters`, is not in `blist` and,
+// if `wlist` is not empty, is in `wlist`.
 bool check_string (string &str, vector<regexp_pattern*> pos_filters, vector<regexp_pattern*> neg_filters,
                    unordered_set<string> &blist, unordered_set<string> &wlist)
 {
@@ -22,6 +27,8 @@ bool check_string (string &str, vector<regexp_pattern*> pos_filters, vector<rege
     return true;
 }
 
+// Frequency statistic of type `frqtype` of a word list that yields -1 for
+// every ID if the statistic's file does not exist.
 class AllowMissingFrequency : public Frequency {
     std::unique_ptr<Frequency> src;
 public:
