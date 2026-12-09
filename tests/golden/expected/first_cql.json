@@ -1,0 +1,152 @@
+{
+ "Desc": [
+  {
+   "arg": "[lemma=\"house\"]",
+   "nicearg": "house",
+   "op": "Query",
+   "rel": 691.37,
+   "size": 104,
+   "tourl": "q=q%5Blemma%3D%22house%22%5D"
+  }
+ ],
+ "Lines": [
+  {
+   "Kwic": [
+    {
+     "class": "col0 coll",
+     "str": " House"
+    }
+   ],
+   "Left": [
+    {
+     "class": "",
+     "str": "D. Pelham will offer a resolution Monday in the"
+    }
+   ],
+   "Links": [],
+   "Refs": [
+    "doc#5"
+   ],
+   "Right": [
+    {
+     "class": "",
+     "str": " to rescind the body's action of Friday in voting"
+    }
+   ],
+   "Tbl_refs": [
+    "doc#5"
+   ],
+   "hitlen": 1,
+   "toknum": 1647
+  },
+  {
+   "Kwic": [
+    {
+     "class": "col0 coll",
+     "str": " House"
+    }
+   ],
+   "Left": [
+    {
+     "class": "",
+     "str": "to set aside the privilege resolution which the"
+    }
+   ],
+   "Links": [],
+   "Refs": [
+    "doc#5"
+   ],
+   "Right": [
+    {
+     "class": "",
+     "str": " voted through 87-31."
+    },
+    {
+     "class": "strc",
+     "str": "</p><p>"
+    },
+    {
+     "class": "",
+     "str": "A similar resolution"
+    }
+   ],
+   "Tbl_refs": [
+    "doc#5"
+   ],
+   "hitlen": 1,
+   "toknum": 1735
+  },
+  {
+   "Kwic": [
+    {
+     "class": "col0 coll",
+     "str": " House"
+    }
+   ],
+   "Left": [
+    {
+     "class": "",
+     "str": "Jackson County legislator will ask the Georgia"
+    }
+   ],
+   "Links": [],
+   "Refs": [
+    "doc#6"
+   ],
+   "Right": [
+    {
+     "class": "",
+     "str": " Monday to back federal aid to education,"
+    }
+   ],
+   "Tbl_refs": [
+    "doc#6"
+   ],
+   "hitlen": 1,
+   "toknum": 1811
+  }
+ ],
+ "Sort_idx": [],
+ "concordance_size_limit": 0,
+ "concsize": 104,
+ "finished": 1,
+ "fromp": 1,
+ "fullsize": 104,
+ "numofcolls": 0,
+ "port": 0,
+ "q": [
+  "q[lemma=\"house\"]"
+ ],
+ "relsize": 691.37,
+ "request": {
+  "asyn": "0",
+  "corpname": "susanne",
+  "cql": "[lemma=\"house\"]",
+  "format": "json",
+  "pagesize": "3",
+  "queryselector": "cqlrow"
+ },
+ "righttoleft": false,
+ "sc_strcts": [
+  [
+   "doc",
+   "doc"
+  ],
+  [
+   "font",
+   "font"
+  ],
+  [
+   "head",
+   "head"
+  ],
+  [
+   "p",
+   "p"
+  ],
+  [
+   "g",
+   "g"
+  ]
+ ]
+}

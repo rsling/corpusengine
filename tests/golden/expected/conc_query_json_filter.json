@@ -1,0 +1,282 @@
+{
+ "Desc": [
+  {
+   "arg": "[lemma=\"house\"]",
+   "nicearg": "house",
+   "op": "Query",
+   "rel": 691.37,
+   "size": 104,
+   "tourl": "q=q%5Blemma%3D%22house%22%5D"
+  },
+  {
+   "arg": "-2 -1 1 [tag=\"JJ.*\"]",
+   "nicearg": "JJ.*",
+   "op": "Negative filter (excluding KWIC)",
+   "rel": 591.65,
+   "size": 89,
+   "tourl": "q=q%5Blemma%3D%22house%22%5D&q=N-2+-1+1+%5Btag%3D%22JJ.%2A%22%5D"
+  }
+ ],
+ "Lines": [
+  {
+   "Kwic": [
+    {
+     "coll": 1,
+     "str": "House"
+    }
+   ],
+   "Left": [
+    {
+     "str": "D."
+    },
+    {
+     "str": "Pelham"
+    },
+    {
+     "str": "will"
+    },
+    {
+     "str": "offer"
+    },
+    {
+     "str": "a"
+    },
+    {
+     "str": "resolution"
+    },
+    {
+     "str": "Monday"
+    },
+    {
+     "str": "in"
+    },
+    {
+     "str": "the"
+    }
+   ],
+   "Links": [],
+   "Refs": [
+    "doc#5"
+   ],
+   "Right": [
+    {
+     "str": "to"
+    },
+    {
+     "str": "rescind"
+    },
+    {
+     "str": "the"
+    },
+    {
+     "str": "body's"
+    },
+    {
+     "str": "action"
+    },
+    {
+     "str": "of"
+    },
+    {
+     "str": "Friday"
+    },
+    {
+     "str": "in"
+    },
+    {
+     "str": "voting"
+    }
+   ],
+   "Tbl_refs": [
+    "doc#5"
+   ],
+   "hitlen": 1,
+   "toknum": 1647
+  },
+  {
+   "Kwic": [
+    {
+     "coll": 1,
+     "str": "House"
+    }
+   ],
+   "Left": [
+    {
+     "str": "to"
+    },
+    {
+     "str": "set"
+    },
+    {
+     "str": "aside"
+    },
+    {
+     "str": "the"
+    },
+    {
+     "str": "privilege"
+    },
+    {
+     "str": "resolution"
+    },
+    {
+     "str": "which"
+    },
+    {
+     "str": "the"
+    }
+   ],
+   "Links": [],
+   "Refs": [
+    "doc#5"
+   ],
+   "Right": [
+    {
+     "str": "voted"
+    },
+    {
+     "str": "through"
+    },
+    {
+     "str": "87-31."
+    },
+    {
+     "strc": "</p><p>"
+    },
+    {
+     "str": "A"
+    },
+    {
+     "str": "similar"
+    },
+    {
+     "str": "resolution"
+    }
+   ],
+   "Tbl_refs": [
+    "doc#5"
+   ],
+   "hitlen": 1,
+   "toknum": 1735
+  },
+  {
+   "Kwic": [
+    {
+     "coll": 1,
+     "str": "House"
+    }
+   ],
+   "Left": [
+    {
+     "str": "Jackson"
+    },
+    {
+     "str": "County"
+    },
+    {
+     "str": "legislator"
+    },
+    {
+     "str": "will"
+    },
+    {
+     "str": "ask"
+    },
+    {
+     "str": "the"
+    },
+    {
+     "str": "Georgia"
+    }
+   ],
+   "Links": [],
+   "Refs": [
+    "doc#6"
+   ],
+   "Right": [
+    {
+     "str": "Monday"
+    },
+    {
+     "str": "to"
+    },
+    {
+     "str": "back"
+    },
+    {
+     "str": "federal"
+    },
+    {
+     "str": "aid"
+    },
+    {
+     "str": "to"
+    },
+    {
+     "str": "education,"
+    }
+   ],
+   "Tbl_refs": [
+    "doc#6"
+   ],
+   "hitlen": 1,
+   "toknum": 1811
+  }
+ ],
+ "Sort_idx": [],
+ "concordance_size_limit": 0,
+ "concsize": 89,
+ "finished": 1,
+ "fromp": 1,
+ "fullsize": 89,
+ "numofcolls": 1,
+ "port": 0,
+ "q": [
+  "q[lemma=\"house\"]",
+  "N-2 -1 1 [tag=\"JJ.*\"]"
+ ],
+ "relsize": 591.65,
+ "request": {
+  "asyn": 0,
+  "concordance_query": [
+   {
+    "cql": "[lemma=\"house\"]",
+    "queryselector": "cqlrow"
+   },
+   {
+    "cql": "[tag=\"JJ.*\"]",
+    "filfpos": "-2",
+    "filtpos": "-1",
+    "pnfilter": "n",
+    "queryselector": "cqlrow"
+   }
+  ],
+  "corpname": "susanne",
+  "format": "json",
+  "json": "{\"concordance_query\": [{\"queryselector\": \"cqlrow\", \"cql\": \"[lemma=\\\"house\\\"]\"}, {\"pnfilter\": \"n\", \"queryselector\": \"cqlrow\", \"cql\": \"[tag=\\\"JJ.*\\\"]\", \"filfpos\": \"-2\", \"filtpos\": \"-1\"}], \"asyn\": 0, \"pagesize\": 3}",
+  "pagesize": 3
+ },
+ "righttoleft": false,
+ "sc_strcts": [
+  [
+   "doc",
+   "doc"
+  ],
+  [
+   "font",
+   "font"
+  ],
+  [
+   "head",
+   "head"
+  ],
+  [
+   "p",
+   "p"
+  ],
+  [
+   "g",
+   "g"
+  ]
+ ]
+}

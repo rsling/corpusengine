@@ -1,0 +1,86 @@
+{
+ "Desc": [
+  {
+   "arg": "[lemma=\"government\"] within <doc file=\"A01\" />",
+   "nicearg": "government, A01",
+   "op": "Query",
+   "rel": 6.65,
+   "size": 1,
+   "tourl": "q=q%5Blemma%3D%22government%22%5D+within+%3Cdoc+file%3D%22A01%22+%2F%3E"
+  }
+ ],
+ "Lines": [
+  {
+   "Kwic": [
+    {
+     "class": "col0 coll",
+     "str": " governments"
+    }
+   ],
+   "Left": [
+    {
+     "class": "",
+     "str": "which inure to the best interest of both"
+    }
+   ],
+   "Links": [],
+   "Refs": [
+    "doc#0"
+   ],
+   "Right": [
+    {
+     "class": "",
+     "str": "\". MERGER PROPOSED However, the jury said it"
+    }
+   ],
+   "Tbl_refs": [
+    "doc#0"
+   ],
+   "hitlen": 1,
+   "toknum": 238
+  }
+ ],
+ "Sort_idx": [],
+ "concordance_size_limit": 0,
+ "concsize": 1,
+ "finished": 1,
+ "fullsize": 1,
+ "numofcolls": 0,
+ "port": 0,
+ "q": [
+  "q[lemma=\"government\"] within <doc file=\"A01\" />"
+ ],
+ "relsize": 6.65,
+ "request": {
+  "asyn": "0",
+  "corpname": "susanne",
+  "cql": "[lemma=\"government\"]",
+  "format": "json",
+  "pagesize": "3",
+  "queryselector": "cqlrow",
+  "sca_doc.file": "A01"
+ },
+ "righttoleft": false,
+ "sc_strcts": [
+  [
+   "doc",
+   "doc"
+  ],
+  [
+   "font",
+   "font"
+  ],
+  [
+   "head",
+   "head"
+  ],
+  [
+   "p",
+   "p"
+  ],
+  [
+   "g",
+   "g"
+  ]
+ ]
+}

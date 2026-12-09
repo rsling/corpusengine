@@ -1,0 +1,145 @@
+{
+ "Desc": [
+  {
+   "arg": "\"house\" \"of\"",
+   "nicearg": "house, of",
+   "op": "Query",
+   "rel": 33.24,
+   "size": 5,
+   "tourl": "q=alemma%2C%22house%22+%22of%22"
+  }
+ ],
+ "Lines": [
+  {
+   "Kwic": [
+    {
+     "class": "col0 coll",
+     "str": " House of"
+    }
+   ],
+   "Left": [
+    {
+     "class": "",
+     "str": "a water development bill passed by the Texas"
+    }
+   ],
+   "Links": [],
+   "Refs": [
+    "doc#11"
+   ],
+   "Right": [
+    {
+     "class": "",
+     "str": " Representatives was an effort by big cities"
+    }
+   ],
+   "Tbl_refs": [
+    "doc#11"
+   ],
+   "hitlen": 2,
+   "toknum": 3680
+  },
+  {
+   "Kwic": [
+    {
+     "class": "col0 coll",
+     "str": " House of"
+    }
+   ],
+   "Left": [
+    {
+     "class": "",
+     "str": "made a name for himself as a member of the"
+    }
+   ],
+   "Links": [],
+   "Refs": [
+    "doc#90"
+   ],
+   "Right": [
+    {
+     "class": "",
+     "str": " Delegates from 1951 through 1958. From the"
+    }
+   ],
+   "Tbl_refs": [
+    "doc#90"
+   ],
+   "hitlen": 2,
+   "toknum": 34425
+  },
+  {
+   "Kwic": [
+    {
+     "class": "col0 coll",
+     "str": " House of"
+    }
+   ],
+   "Left": [
+    {
+     "class": "",
+     "str": "himself as one of the guiding spirits of the"
+    }
+   ],
+   "Links": [],
+   "Refs": [
+    "doc#90"
+   ],
+   "Right": [
+    {
+     "class": "",
+     "str": " Delegates. MARYLAND contracts for future"
+    }
+   ],
+   "Tbl_refs": [
+    "doc#90"
+   ],
+   "hitlen": 2,
+   "toknum": 34452
+  }
+ ],
+ "Sort_idx": [],
+ "concordance_size_limit": 0,
+ "concsize": 5,
+ "finished": 1,
+ "fromp": 1,
+ "fullsize": 5,
+ "numofcolls": 0,
+ "port": 0,
+ "q": [
+  "alemma,\"house\" \"of\""
+ ],
+ "relsize": 33.24,
+ "request": {
+  "asyn": "0",
+  "corpname": "susanne",
+  "cql": "\"house\" \"of\"",
+  "default_attr": "lemma",
+  "format": "json",
+  "pagesize": "3",
+  "queryselector": "cqlrow"
+ },
+ "righttoleft": false,
+ "sc_strcts": [
+  [
+   "doc",
+   "doc"
+  ],
+  [
+   "font",
+   "font"
+  ],
+  [
+   "head",
+   "head"
+  ],
+  [
+   "p",
+   "p"
+  ],
+  [
+   "g",
+   "g"
+  ]
+ ]
+}

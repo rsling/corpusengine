@@ -1,0 +1,9 @@
+{
+ "error": "No query entered.",
+ "request": {
+  "asyn": "0",
+  "corpname": "susanne",
+  "format": "json",
+  "queryselector": "cqlrow"
+ }
+}

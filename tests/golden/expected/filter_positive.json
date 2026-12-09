@@ -1,0 +1,181 @@
+{
+ "Desc": [
+  {
+   "arg": "[lemma=\"house\"]",
+   "nicearg": "house",
+   "op": "Query",
+   "rel": 691.37,
+   "size": 104,
+   "tourl": "q=q%5Blemma%3D%22house%22%5D"
+  },
+  {
+   "arg": "-2 -1 1 [tag=\"JJ.*\"]",
+   "nicearg": "JJ.*",
+   "op": "Positive filter (excluding KWIC)",
+   "rel": 99.72,
+   "size": 15,
+   "tourl": "q=q%5Blemma%3D%22house%22%5D&q=P-2+-1+1+%5Btag%3D%22JJ.%2A%22%5D"
+  }
+ ],
+ "Lines": [
+  {
+   "Kwic": [
+    {
+     "class": "col0 coll",
+     "str": "House"
+    }
+   ],
+   "Left": [
+    {
+     "class": "",
+     "str": "Kennedy today pushed aside other "
+    },
+    {
+     "class": "coll coll1",
+     "str": "White"
+    },
+    {
+     "class": "",
+     "str": " "
+    }
+   ],
+   "Links": [],
+   "Refs": [
+    "doc#17"
+   ],
+   "Right": [
+    {
+     "class": "",
+     "str": " business to devote all his time and attention to"
+    }
+   ],
+   "Tbl_refs": [
+    "doc#17"
+   ],
+   "hitlen": 1,
+   "toknum": 4849
+  },
+  {
+   "Kwic": [
+    {
+     "class": "col0 coll",
+     "str": "House"
+    }
+   ],
+   "Left": [
+    {
+     "class": "",
+     "str": "of portions of the address with the help of "
+    },
+    {
+     "class": "coll coll1",
+     "str": "White"
+    },
+    {
+     "class": "",
+     "str": " "
+    }
+   ],
+   "Links": [],
+   "Refs": [
+    "doc#17"
+   ],
+   "Right": [
+    {
+     "class": "",
+     "str": " aids in Washington with whom he talked by"
+    }
+   ],
+   "Tbl_refs": [
+    "doc#17"
+   ],
+   "hitlen": 1,
+   "toknum": 4910
+  },
+  {
+   "Kwic": [
+    {
+     "class": "col0 coll",
+     "str": "House"
+    }
+   ],
+   "Left": [
+    {
+     "class": "",
+     "str": "in midmorning from Hyannis Port, Mass., a "
+    },
+    {
+     "class": "coll coll1",
+     "str": "White"
+    },
+    {
+     "class": "",
+     "str": " "
+    }
+   ],
+   "Links": [],
+   "Refs": [
+    "doc#17"
+   ],
+   "Right": [
+    {
+     "class": "",
+     "str": " spokesman said the address text still had \""
+    }
+   ],
+   "Tbl_refs": [
+    "doc#17"
+   ],
+   "hitlen": 1,
+   "toknum": 4939
+  }
+ ],
+ "Sort_idx": [],
+ "concordance_size_limit": 0,
+ "concsize": 15,
+ "finished": 1,
+ "fromp": 1,
+ "fullsize": 15,
+ "numofcolls": 1,
+ "port": 0,
+ "q": [
+  "q[lemma=\"house\"]",
+  "P-2 -1 1 [tag=\"JJ.*\"]"
+ ],
+ "relsize": 99.72,
+ "request": {
+  "asyn": "0",
+  "corpname": "susanne",
+  "cql": "[tag=\"JJ.*\"]",
+  "filfpos": "-2",
+  "filtpos": "-1",
+  "format": "json",
+  "pagesize": "3",
+  "pnfilter": "p",
+  "q": "q[lemma=\"house\"]",
+  "queryselector": "cqlrow"
+ },
+ "righttoleft": false,
+ "sc_strcts": [
+  [
+   "doc",
+   "doc"
+  ],
+  [
+   "font",
+   "font"
+  ],
+  [
+   "head",
+   "head"
+  ],
+  [
+   "p",
+   "p"
+  ],
+  [
+   "g",
+   "g"
+  ]
+ ]
+}
