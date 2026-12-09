@@ -1,5 +1,28 @@
 // Copyright (c) 1999-2009  Pavel Rychly
 
+// mkbgr: builds a bigram file (counts of ID pairs) from a binary stream of
+// bigram records. It serves the bilingual dictionaries of parallel corpora
+// (mkbidict pipes the output of par2tokens into it); lsbgr lists the
+// result.
+//
+// Usage: mkbgr [OPTIONS] BIGRAM_PATH [FILENAME]
+//   -b BUFF_SIZE  items in the sort buffer (default 8M)
+//   -s            sort phase only: leave the sorted parts BIGRAM_PATH#N
+//   -j NUM        join phase only: merge the parts #0 to #NUM-1
+//   -m MINBGR     keep only bigrams with a count of at least MINBGR
+//   -a            merge with the existing bigram files BIGRAM_PATH
+//   -d            do not sum the counts of equal bigrams
+//   -p MAX_PARTS  merge the parts whenever MAX_PARTS of them exist
+//   -t MAXITEMS   ignored
+//
+// Input: FILENAME or standard input, records of three native 32-bit
+// integers (first ID, second ID, count).
+// Output: BIGRAM_PATH.cnt, pairs (second ID, count) sorted by first and
+// second ID, and BIGRAM_PATH.idx, for each first ID the index of its first
+// pair in .cnt, plus an end entry.
+// The sort phase sorts the input in runs (replacement selection), each run
+// written to a part; the join phase merges the parts.
+
 #include <config.hh>
 #include "srtruns.hh"
 #include "bigram.hh"
@@ -17,6 +40,7 @@ using namespace std;
 //#define SECOND_TYPE pair<int,int>
 #endif
 
+// Returns the path of part `num`, BASE#NUM, or `base` itself for -1.
 static string numbered_name (const string &base, int num)
 {
     if (num == -1)
@@ -30,6 +54,8 @@ void joinbgrsrange (const string &base, int fromn, int ton);
 // ==================== Sort Phase ====================
 
 // -------------------- bgritem --------------------
+// A bigram record of the input: first ID, second ID (SECOND_TYPE) and
+// count; ordered and compared by first and second ID.
 struct bgritem {
     int first;
     SECOND_TYPE second;
@@ -45,7 +71,16 @@ struct bgritem {
 };
 
 //-------------------- tempbgr --------------------
+// Function object receiving bigrams in sorted runs and writing them into
+// bigram files: part BASE#N, starting the next part whenever the first ID
+// decreases (a new run), or BASE itself (fromnum -1). Equal consecutive
+// bigrams are summed unless `nosum`; bigrams with a count below `minbgr`
+// are dropped. Copies (made when it is passed by value) share the state of
+// the original, which completes the files on destruction.
 class tempbgr {
+    // State shared by the copies. fromnum: first part not yet joined;
+    // filenum: next part to open; prev: pending bigram; nextid: next first
+    // ID to write to .idx.
     struct uniq_data {
         int fromnum;
         int filenum;
@@ -61,10 +96,18 @@ class tempbgr {
     };
     uniq_data *data;
     const string filename;
-    bool origin;
+    bool origin;                // the original, not a copy
 
+    // Closes the current part and opens the next one, BASE#N.cnt and .idx,
+    // after joining the unjoined parts into a new part if there are
+    // maxfiles of them. Throws FileAccessError.
     void open_next ();
+    // Writes the pending bigram and the .idx entries up to first ID
+    // `newid`: the end of the previous ID's pairs, and empty ranges for
+    // IDs without bigrams. A `newid` below the previous ID (new run)
+    // starts the next part.
     void write_idx(int newid);
+    // Writes the pending bigram to .cnt if its count reaches minbgr.
     void write_bgr () {
         if (data->prev.count >= data->minbgr) {
             fwrite (&data->prev.second, sizeof (data->prev.second), 1, 
@@ -74,21 +117,33 @@ class tempbgr {
         }
     }
 public:
+    // Shares the state of `c`.
     tempbgr (const tempbgr &c) : data (c.data), filename (c.filename),
         origin (false) {}
+    //   filebase: path of the bigram files without suffix
+    //   nos:      do not sum equal bigrams
+    //   maxfiles: join the parts whenever this many exist (0: never)
+    //   fromnum:  number of the first part; -1 writes FILEBASE itself
+    //   minbgr:   minimum count of a stored bigram
     tempbgr (const string &filebase, bool nos=false, int maxfiles=0,
              int fromnum=0, int minbgr=0)
         : data (new uniq_data(fromnum, minbgr, nos, maxfiles)), 
           filename (filebase), origin (true)
         { open_next(); }
+    // The original writes the pending bigram and the last .idx entries and
+    // closes the files.
     ~tempbgr () {
         if (origin) {
             write_idx (data->prev.first +1); 
             fclose (data->cntf); fclose (data->idxf);
         }
     }
+    // Adds bigram `x`.
     void operator() (bgritem &x);
+    // Returns the number of the next part; the parts written are
+    // fromnum() up to it, exclusive.
     int num_of_files() const {return data->filenum;}
+    // Returns the number of the first part not yet joined.
     int fromnum() const {return data->fromnum;}
 };
 
@@ -142,6 +197,8 @@ void tempbgr::write_idx (int newid)
 
 //==================== Join Phase ====================
 
+// Heap entry of the merge: the current bigram `bi` of stream `bs`; ordered
+// by first and second ID.
 struct joinbgritem {
     BigramItem bi;
     BigramStream *bs;
@@ -156,6 +213,9 @@ struct joinbgritem {
 typedef vector<BigramStream*> BgrSs;
 typedef vector<joinbgritem> joinbgrvec;
 
+// Merges the sorted bigram streams `inbgrs` into the bigram files
+// OUTFILENAME.cnt and .idx, summing equal bigrams unless `nosum` and
+// dropping those with a count below `minbgr`. The streams are not deleted.
 void joinbgrsfiles (BgrSs &inbgrs, const string &outfilename, int minbgr,
                     bool nosum)
 {
@@ -187,6 +247,8 @@ void joinbgrsfiles (BgrSs &inbgrs, const string &outfilename, int minbgr,
     }
 }
 
+// Merges the parts BASE#FROMN to BASE#(TON-1) into the part BASE#TON and
+// removes them.
 void joinbgrsrange (const string &base, int fromn, int ton)
 {
     // join parts
@@ -204,6 +266,7 @@ void joinbgrsrange (const string &base, int fromn, int ton)
     }
 }
 
+// Renames the bigram files FROMBASE.cnt and .idx to TOBASE.cnt and .idx.
 static void rename_bgr_files (string frombase, string tobase)
 {
     checked_rename((frombase + ".cnt").c_str(), (tobase + ".cnt").c_str());
@@ -213,6 +276,7 @@ static void rename_bgr_files (string frombase, string tobase)
 
 //==================== main ====================
 
+// Prints the usage message to standard error.
 static void usage (const char *progname) {
     cerr << "usage: " << progname << " [OPTIONS] BIGRAM_PATH [FILENAME]\n"
         "    -b BUFF_SIZE    use BUFF_SIZE items buffer during sort phase\n" 

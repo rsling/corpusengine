@@ -1,6 +1,20 @@
+/* lsfsa_left_intersect: left join of two fsa3 automata.
+ *
+ * Usage: lsfsa_left_intersect [-b] FSA1 FSA2
+ *   -b  binary output (must be the first argument)
+ *
+ * Lists every non-empty word of FSA1 in byte order with its number in FSA1
+ * and its number in FSA2 (-1 if FSA2 lacks it), as tab-separated lines on
+ * standard output. With -b, writes only the FSA2 numbers, as 32-bit
+ * integers in host byte order. If both automata contain the empty word, a
+ * text line for it (numbers 0 and 0) comes first, with -b too. Exits with 1
+ * on wrong arguments or if an automaton cannot be opened or memory
+ * allocation fails, else with 0. */
+
 #include <stdio.h>
 #include "fsa_op.h"
 
+/* Prints the usage message for `progname` to stderr. */
 void usage(const char *progname) {
     fprintf(stderr, "Usage: %s [-b] FSA1 FSA2\n", progname);
     fprintf(stderr, "Performs left intersect (left join) between FSA1 and FSA2\n");

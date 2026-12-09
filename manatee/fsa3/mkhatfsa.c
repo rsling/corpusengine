@@ -1,3 +1,13 @@
+/* mkhatfsa: builds an fsa3 automaton from an unsorted word list.
+ *
+ * Usage: mkhatfsa < WORDS > FSA
+ *
+ * Reads one word per line from standard input and collects the distinct
+ * non-empty lines in a HAT-trie. Then writes the minimal automaton of them
+ * (as mkfsa does for sorted input) to standard output. Prints the start time
+ * and the times before and after building the automaton to stderr. Exits
+ * with a non-zero status if writing fails. */
+
 #include "stdio.h"
 #include "string.h"
 #include "stdlib.h"
@@ -6,9 +16,12 @@
 
 #include "time.h"
 
+/* The distinct words read, each with its number; `num` counts them. */
 hattrie_t* ske;
 
 unsigned int num = 0;
+/* Returns the number of the `length` bytes at `word` in `ske`, adding the
+ * word with the next number if it is new; numbers start at 1. */
 static inline unsigned int skeindex(const char *word, size_t length) {
     value_t *tmp;
     tmp = hattrie_get(ske, word, length);

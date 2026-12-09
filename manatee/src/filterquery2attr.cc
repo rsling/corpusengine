@@ -1,5 +1,23 @@
 // Copyright (c) 2019  Milos Jakubicek
 
+// filterquery2attr: derives a positional attribute in which the tokens at
+// the hits of CQL queries get new values; normally run by
+// filterquery2attr.sh.
+//
+// Usage: filterquery2attr CORPUS SRCATTR DSTATTR < QUERIES
+//   QUERIES: lines "STRING<TAB>CQL"; trailing spaces, tabs and carriage
+//            returns are removed, lines without a tab are skipped
+//
+// In DSTATTR, the first token of every hit of a query gets the value
+// STRING; all other tokens keep their SRCATTR value. The new strings are
+// added to the lexicon CORPPATH/DSTATTR.lex*, which must already hold the
+// SRCATTR strings with their IDs (a copy of the SRCATTR lexicon). The hits
+// are collected in a temporary reverse index CORPPATH/DSTATTR_tmp.*, which
+// is left for the caller to remove. Writes the reverse index of DSTATTR
+// (CORPPATH/DSTATTR.rev*) and the ID at every position as 32-bit integers
+// to standard output, the input format of mkdtext. Reports progress on
+// stderr. Exits with 1 on an error.
+
 #include <config.hh>
 #include "consumer.hh"
 #include "writelex.hh"
@@ -16,6 +34,7 @@
 using namespace std;
 
 
+// Prints the usage message to stderr.
 static void usage (const char *progname) {
     cerr << "usage: " << progname << " CORPUS SRCATTR DSTATTR\n";
 }

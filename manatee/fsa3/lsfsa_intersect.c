@@ -1,8 +1,21 @@
+/* lsfsa_intersect: lists the words common to two fsa3 automata.
+ *
+ * Usage: lsfsa_intersect FSA1 FSA2
+ *
+ * Prints, in byte order, one line per word contained in both automata: the
+ * word, its number in FSA1 and its number in FSA2, separated by tabs; the
+ * empty word, if in both, comes first. Exits with 1 on wrong arguments or
+ * if an automaton cannot be opened or memory allocation fails, else with 0.
+ *
+ * The search below is the intersection counterpart of the left join in
+ * fsa_op.c, with its own copies of the types and arc accessors. */
+
 #include "stdio.h"
 #include "fsa.h"
 #include "common.h"
 #include <stdlib.h>
 
+/* Arc accessors, as in fsa_op.c. */
 #define get_char(arc) (*(arc))
 #define is_final(arc) ((arc)[goto_offset] & FINALBIT)
 #define is_final1(arc) ((arc)[goto_offset] & FINALBIT ? 1 : 0)
@@ -15,21 +28,27 @@
 #define get_node_arcs(arc, fsa) (get_node(arc, fsa) + (fsa)->entryl)
 #define words_in_node(arc, fsa) (get_goto(arc, fsa) ? bytes2num(get_node(arc, fsa), (fsa)->entryl) : 0)
 
+/* Pushes a stack_entry onto the search stack whose top is `top`. */
 #define push(top, a1, a2, w1, w2, l) \
   { ++top; (*(top)).arc1 = a1; (*(top)).arc2 = a2; (*(top)).word_no1 = w1; (*(top)).word_no2 = w2; (*(top)).last = l; }
 
+/* A pending branch of the search; as stack_entry in fsa_op.h. */
 typedef struct {
   arc_pointer arc1, arc2;
   size_t word_no1, word_no2;
   unsigned char * last;
 } stack_entry;
 
+/* State of the search; as search_data in fsa_op.h. */
 typedef struct {
   stack_entry * stack, * top;
   size_t word_no1, word_no2;
   unsigned char * candidate;
 } search_data;
 
+/* Starts the intersection of `fsa1` and `fsa2` in `data`, allocating
+ * buffers for the shorter max_len.
+ * Returns 0, or 1 if memory allocation fails. */
 static inline int search_init(const fsa * const fsa1, const fsa * const fsa2, search_data * const data) {
   size_t max_len = fsa1->max_len < fsa2->max_len ? fsa1->max_len : fsa2->max_len;
   if (! (data->candidate = (unsigned char *) malloc(max_len))) return 1;
@@ -40,6 +59,9 @@ static inline int search_init(const fsa * const fsa1, const fsa * const fsa2, se
   return 0;
 }
 
+/* Advances to the next non-empty word contained in both automata: stores it
+ * in data->candidate and its numbers in data->word_no1 and data->word_no2.
+ * Returns 1, or 0 when there are no more. */
 static inline int get_word(const fsa * const fsa1, const fsa * const fsa2, search_data * const data) {
   while (1) {
     arc_pointer next1, next2, arc1 = (*data->top).arc1, arc2 = (*data->top).arc2;
@@ -75,6 +97,7 @@ static inline int get_word(const fsa * const fsa1, const fsa * const fsa2, searc
         word_no1 += final1 && ! final2; word_no2 += final2 && ! final1; arc1 = next1; arc2 = next2; last++;
 } } } }
 
+/* Frees the buffers of `data`. */
 static inline void search_close(search_data * const data) {
   free(data->stack);
   free(data->candidate);

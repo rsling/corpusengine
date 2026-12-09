@@ -1,15 +1,34 @@
 // Copyright (c) 2021-2026 Ondrej Herman
+
+// mktokencov: computes the token coverage of structure attribute values:
+// for each value, the number of positions covered by the structures having
+// that value (only positions within a subcorpus with -s). A MULTIVALUE
+// value also adds its coverage to each of its parts. Manatee reads the
+// result as the "token:l" statistic of the attribute; compilecorp runs
+// mktokencov for all structures after encodevert.
+//
+// Usage: mktokencov CORPUS [STRUCTURE [ATTRIBUTE]] [-o BASE] [-s SUBCPATH]
+//   STRUCTURE, ATTRIBUTE  only this structure, or only this attribute of
+//                         it (default: all structures and attributes)
+//   -o BASE      output path prefix (default: the corpus PATH, or with -s
+//                the subcorpus path without ".subc" plus ".")
+//   -s SUBCPATH  count only positions within this subcorpus (.subc file)
+// Output: BASE STRUCT.ATTR.token, one unsigned 64-bit count per value ID.
+
 #include <inttypes.h>
 #include <iostream>
 #include "corpus.hh"
 #include "subcorp.hh"
 #include "fingetopt.hh"
 
+// Prints the usage message to standard error.
 void usage(char **argv) {
     std::cerr << "usage: " << argv[0] << " CORPUS [STRUCTURE [ATTRIBUTE]] [-o BASE] [-s SUBCPATH]" << std::endl
         << "count corpus positions covered by structure attribute values" << std::endl;
 }
 
+// Starts a log line on standard error with a time stamp and the program
+// name; returns the stream.
 std::ostream& log() {
     const time_t now = time(0);
     char buffer[32];
@@ -18,6 +37,9 @@ std::ostream& log() {
     return std::cerr;
 }
 
+// Grows the malloc()ed buffer `ptr` of `allocsize` bytes to at least
+// `needed` bytes, updating both; throws MemoryAllocationError naming
+// `where` on failure.
 inline void ensuresize (char *&ptr, int &allocsize, int needed,
                                 const char *where)
 {
@@ -29,6 +51,10 @@ inline void ensuresize (char *&ptr, int &allocsize, int needed,
     ptr = p;
 }
 
+// Adds the coverage of each MULTIVALUE value of `attr` that consists of
+// several parts to the coverage of each part; `tokencov` holds the
+// coverage per ID. The parts are separated by the character `multisep`,
+// or are single bytes if it is empty.
 void update_multivalue(PosAttr *attr, std::vector<uint64_t> &tokencov, const char *multisep) {
     for(int oid = 0; oid < attr->id_range(); oid++) {
         const char *full_value = attr->id2str(oid);
@@ -56,12 +82,18 @@ void update_multivalue(PosAttr *attr, std::vector<uint64_t> &tokencov, const cha
     }
 }
 
+// Returns the number of positions shared by the ranges [abeg, aend) and
+// [bbeg, bend).
 uint64_t intersect_size(const Position &abeg, const Position &aend,
                 const Position &bbeg, const Position &bend) {
     if (bbeg > aend || bend < abeg) return 0;
     else return std::min(aend, bend) - std::max(abeg, bbeg);
 }
 
+// Computes the token coverage of the attributes `attrnames` of structure
+// `structname` and writes BASE STRUCT.ATTR.token for each; with a
+// subcorpus `subc` (or NULL), only positions within it count. Does nothing
+// for an empty attribute list.
 void write_tokenfile(Corpus *corp, SubCorpus *subc, string &structname, vector<string> &attrnames, string &base) {
     if (attrnames.empty()) {
         log() << "skipping token coverage calculation for structure "

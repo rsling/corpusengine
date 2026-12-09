@@ -1,3 +1,13 @@
+/* dumpfsa: lists the words of an fsa3 automaton.
+ *
+ * Usage: dumpfsa FSA [PREFIX]
+ *
+ * Prints the words of the automaton file FSA to standard output, one per
+ * line in byte order; the empty word, if present, as an empty first line.
+ * With a non-empty PREFIX, prints only the words that start with PREFIX,
+ * PREFIX itself first if it is a word. Exits with the fsa_init() error code
+ * if FSA cannot be opened, else with 0. */
+
 #include <stdio.h>
 #include "fsa_op.h"
 #include "common.h"

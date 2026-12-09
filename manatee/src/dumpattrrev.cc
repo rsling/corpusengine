@@ -1,3 +1,16 @@
+// dumpattrrev: dumps the reverse index of an attribute as binary
+// (ID, position) pairs.
+//
+// Usage: dumpattrrev CORPUS ATTR
+//   CORPUS: corpus name or configuration file; may be a virtual corpus
+//   ATTR:   positional attribute, or STRUCT.ATTR for a structure attribute
+//
+// For each ID of ATTR in ascending order, writes the pair (ID, position) of
+// every occurrence, positions ascending, as 64-bit integers to standard
+// output; for a structure attribute the positions are structure numbers.
+// This is the input format of mkdrev, so the tool can turn the attribute of
+// a virtual corpus into compiled .rev files.
+
 #include <corpus.hh>
 #include <posattr.hh>
 #include "fromtof.hh"

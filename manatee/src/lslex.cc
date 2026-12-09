@@ -1,5 +1,24 @@
 // Copyright (c) 2000-2020  Pavel Rychly, Milos Jakubicek
 
+// lslex: lists a lexicon given by its path.
+//
+// Usage: lslex [-n|-s|-S|-m] LEX_FILE_PATH
+//   LEX_FILE_PATH  lexicon path without suffix, e.g. CORPPATH/word
+//   -n   read IDs (whitespace-separated) from standard input and print
+//        "ID<TAB>STRING" for each, *OUT*OF*RANGE* as the string of an ID
+//        beyond the lexicon
+//   -s   read strings, one per line, from standard input and print
+//        "ID<TAB>STRING" for each, ID -1 for an unknown string
+//   -S   print the strings in sort order (by LEX_FILE_PATH.lex.srt), each
+//        after its rank
+//   -m   (re)create LEX_FILE_PATH.lex.srt: if it is missing, from the size
+//        of .lex.idx; then sort it by the strings. Exits with 2, printing
+//        nothing, if neither file exists
+//
+// Without options, prints "ID<TAB>STRING" for every ID. -m takes precedence
+// over -n, -n over -s and -s over -S. Exits with 1 on an error and 2 on a
+// usage error.
+
 #include <config.hh>
 #include "lexicon.hh"
 #include "writelex.hh"
@@ -10,6 +29,7 @@
 
 using namespace std;
 
+// Prints the usage message to stderr.
 void usage (const char *progname)
 {
     cerr << "usage: " << progname <<" [-s|-n|-m] LEX_FILE_PATH" << endl

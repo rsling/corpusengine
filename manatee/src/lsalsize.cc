@@ -1,5 +1,17 @@
 // Copyright (c) 2015-2026 Milos Jakubicek
 
+// lsalsize: computes the aligned sizes of two parallel corpora.
+//
+// Usage: lsalsize CORPUS1 CORPUS2
+//
+// Both corpora must have an alignment structure (ALIGNSTRUCT). SIZE1 is the
+// number of tokens of CORPUS1 inside alignment structures that correspond to
+// an alignment structure of CORPUS2: by structure number, or through the
+// mapping of CORPUS2's ALIGNDEF if it has one; a range that does not end
+// after the previous one (e.g. the same structure reached twice) is not
+// counted. SIZE2 is computed likewise for CORPUS2. Prints the line
+// "CONFFILE1 SIZE1 CONFFILE2 SIZE2" to standard output.
+
 #include "corpus.hh"
 #include <iostream>
 

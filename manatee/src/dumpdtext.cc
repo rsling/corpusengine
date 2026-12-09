@@ -1,5 +1,19 @@
 // Copyright (c) 2006-2026  Pavel Rychly
 
+// dumpdtext: dumps the delta-compressed text of an attribute (.text file).
+//
+// Usage: dumpdtext [-r|-i|-s] PATH
+//   PATH: attribute path without suffix, e.g. CORPPATH/word; PATH.text (in
+//         any delta format, not the int format) is read, and without an
+//         option the lexicon PATH.lex* or PATH.fsa as well
+//   -r    write (ID, position) of every position as 64-bit integers, the
+//         input format of mkdrev
+//   -i    print the ID at each position, one per line
+//   -s    print only the number of positions
+//
+// Without an option, prints the string at each position, one per line, to
+// standard output. Exits with 1 on an error and 2 on a usage error.
+
 #include <config.hh>
 #include "lexicon.hh"
 #include "binfile.hh"
@@ -10,6 +24,7 @@
 
 using namespace std;
 
+// Prints the usage message to stderr.
 void usage()
 {
     cerr << "usage: dumpdtext [-r] DELTATEXT+LEX_PATH\n"

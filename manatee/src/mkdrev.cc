@@ -1,5 +1,24 @@
 // Copyright (c) 1999-2019  Pavel Rychly, Milos Jakubicek
 
+// mkdrev: builds a delta-compressed reverse index (DELTAREV_PATH.rev,
+// .rev.idx, .rev.cnt and, if needed, .rev.cnt64) from a binary stream of
+// (ID, position) pairs, or (ID, position, collocation) triples with -c.
+// devirt uses it to rebuild the reverse indexes of attributes from the
+// output of dumpattrrev.
+//
+// Usage: mkdrev [OPTIONS] DELTAREV_PATH [FILENAME]
+//   -b BUFF_SIZE  items in the sort buffer (default 1048576)
+//   -l ALIGN      start the data of each ID in .rev at a multiple of ALIGN
+//                 bytes, .rev.idx counting in ALIGN units; -1 writes a
+//                 two-level index (.rev.idx0, .rev.idx1) instead of
+//                 .rev.idx and .rev.cnt
+//   -a            append to an existing reverse index
+//   -c            the input holds triples (ID, position, collocation)
+//   -s            the input may not be sorted across runs
+//   -j NUM        join phase only: merge the existing parts
+//                 DELTAREV_PATH#0 to #NUM-1
+// Input: FILENAME or standard input, native 64-bit integers.
+
 #include <config.hh>
 #include "consumer.hh"
 #include "fromtof.hh"
@@ -10,6 +29,7 @@
 using namespace std;
 
 
+// Prints the usage message to standard error.
 static void usage (const char *progname) {
     cerr << "usage: " << progname << " [-j NUM_OF_FILES] [-b BUFF_SIZE] [-a]"
          << " [-l ALIGNMENT] DELTAREV_PATH [FILENAME]\n"

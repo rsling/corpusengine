@@ -1,5 +1,48 @@
 // Copyright (c) 1999-2017  Pavel Rychly, Milos Jakubicek
 
+// encodevert: compiles a corpus from a vertical file (doc/vertical.txt).
+// This is the main step of corpus compilation; compilecorp runs it as
+// `encodevert -m LEXICON_CACHE -c CORPUS` (or parencodevert in parallel).
+//
+// Usage: encodevert [OPTIONS] [FILENAME]
+//   -c CORPNAME  corpus name in the registry or path of a corpus
+//                configuration file; attributes, structures and their
+//                options come from it
+//   -p CORPDIR   corpus directory (default: PATH of the configuration)
+//   -v           print every warning, with the open structures
+//   -e           append the input to an existing corpus
+//   -m MEM       memory limit in bytes; with -c, sort buffer (and lexicon
+//                cache) sizes are scaled down to fit the estimated usage
+//                (default: the available memory)
+//   -d, -n, -r   do not run mkdynattr, mknormattr, mkregexattr afterwards
+//   -a ATTRS     positional attributes in column order, instead of those
+//                of the configuration (comma-separated, repeatable)
+//   -s STRUCTS   structures, instead of those of the configuration
+//   -x           tags of -s structures carry attributes (name="value");
+//                without -x the tag text is stored as the structure
+//                attribute `val`. Also skips lines starting with <? or <!
+//   -b           store texts as FD_FGD where no TYPE is configured
+//                (needed for large corpora)
+//
+// Input: FILENAME, standard input (no FILENAME or "-"), or the VERTICAL
+// option of the configuration ("|command" reads the output of a command).
+// Each line is a token with TAB-separated attribute values, or a tag
+// <s ...>, </s> or <s .../> of a known structure. Empty lines are skipped.
+//
+// Output, in the corpus directory: for each positional attribute ATTR its
+// lexicon (ATTR.lex*, ATTR.fsa), text (ATTR.text*) and reverse index
+// (ATTR.rev*); for each structure S its ranges (S.rng), and for its
+// attributes the same files as for positional attributes under S.ATTR,
+// plus S.ATTR.token (positions covered by each value). Afterwards it runs
+// mkregexattr for attributes with more than 10000 lexicon items (unless
+// NOREGEXOPT), mkdynattr for dynamic attributes (except DYNTYPE plain) and
+// mknormattr for MAPTO targets.
+// Input problems are warnings; the first 100 of each kind are printed, all
+// are counted in a summary at the end. SIGUSR1 and SIGUSR2 raise and lower
+// the memory limit by 250 MB while running.
+// Exit status: 0 on success, 1 on errors, 2 on usage errors or when no
+// attributes are given.
+
 #include "fstream.hh"
 #include "writelex.hh"
 #include "fromtof.hh"
@@ -36,6 +79,15 @@ using namespace std;
 class write_region;
 typedef map<string,write_region*> MWR;
 
+// Global state of the compilation. linenum and infilename locate messages
+// in the input; show_structs (set with -v) lets fileline() list the open
+// structures. bucket_size is the unit of lexicon cache and sort buffer
+// sizes (see tt_scaling()), scaled down when the estimated memory usage
+// use_mem exceeds max_memory; free_mem is the memory left for growing
+// lexicon caches. dynattrs (attribute, whether to run mkregexattr) and
+// normattrs (attribute, MAPTO targets) collect the attributes to process
+// after encoding. enc_err_max limits the printed warnings of each kind
+// (-1: no limit). reset_mem counts the cache reductions forced by SIGUSR2.
 unsigned long long int linenum;
 const char *infilename;
 MWR *show_structs = NULL;
@@ -56,10 +108,15 @@ int enc_err_max = 100;
 volatile sig_atomic_t sig_received = 0;
 int reset_mem = 0;
 
+// Records the received signal for process_signal(), which the input loop
+// calls.
 static void signal_handler (int signum) {
     sig_received = signum;
 }
 
+// Fits the estimated memory usage `use` (bytes) into `maximum`: if it does
+// not fit, scales bucket_size down proportionally (to at least 100).
+// Returns the memory left for growing lexicon caches (0 after scaling).
 long long int scale_bucket_size (long long int use, long long int maximum)
 {
     if (use > maximum) {
@@ -71,6 +128,10 @@ long long int scale_bucket_size (long long int use, long long int maximum)
     return maximum - use;
 }
 
+// Handles a signal recorded by signal_handler(): SIGUSR1 raises the memory
+// limit by MEMORY_STEP, SIGUSR2 lowers it. If the free memory does not
+// cover the decrease, bucket_size is rescaled and reset_mem incremented so
+// that the attribute writers shrink their lexicon caches.
 void process_signal (int signum)
 {
     if (signum == SIGUSR1) {// increase available memory
@@ -96,12 +157,15 @@ void process_signal (int signum)
 
 const char *fileline();
 
+// Returns the part of `path` after the last slash (a pointer into `path`).
 const char *my_basename (const char *path)
 {
     const char *s = strrchr (path, '/');
     return (s ? s+1 : path);
 }
 
+// Runs `cmd` with popen() in mode `type` and returns the stream; throws
+// FileAccessError on failure.
 FILE *try_popen (const string &cmd, const char *type)
 {
     FILE *f = popen (cmd.c_str(), type);
@@ -111,6 +175,9 @@ FILE *try_popen (const string &cmd, const char *type)
         return f;
 }
 
+// Returns the next field of the string at `start`, splitting it in place at
+// the next `delim`, and advances `start` past the delimiter. When the
+// string is exhausted, sets `eos` and returns an empty string.
 inline char *my_strtok (char *&start, char delim, bool &eos)
 {
     if (!*start) {
@@ -130,6 +197,9 @@ inline char *my_strtok (char *&start, char delim, bool &eos)
     return ret;
 }
 
+// Grows the malloc()ed buffer `ptr` of `allocsize` bytes to at least
+// `needed` bytes, updating both; throws MemoryAllocationError naming
+// `where` on failure.
 inline void ensuresize (char *&ptr, int &allocsize, int needed, 
                         const char *where)
 {
@@ -141,6 +211,9 @@ inline void ensuresize (char *&ptr, int &allocsize, int needed,
     ptr = p;
 }
 
+// Maps an attribute TYPE option to the text storage type: FD_FBD to
+// tdeltabig; FD_FGD, NoMem and MD_MGD to tdeltagiga; MD_MI to tint; any
+// other value to `default_type`.
 TextConsumer::TextType 
 type2consumer (const string &typestr, TextConsumer::TextType default_type)
 {
@@ -155,6 +228,11 @@ type2consumer (const string &typestr, TextConsumer::TextType default_type)
 }
 
 
+// Returns the size in items of a lexicon cache or sort buffer for an
+// attribute stored as `tt`. `base_sizes` holds the sizes in bucket_size
+// units for tint, other delta and tdeltagiga texts (see lex_mem, rev_mem).
+// A non-zero `force_size` (LEXICONSIZE) gives twice its value instead, at
+// least 100.
 long int tt_scaling (TextConsumer::TextType tt, long int *base_sizes,
                      int force_size = 0)
 {
@@ -183,6 +261,9 @@ long int lex_mem[3] = {1, 10, 40};
 // index sorting buffer (item=12B): 100.000, 4.000.000, 20.000.000
 long int rev_mem[3] = {10, 400, 2000};
 
+// Estimates the memory in bytes of one attribute writer stored as `tt`: a
+// lexicon cache of items of `lexitemsize` bytes (`lexiconsize` as for
+// tt_scaling()) plus the reverse index sort buffer.
 inline long int attr_mem_usage (TextConsumer::TextType tt,
                                 int lexitemsize, int lexiconsize)
 {
@@ -190,6 +271,8 @@ inline long int attr_mem_usage (TextConsumer::TextType tt,
         + tt_scaling (tt, rev_mem) * 12; // 12 B per buffer item
 }
 
+// Estimates the memory in bytes needed by the writers of all non-dynamic
+// positional and structure attributes of the configuration `ci`.
 // 20B per lexicon item of attribute, 40B in structures by default
 long long int estimate_mem_usage (CorpInfo *ci)
 {
@@ -219,6 +302,8 @@ long long int estimate_mem_usage (CorpInfo *ci)
     return mem_usage;
 }
 
+// Returns the memory in bytes the process may use: half the physical
+// memory, reduced in steps of 30 % until a malloc() of that size succeeds.
 long long int available_memory ()
 {
     long long int mem;
@@ -244,6 +329,12 @@ long long int available_memory ()
     return mem;
 }
 
+// Doubles the size of a lexicon cache if free_mem covers the extra memory,
+// which is then charged to free_mem; otherwise reports the lack of memory.
+//   cache_size:   current size in items
+//   cache, name:  cache and attribute name for messages
+//   lexitem_size, type: estimate the extra memory (see attr_mem_usage())
+// Returns the new or unchanged size.
 int make_bigger_cache (int cache_size, const char *cache, const char *name,
                        int lexitem_size, TextConsumer::TextType type)
 {
@@ -263,6 +354,8 @@ int make_bigger_cache (int cache_size, const char *cache, const char *name,
     return cache_size;
 }
 
+// Halves the size `cache_size` of a lexicon cache, credits free_mem and
+// returns the new size; `cache` and `name` appear in the verbose message.
 int make_smaller_cache (int cache_size, const char *cache, const char *name)
 {
     int new_size = cache_size /= 2;
@@ -273,15 +366,22 @@ int make_smaller_cache (int cache_size, const char *cache, const char *name)
     return new_size;
 }
 
+// Base class of the writers of one positional or structure attribute.
+// Values are written position by position (for structure attributes:
+// structure number); skipped positions get the default value. Sizes
+// recorded per value (the positions covered by structure attribute values)
+// are written to NAME.token, one 64-bit number per ID, on destruction.
 class write_attr {
 public:
-    const string name;
+    const string name;          // path of the attribute files, no suffix
 protected:
-    Position currpos;
-    char *default_val;
-    bool noregopt;
-    vector<NumOfPos> size;
+    Position currpos;           // next position to write
+    char *default_val;          // strdup()ed, freed by the destructor
+    bool noregopt;              // do not run mkregexattr
+    vector<NumOfPos> size;      // recorded size per ID
 public:
+    // `filename`: path of the attribute files without suffix; `def`: the
+    // default value; `noregexopt`: do not run mkregexattr (also set by -r).
     write_attr (const string &filename, const char *def, bool noregexopt)
         : name (filename), default_val (strdup(def)),
           noregopt (noregexopt || skip_regexopt), size(0) {}
@@ -294,12 +394,23 @@ public:
                 frqf.put (*it);
         }
     }
+    // Writes the value `str` (NULL: the default value) at the current
+    // position and advances; `str` may be modified (spaces are stripped).
+    // `curr_fileline` locates warnings (default: the current input line);
+    // a non-zero `size` is added to the value's size for NAME.token.
     virtual void write (char *str, const char *curr_fileline = 0,
                         NumOfPos size = 0) = 0;
+    // Writes the default value up to (excluding) position `pos`.
     virtual void fill_up_to (Position pos) = 0;
+    // Writes `str` at position `pos`, filling the gap before it with the
+    // default value; a position before the current one is reported as an
+    // error and ignored. Other arguments as for write() above.
     virtual void write (const char *str, Position pos, const char *curr_fileline=0,
                         NumOfPos size = 0) = 0;
+    // Returns the next position to write.
     Position get_pos() {return currpos;}
+    // Runs `mkregexattr CORPUS ATTR` for this attribute unless disabled or
+    // no corpus (-c) is given.
     virtual void compile_regexopt () {
         if (!noregopt && !corpname.empty()) {
             string aname = name;
@@ -315,13 +426,19 @@ public:
     }
 };
 
+// One kind of input warning: prints the first enc_err_max occurrences (all
+// with -v) and counts them for the summary at the end.
 class enc_err {
     string name;
     string msg;
     NumOfPos count;
 public:
+    // `name`: label in the summary; `msg`: printf format of the warning.
     enc_err (const char *name, const char *msg)
         : name (name), msg (msg), count (0) {}
+    // Prints the warning, prefixed by the location `line` (see fileline())
+    // and formatted with the further arguments, and counts it. After
+    // enc_err_max warnings, prints that further ones are suppressed.
     void emit_err (const char *line, ...) {
         if (count++ < enc_err_max || enc_err_max == -1) {
             va_list args;
@@ -338,12 +455,14 @@ public:
             CERR << "Use -v to emit all occurrences.\n";
         }
     }
+    // Prints the number of occurrences, if any (always with -v).
     void emit_summary () {
         if (verbose || count)
             CERR << count << " times: warning type '" << name << "'\n";
     }
 };
 
+// The kinds of input warnings.
 enc_err err_strip_space ("space in attribute value",
                          "stripping space in attribute value");
 enc_err err_open_same_str ("structure opened multiple times on same position",
@@ -365,9 +484,16 @@ enc_err err_empty_line ("empty line", "empty line, ignoring");
 enc_err err_many_attr ("too many attributes", "too many attributes");
 enc_err err_overlong_attr ("overlong attribute value", "overlong attribute value");
 
+// Writer of an attribute with lexicon, text and reverse index files (every
+// TYPE but UNIQUE). Values containing the MULTIVALUE separator are also
+// indexed under each of their parts. Values are stripped of surrounding
+// spaces and cut at 32766 bytes, with warnings. Without FSA lexicons
+// (LEXICON_USE_FSA3), the lexicon caches are resized while encoding,
+// within free_mem, unless LEXICONSIZE fixes them. The destructor completes
+// the files and runs mkregexattr for lexicons of more than 10000 items.
 class write_full_attr: public write_attr {
-    int reset_mem_counter;
-    bool force_mem;
+    int reset_mem_counter;      // value of reset_mem last acted upon
+    bool force_mem;             // LEXICONSIZE given: fixed cache sizes
 protected:
 #ifdef LEXICON_USE_FSA3
     write_fsalex *lex;
@@ -379,6 +505,13 @@ protected:
     bool multivalue;
     const char multisep;
 public:
+    //   filename:       path of the attribute files without suffix
+    //   tt:             text storage type
+    //   def:            default value
+    //   multiv, multis: MULTIVALUE and the separator character
+    //   lexiconsize:    LEXICONSIZE, fixes the lexicon cache size (0: none)
+    //   noregexopt:     do not run mkregexattr
+    // With -e, the files are appended to.
     write_full_attr (const string &filename,
                 TextConsumer::TextType tt=TextConsumer::tdelta,
                 const char *def="", bool multiv=false, const char multis=',',
@@ -525,6 +658,11 @@ public:
     }
 };
 
+// Writer of a TYPE UNIQUE attribute, whose values are assumed to be all
+// different: only the lexicon is written, each value getting a new ID, so
+// the ID of a value is its position; there are no text and reverse index
+// files. The destructor runs mkregexattr for lexicons of more than 10000
+// items.
 class write_unique_attr: public write_attr {
 protected:
     write_unique_lexicon *lex;
@@ -594,6 +732,10 @@ public:
 
 };
 
+// Creates the writer of the attribute files `filename` from the attribute
+// options `aopts` (TYPE, DEFAULTVALUE with default "===NONE===",
+// MULTIVALUE, MULTISEP, LEXICONSIZE, NOREGEXOPT); `deftt` is the text type
+// for a TYPE that names none. The caller owns the writer.
 write_attr *new_write_attr (const string &filename, CorpInfo::MSS &aopts, 
                             TextConsumer::TextType deftt)
 {
@@ -609,15 +751,22 @@ write_attr *new_write_attr (const string &filename, CorpInfo::MSS &aopts,
             CorpInfo::str2bool (aopts["NOREGEXOPT"]));
 }
 
+// Writer of the numbers of a structure range file (.rng), hiding whether
+// they are 32 or 64 bits wide.
 class int_writer {
 public:
     int_writer(){}
     virtual ~int_writer() noexcept(false) {}
+    // Appends `p`.
     virtual void put (Position p) = 0;
+    // Moves the write position back by `count` numbers, so that they are
+    // overwritten.
     virtual void takeback (int count) = 0;
+    // Returns the write position, in numbers.
     virtual Position size() = 0;
 };
 
+// int_writer storing IntType numbers; appends to the file with -e.
 template <class IntType>
 class IntWriter: public int_writer
 {
@@ -629,6 +778,8 @@ public:
     virtual Position size() {return rng.tell();}
 };
 
+// Returns a new range file writer for `filename`: 64-bit for the structure
+// TYPE "file64" or "map64", 32-bit otherwise.
 int_writer *create_int_writer (const string &filename, const string &type)
 {
     if (type == "file64" || type == "map64")
@@ -637,6 +788,8 @@ int_writer *create_int_writer (const string &filename, const string &type)
         return new IntWriter<int32_t>(filename);
 }
 
+// The 32-bit writer throws overflow_error for a position that does not
+// fit into 32 bits.
 template <> void IntWriter<int64_t>::put (Position p) {rng(p);}
 template <> void IntWriter<int32_t>::put (Position p) {
     if (p > numeric_limits<int32_t>::max())
@@ -644,15 +797,25 @@ template <> void IntWriter<int32_t>::put (Position p) {
     rng(p);
 }
 
+// Writer of one structure: its ranges (S.rng, begin and end position of
+// each structure) and, in this base class, the text of each opening tag as
+// the structure attribute `val` (S.val.*). Structures wait in `notstored`
+// until they can be written in order: a non-nested structure when the next
+// one opens (closing it there if still open), nested ones (NESTED option)
+// when the outermost one closes; in a nested group, the ranges after the
+// first are stored with a negated end. When MAX_NESTING structures are
+// pending, the open ones are closed with a warning.
 class write_region {
 protected:
-    const string path;
-    const char *base;
+    const string path;          // path of the structure files, no suffix
+    const char *base;           // structure name, for messages
     int_writer *rng;
-    Position regnum;
-    write_attr *vals;
-    Position lastpos;
+    Position regnum;            // number of the last stored structure
+    write_attr *vals;           // writer of `val`, created on first use
+    Position lastpos;           // start of the last stored structure
     bool allownested;
+    // A structure not yet stored: its range (end -1 while open), the input
+    // location of its opening tag and the tag text.
     struct Nested_rng {
         Position beg, end;
         string val_fileline;
@@ -662,6 +825,8 @@ protected:
     };
     vector<Nested_rng> notstored;
 
+    // Stores the pending structures in the range file, numbering them, and
+    // their tag texts via store_val().
     virtual void flush_notstored() {
         bool nesteditem = false;
         for (vector<Nested_rng>::iterator i=notstored.begin(); 
@@ -675,6 +840,9 @@ protected:
         }
         notstored.clear();
     }
+    // Stores the tag text `valuestr` of structure number regnum as the
+    // attribute `val`; `val_fileline` locates warnings, `size` is the size
+    // of the structure in positions.
     virtual void store_val (const char *valuestr, const string &val_fileline,
                             NumOfPos size) {
         if (!vals)
@@ -682,11 +850,16 @@ protected:
         vals->write (valuestr, regnum, val_fileline.c_str(), size);
     }
 public:
+    // `filename`: path of the structure files without suffix; `type`: the
+    // structure TYPE (width of the range file); `nested`: NESTED option.
+    // With -e, the numbering continues after the existing structures.
     write_region (const string &filename, const string &type, bool nested)
         :path (filename), base (my_basename (path.c_str())),
          rng (create_int_writer (path + ".rng", type)),
          regnum (rng->size()/2 -1), vals (NULL), lastpos (-1),
          allownested (nested) {}
+    // Stores the pending structures (only if a tag text has been stored)
+    // and closes the files.
     virtual ~write_region() {
         if (vals) {
             flush_notstored();
@@ -694,9 +867,12 @@ public:
         }
         delete rng;
     }
+    // Returns whether the first pending structure is still open.
     virtual bool is_open() {
         return !notstored.empty() && notstored[0].end == -1;
     }
+    // Writes a line "  inside <NAME TAGTEXT>" to `out` for each open
+    // structure.
     virtual void print_opened (ostringstream &out, const string &name) {
         for (size_t i=0; i < notstored.size(); i++) {
             if (notstored[i].end == -1)
@@ -704,6 +880,9 @@ public:
                     << notstored[i].value << ">\n";
         }
     }
+    // Opens a structure at position `pos`. For a non-nested structure the
+    // open one is closed there; the previous structure is dropped with a
+    // warning if it was opened at the same position (it is empty).
     virtual void open (Position pos) {
         if (!allownested) {
             if (is_open())
@@ -724,10 +903,15 @@ public:
         }
         notstored.push_back(Nested_rng(pos));
     }
+    // Opens a structure at `pos` with the tag text `valuestr`.
     virtual void open (Position pos, const char *valuestr) {
         open (pos);
         notstored.back().value = valuestr;
     }
+    // Closes the innermost open structure at position `pos` (its end,
+    // exclusive); warns if none is open. A non-zero `warn` reports the
+    // closing as automatic (at the end of the input). Nested structures are
+    // stored when none remains open.
     virtual void close (Position pos, int warn = 0) {
         if (!is_open()) {
             err_closing_str.emit_err (fileline(), base);
@@ -746,6 +930,9 @@ public:
     }
 };
 
+// Copies the identifier (letters, digits, underscores) at `txtin` into
+// `literal`, at most `lit_size` - 1 characters, NUL-terminated. Returns the
+// position after the copied characters.
 static const char *read_literal (const char *txtin, char *literal, 
                                  int lit_size)
 {
@@ -755,6 +942,10 @@ static const char *read_literal (const char *txtin, char *literal,
     return txtin;
 }
 
+// Copies a quoted value, starting after the opening quote at `txtin`, into
+// `str` (at most `str_size` - 1 characters, NUL-terminated) up to the
+// closing quote `enclosed`; a backslash escapes the quote or a backslash.
+// Returns the position after the closing quote.
 static const char *read_string (const char *txtin, char *str, char enclosed,
                                 int str_size)
 {
@@ -768,6 +959,7 @@ static const char *read_string (const char *txtin, char *str, char enclosed,
     return txtin;
 }
 
+// Returns `txtin` advanced past white space.
 static const char *skip_white (const char *txtin)
 {
     while (isspace (*txtin))
@@ -775,18 +967,31 @@ static const char *skip_white (const char *txtin)
     return txtin;
 }
 
+// Marker in write_region_attr::attrs for structure attributes that are not
+// defined in the configuration; their values are ignored.
 static write_attr *ignored_attr = (write_attr*)1;
 
+// Writer of a structure whose tags carry attributes (<s a="v" b=w>): each
+// attribute has its own writer (files S.ATTR.*), indexed by structure
+// number. With a configuration, the writers are set up from the attribute
+// options and undefined attributes are ignored with a warning; without one
+// (-s with -x), every attribute found gets a writer.
 class write_region_attr : public write_region {
     typedef map<string,write_attr*> MSW;
-    MSW attrs;
-    CorpInfo *structci;
+    MSW attrs;                  // writers by attribute name, owned
+    CorpInfo *structci;         // configuration of the structure or NULL
 public:
+    // `filename`: path of the structure files without suffix; `strci`: the
+    // configuration of the structure, or NULL.
     write_region_attr (const string &filename, CorpInfo *strci = NULL) 
         : write_region (filename, strci ? strci->opts["TYPE"] : "", 
                         strci ? 
                         CorpInfo::str2bool(strci->opts["NESTED"]) : false),
           structci (strci) {}
+    // Stores the pending structures, creates the files of configured
+    // attributes that never occurred (default values, with a warning),
+    // registers dynamic attributes for mkdynattr, and completes all
+    // writers up to the last structure.
     virtual ~write_region_attr () {
         flush_notstored();
         if (structci) {
@@ -817,6 +1022,10 @@ public:
             delete (*i).second;
         }
     }
+    // Parses the attributes NAME=VALUE (VALUE quoted with ' or ", or an
+    // identifier) of the tag text `valuestr` and writes them for structure
+    // number regnum; `size` (positions) goes to S.ATTR.token. A syntax
+    // error ends the parsing with a warning located at `val_fileline`.
     virtual void store_val (const char *valuestr, const string &val_fileline,
                             NumOfPos size) {
         const char *s = valuestr;
@@ -874,6 +1083,9 @@ public:
 };
 
 
+// Opens the input and sets infilename: standard input for NULL or "-", the
+// output of a command for "|command", the file `in_name` otherwise.
+// Returns NULL, with a message, if the file cannot be opened.
 FILE* open_source (const char *in_name, CorpInfo *ci)
 {
     if (in_name == NULL || (in_name[0] == '-' && in_name[1] == '\0')) {
@@ -902,6 +1114,11 @@ FILE* open_source (const char *in_name, CorpInfo *ci)
 }
 
 #define LINE_ALLOC_DELTA 1024
+// Reads a line, including the newline, into the malloc()ed buffer `line`
+// of `*line_alloc` bytes, enlarging it by LINE_ALLOC_DELTA as needed;
+// `line_avail` is the number of bytes to fill at the end of the buffer
+// (the whole buffer when called for a new line). Returns the possibly
+// moved buffer, or NULL at the end of the input or when out of memory.
 char* getline(FILE* input, char* line, size_t line_avail, size_t *line_alloc) {
     if (!fgets(line + *line_alloc - line_avail, line_avail, input)) {
         return NULL;
@@ -918,6 +1135,19 @@ char* getline(FILE* input, char* line, size_t line_avail, size_t *line_alloc) {
     }
 }
 
+// Compiles the corpus: sets up the attribute and structure writers, reads
+// the vertical input and writes the corpus files, then runs mkdynattr,
+// mkregexattr and mknormattr as needed and prints the warning summary.
+//   corp_name:    corpus name or configuration path ("" for none)
+//   corp_path:    corpus directory ("" for PATH of the configuration)
+//   attr_names:   comma-separated positional attributes ("": configured)
+//   struct_names: comma-separated structures ("" or NULL: configured)
+//   in_name:      input file, "-", "|command", or NULL for VERTICAL of the
+//                 configuration or standard input
+//   text_type:    text type of attributes without TYPE
+//   use_xml:      -x (see the file comment)
+// Returns 0 on success, 1 if the directory or the input cannot be opened
+// or the input command fails, 2 if there are no attributes.
 int encode (const string &corp_name, const string &corp_path, 
             const char *attr_names, const char *struct_names, 
             const char *in_name, 
@@ -1221,6 +1451,7 @@ int encode (const string &corp_name, const string &corp_path,
     else return 0;
 }
 
+// Prints the usage message to standard error.
 void usage (const char *progname) {
     cerr << "Usage: " << progname << " [OPTIONS] [FILENAME]\n"
          << "Creates a new corpus from a vertical text in file FILENAME or stdin.\n\n"
@@ -1339,6 +1570,9 @@ int main (int argc, char **argv)
     }
 }
 
+// Returns the location "FILE:LINE: " of the current input line for
+// messages, preceded by the open structures in verbose mode. The result is
+// a static buffer overwritten by the next call.
 const char *fileline()
 {
     static string buff;

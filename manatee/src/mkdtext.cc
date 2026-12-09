@@ -1,5 +1,20 @@
 // Copyright (c) 1999-2013  Pavel Rychly, Milos Jakubicek
 
+// mkdtext: builds the text file of an attribute (DELTATEXT_PATH.text, the
+// ID at each position) from a binary stream of native 32-bit IDs. devirt
+// uses it to rebuild attribute texts from the output of dumpattrtext.
+//
+// Usage: mkdtext [-b|-g|-i] [-e] DELTATEXT_PATH [FILENAME]
+//   (default)  delta text with .text.seg (TYPE FD_FD)
+//   -b         big delta text, with .text.seg and .text.seg2 (FD_FBD)
+//   -g         giga delta text, with .text.seg and .text.off (FD_FGD)
+//   -i         int text, 32 bits per position (MD_MI)
+//   -a         appending is not implemented (exits with status 2)
+//   -e         only rewrite the header (segment and text size) of an
+//              existing .text file; the text size is computed from the
+//              sizes of .text.seg and .text.off as laid out for FD_FGD
+// Input: FILENAME or standard input.
+
 #include <config.hh>
 #include "consumer.hh"
 #include "fromtof.hh"
@@ -12,6 +27,7 @@
 
 using namespace std;
 
+// Prints the usage message to standard error.
 void usage()
 {
     cerr << "usage: mkdtext [-b|-g|-i] [-a] DELTATEXT_PATH [FILENAME]\n"

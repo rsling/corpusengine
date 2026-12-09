@@ -1,3 +1,16 @@
+/* Definitions shared by the fsa3 reader (fsa.c, fsa_op.c, the tools) and
+ * writer (writefsa.c): the arc layout constants of the automaton format
+ * (described in fsa.h) and bytes2num(), which reads its variable-width
+ * integers. Everything is static, so each includer has its own copy; there
+ * is no include guard. Three alternative implementations of bytes2num() are
+ * disabled with #if 0. */
+
+/* Arc layout in an automaton file: the label byte, then at goto_offset the
+ * goto field. Its low flag_count bits are flags: FINALBIT (a word ends with
+ * this arc), STOPBIT (last arc of its node) and NEXTBIT (the target node
+ * follows the arc directly; the goto field then has one byte only). The
+ * bits above the flags hold the offset of the target node. The writer uses
+ * FINALBIT and STOPBIT in its build format too. */
 static const unsigned char goto_offset = 1, flag_count = 3, FINALBIT = 1, STOPBIT = 2, NEXTBIT = 4;
 
 #include <inttypes.h>
@@ -21,6 +34,9 @@ static inline size_t bytes2num(const unsigned char * const addr, size_t const le
 #endif
 
 #if 1
+/* Returns the unsigned integer of `len` bytes stored little-endian at `addr`
+ * (the format and this code assume a little-endian host); 0 if `len` is not
+ * between 1 and 8. */
 /* do not read byte-by-byte and do not access memory regions beyond addr+len
  * performance is the same as the above implementation. but the strict
  * aliasing rule is still violated */

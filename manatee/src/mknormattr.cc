@@ -1,5 +1,16 @@
 // Copyright (c) 2016  Milos Jakubicek
 
+// mknormattr: compiles the mapping of a positional attribute to a
+// normalization attribute (MAPTO option): for each ID of SRCATTR, the IDs
+// of the NORMATTR values found at the same positions. Manatee uses it for
+// the attribute SRCATTR@NORMATTR, a query on which matches all positions
+// of the NORMATTR values mapped from the SRCATTR values. encodevert runs it
+// for each MAPTO target.
+//
+// Usage: mknormattr CORPUS SRCATTR NORMATTR
+// Output: the reverse index PATH/SRCATTR@NORMATTR.rev* (NORMATTR IDs per
+// SRCATTR ID). Progress is printed to standard error.
+
 #include "consumer.hh"
 #include "posattr.hh"
 #include "corpus.hh"

@@ -1,5 +1,24 @@
 // Copyright (c) 2022  Milos Jakubicek
 
+// filterlexrev: removes rare items from a lexicon and its reverse index.
+//
+// Usage: filterlexrev [-c] SRCPATH DSTPATH MINFREQ
+//   SRCPATH: path without suffix of the source lexicon and reverse index
+//   DSTPATH: path without suffix of the filtered lexicon to write
+//   MINFREQ: minimum number of occurrences of an item to keep
+//   -c       the reverse index stores a collocation position with each
+//            occurrence (as written by mkdrev -c)
+//
+// Keeps the items with at least MINFREQ occurrences, numbered from 0 in
+// source order. Writes their strings as an FSA lexicon to DSTPATH (.fsa,
+// .lex.srt, .lex.isrt; no .lex files) and their occurrences to standard
+// output as 64-bit integers: new ID, position and, with -c, collocation
+// position; the input format of mkdrev. With -c, the per-item statistics
+// SRCPATH.arf, .aldf and .docf, where present, are copied to DSTPATH for
+// the kept items. The i-th string of the source lexicon in sort order is
+// taken as the string of ID i, so source IDs must follow the sort order of
+// the strings. Exits with 1 on an error and 2 on a usage error.
+
 #include "revidx.hh"
 #include <finlib/lexicon.hh>
 #include <finlib/writelex.hh>
@@ -7,6 +26,7 @@
 #include <cstdlib>
 
 using namespace std;
+// Prints the usage message to stderr.
 void usage()
 {
     cerr << "usage: filterlexrev [-c] REVLEX_SRCPATH REVLEX_DSTPATH MINFREQ\n"

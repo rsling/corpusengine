@@ -1,11 +1,28 @@
+/* mkhatlex: builds plain lexicon files from a word list (test and example
+ * code).
+ *
+ * Usage: mkhatlex [x] < WORDS
+ *
+ * Reads one word per line from standard input, skipping empty lines, and
+ * numbers the distinct words from 0 in order of first occurrence. Writes to
+ * the current directory hat.lex (the words, each NUL-terminated, in number
+ * order), hat.lex.idx (the 32-bit offset of each word in hat.lex) and
+ * hat.lex.srt (the word numbers in byte order of the words, as value_t,
+ * i.e. pointer-sized, integers). With a first argument starting with `x`,
+ * hat.lex.srt is left empty. */
+
 #include <hat-trie/hat-trie.h>
 #include "stdio.h"
 
 /* skeindex(slovo) vrací buď existující, nebo nové číslo, čísluje se od jedničky (nula je tam, kde žádné slovo nekončí) */
 
+/* The distinct words read, each with its number; `num` counts them. */
 hattrie_t* ske;
 
 unsigned int num = 0;
+/* Returns the number of the `length` bytes at `word` in `ske`, adding the
+ * word with the next number if it is new; numbers start at 1 (0 marks trie
+ * entries where no word ends). */
 static inline unsigned int skeindex(const char *word, size_t length) {
     value_t *tmp;
     tmp = hattrie_get(ske, word, length);

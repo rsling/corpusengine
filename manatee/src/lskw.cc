@@ -1,5 +1,34 @@
 //  Copyright (c) 2016-2026  Milos Jakubicek
 
+// lskw: lists the keywords of a focus corpus compared with a reference
+// corpus (class Keyword).
+//
+// Usage: lskw [OPTIONS] CORPUS1[:SUBCPATH1] CORPUS2[:SUBCPATH2] ATTR1 ATTR2
+//   CORPUS1, ATTR1  focus corpus, optionally restricted to a subcorpus
+//                   file, and the attribute whose items are compared
+//   CORPUS2, ATTR2  reference corpus (or subcorpus) and attribute
+//   -l N       number of keywords to list (default 100)
+//   -n N       smoothing parameter of the simple maths score (default 1)
+//   -i N       minimum focus frequency (default 5, at least 1)
+//   -a N       maximum focus frequency (default 0, no limit)
+//   -b FILE    blacklist: items to leave out (whitespace-separated)
+//   -w FILE    whitelist: list only these items (whitespace-separated)
+//   -s TYPE    frequency type of the score (default frq; e.g. arf, docf)
+//   -f TYPES   comma-separated additional frequency types to print
+//   -x         keep items matching the NONWORDRE of CORPUS1, which are left
+//              out by default
+//   -r REGEXES `$`-separated regular expressions that an item must all
+//              match
+// In the commercial Sketch Engine build, an ATTR may also be WSCOLLOC (word
+// sketch collocations) or TERM (terms).
+//
+// The score of an item is (fpm1 + N) / (fpm2 + N), with fpm the -s
+// frequency per million tokens of the (sub)corpus. Prints the best items in
+// descending order of score, one tab-separated line each: string, score,
+// ID1, ID2 (-1 if the reference lacks the item), the -s frequencies freq1
+// and freq2, fpm1, fpm2, and a pair of frequencies per -f type. Progress
+// goes to stderr. Exits with 1 on an error and 2 on a usage error.
+
 #include "config.hh"
 #include "keyword.hh"
 #include <iostream>
@@ -9,6 +38,7 @@
 
 using namespace std;
 
+// Prints the usage message to stderr.
 void usage()
 {
     cerr << "Usage: lskw [OPTIONS] CORPUS1[:SUBCPATH1] CORPUS2[:SUBCPATH2] ATTR1 ATTR2\n"

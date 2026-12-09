@@ -1,11 +1,20 @@
 // Copyright (c) 2015-2020  Milos Jakubicek
 
+// mklex: adds the strings read from standard input, one per line, to the
+// lexicon LEX_FILE_PATH (.lex, .lex.idx, .lex.srt), creating it or
+// appending to it; new strings get the next IDs.
+//
+// Usage: mklex [-b BUFF_SIZE] LEX_FILE_PATH
+//   -b BUFF_SIZE  size of the in-memory caches in items (default 50000)
+
 #include "writelex.hh"
 #include <iostream>
 #include <unistd.h>
 
 using namespace std;
 
+// Prints the usage message, with the default buffer size `buff`, to
+// standard error.
 void usage (const char *progname, int buff)
 {
     cerr << "usage: " << progname <<" [-b BUFF_SIZE] LEX_FILE_PATH" << endl

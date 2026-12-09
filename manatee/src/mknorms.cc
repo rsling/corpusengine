@@ -1,5 +1,19 @@
 // Copyright (c) 2004-2016  Pavel Rychly, Milos Jakubicek
 
+// mknorms: computes size statistics of the values of structure attributes:
+// for each value of each attribute of STRUCT, the sum of the sizes of the
+// structures having that value. The size of a structure is its number of
+// positions, or the number in its attribute NORM_STRUCTATTR.
+//
+// Usage: mknorms CORPUS STRUCT [NORM_STRUCTATTR [SUBCORPFILE]]
+//   NORM_STRUCTATTR  "-" or absent: use the number of positions
+//   SUBCORPFILE      count only the structures of this subcorpus (.subc)
+// Output: for each attribute ATTR of STRUCT, one 64-bit sum per ID in
+// PATH/STRUCT.ATTR.token (sizes in positions) or PATH/STRUCT.ATTR.norm
+// (NORM_STRUCTATTR); with SUBCORPFILE in SUBC.STRUCT.ATTR.token or .norm,
+// SUBC being the subcorpus path without ".subc".
+// Example: mknorms mycorp doc wordcount
+
 #include "fromtof.hh"
 #include "config.hh"
 #include "subcorp.hh"
@@ -9,6 +23,8 @@
 
 using namespace std;
 
+// A structure range (begin, end), the key of the table of structure sizes;
+// the std::hash specialization below makes it usable in unordered_map.
 typedef const pair<Position,Position> onerange;
 
 namespace std {

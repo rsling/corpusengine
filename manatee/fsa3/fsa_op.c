@@ -1,6 +1,13 @@
+/* Depth-first enumeration of automaton words (see fsa_op.h). */
+
 #include "fsa_op.h"
 #include "common.h"
 
+/* Arc accessors (see common.h for the arc layout): the label; whether the
+ * arc is final (is_final1() as 0 or 1), the last of its node, or followed
+ * directly by its target; the next arc of the same node; the target offset;
+ * the target node (its word count) and the target node's first arc; and the
+ * target's word count (0 if there is no target). */
 #define get_char(arc) (*(arc))
 #define is_final(arc) ((arc)[goto_offset] & FINALBIT)
 #define is_final1(arc) ((arc)[goto_offset] & FINALBIT ? 1 : 0)
@@ -13,6 +20,8 @@
 #define get_node_arcs(arc, fsa) (get_node(arc, fsa) + (fsa)->entryl)
 #define words_in_node(arc, fsa) (get_goto(arc, fsa) ? bytes2num(get_node(arc, fsa), (fsa)->entryl) : 0)
 
+/* fsa_li_push() and fsa_dump_push() push a new stack_entry onto the search
+ * stack whose top is `top`. */
 #define fsa_li_push(top, a1, a2, w1, w2, l) \
   { ++top; (*(top)).arc1 = a1; (*(top)).arc2 = a2; (*(top)).word_no1 = w1; (*(top)).word_no2 = w2; (*(top)).last = l; }
 #define fsa_dump_push(top, a, l) { (top)++; (*(top)).arc1 = a; (*(top)).last = l; }

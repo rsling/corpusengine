@@ -1,5 +1,8 @@
 // Copyright (c) 2001-2022  Pavel Rychly
 
+// Implementation of the message class (message.hh): numbered messages of
+// command-line tools.
+
 #include <cstring>
 #include <cstdio>
 #include <cstdarg>

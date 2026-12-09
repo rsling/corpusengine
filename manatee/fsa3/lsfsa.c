@@ -1,7 +1,23 @@
+/* lsfsa: translates between words and numbers of an fsa3 automaton.
+ *
+ * Usage: lsfsa -d FSA -N|-W
+ *   -d FSA  the automaton file
+ *   -N      words to numbers: for each input line, prints the number of the
+ *           word; for a string that is only a prefix of words, the range
+ *           FIRST-LAST of their numbers; for anything else "-1-1"
+ *   -W      numbers to words: for each input line, a number, prints the
+ *           word or "out of range"
+ * Options are recognised by their second character only.
+ *
+ * Reads lines from standard input and prints one line per input line to
+ * standard output. Exits with 1 on a usage error, with the fsa_init() error
+ * code if FSA cannot be opened, else with 0. */
+
 #include "stdio.h"
 #include "stdlib.h"
 #include "fsa.h"
 
+/* Prints the usage message to stderr. */
 void usage() {
     fprintf(stderr, "Usage: lsfsa -d PATH_TO_FSA DIRECTION\n");
     fprintf(stderr, "DIRECTION is -N for word to number or -W for number to word\n");

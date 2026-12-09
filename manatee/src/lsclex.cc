@@ -1,5 +1,19 @@
 // Copyright (c) 2000-2015  Pavel Rychly
 
+// lsclex: lists the lexicon of a corpus attribute.
+//
+// Usage: lsclex [-n|-s] [-f] CORPUS ATTR
+//   ATTR  positional attribute, or STRUCT.ATTR for a structure attribute
+//   -n    read IDs (whitespace-separated) from standard input and print
+//         "ID<TAB>STRING" for each, *OUT*OF*RANGE* as the string of an ID
+//         beyond the lexicon
+//   -s    read strings, one per line, from standard input and print
+//         "ID<TAB>STRING" for each, ID -1 for an unknown string
+//   -f    add the frequency of the item as a third column (0 for -1)
+//
+// Without -n or -s, prints "ID<TAB>STRING" for every ID of ATTR. -n takes
+// precedence over -s. Exits with 1 on an error and 2 on a usage error.
+
 #include "corpus.hh"
 #include "fingetopt.hh"
 #include <unistd.h>
@@ -8,6 +22,7 @@
 
 using namespace std;
 
+// Prints the usage message to stderr.
 void usage (const char *progname)
 {
     cerr << "usage: " << progname <<" [-s|-n|-f] CORPUS ATTR\n"
@@ -17,6 +32,7 @@ void usage (const char *progname)
         ;
 }
 
+// Returns the frequency of `id` in `attr`, or 0 for a negative (unknown) ID.
 inline NumOfPos print_freq(PosAttr *attr, int id)
 {
     return id < 0 ? 0 : attr->freq(id);

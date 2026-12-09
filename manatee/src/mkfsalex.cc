@@ -1,11 +1,21 @@
 // Copyright (c) 2015-2020  Milos Jakubicek
 
+// mkfsalex: builds an FSA-based lexicon (LEX_FILE_PATH.fsa, .lex.srt,
+// .lex.isrt) from the strings read from standard input, one per line; new
+// strings get the next IDs in order of first occurrence.
+//
+// Usage: mkfsalex [-a] [-l] [-n] LEX_FILE_PATH
+//   -l  also write the lexicon files .lex and .lex.idx
+//   -a  add to an existing lexicon instead of overwriting it
+//   -n  print the ID of each input string to standard output
+
 #include "writelex.hh"
 #include <iostream>
 #include <unistd.h>
 
 using namespace std;
 
+// Prints the usage message to standard error.
 void usage (const char *progname)
 {
     cerr << "usage: " << progname <<" [-a] [-l] [-n] LEX_FILE_PATH" << endl

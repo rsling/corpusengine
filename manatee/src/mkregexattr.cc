@@ -1,5 +1,18 @@
 // Copyright (c) 2014-2016  Milos Jakubicek
 
+// mkregexattr: builds the regular expression optimization attribute of an
+// attribute: for each character n-gram (1 to NGRLENGTH characters, UTF-8
+// aware) of the lexicon values, with "^" and "$" marking the start and end
+// of a value, the IDs of the values containing it. Manatee opens it as the
+// dynamic attribute ATTR.regex and uses it to narrow down the lexicon
+// entries a regular expression can match. encodevert runs it for
+// attributes with more than 10000 lexicon items (unless NOREGEXOPT).
+//
+// Usage: mkregexattr CORPUS ATTR   (ATTR may be STRUCT.ATTR)
+//        mkregexattr ATTRPATH     (path of the attribute files, no suffix)
+// Output: ATTRPATH.regex.lex* and .fsa (the n-grams) and the reverse index
+// ATTRPATH.regex.rev* (value IDs per n-gram).
+
 #include "lexicon.hh"
 #include "writelex.hh"
 #include "consumer.hh"
@@ -12,6 +25,8 @@ using namespace std;
 
 #define NGRLENGTH 3
 
+// Returns whether the byte `c` starts a UTF-8 character (is not a
+// continuation byte).
 inline bool is_utf8char_begin (const unsigned char c)
 {
     return (c & 0xc0) != 0x80;

@@ -1,5 +1,27 @@
 // Copyright (c) 2011-2016  Pavel Rychly, Milos Jakubicek
 
+// mkalign: compiles the alignment of a corpus with an aligned (parallel)
+// corpus from a text definition into the binary form Manatee reads as a
+// token level (corp/levels.cc). compilecorp runs it for each corpus in the
+// ALIGNED option with the respective entry of ALIGNDEF, writing
+// PATH/align.ALIGNEDCORPUS.
+//
+// Usage: mkalign INPUTFILE OUTPUTFILE   (INPUTFILE "-": standard input)
+//        mkalign -v                     (prints the version)
+//
+// Input: one link per line, "LEFT<TAB>RIGHT", where LEFT numbers the
+// alignment structures (ALIGNSTRUCT) of the corpus and RIGHT those of the
+// aligned corpus. Each side is N (one structure), -1 (none), A,B
+// (structures A to B as one unit) or A:B (a run of 1:1 links; both sides
+// must then use this form). Each side must continue where the previous
+// line ended. Empty lines, lines starting with '#' and the lines "{{{"
+// and "}}}" are ignored.
+//
+// Output: OUTPUTFILE, a bit stream of changes (KEEP n for n 1:1 links,
+// INSERT n, DELETE n, MORPH m n), and OUTPUTFILE.idx, entries (left number,
+// right number, bit offset) every 512 changes and at the end.
+// Exit status 1 for a malformed or out-of-sequence line.
+
 #include "fromtof.hh"
 #include "bitio.hh"
 #include "log.hh"
@@ -14,28 +36,36 @@ using namespace std;
 typedef uint8_t wmap_atom_type;
 
 
+// Byte output iterator for write_bits that creates the change file `name`:
+// an 8-byte signature ("\243finALN") at the start, the data from byte 32 on.
 class OutFileBits32 {
 protected:
     FILE *file;
-    wmap_atom_type curr;
-    off_t filetell;
+    wmap_atom_type curr;        // byte being assembled
+    off_t filetell;             // current byte offset
 public:
     OutFileBits32 (const char *name) :file (fopen (name, "wb")), filetell(32) {
         fwrite ("\243finALN\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0", 1, 8, file);
         seek (32);
     }
     ~OutFileBits32 () {fclose (file);}
+    // Returns the byte to be written next.
     wmap_atom_type& operator* () {return curr;}
+    // Writes the current byte and advances.
     OutFileBits32& operator++() {
         fwrite (&curr, 1, 1, file);
         filetell++;
         return *this;
     }
+    // Returns the current byte offset.
     off_t tell() {return filetell;}
+    // Moves to byte offset `s`.
     void seek(off_t s) {filetell=s; fseek (file, s*sizeof(wmap_atom_type), SEEK_SET);}
 };
 
 
+// Writer of the bit stream of alignment changes into the file `name`
+// (Elias gamma and delta codes); owns its byte output and bit writer.
 class ChangeWriter {
 typedef write_bits<OutFileBits32&,wmap_atom_type, OutFileBits32&, Position> Writer;
 protected:
@@ -47,8 +77,11 @@ public:
         //outbits->seek(32);
     }
     ~ChangeWriter() {delete writer; delete outbits;}
+    // Writes `x` in Elias gamma code.
     void gamma (Position x) {writer->gamma(x);}
+    // Writes `x` in Elias delta code.
     void delta (Position x) {writer->delta(x);}
+    // Returns the current offset in the file, in bits.
     off_t tell() {
         return outbits->tell()*8 + writer->bitslen();
     }
@@ -65,6 +98,10 @@ void stripend (string &str)
         str.erase (i);
 }
 
+// Parses one side of an alignment line into its first structure number
+// `first` and its number of structures `diff`: "N" gives N and 1 ("-1":
+// none, 0 structures), "A,B" and "A:B" give A and B - A + 1. Returns true
+// for the "A:B" form (a run of 1:1 links).
 bool splitpair (const string &str, int &first, int &diff)
 {
     size_t c = str.find(',');
@@ -89,6 +126,10 @@ bool splitpair (const string &str, int &first, int &diff)
 }
 
 
+// Converts the alignment definition read from `in_file` into the change
+// file `outfilename` and its index OUTFILENAME.idx, with an index entry
+// every `segsize` changes. Returns 0 on success, 1 if a line has no TAB
+// (it is skipped) or is inconsistent or out of sequence (processing stops).
 int processfile (istream &in_file, const string &outfilename,
                   int segsize=512)
 {

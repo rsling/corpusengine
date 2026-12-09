@@ -1,5 +1,23 @@
 // Copyright (c) 2001-2016  Pavel Rychly, Milos Jakubicek
 
+// mkdynattr: compiles a dynamic attribute (DYNAMIC option, see
+// doc/corpconf.txt): applies its function to each value of the source
+// attribute FROMATTR and stores the results with their mapping to the
+// source lexicon. encodevert and mkvirt run it after compiling a corpus.
+//
+// Usage: mkdynattr CORPUS DYNATTR   (DYNATTR may be STRUCT.ATTR)
+//
+// The function comes from DYNLIB, with FUNTYPE, ARG1 and ARG2. With DYNLIB
+// "pipe", DYNAMIC is a shell command that reads the source values, one per
+// line in ID order (from lsclex), and must print one result line for each.
+// Output, DYN being the files of DYNATTR in the corpus directory: the
+// lexicon of the results (DYN.lex*, DYN.fsa), DYN.lex.ridx (result ID of
+// each source ID) and the reverse index DYN.rev* (source IDs of each
+// result ID; for MULTIVALUE also of each part of a result). For DYNTYPE
+// freq also DYN.freq, the corpus frequency of each result. Warns if the
+// source lexicon is more than 100 times larger than the result lexicon
+// (suggesting DYNTYPE freq).
+
 #include "writelex.hh"
 #include "consumer.hh"
 #include "revidx.hh"
@@ -14,6 +32,9 @@
 using namespace std;
 
 // XXX dat nekam do finlib
+// Grows the malloc()ed buffer `ptr` of `allocsize` bytes to at least
+// `needed` bytes, updating both; throws MemoryAllocationError naming
+// `where` on failure.
 inline void ensuresize (char *&ptr, int &allocsize, int needed, 
                         const char *where)
 {
@@ -25,6 +46,9 @@ inline void ensuresize (char *&ptr, int &allocsize, int needed,
     ptr = p;
 }
 
+// Indexes the parts of the MULTIVALUE result `str` of source ID `id`: each
+// part, separated by any character of `multisep`, is added to the lexicon
+// `wl` and its ID mapped to `id` in `rev`.
 void store_multival (int id, const char *str, const char *multisep, 
 #ifdef LEXICON_USE_FSA3
                      write_fsalex &wl, RevFileConsumer *rev)

@@ -1,5 +1,20 @@
 // Copyright (c) 2016-2020 Pavel Rychly, Milos Jakubicek
 
+// tstregexopt: test tool for the regular expression optimiser.
+//
+// Usage: tstregexopt [CORPUS [ATTR]] < REGEX
+//   CORPUS defaults to "susanne", ATTR to "word"
+//
+// Reads a regular expression from the first line of standard input and
+// passes it to optimize_regex() with the character n-gram index of ATTR
+// (ATTR.regex, written by mkregexattr), opened as a dynamic attribute of
+// type "index". Prints to standard output the stream's lower and upper
+// bound of the number of IDs, the strings of up to 45 of the ATTR IDs it
+// yields and their total number;
+// "Stream is null" if the optimiser does not handle the expression,
+// "Nothing found!" if the stream is empty. Errors are printed to standard
+// output too; the exit status is always 0.
+
 #include "seek.hh"
 #include <cstdio>
 #include "config.hh"

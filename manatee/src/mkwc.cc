@@ -1,4 +1,12 @@
 // Copyright (c) 2021-2026 Ondrej Herman
+
+// mkwc: prints the number of words of a corpus, i.e. of the positions
+// whose ATTRIBUTE value does not match the corpus option NONWORDRE (summed
+// from the lexicon frequencies). mksizes stores it as "wordcount" in the
+// file PATH/sizes.
+//
+// Usage: mkwc CORPUS ATTRIBUTE
+
 #include <inttypes.h>
 #include <iostream>
 #include "corpus.hh"

@@ -1,3 +1,6 @@
+/* Opening of automaton files and translation between words and numbers;
+ * see fsa.h for the API and the file format. */
+
 #include "stdio.h"
 #include "stdlib.h"
 #include "string.h"
@@ -8,6 +11,7 @@
 #include "common.h"
 
 #ifndef NO_MMAP
+/* Returns the MADV_* constant named by `adv`, or -1 for an unknown name. */
 int str_to_madv_advice (char *adv) {
   if (!strcmp(adv, "MADV_NORMAL"))
     return MADV_NORMAL;
@@ -89,6 +93,10 @@ int fsa_init(fsa * const aut, const char * const dict_file_name) {
   return 0;
 }
 
+/* Arc helpers; `aut` must be in scope. get_goto() is the target offset of
+ * `arc` (non-zero but meaningless with NEXTBIT), to_next_node() the first arc
+ * of its target node (the sink node's arc if there is no target), and
+ * words_in_node() the word count of the target (0 if there is none). */
 #define get_goto(arc) (bytes2num(arc + goto_offset, aut->gtl) >> 3)
 #define to_next_node(arc) ((arc[goto_offset] & 4) ? arc + goto_offset + 1 + aut->entryl : aut->dict + aut->entryl + get_goto(arc))
 #define words_in_node(arc) (get_goto(arc) ? bytes2num(to_next_node(arc) - aut->entryl, aut->entryl) : 0)

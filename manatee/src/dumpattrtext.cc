@@ -1,3 +1,14 @@
+// dumpattrtext: dumps the text of an attribute as binary IDs.
+//
+// Usage: dumpattrtext CORPUS ATTR
+//   CORPUS: corpus name or configuration file; may be a virtual corpus
+//   ATTR:   positional attribute, or STRUCT.ATTR for a structure attribute
+//
+// Writes the ID of ATTR at every corpus position (for STRUCT.ATTR: of every
+// STRUCT structure), in order, as 32-bit integers to standard output. This
+// is the input format of mkdtext, so the tool can turn the attribute of a
+// virtual corpus into a compiled .text file.
+
 #include <corpus.hh>
 #include <posattr.hh>
 #include "fromtof.hh"

@@ -1,5 +1,30 @@
 //  Copyright (c) 2016-2026  Milos Jakubicek
 
+// lswl: prints a word list, the most frequent items of a corpus attribute
+// (function wordlist()).
+//
+// Usage: lswl [OPTIONS] CORPUS[:SUBCPATH] ATTR
+//   CORPUS     corpus, optionally restricted to a subcorpus file
+//   ATTR       attribute whose items are listed
+//   -l N       number of items to print (default 100)
+//   -i N       minimum frequency (default 5, at least 1)
+//   -a N       maximum frequency (default 0, no limit)
+//   -b FILE    blacklist: items to leave out (whitespace-separated)
+//   -w FILE    whitelist: list only these items (whitespace-separated);
+//              -r and -x are then ignored
+//   -s TYPE    frequency to rank and filter by: frq (default), arf, aldf,
+//              docf or a custom TYPE:FORMAT
+//   -f TYPES   comma-separated additional frequency types to print
+//   -r REGEX   list only items matching REGEX (default .*)
+//   -x[REGEX]  leave out items matching REGEX (attached to -x), or matching
+//              the corpus's NONWORDRE if REGEX is not given
+// In the commercial Sketch Engine build, ATTR may also be WSCOLLOC (word
+// sketch collocations), TERM (terms) or an n-gram file name ending in .ngr.
+//
+// Prints the items in descending order of the -s frequency, one per line:
+// the string, the -s frequency and the -f frequencies, separated by tabs.
+// Exits with 1 on an error and 2 on a usage error.
+
 #include "config.hh"
 #include "keyword.hh"
 #include <iostream>
@@ -10,6 +35,7 @@
 
 using namespace std;
 
+// Prints the usage message to stderr.
 void usage()
 {
     cerr << "Usage: lswl [OPTIONS] CORPUS[:SUBCPATH] ATTR\n"

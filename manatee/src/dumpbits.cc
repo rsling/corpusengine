@@ -1,5 +1,21 @@
 // Copyright (c) 2016  Milos Jakubicek
 
+// dumpbits: decodes the bit-level codes of a binary file, for inspecting
+// the compressed index files.
+//
+// Usage: dumpbits [-r] OFFSET PATTERN PATH
+//   OFFSET:  number of bytes to skip; with a trailing `b`, of bits
+//   PATTERN: one letter per value to read: `b` a single bit, `d` an Elias
+//            delta code, `g` an Elias gamma code (see bitio.hh)
+//   PATH:    the file to read
+//   -r       repeat the pattern until reading beyond the end of the file
+//            fails, which is reported as an error
+//
+// Prints the values of the pattern as one tab-separated line (one line per
+// repetition) to standard output and the skipped bytes and bits to stderr.
+// Exits with 0, 1 on a read error, 2 on a usage error or 3 on an unknown
+// pattern letter.
+
 #include <config.hh>
 #include "binfile.hh"
 #include "bitio.hh"
@@ -9,6 +25,7 @@
 
 using namespace std;
 
+// Prints the usage message to stderr.
 void usage()
 {
     cerr

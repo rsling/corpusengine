@@ -1,3 +1,12 @@
+/* sortuniq: prints the distinct lines of the input in byte order.
+ *
+ * Usage: sortuniq [x] < LINES
+ *
+ * Reads lines from standard input, skips empty ones, and prints each
+ * distinct line once to standard output, sorted in byte order (like
+ * LC_ALL=C sort -u), using a HAT-trie. With a first argument starting with
+ * `x`, nothing is printed. */
+
 #define _GNU_SOURCE
 #include <hat-trie/hat-trie.h>
 #include <stdio.h>
@@ -5,9 +14,13 @@
 
 // skeindex(slovo) vrací buď existující, nebo nové číslo, čísluje se od jedničky (nula je tam, kde žádné slovo nekončí)
 
+/* The distinct lines read, each with its number; `num` counts them. */
 hattrie_t* ske;
 
 unsigned int num = 0;
+/* Returns the number of the `length` bytes at `word` in `ske`, adding the
+ * line with the next number if it is new; numbers start at 1 (0 marks trie
+ * entries where no line ends). */
 static inline unsigned int skeindex(const char *word, size_t length) {
 	value_t *tmp;
 	tmp = hattrie_get(ske, word, length);

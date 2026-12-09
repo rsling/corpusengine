@@ -1,5 +1,22 @@
 // Copyright (c) 2000-2015  Pavel Rychly
 
+// lscbgr: lists the bigrams of a positional attribute with their strings
+// and, optionally, association scores.
+//
+// Usage: lscbgr -p ATTR [OPTIONS] CORPUS [FIRST_ID]
+//   -p ATTR    positional attribute (required)
+//   -n PATH    path of the bigram files without suffix (PATH.cnt, PATH.idx,
+//              as written by mkbgr); default CORPPATH/ATTR.bgr
+//   -f         also print the corpus frequencies of both items
+//   -s STAT    also print an association score; repeatable: t (T-score),
+//              mi (MI), mi3 (MI^3), ll (log-likelihood), ms (minimum
+//              sensitivity), d (logDice)
+//   FIRST_ID   start with the bigrams whose first ID is FIRST_ID
+//
+// Prints one tab-separated line per bigram to standard output: the two
+// strings, with -f their frequencies, the requested scores, and the bigram
+// frequency. Exits with 1 on an error and 2 on a usage error.
+
 #include "bigram.hh"
 #include "fingetopt.hh"
 #include "corpus.hh"
@@ -10,6 +27,7 @@
 
 using namespace std;
 
+// Prints the usage message to stderr.
 void usage (const char *progname)
 {
     cerr << "Lists corpus bigrams\n"

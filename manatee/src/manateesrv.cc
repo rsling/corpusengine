@@ -1,5 +1,48 @@
 //  Copyright (c) 1999-2013  Pavel Rychly, Milos Jakubicek
 
+// manateesrv: command server over the Manatee API, speaking the line
+// protocol of the original Tcl/Tk Bonito client (doc/protocol.txt). It
+// reads one command per line from standard input and writes the answer to
+// standard output, terminated by a line holding a vertical tab ("\v").
+// Errors are logged to standard error; `err` returns the last error of
+// `set` or `subcorp`. Concordances are kept in memory under names chosen
+// by the client.
+//
+// Usage: manateesrv [CORPORA | +CMDFILE | -v]
+//   CORPORA   whitespace-separated corpus names or configuration paths (in
+//             one argument); only these can be used, a single one is
+//             opened at start
+//   +CMDFILE  read the commands from CMDFILE; any corpus can be used, as
+//             without arguments
+//   -v        print the version
+// Environment: SUBCORPDIR (subcorpora SUBCORPDIR/CORPUS/NAME.subc, known as
+// CORPUS:NAME; needed by `subcorp` and `removesubc`), USER and CHUSERCMD
+// (`passwd`). The REBUILDUSER option of a corpus controls `rebuild`.
+//
+// Commands (C: corpus, Q: concordance name):
+//   corpora:      lscorp, encoding C, lsdpos C, lsdstr C, lsdstrattr C,
+//                 lsdstrattrname C, corpsize C, info C, corpconf C OPTION,
+//                 setdefaultattr C ATTR, freq C ATTR VALUE, count C QUERY,
+//                 wordlist C ATTR MINFREQ MAXLINES IGNORECASE REGEX
+//   concordances: set Q C QUERY, load Q C FILE, save Q FILE, list, len Q,
+//                 pend Q, sync Q, get Q BEG END LCTX RCTX ATTRS KWICATTRS
+//                 STRUCTS REFS, at Q LINE, positions Q LINES,
+//                 concref Q LINE REFS, sort Q UNIQ CRIT,
+//                 countsort Q ATTR WORDSONLY LCTX RCTX, fdist Q LIMIT CRIT,
+//                 coloc Q N LCTX RCTX RANK QUERY, delpnf Q N POSITIVE,
+//                 swapkwic Q N, reduce Q CRIT, linegroup Q LINE GROUP,
+//                 linegroupstat Q, dellinegroups Q GROUPS,
+//                 distrib Q PARTS YRANGE SHOWBEGS, redfreq Q, arf Q,
+//                 cluster Q, findcoll Q ATTR CMPR MINFREQ MINBGR FROM TO
+//                 MAXLINES, rename Q1 Q2, clone Q1 Q2, erase Q
+//   alignment:    align Q LINE, alignpos C POS (the `align` structure
+//                 around a hit or position, in C and its ALIGNED corpus)
+//   subcorpora:   subcorp NAME C STRUCT QUERY, removesubc C:NAME
+//   other:        err, version, passwd NEW OLD, canrebuild C, rebuild C
+//                 (runs encodevert -c C), exit
+// The commercial build (SKETCH_ENGINE) adds showws, showwsdiff, ws2conc and
+// thes.
+
 #include "regpref.hh"
 #include "config.hh"
 #include "subcorp.hh"
@@ -19,6 +62,8 @@
 
 using namespace std;
 
+// Word sketch and thesaurus output, defined in the commercial
+// (SKETCH_ENGINE) build only.
 #ifdef SKETCH_ENGINE
 void output_ws (ostream &out, PosAttr *attr, WMap *ws, const char *word, 
                 int minfreq=3, int maxitems=20);
@@ -29,6 +74,8 @@ void output_thes (vector<pair<string,double> > &out, PosAttr *attr,
 #endif
 
 
+// Thrown when a corpus that may not be used is requested; `name` is the
+// requested corpus name.
 class CorpNotFound: public exception {
     const string _what;
 public:
@@ -40,11 +87,16 @@ public:
 };
 
 
+// State of a server session: the corpora that may be used (opened on first
+// use), the named concordances and the known subcorpora; run() executes
+// the commands. Owns and deletes the opened corpora and the concordances.
 class CorpusManager {
 private:
-    bool allow_unknown_corp;
+    bool allow_unknown_corp;    // any corpus may be used
 
 protected:
+    // A usable corpus: its configuration name or path (empty: the name it
+    // is registered under) and the corpus, NULL until first use.
     struct CIC {
         CIC (const string ci="", Corpus *co=NULL): conf (ci), corp(co) {}
         string conf;
@@ -53,18 +105,27 @@ protected:
     typedef map<string,CIC> MSCr;
     typedef map<string,Concordance*> MSCn;
     typedef map<string,pair<string,string> > MSPSS;
-    MSCr corpora;
-    MSCn concord;
-    MSPSS subcorps;
-    const char *subcorpdir;
+    MSCr corpora;               // by corpus or subcorpus name
+    MSCn concord;               // by concordance name
+    MSPSS subcorps;             // CORPUS:NAME -> (corpus, .subc path)
+    const char *subcorpdir;     // $SUBCORPDIR or NULL
 public:
+    // Registers the corpora in `corplist` (whitespace-separated names or
+    // configuration paths, each registered under its base name) and the
+    // subcorpora in $SUBCORPDIR of the registered corpora. With
+    // `allow_unknown` any corpus may be used; otherwise a single listed
+    // corpus is opened at once.
     CorpusManager (istream &corplist, bool allow_unknown=false);
+    // Deletes the concordances and the opened corpora.
     ~CorpusManager();
+    // Reads a corpus name from `in` and returns that corpus (see below).
     Corpus *get_corp (istream &in) {
         string corpname;
         in >> corpname;
         return get_corp (corpname);
     }
+    // Returns the corpus or subcorpus `corpname`, opening it on first use.
+    // Throws CorpNotFound if it may not be used.
     Corpus *get_corp (const string &corpname) {
         if (!allow_unknown_corp && corpora.find (corpname) == corpora.end())
                 throw CorpNotFound (corpname);
@@ -82,11 +143,14 @@ public:
         }
         return cic.corp;
     }
+    // Reads a concordance name from `in` and returns that concordance.
     Concordance *get_conc (istream &in) {
         string concname;
         in >> concname;
         return get_conc (concname);
     }
+    // Returns the concordance `concname`; throws ConcNotFound if there is
+    // none.
     Concordance *get_conc (const string &concname) {
         Concordance *c = concord [concname];
         if (!c) {
@@ -96,7 +160,14 @@ public:
         return c;
     }
 
+    // Executes the commands read from `in` (see the file comment) until
+    // `exit` or the end of the input, writing each answer to `out`
+    // followed by a "\v" line. Errors are reported on standard error and do
+    // not end the session.
     void run (istream &in, ostream &out);
+    // Returns whether the user $USER may rebuild `corpname` according to
+    // its REBUILDUSER option (comma-separated users, or "*" for anyone);
+    // true if USER is not set.
     bool canrebuild (const string &corpname) {
         Corpus *c = get_corp (corpname);
         char *username = getenv ("USER");
@@ -156,6 +227,7 @@ CorpusManager::~CorpusManager()
             delete (*m).second.corp;
 }
 
+// Reads one value from `is` into each element of `args`.
 template <class T>
 istream& operator>> (istream& is, vector<T> &args)
 {
@@ -164,6 +236,8 @@ istream& operator>> (istream& is, vector<T> &args)
     return is;
 };
 
+// Writes the key (`first`) of each element of the container `c` to `out`,
+// preceded by `prefix` and followed by `delim`.
 template<class container>
 void copy_first (const container &c, ostream &out, const string &prefix="",
                  char delim='\n')
@@ -174,6 +248,7 @@ void copy_first (const container &c, ostream &out, const string &prefix="",
 
 #define ISSPACE(x) (strchr (" \t\n\r", (x)) != 0)
 
+// Removes leading and trailing white space from `val`.
 void trimspaces (string &val)
 {
     while (!val.empty() && ISSPACE (val[0]))
@@ -182,6 +257,8 @@ void trimspaces (string &val)
         val.erase (val.end()-1);
 }
 
+// Writes `text` to `out` with tabs, vertical tabs and newlines escaped as
+// "\t", "\v" and "\n".
 void tcloutput_text (ostream &out, const string &text)
 {
     for (string::const_iterator i=text.begin(); i != text.end(); i++) {
@@ -194,6 +271,8 @@ void tcloutput_text (ostream &out, const string &text)
     }
 }
 
+// Writes the values of attribute `a` at positions `from` to `to` - 1, each
+// followed by a space.
 void output_posrange (ostream &out, PosAttr *a, Position from, Position to)
 {
     TextIterator *ti = a->textat (from);
@@ -202,6 +281,10 @@ void output_posrange (ostream &out, PosAttr *a, Position from, Position to)
     delete ti;
 }
 
+// Writes the structure number `align_idx` of the `align` structure of
+// corpus `c`: a line "BEG END CORP_NAME" and a line with the values of the
+// default attribute, split by tabs into left context, KWIC and right
+// context at `kwicbeg` and `kwicend` unless both are 0.
 void output_aligned_part (ostream &out, Corpus *c, int align_idx, 
                           int kwicbeg, int kwicend,
                           const string &corp_name="")

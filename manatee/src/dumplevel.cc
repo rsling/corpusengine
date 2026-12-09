@@ -1,5 +1,17 @@
 //  Copyright (c) 2012-2013  Pavel Rychly
 
+// dumplevel: lists the changes stored in a token level file (multi-level
+// tokenization, levels.hh), such as the alignment mapping
+// CORPPATH/align.OTHERCORPUS of a corpus with ALIGNDEF.
+//
+// Usage: dumplevel FILE
+//   FILE: the level file; its index FILE.idx is read as well
+//
+// Prints one line per change to standard output: its type (keep, concat,
+// delete, insert or morph), the number of original and of new tokens as
+// "N-M", and the original and new start positions as "<ORGPOS,NEWPOS>".
+// Exits with 1 on an error.
+
 #include "log.hh"
 #include "config.hh"
 #include "levels.hh"

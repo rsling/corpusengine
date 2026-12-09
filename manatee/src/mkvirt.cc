@@ -1,5 +1,27 @@
 // Copyright (c) 2011-2018  Pavel Rychly, Milos Jakubicek
 
+// mkvirt: compiles a virtual corpus (VIRTUAL option, doc/virtdef.txt), made
+// of ranges of other corpora (segments). Only lexicons, ID mappings and
+// frequencies are built; texts, reverse indexes and structures are taken
+// from the segment corpora when the virtual corpus is used. compilecorp
+// runs it instead of encodevert for corpora with VIRTUAL.
+//
+// Usage: mkvirt [-v] [-d] [-n] [-a ATTRLIST] CORPUS
+//   -v           verbose
+//   -d           do not run mkdynattr for dynamic attributes
+//   -n           do not prune the lexicons (all segments are whole corpora)
+//   -a ATTRLIST  compile only these attributes (comma-separated, may
+//                contain STRUCT.ATTR; default: ATTRLIST and STRUCTATTRLIST
+//                of the configuration)
+// Output, for each non-dynamic attribute ATTR (or STRUCT.ATTR) in the
+// corpus directory: the lexicon merged from all segments (ATTR.lex*,
+// ATTR.fsa), the frequencies ATTR.frq and, for each segment N, the ID
+// mappings ATTR.segN.nid (segment ID to virtual ID) and ATTR.segN.oid
+// (virtual ID to segment ID, -1 if absent). Without -n, values not
+// occurring in the virtual corpus are pruned from the lexicon and the
+// frequencies are counted in it; with -n they are summed from the segments.
+// A segment lacking an attribute has its DEFAULTVALUE everywhere.
+
 #include "writelex.hh"
 #include "log.hh"
 #include "virtcorp.hh"
@@ -15,6 +37,7 @@
 using namespace std;
 
 
+// Copies the file `fromn` to `ton`.
 void copy_file (const string& fromn, const string& ton)
 {
     ifstream infile(fromn.c_str(), ios_base::binary);
@@ -22,6 +45,8 @@ void copy_file (const string& fromn, const string& ton)
     outfile << infile.rdbuf();
 }
 
+// Returns ".seg<num><suffix>", the infix of the files of segment `num`, in
+// a static buffer overwritten by the next call.
 const char* n2str (int num, const char *suffix)
 {
     static char str[16];
@@ -30,6 +55,9 @@ const char* n2str (int num, const char *suffix)
 }
 
 
+// Writes TARGET.oid, the inverse of the mapping TARGET.nid of a segment
+// (segment ID to virtual ID): for each of the `lexsize` virtual IDs the
+// segment ID, or -1. `target` is ATTRPATH.segN.
 void compute_orgid (const string& target, int lexsize)
 {
     vector<int> org (lexsize, -1);
@@ -43,6 +71,11 @@ void compute_orgid (const string& target, int lexsize)
         orgidf(org[id]);
 }
 
+// Builds the lexicon TARGET.* of attribute `attrname` merged from all
+// segments of `vcorp` (in segment order), with the mappings
+// TARGET.segN.nid and .oid; a segment without the attribute contributes
+// the single value `defvalue`. Writes a placeholder TARGET.frq holding one
+// zero. Returns the size of the merged lexicon.
 size_t make_full_lex (VirtualCorpus *vcorp, const string& attrname,
                     const string& target, const char* defvalue, bool verbose)
 {
@@ -114,6 +147,10 @@ size_t make_full_lex (VirtualCorpus *vcorp, const string& attrname,
     return wl.size();
 }
 
+// Writes TARGET.frq: for each of the `lexsize` merged values the sum of
+// its frequencies in the segment corpora (whole corpora, see -n), using
+// the TARGET.segN.nid mappings; segments without the attribute add
+// nothing.
 void write_full_frq(VirtualCorpus *vcorp, const string &attrname,
        const string &target, const size_t lexsize)
 {
@@ -139,6 +176,9 @@ void write_full_frq(VirtualCorpus *vcorp, const string &attrname,
     }
 }
 
+// Rewrites the lexicon TARGET.* of the virtual attribute `pa` keeping only
+// the values that occur in the virtual corpus, in ID order, and writes
+// their frequencies to TARGET.frq.
 void prune_lex (PosAttr *pa, const string& target, bool verbose)
 {
     if (verbose)
@@ -169,6 +209,10 @@ void prune_lex (PosAttr *pa, const string& target, bool verbose)
     checked_rename(tmptarget + ".frq", target + ".frq");
 }
 
+// Rewrites the mappings TARGET.segN.nid and .oid of all segments of
+// `vcorp` for the lexicon at `target` (after prune_lex()); segment values
+// missing from it map to -1. A segment without attribute `attr` maps its
+// single value `defvalue`.
 void recompute_mappings (VirtualCorpus *vcorp, const string& attr,
                          const string& target, const char* defvalue,
                          bool verbose)
@@ -193,6 +237,7 @@ void recompute_mappings (VirtualCorpus *vcorp, const string& attr,
     delete wl;
 }
 
+// Prints the usage message to standard error.
 void usage()
 {
     cerr << "Usage: mkvirt [-d] [-v] [-a ATTRLIST] CORPUS\n"

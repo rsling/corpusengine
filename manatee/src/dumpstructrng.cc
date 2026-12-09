@@ -1,8 +1,21 @@
+// dumpstructrng: writes the ranges of a structure as a .rng file.
+//
+// Usage: dumpstructrng CORPUS STRUCT OUTFILE
+//   CORPUS:  corpus name or configuration file; may be a virtual corpus
+//   STRUCT:  structure name
+//   OUTFILE: output file; a name starting with `-` means standard output
+//
+// Writes the begin and end position of every STRUCT structure, in order, as
+// 64-bit integers if the structure's TYPE ends in "64", else as 32-bit
+// integers. This lets the structure of a virtual corpus be compiled.
+
 #include <corpus.hh>
 #include "fromtof.hh"
 #include <iostream>
 #include <stdint.h>
 
+// Writes the begin and end positions of all ranges in `rng` as SType
+// integers to `outfile` (a name starting with `-` means standard output).
 template<class SType>
 void dump_struct (ranges *rng, const char *outfile) {
     ToFile<SType> *out;

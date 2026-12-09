@@ -1,5 +1,18 @@
 // Copyright (c) 1999-2023 Pavel Rychly, Milos Jakubicek, Radoslav Rabara
 
+// tstcqpgr: test tool for CQL query evaluation.
+//
+// Usage: tstcqpgr CORPUS [QUERY]
+//   QUERY: CQL query; read from standard input if not given (one final
+//          newline is removed)
+//
+// Evaluates QUERY on CORPUS and prints to standard output the stream's
+// lower and upper bound of the number of hits, the first five hits as
+// "BEG[LENGTH]: <WORDS> NEXT FIVE WORDS" followed by their labels as
+// "<<LABEL:POSITION>>", and the total number of hits, or "Nothing found!".
+// The corpus must have the attribute `word`. Errors are printed to standard
+// output too; the exit status is 0 unless the usage is wrong.
+
 #include "seek.hh"
 #include <cstdio>
 #include "cqpeval.hh"

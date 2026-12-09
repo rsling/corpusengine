@@ -1,12 +1,34 @@
+/* Construction of minimal acyclic automata from sorted words and their
+ * output in the fsa3 format (API in writefsa.h, format in fsa.h).
+ *
+ * While words are added, the nodes along the last word are "active"
+ * (fsm.active). When a new word leaves the path of the previous one, the
+ * active nodes behind the common prefix are finished: find_or_register()
+ * replaces each by an equal node already stored in fsm.nodes, or stores it
+ * there. write_fsa() then lays the registered nodes out in the output
+ * format, depth first, using write_arcs().
+ *
+ * Build format of an arc (arc_size bytes): a 5-byte little-endian address
+ * field, the target's address (offset in fsm.nodes shifted left by
+ * build_flag_count, 0 = no target) or-ed with FINALBIT and STOPBIT, then the
+ * label byte. A node is its arcs; the last one has STOPBIT. */
+
 #include "stdio.h"
 #include "stdlib.h"
 #include "string.h"
 #include "writefsa.h"
 #include "common.h"
 
+/* build_flag_count, flag_bits: flag bits below a build address, their mask.
+ * DEADBIT: set in the first address field of a build node once write_arcs()
+ * has written it; that field then holds the node's output offset.
+ * SAFEBIT: set in the one-byte goto field of a NEXTBIT arc so that its
+ * target offset reads as non-zero. addr_len: bytes of a build address. */
 static const unsigned char build_flag_count = 3, flag_bits = 7, DEADBIT = 4, SAFEBIT = 0x80, addr_len = 5;
+/* Growth step of fsm.nodes in bytes; initial slots of the hash register. */
 static const size_t NODES_REALLOC_STEP = 1 << 20, INITIAL_INDEX_SIZE = 1 << 20;
 
+/* Bytes of a build-format arc; bytes of an active node's arc buffer. */
 #define arc_size (addr_len + 1U)
 #define active_node_size (1 + 255 * arc_size)
 
@@ -20,6 +42,8 @@ int fsm_init(fsm * const aut) {
   return 0;
 }
 
+/* Returns 1 if the `arcs` build-format arcs at `n1` and `n2` are equal
+ * (address, flags and label), else 0. */
 int cmp_nodes(const unsigned char * n1, const unsigned char * n2, const unsigned char arcs) {
   unsigned char i;
   for (i = 0; i < arcs; i++, n1 += arc_size, n2 += arc_size)
@@ -28,6 +52,9 @@ int cmp_nodes(const unsigned char * n1, const unsigned char * n2, const unsigned
 }
 
 /* 32bit version of murmur3 hash (probably incorrectly! :-) "extended" to size_t */
+/* fmix() is the final mixing step, rot32() a left rotation by `r` modelled
+ * on a 32-bit rotation, and murmur3hash() hashes the `len` bytes at `n`; the
+ * hash register uses it on a node's arcs. */
 static inline size_t fmix(size_t h) { h ^= h >> 16; h *= 0x85ebca6b; h ^= h >> 13; h *= 0xc2b2ae35; return h ^ h >> 16; }
 static inline size_t rot32(size_t x, unsigned char r) { return (x << r) | (x >> (32 - r)); }
 static inline size_t murmur3hash(const unsigned char * n, const size_t len) {
@@ -37,6 +64,14 @@ static inline size_t murmur3hash(const unsigned char * n, const size_t len) {
   return fmix(h1 ^ rot32((len & 3 ? bytes2num(n + blocks, len & 3) : 0) * c1, 15) * c2 ^ len);
 }
 
+/* Finishes the active node `i`: sets STOPBIT on its last arc and looks the
+ * node up in the hash register (open addressing, linear probing). If an
+ * equal node is registered, returns its address; otherwise appends a copy
+ * of the node to aut->nodes (growing it as needed), registers it (doubling
+ * and rehashing the register when it is more than 3/4 full) and returns the
+ * new address. An address is the offset in aut->nodes shifted left by
+ * build_flag_count; the callers or it into the last arc of the parent
+ * active node. */
 size_t find_or_register(fsm * const aut, const size_t i) {
   active_node const * n = aut->active + i;
   size_t tip, addr, diff, new_mem;
@@ -86,8 +121,18 @@ size_t find_or_register(fsm * const aut, const size_t i) {
 
 /* unlike C++, C does not allow memcpy(dest, &(tmp = value|of|expression), len) */
 #define memecpy(dest, src, len) { size_t memecpy_tmp = src; memcpy(dest, &memecpy_tmp, len); }
+/* The build node that the address field at `address` points to (aut->nodes
+ * itself for no target); `aut` must be in scope. */
 #define real_addr(address) (aut->nodes + (bytes2num(address, addr_len) >> build_flag_count))
 
+/* Writes the build node `n` in the output format at aut->used, followed,
+ * depth first, by the nodes reachable from it that have not been written
+ * yet. The target of the last arc, if not yet written, is placed directly
+ * behind the node and the arc gets NEXTBIT and a one-byte goto field; the
+ * other arcs get gtl-byte goto fields with output offsets. Stores the
+ * node's word count (entryl bytes) and marks `n` as written: its first
+ * address field becomes (output offset << build_flag_count) | DEADBIT.
+ * Returns the number of words (non-empty suffixes) below the node. */
 size_t write_arcs(fsm * const aut, unsigned char * n, const size_t gtl, const size_t entryl) {
   unsigned char * xnode, * arc = n;
   size_t start_of_node = (size_t) (aut->used - aut->fsa), stop, entries = 0;
@@ -167,6 +212,8 @@ int write_fsa(fsm * const aut, FILE * outfile) {
   return 0;
 }
 
+/* Writes a build-format arc at `c` with label `letter`, no target, and
+ * FINALBIT if `final` is non-zero. */
 static inline void fill(unsigned char * c, unsigned char letter, int final)
   { size_t i; *c = final ? FINALBIT : 0; c++; for (i = 0; i + 1 < addr_len; i++, c++) *c = 0; *c = letter; }
 

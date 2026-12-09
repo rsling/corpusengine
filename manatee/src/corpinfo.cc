@@ -1,5 +1,26 @@
 //  Copyright (c) 2001-2016  Pavel Rychly
 
+// corpinfo: prints information about a corpus, mostly from its
+// configuration.
+//
+// Usage: corpinfo [OPTIONS] CORPNAME
+//   -d         print the whole configuration (CorpInfo::dump())
+//   -p         print the corpus data directory (PATH)
+//   -s         print the corpus size in tokens
+//   -w         print token counts of word forms, numbers, alphanumeric
+//              strings, punctuation and other values of the default
+//              attribute
+//   -c         print the path of the corpus configuration file
+//   -g OPT     print the value of option OPT; a dotted OPT addresses an
+//              attribute, structure or processing section, e.g. word.TYPE
+//   -t STRUCT  print the number of STRUCT structures
+//   -v         print the Manatee version
+//
+// Only the first of -d, -p, -s, -w, -c, -g, -t (in this order) is used.
+// Without these options, opens the corpus and prints "Corpus CORPNAME
+// exists.". Exits with 0 on success, 1 on an error (message on stderr) and 2
+// on a usage error.
+
 #include "corpus.hh"
 #include "fingetopt.hh"
 #include <unistd.h>
@@ -9,6 +30,7 @@
 
 using namespace std;
 
+// Prints the usage message to stderr.
 void usage (const char *progname) {
     cerr << "Usage: " << progname 
          << " [OPTIONS] CORPNAME\n"
@@ -22,6 +44,8 @@ void usage (const char *progname) {
         "     -t STRUCT  print structure size\n";
 }
 
+// Returns the summed corpus frequency of all values of `attr` that match
+// the regular expression `pat` (case-sensitive).
 unsigned long count_regexp (PosAttr *attr, const char *pat)
 {
     unsigned long freq = 0;
@@ -33,6 +57,10 @@ unsigned long count_regexp (PosAttr *attr, const char *pat)
     return freq;
 }
 
+// Prints the -w table for corpus `corpname`: the token counts of the values
+// of its default attribute that are alphabetic ("wordforms"), numeric,
+// alphanumeric (including the former two) and punctuation, the rest
+// ("others", if non-zero) and the total.
 void print_wordforms_counts (const char *corpname)
 {
     Corpus c(corpname);
