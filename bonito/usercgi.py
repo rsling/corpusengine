@@ -73,8 +73,6 @@ class UserCGI (CGIPublisher.CGIPublisher):
     _default_user = 'defaults'
     _superuser = False
     _admin_email = ''
-    _from_email = ''
-    _mail_server = 'localhost'
     _job_server = 'localhost'
     _job_port = 8333
     _job_dir = ''
@@ -196,52 +194,6 @@ class UserCGI (CGIPublisher.CGIPublisher):
         os.rename(target.name, opt_filepath)
 
         return {'status': 'OK'}
-
-    def feedback(self, feedback_url='', navigator='', feedback_corpname='',
-                 feedback_text='', attachment=('', None), feedback_fullname='',
-                 feedback_error='', feedback_email=''):
-        def send_mail(subject, msg, sender, recipient, attachment, sender_name, replyto, mailserver):
-            import smtplib
-            import urllib.request, urllib.parse, urllib.error
-            server = smtplib.SMTP(mailserver)
-            msg = urllib.parse.unquote(msg).encode('utf-8')
-            #from email.MIMEMultipart import MIMEMultipart
-            from email.mime.multipart import MIMEMultipart
-            from email.mime.base import MIMEBase
-            from email.mime.text import MIMEText
-            from email.utils import formatdate
-            from email import encoders
-            m = MIMEMultipart('alternative')
-            m['From'] = 'Sketch Engine Feedback <%s>' % sender
-            m['To'] = recipient
-            m['Sender'] = sender
-            m['Reply-To'] = replyto
-            m['Date'] = formatdate(localtime=True)
-            m['Subject'] = subject
-            m.attach(MIMEText(msg, _charset="utf-8"))
-            if attachment[0]:
-                part = MIMEBase('application', "octet-stream")
-                part.set_payload(attachment[1].read())
-                Encoders.encode_base64(part)
-                part.add_header('Content-Disposition', 'attachment; filename="%s"'%\
-                        attachment[0])
-                m.attach(part)
-            server.sendmail(sender, [recipient], m.as_string())
-            server.quit()
-
-        if not navigator:
-            return {'error': 'Bad request'}
-        replyto = self._email or feedback_email or ''
-        user = self._user
-        if self._user != self._default_user and hasattr(self, '_crm_prefix') and self._crm_prefix != '':
-            user = self._crm_prefix + self._user
-        msg = "%s\n\nUSER %s /%s\nMAIL %s\nCORP %s\nERR %s\nURL %s\nNAV: %s" %\
-                (feedback_text, user, feedback_fullname, replyto,
-                feedback_corpname, feedback_error, feedback_url, navigator)
-        sender = self._from_email or self._admin_email
-        send_mail('Sketch Engine feedback from %s' % self._user, msg,
-                sender, self._admin_email, attachment, self._user, replyto, self._mail_server)
-        return {'message': 'ok'}
 
     def jobs (self, finished=False):
         jobs = self._job.request ("list_user_jobs",
