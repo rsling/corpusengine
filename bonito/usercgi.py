@@ -301,7 +301,6 @@ class UserCGI (CGIPublisher.CGIPublisher):
                 'space_total': 0,
                 'email_verified': True,
                 'academic': True,
-                'wipo': False,
                 'elexis': False,
                 'elexis_agreed': True,
                 'privacy_consent': True,

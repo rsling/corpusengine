@@ -434,7 +434,7 @@ def csv(methodname, data, outf, nl, params):
                         r['cnt1'], r['cnt2'], r['rnk1'] or '--', r['rnk2'] or '--',
                         r['class']) + nl)
 
-    elif methodname in ['extract_keywords', 'wipo']:
+    elif methodname == 'extract_keywords':
         items = data.get('keywords')
         all_attrs = ['item', 'frq1', 'frq2', 'rel_frq1', 'rel_frq2', 'docf1', 'docf2', 'rel_docf1', 'rel_docf2', 'arf1',
                      'arf2', 'aldf1', 'aldf2', 'star1', 'star2', 'score']

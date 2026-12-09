@@ -399,18 +399,7 @@ class ConcCGI (UserCGI):
     reflinks = []
     concordance_query = []
 
-    def process_nl2cql_query(self):
-        for obj in self.concordance_query:
-            if "queryselector" in obj and obj["queryselector"] == "nl2cql":
-                import nl2cql
-                import json
-                cql = nl2cql.translate(self._corp().get_confpath(), self.corp_info(), json.dumps(obj["prompt"]), api_key_openrouter=self._nl2cql_openrouter_apikey, model=obj["model"])
-
-                obj["queryselector"] = "cqlrow"
-                obj["cql"] = cql
-
     def process_concordance_query(self):
-        self.process_nl2cql_query()
         for obj in self.concordance_query:
             if 'q' in obj:
                 self.q.append(obj['q'])
@@ -1455,21 +1444,6 @@ class ConcCGI (UserCGI):
                             'with raw hit counts only')
         if self.wlattr == 'TERM' and self.wlsort != 'frq':
             raise ConcError('Terms are available with raw hit counts only')
-
-    def wipo (self, single=0):
-        from wipo_filters import filter_wipo_terms
-        data = self.call_function(self.extract_keywords, (), attr='TERM',
-               filter_singleword=not single, max_keywords=100000)
-        if 'processing' in data: # bgjob in progress
-            return data
-        lang = self._corp().get_conf('LANGUAGE').split(', ')[0]
-        keyterms = [x for x in filter_wipo_terms(data["keywords"], lang, single)]
-        return { 'keywords': keyterms,
-                 'single': single,
-                 'lang': lang,
-                 'size': len(keyterms),
-               }
-
 
     def do_nest_ngrams(self, items, frqtype, itemkey='str'): # items must be sorted by freq
         from operator import itemgetter
@@ -2532,48 +2506,6 @@ class ConcCGI (UserCGI):
         d = f.read().decode()
         f.close()
         return json.loads(d)
-
-    def compare_attr(self, corpname='', corpname2='', attr='', attr2=''):
-        import pickle
-        if len(attr2) == 0:
-            attr2 = attr
-        if corpname > corpname2:
-            corpname, corpname2 = corpname2, corpname
-            attr, attr2 = attr2, attr
-
-        try:
-            with open("%s/cmp_only-%s-%s-%s.pickle" % (manatee.Corpus(corpname).get_conf("PATH"), corpname2, attr, attr2), "rb") as file_dif:
-                dif = pickle.load(file_dif)
-        except FileNotFoundError:
-            # Check if corpnames are valid and attribute exist in both corpora
-            manatee.Corpus(corpname).get_attr(attr)
-            manatee.Corpus(corpname2).get_attr(attr)
-
-            return corplib.run_bgjob(self._user, self._corp(), "compare_only.py -c1 %s -c2 %s -a1 %s -a2 %s" % (corpname, corpname2, attr, attr2), "[IGNORE THIS] Attr %s and %s compare on %s and %s" % (attr, attr2, corpname, corpname2), self.get_url())
-
-        dif["order"] = [corpname, corpname2]
-        return dif
-
-    def compare_token(self, corpname='', corpname2=''):
-        import pickle
-        if corpname > corpname2:
-            corpname, corpname2 = corpname2, corpname
-
-        try:
-            with open("%s/cmp_token-%s.pickle" % (manatee.Corpus(corpname).get_conf("PATH"), corpname2), "rb") as file_dif_token:
-                dif_token = pickle.load(file_dif_token)
-        except FileNotFoundError:
-            c1 = manatee.Corpus(corpname)
-            c2 = manatee.Corpus(corpname2)
-            s1 = c1.get_struct("s")
-            s2 = c2.get_struct("s")
-            if s1.size() != s2.size():
-                raise Exception("Corpora are not aligned.")
-
-            return corplib.run_bgjob(self._user, self._corp(), "compare_token.py -c1 %s -c2 %s" % (corpname, corpname2), "[IGNORE THIS] Token compare on %s and %s" % (corpname, corpname2), self.get_url())
-        except Exception as e:
-            return str(e)
-        return {"order": [corpname, corpname2], "result": dif_token}
 
     def check_cql(self, cql=''):
         corpname = self._corp().get_confpath()

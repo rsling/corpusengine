@@ -15,16 +15,6 @@ bonito_path = os.path.dirname(bonito.__file__)
 if bonito_path not in sys.path:
     sys.path.insert(0, bonito_path)
 
-try:
-    from wseval import WSEval
-except:
-    from conccgi import ConcCGI
-    from usercgi import UserCGI
-
-    class WSEval(ConcCGI):
-        pass
-
-
 # Following might be needed for CORS compliance if XHR requests are coming from a different domain
 # You may also set it in the webserver configuration instead, see the .htaccess file in
 # Bonito distribution tarball for an Apache-based example
@@ -36,10 +26,8 @@ except:
 from conccgi import ConcCGI
 from usercgi import UserCGI
 
-# wmap must be imported before manatee
 
-
-class BonitoCGI(WSEval, UserCGI):
+class BonitoCGI(ConcCGI, UserCGI):
 
     _anonymous = True
     _data_dir = "@datapath@"
@@ -53,25 +41,11 @@ class BonitoCGI(WSEval, UserCGI):
     _tmp_dir = _data_dir + "/tmp"
     subcpath = [_data_dir + "/subcorp/GLOBAL"]
 
-    # nl2cql options
-    _nl2cql_openrouter_apikey = ''
-    _nl2cql_openrouter_cipherkey = ''
-
     # set available corpora, e.g.: corplist = ['susanne', 'bnc', 'biwec']
     corplist = ["susanne"]
     # set default corpus
     corpname = "susanne"
     err_types_select = False
-    # use this API end point for OCD
-    _ocd_server = 'http://localhost/bonito/run.cgi'
-    # OpenRouter API key to be used by OCD
-    _ocd_openrouter_apikey = ''
-    # Symmetric key to disguise usernames in OpenRouter logs
-    _ocd_openrouter_cipherkey = ''
-    # Featured OpenRouter models
-    _ocd_openrouter_featured_models = []
-    # Default OpenRouter model
-    _ocd_openrouter_default_model = ''
 
     def __init__(self, user=None):
         UserCGI.__init__(self, user)
@@ -80,7 +54,6 @@ class BonitoCGI(WSEval, UserCGI):
     def _user_defaults(self, user):
         if user is not self._default_user:
             self.subcpath.append(self._data_dir + "/subcorp/%s" % user)
-        self._wseval_dir = self._data_dir + "/wseval/%s" % user
 
     def abs_corpname (self, corpname):
         if corpname.startswith(('/', '.')) or '..' in corpname:
