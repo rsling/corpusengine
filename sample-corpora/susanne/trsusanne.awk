@@ -1,8 +1,30 @@
+# Convert the Susanne corpus to a vertical file.
+#
+# Usage: awk -f trsusanne.awk fc/[A-N][0-9][0-9] >source
+#
+# Input: Susanne text files, one line per word or markup item with the
+# tab-separated fields reference, status, word tag, word, lemma and parse.
+# Output (stdout): vertical file with the positional attributes word, lemma,
+# tag and status, in this order, and these structures:
+#   doc   file (input file name without directory) and n (counts the
+#         documents within a file; a <docbrk> item starts the next one);
+#   p     opened at <minbrk> and <majbrk> items;
+#   head  type maj or min, from <bmajhd>/<emajhd> and <bminhd>/<eminhd>;
+#   font  type bold or ital, from <bbold>/<ebold> and <bital>/<eital>;
+#   g     empty tag before a word that Susanne marks with a leading +
+#         (written without a space after the previous word).
+# Character entities in words and lemmas (<eacute>, <hyphen>, ...) become
+# Latin-1 characters, given as octal escapes, or ASCII; items whose word
+# field is "-" are dropped. The parse field is not used.
+
+# Tab-separated output; no file read yet.
 BEGIN {
     OFS="	"
     prevfile="<start>"
 }
 
+# First line of an input file: close the previous file's last document and
+# open the first document of this file.
 FILENAME != prevfile {
     if (prevfile != "<start>") {print "</doc>"}
     prevfile=FILENAME
@@ -18,8 +40,11 @@ END {print "</doc>"}
 #$6 ~ /\[S[:.[]/ {print "<s>"}
 
 
+# Word attached to the previous one: print a glue tag and remove the +.
 $4 ~ /^\+/ {print "<g/>";$4 = substr ($4,2)}
 
+# Turn markup items into structure tags and print each word as a token line
+# (word, lemma, tag, status).
 {
     if ($4 == "<docbrk>") {
 	docnum++;

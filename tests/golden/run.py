@@ -11,6 +11,11 @@ difference means that behaviour changed, intended or not.
 
 --update rewrites the stored responses instead of comparing. Review the
 resulting diff before committing it.
+
+--base-url is the URL of run.cgi (default: the reference container that
+`make test` starts). NAME restricts the run to the named cases. The script
+prints one line per case and a diff excerpt for each failure, and exits
+with status 1 if a case fails or has no stored response.
 """
 
 import argparse
@@ -30,6 +35,8 @@ VOLATILE_KEYS = {"api_version", "manatee_version", "compiled"}
 
 
 def normalise(value):
+    """Return a copy of the JSON value `value` without VOLATILE_KEYS in its
+    dicts, at any depth."""
     if isinstance(value, dict):
         return {key: normalise(item) for key, item in value.items()
                 if key not in VOLATILE_KEYS}
@@ -39,6 +46,13 @@ def normalise(value):
 
 
 def fetch(base_url, case):
+    """Request the API endpoint of `case` and return the response.
+
+    The request goes to <base_url>/<method> with corpname=susanne,
+    format=json and the case's params. The body of an HTTP error response
+    is used like any other. Returns the normalised JSON value, or
+    {"__not_json__": body} if the body is not JSON.
+    """
     params = {"corpname": "susanne", "format": "json", **case.get("params", {})}
     url = f"{base_url.rstrip('/')}/{case['method']}?{urllib.parse.urlencode(params)}"
     try:
@@ -53,10 +67,13 @@ def fetch(base_url, case):
 
 
 def dump(value):
+    """Return `value` as JSON text in the stored form: sorted keys, indent
+    1, non-ASCII characters kept, final newline."""
     return json.dumps(value, indent=1, sort_keys=True, ensure_ascii=False) + "\n"
 
 
 def main():
+    """Run or update the selected cases (see the module docstring)."""
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--base-url", default="http://127.0.0.1:18080/bonito/run.cgi")
     parser.add_argument("--update", action="store_true")

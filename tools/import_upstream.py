@@ -55,6 +55,11 @@ NAME_RE = re.compile(r"^(?P<name>[a-z0-9-]+?)-(?P<version>\d+(?:\.\d+)*)\.tar\.g
 
 
 def git(*args, env=None, capture=False):
+    """Run git with `args`, adding `env` to the environment.
+
+    Returns git's standard output if `capture` is set, else None. Raises
+    subprocess.CalledProcessError if git fails.
+    """
     full_env = dict(os.environ, **(env or {}))
     result = subprocess.run(
         ["git", *args], check=True, env=full_env,
@@ -75,7 +80,14 @@ def newest_mtime(path):
 
 def collect(tarball_dir):
     """Return the import list, ordered so that history is chronological and
-    each component's versions appear in ascending version order."""
+    each component's versions appear in ascending version order.
+
+    Each release is a dict: path (the tarball), name (component or extra),
+    version (tuple of ints, empty for extras), dir (target directory),
+    label (commit subject), tag, mtime (newest file in the tarball), date
+    (commit date, seconds) and adjusted (whether date differs from mtime).
+    Unrecognised and unknown tarballs are reported on stderr and skipped.
+    """
     releases = []
     for path in sorted(tarball_dir.iterdir()):
         if path.name in EXTRAS:
@@ -135,6 +147,15 @@ def extract(path, destination):
 
 
 def import_release(release, repo, tarball_dir):
+    """Commit and tag one release (a dict from collect()).
+
+    Replaces the release's directory in the repository `repo` with the
+    tarball's content, which is extracted into a temporary directory next
+    to `tarball_dir`. For a manatee release that ships finlib, also deletes
+    the standalone finlib/ directory. Stages the result (ignoring
+    .gitignore), commits it with the upstream author and the release date
+    as author and committer date, and tags the commit.
+    """
     target = repo / release["dir"]
     with tempfile.TemporaryDirectory(dir=tarball_dir.parent) as tmp:
         content = extract(release["path"], Path(tmp))
@@ -168,6 +189,9 @@ def import_release(release, repo, tarball_dir):
 
 
 def main():
+    """Parse the arguments and import, in order, every release whose tag
+    does not exist yet, printing one line per release ("have", "import"
+    or, with --dry-run, "would")."""
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("tarball_dir", type=Path)
     parser.add_argument("--dry-run", action="store_true",
