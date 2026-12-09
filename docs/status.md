@@ -17,8 +17,10 @@ Done:
   tarballs. See [../UPSTREAM.md](../UPSTREAM.md).
 - Reference build in a Fedora 44 container; engine, Bonito and the Susanne
   sample corpus build and run without patching upstream code.
-- 37 golden API tests (`make test`), first recorded from unmodified upstream
-  code and since updated only for intended changes.
+- 39 golden API tests (`make test`), updated only for intended changes. 37
+  were first recorded from unmodified upstream code; the two that create
+  and list a user's subcorpus were added later and give the same result
+  on the code before and after the fix of `create_subcorp_under`.
 - First audit: [audit.md](audit.md).
 - Crystal (upstream web interface) removed from `main`.
 - Bonito slimming pass ([removal.md](removal.md)): gdex, annotation, stored
@@ -125,8 +127,6 @@ For the user:
 
 - Which of the suspected bugs in [suspected-bugs.md](suspected-bugs.md) to
   fix, and when. Most are in the engine, which has not been touched yet.
-  One is a leftover of the slimming pass (`create_subcorp_under` in
-  `subcorp`).
 - Front-end stack and application-server framework.
 - Database (SQLite would do for a single server).
 - A test corpus with dependency annotation; Susanne has none.

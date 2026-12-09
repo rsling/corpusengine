@@ -6,8 +6,9 @@ marked **reproduced**. Nothing here has been fixed. Line numbers refer to
 the files as of that commenting pass and drift with every change; the
 function names are the stable reference.
 
-All items are inherited from upstream unless marked **fork**: those come
-from this fork's own removal work.
+All items are inherited from upstream. The one leftover of this fork's own
+removal work that turned up (`create_subcorp_under` in `subcorp`) has been
+removed; see [removal.md](removal.md).
 
 ## Read first
 
@@ -64,10 +65,6 @@ The items most likely to affect results or safety in normal use:
 
 `conccgi.py`:
 
-- **fork**: `subcorp` with `create_subcorp_under` and a query appends
-  `x-<corpus>` to `q`. The aligned-corpus branch of `PyConc.command_x` was
-  removed with parallel corpora, so this now fails with a ValueError.
-  `create_subcorp_under` should go.
 - `extract_keywords` (n-grams with "rest of corpus", :1948) calls `_()`,
   which is not defined.
 - `fcs` (:2896, :2903) indexes exception objects, which fails in Python 3;

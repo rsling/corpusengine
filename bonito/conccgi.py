@@ -2459,7 +2459,7 @@ class ConcCGI (UserCGI):
                 sname, subquery in list(structs.items())])
 
     def subcorp (self, subcname='', delete='', create=False, q='', struct='', ttq='',
-                 create_subcorp_under='', instantSubCorp=''):
+                 instantSubCorp=''):
         """List, create or delete subcorpora. API endpoint.
 
         Without subcname, or with neither delete nor create, it lists the
@@ -2483,8 +2483,6 @@ class ConcCGI (UserCGI):
             q: if non-empty, create from the concordance.
             struct: structure for a subcorpus from the concordance.
             ttq: text type restrictions as returned by _texttype_query.
-            create_subcorp_under: corpus directory to create the
-                subcorpus in instead of the corpus's own.
             instantSubCorp: create an instant subcorpus (see
                 CGIPublisher.parse_parameters); an identical existing
                 instant subcorpus is reused. Anonymous users can create
@@ -2520,7 +2518,7 @@ class ConcCGI (UserCGI):
                     'SubcorpList': self.cm.subcorp_names (self.corpname)}
         if self._anonymous and not instantSubCorp:
             return {'error': 'Anonymous users are not allowed to create subcorpora.'}
-        basecorpname = create_subcorp_under or self.corpname.split(':')[0]
+        basecorpname = self.corpname.split(':')[0]
         path = os.path.join (self.subcpath[-1], basecorpname)
         if not os.path.isdir (path):
             os.makedirs (path)
@@ -2529,8 +2527,6 @@ class ConcCGI (UserCGI):
             self._corp()
         # XXX ignoring more structures
         if q:
-            if create_subcorp_under:
-                self.q.append('x-%s' % create_subcorp_under.split('/')[-1])
             conc = self.call_function (conclib.get_conc,
                     (self._curr_corpus, self.samplesize), asyn=0)
             s = self._curr_corpus.get_struct(struct)

@@ -56,13 +56,20 @@ aligned corpus:
   `x` (switch to an aligned corpus) in `pyconc.py` and `conccache.py`;
   `x<number>` (swap KWIC and collocate) stays;
 - `get_biterms` and `line_counter` in `corplib.py`;
+- the `create_subcorp_under` argument of `subcorp` (store the subcorpus
+  under an aligned corpus and switch to it with `x-<corpus>`), removed
+  later, after the commenting pass found it: with the `x-` form gone, a
+  subcorpus from a query failed with a ValueError when it was given, and
+  its value went into the subcorpus path unchecked;
 - the `tmx` export format, the bilingual-term exports and the aligned lines
   in the concordance exports.
 
 Changes in behaviour: the concordance response loses `Aligned_rtl` (and
 `Aligned` and the `Align` key of lines, which only appear for parallel
 corpora); `corp_info` loses `aligned`, `aligned_details`,
-`aligned_with_biterms` and `alsizes`; `corpora` loses `aligned`. A CQL query
+`aligned_with_biterms` and `alsizes`; `corpora` loses `aligned`;
+`subcorp` ignores `create_subcorp_under` like any unknown parameter and
+stores the subcorpus under the corpus itself. A CQL query
 can still contain `within <corpus>:`, which the engine evaluates; Bonito
 just no longer shows the aligned side. None of this could be tested, since
 Susanne has no aligned corpus.
