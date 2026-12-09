@@ -39,16 +39,31 @@ Line counts are approximate method lengths in `bonito/conccgi.py`.
 
 Total: roughly 1,700 of Bonito's 9,000 lines.
 
-## Needs a decision
+## Decided on 2026-12-09 (second round)
+
+**gdex: remove.** The whole `gdex/` component goes, and with it in Bonito:
+`import gdex`, `gdex_examples`, `get_n_gdex_examples`, `kw_gdex_examples`
+and the `gdex*` options in `conccgi.py`; the `e`/`E` operations in
+`pyconc.py`; `get_gdex_conf_path` and `gdexpath` in `corplib.py`;
+`user_gdex_path` in `usercgi.py` and `run.cgi.in`; the `gdex_scores` and
+`gdex_examples` columns in `exportlib.py`. About 60 places in six files, so
+this is a pass of its own. The concordance response loses its `gdex_scores`
+key, which changes golden test output on purpose.
+
+**Kept for the time being:**
+
+| What | Where | Lines | Note |
+|---|---|---|---|
+| Keywords | `extract_keywords` | 200 | minus its `wmap` branches and gdex examples |
+| Trends | `trends` | 51 | untested: needs precomputed data that Susanne does not have |
+| N-grams | `do_nest_ngrams`, n-gram options of `wordlist` | about 60 | |
+| Federated content search | `fcs`, `fcs_search`, `fcs_scan` | 270 | CLARIN endpoint; unused but harmless |
+
+## Still needs a decision
 
 | What | Where | Lines | Question |
 |---|---|---|---|
-| gdex | the whole `gdex/` component, `kw_gdex_examples`, the `gdex` import and options in `conccgi.py` | 500 + about 50 | "Good dictionary examples" is lexicography by name. Remove the component? |
-| Keywords | `extract_keywords` | 200 | Works in the open version. Corpus comparison by keywords is general corpus linguistics, but it also serves term extraction. Keep the plain version? |
-| Trends | `trends` | 51 | Diachronic frequency trends. Needs precomputed data that Susanne does not have; untested. |
-| N-grams | `do_nest_ngrams` and the n-gram options of `wordlist` | about 60 | |
 | Part-of-speech word lists | `poswordlist` | 22 | needs `lempos`-style attributes |
-| Federated content search | `fcs`, `fcs_search`, `fcs_scan` in `conclib.py` | 160 + 110 | CLARIN FCS endpoint. Not Crystal-specific and not lexicography. Keep only if the installation should be searchable through CLARIN. |
 | Background jobs | `jobrunner.py`, `jobs`, `all_jobs`, `jobproxy`, `misc/skejobserver.*` | about 900 | Used for long computations (large word lists, keywords). Decide together with the export design: one job mechanism, not two. |
 | Export formats | `exportlib.py` | 1,350 | Mostly formatting of word-sketch, thesaurus and term output. If export moves to the new application server, nearly all of it can go. |
 
@@ -60,6 +75,6 @@ Concordance (`concordance`, `view`, `first`, `filter`, `reduce`, `sortx`,
 `freq_distrib`), collocations (`collx`), word lists (`wordlist`,
 `struct_wordlist`), text types (`texttypes_with_norms`, `attr_vals`,
 `struct_attr_values`), subcorpora (`subcorp`, `subcorp_info`,
-`subcorp_rename`, `rebuild_subc`), corpus information (`corp_info`,
+`subcorp_rename`, `rebuild_subc`), keywords (`extract_keywords`), corpus information (`corp_info`,
 `corpora`, `languages`), `check_cql`, and the cache (`conccache.py`,
 `concsrv.py`, `clear_cache`).

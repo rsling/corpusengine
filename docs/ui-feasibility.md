@@ -51,6 +51,8 @@ Entirely new code in the application server.
 
 - Password hashing with Argon2id, server-side sessions, cookies with
   `HttpOnly`, `Secure` and `SameSite`, CSRF protection, login rate limiting.
+- Personal access tokens for non-browser clients (see the R and Shiny
+  section).
 - Accounts created by an administrator or by invitation. Password reset
   needs outgoing mail; without mail, reset is an administrator action.
 - Per-corpus access rights. Bonito only has a static `corplist` in `run.cgi`,
@@ -204,6 +206,73 @@ Common to all remote targets:
 Recommendation: download and Nextcloud first, SFTP next, Git last and only
 if there is a concrete workflow behind it.
 
+## Later: R and Shiny (keeping the road open)
+
+Planned for later: connect the interface to R and Shiny for analyses
+(counts, correlations and similar) and visualisation, with ready-made Shiny
+modules and the option of user-defined code. This section checks the plan
+above for anything that would make that harder than necessary.
+
+Result: nothing in the plan blocks it. Five points in the plan need to be
+built in a particular way, and one of them is a real hazard if overlooked.
+
+What already fits:
+
+- R needs tables, and the API produces them. A three-way frequency table
+  (word by tag by document) comes back from a single `freqs` request
+  (tested), so counting can be left to the engine instead of pulling raw
+  hits into R.
+- Raw hits are available in bulk when needed: all 9,641 hits of a query with
+  three attributes and a reference came back in one request in 1.5 seconds
+  (tested; 4.8 MB of JSON, so a leaner format is worth having for R).
+- Every hit carries its token number, so a point in a plot can link back to
+  the concordance line.
+- A result is identified by corpus plus operation list. R can refer to
+  exactly the result the user sees in the browser, including filters and
+  samples, and samples are repeatable.
+- The methods R would use are on the keep list: frequencies, text-type
+  norms (needed for normalised frequencies), word lists, keywords,
+  subcorpora.
+- The application server being Python is irrelevant to R; the connection is
+  HTTP.
+
+What has to be built accordingly:
+
+1. **Tokens besides cookie sessions (affects i).** R scripts and Shiny apps
+   are not browsers. User management needs personal access tokens with the
+   same per-corpus rights as the user. Cheap to include from the start,
+   awkward to retrofit.
+2. **The application server's API is a product, not a private back end of
+   the UI (affects everything).** Versioned, documented, and complete: the
+   browser UI should use only what an R client could also use.
+3. **Tabular results as a service, CSV as one output of it (affects vii).**
+   The column specification built for export (context, attributes,
+   references, one row per hit) is the same thing R needs as a data frame.
+   Build it once in the application server with CSV as the first
+   serialisation, not as code inside an export dialog.
+4. **Shareable login (affects i and deployment).** Shiny apps run as
+   separate R processes behind the same reverse proxy. The application
+   server needs an endpoint the proxy can ask "who is this request?", and it
+   must not assume it is the outermost web server. Same origin with path
+   routing (`/shiny/...`) avoids cross-site cookie and framing problems;
+   security headers must allow same-origin framing.
+5. **Explicit sample seed (affects vi).** For statistics, drawing several
+   independent samples of the same size matters. This raises the priority of
+   the small engine change described under (vi).
+
+The hazard: **user-defined R code must never be able to reach Bonito.**
+Bonito believes whatever user name the request header claims. Code running
+on the server inside the internal network could read any corpus as any
+user. So user code either runs on the user's own machine through an R
+client package and a token (no server risk at all), or in a per-user
+container whose network can reach only the application server's public API.
+The ready-made Shiny modules are our code and can be hosted normally.
+
+Suggested shape, when the time comes: an R package that wraps the API and
+returns data frames; a set of Shiny modules built on it; hosting through a
+launcher that starts one container per user session. User-defined code
+plugs in as additional modules.
+
 ## Suggested order of work
 
 1. Slim Bonito (`removal.md`), golden tests staying green.
@@ -222,5 +291,5 @@ if there is a concrete workflow behind it.
 - Database: SQLite is enough for a single-server installation.
 - A test corpus with dependency annotation, and the encoding of the other
   hierarchical structures.
-- The decisions listed in `removal.md` (gdex, keywords, trends, n-grams,
-  federated content search).
+- The remaining decisions in `removal.md` (background jobs, export formats,
+  part-of-speech word lists).
