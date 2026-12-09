@@ -148,6 +148,11 @@ Technical, to investigate:
 - `get_conc_desc` in `conclib.py` still builds URLs for the old HTML
   interface (`churl` in `Desc`), including a `queryselector` argument that
   no longer exists.
+- Smaller leftovers in Bonito that no list covered: the `ifdef
+  SKETCH_ENGINE` branches of `bonito/Makefile` (commercial build), the
+  `session` method in `usercgi.py` (account data for Crystal), and the
+  rewriting of word-list entries for terms (`_` and `-x` variants) at the
+  start of `extract_keywords`.
 - An explicit seed for random samples needs a small engine change; samples
   are currently seeded with the sample size.
 - Engine leftovers of gdex: the `-g`/`-m` options of `manatee/api/corpquery`
