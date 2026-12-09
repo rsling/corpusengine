@@ -70,7 +70,7 @@ class CGIPublisher:
     debug = ''
     _debugcode = '1'
     format = 'json'
-    export_formats = ['csv', 'tsv', 'xml', 'tbx', 'tmx', 'xlsx', 'txt']
+    export_formats = ['csv', 'tsv', 'xml', 'tbx', 'xlsx', 'txt']
     reload = 0
     _anonymous = 0
     _linesep = 'Win' in os.getenv('HTTP_USER_AGENT', '') and '\r\n' or '\n'
@@ -129,7 +129,7 @@ class CGIPublisher:
                 named_args[str(k)] = (form[k].filename, form[k].file)
         if self._safe_corpnames:
             url_args = parse_qs(self.environ['QUERY_STRING'])
-            for key in ('corpname', 'ref_corpname', 'bim_corpname'):
+            for key in ('corpname', 'ref_corpname'):
                 if key in self.__dict__:
                     del(self.__dict__[key])
                 if key not in named_args:
@@ -266,7 +266,6 @@ class CGIPublisher:
             'csv': 'application/csv; charset=utf-8',
             'tsv': 'application/csv; charset=utf-8',
             'tbx': 'application/xml; charset=utf-8',
-            'tmx': 'application/xml; charset=utf-8',
             'xlsx': 'application/vnd.ms-excel',
             'xml': 'application/xml; charset=utf-8',
             'txt': 'text/plain; charset=utf-8',
@@ -297,8 +296,6 @@ class CGIPublisher:
             method = "frequency"
         elif method == "collx":
             method = "collocations"
-        elif method == "concordance" and self.concordance_query and self.concordance_query[0].get('sel_aligned'):
-            method = "parallel_concordance"
         elif method in ["wordlist", "extract_keywords"] and self.usengrams:
             method = "ngrams"
         elif method == "extract_keywords" and params.get('attr', '') == "TERM":

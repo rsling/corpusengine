@@ -73,19 +73,8 @@ class PyConc (manatee.Concordance):
         self.reduce_lines (options)
         
     def command_x (self, options):
-        if options[0] == '-':
-            self.switch_aligned(self.orig_corp.get_conffile())
-            self.add_aligned(options[1:])
-            self.switch_aligned(options[1:])
-            self.corpname = options[1:]
-            self.pycorp = manatee.Corpus(options[1:])
-        else:
-            self.swap_kwic_coll (int(options))
+        self.swap_kwic_coll (int(options))
 
-    def command_X (self, options):
-        self.add_aligned (options)
-        self.filter_aligned (options)
-        
     def command_n (self, options):
         self.pn_filter (options, 0)
 

@@ -128,10 +128,7 @@ def get_cached_conc (corp, subchash, q, _cache_dir, pid_dir, minsize):
                 except OSError:
                     pass
                 continue
-            conccorp = corp
-            for qq in reversed(q[:i]): # find the right main corp, if aligned
-                if qq.startswith('x-'): conccorp = manatee.Corpus(qq[2:]); break
-            conc = PyConc (conccorp, 'l', cachefile, orig_corp=corp)
+            conc = PyConc (corp, 'l', cachefile, orig_corp=corp)
             return i, conc
     return 0, None
 

@@ -16,21 +16,12 @@ Line counts are approximate method lengths in `bonito/conccgi.py`.
 
 | What | Where | Lines | Why |
 |---|---|---|---|
-| Parallel corpora | `translate_words`, `translate_kwic`, `bidict`, `biterms` | 96 | parallel concordance is out; `bidict` imports `translate`, not shipped |
-| | `translate_words`, `translate_kwic` in `conclib.py`; `add_aligns` and aligned-corpus arguments in `kwicpage` | about 60 | |
-| | `tmx` export in `exportlib.py` | 45 | translation-memory format |
-| Wikipedia | `wikisearch` | 13 | out |
-| Terminology (WIPO) | `wipo` | 15 | imports `wipo_filters`, not shipped |
-| Natural-language queries | `process_nl2cql_query`, the `_nl2cql_*` settings in `run.cgi.in` | 10 | imports `nl2cql`, not shipped; replaced by our own assistant |
-| Dictionary drafting | the `_ocd_*` settings in `run.cgi.in` | few | commercial service, lexicography |
 | Word-sketch paths | the `wmap` branches in `wordlist` and `extract_keywords`; `check_wl_compatibility`; `wsposlist`; `sketch_grammar_id` in `corpora` | about 80 | `wmap` not shipped |
-| Corpus comparison | `compare_attr`, `compare_token` | 42 | the scripts they need (`misc/compare_*.py`) ship only in the commercial build |
 | Simple-query modes | non-CQL branches of `set_first_query` and `_compile_basic_query` (simple, lemma, phrase, word, char query types) | about 100 | the new interface is CQL only |
 | Interface settings | `get_user_options`, `set_user_options`, `reset_user_options` and the options files in `usercgi.py` | about 80 | store Crystal's per-user display settings |
 | Feedback mail | `feedback` in `usercgi.py` | 45 | Crystal's feedback form |
 | Self-registration | `registration.py`, `registration.cgi.in`, the htpasswd handling in `setupbonito` | about 300 | replaced by our own user management |
 | Old HTML helpers | blocks marked "TODO remove when moved to crystal" in `pyconc.py`; `mlsortx` ("obsolete") | about 60 | leftovers of the pre-Crystal interface |
-| `WSEval` fallback | `run.cgi.in` | few | tries to import a module that is not shipped |
 
 Total at the start: roughly 1,700 of Bonito's 9,000 lines.
 
@@ -55,6 +46,37 @@ Changes in behaviour: concordance lines no longer carry the `linegroup` and
 `linegroup_id` keys (always `"_"` and `0` in the golden tests); the XML
 export of a concordance loses the `label` attribute of `<line>`; the
 operations `s<name>`, `g` and `L` now give an error.
+
+**Features whose modules are not shipped.** `wipo` (needs `wipo_filters`),
+`process_nl2cql_query` and the `_nl2cql_*` settings (need `nl2cql`),
+`compare_attr` and `compare_token` (need `misc/compare_*.py`), the `_ocd_*`
+settings and the `WSEval` fallback in `run.cgi.in`. No change in behaviour
+for anything that worked.
+
+**Wikipedia lookup.** `wikisearch`.
+
+**Parallel corpora.** Everything that displays, queries or filters by an
+aligned corpus:
+
+- `translate_words`, `translate_kwic`, `bidict`, `biterms` in `conccgi.py`,
+  with the `align`, `sel_aligned`, `maincorp` and `within` settings, the
+  `l1q`/`l2q` shortcut and the `align` view mode in `view`, the
+  aligned-corpus parts of `set_first_query`, `filter` and `collx`;
+- `translate_words`, `translate_kwic` and `add_aligns` in `conclib.py`;
+- the operation `X` (filter by aligned corpus) and the `x-<corpus>` form of
+  `x` (switch to an aligned corpus) in `pyconc.py` and `conccache.py`;
+  `x<number>` (swap KWIC and collocate) stays;
+- `get_biterms` and `line_counter` in `corplib.py`;
+- the `tmx` export format, the bilingual-term exports and the aligned lines
+  in the concordance exports.
+
+Changes in behaviour: the concordance response loses `Aligned_rtl` (and
+`Aligned` and the `Align` key of lines, which only appear for parallel
+corpora); `corp_info` loses `aligned`, `aligned_details`,
+`aligned_with_biterms` and `alsizes`; `corpora` loses `aligned`. A CQL query
+can still contain `within <corpus>:`, which the engine evaluates; Bonito
+just no longer shows the aligned side. None of this could be tested, since
+Susanne has no aligned corpus.
 
 ## Decided on 2026-12-09 (second round)
 

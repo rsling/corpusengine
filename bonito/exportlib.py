@@ -104,7 +104,7 @@ def get_attr_name(attr, methodname=None):
 def get_attr_formatted_value(attr, value, escape_function=None, format=None):
     if attr.endswith('1') or attr.endswith('2'):
         attr = attr[:-1]
-    if attr in ['biterms_examples', 'item', 'str', 'ws_colloc']:
+    if attr in ['item', 'str', 'ws_colloc']:
         if format == 'xlsx':
             return '%s' % (escape_function(value) if escape_function else value)
         else:
@@ -168,10 +168,6 @@ def txt(methodname, data, outf, nl, params):
         outf.write(nl)
         for line in data['Lines']:
             printl(line)
-            if line.get('Align', []):
-                outf.write('\t')
-                for j, al in enumerate(line['Align']):
-                    printl(al)
             outf.write(nl)
 
     elif methodname.startswith('freq') or methodname == 'struct_wordlist':
@@ -200,51 +196,6 @@ def txt(methodname, data, outf, nl, params):
     else:
         outf.write("Method %s doesn't support export to TXT." % methodname + nl)
 
-def tmx(methodname, data, outf, nl, params):
-    corpname = params.get('corpname')
-    prefix = '/'.join(corpname.split('/')[:-1]) + '/' if '/' in corpname else ''
-    corpname_list = [prefix + c for c in params.get('concordance_query')[0]['sel_aligned']] + [corpname]
-    cm = corplib.CorpusManager([corpname_list], abs_corpname=cgi_publisher.abs_corpname)
-    languages = [cm.get_Corpus(c).get_conf('LANGUAGE') for c in corpname_list]
-    export_note = params.get('export_note', '')
-
-    outf.write("<?xml version='1.0' encoding='UTF-8' ?>" + nl)
-    outf.write('<tmx version="1.0">' + nl)
-    outf.write('  <header creationtool="Sketch Engine" segtype="sentence"')
-    outf.write(' datatype="plaintext" srclang="%s">' % languages[-1] + nl)
-    if export_note:
-        outf.write('    <note>%s</note>' % n(export_note) + nl)
-    outf.write('  </header>' + nl)
-    outf.write('  <body>' + nl)
-    if 'error' in data:
-        outf.write('    <error>An error occurred, check results in UI or in JSON format.</error>' + nl)
-        outf.write('    <error>%s</error>' % data['error'] + nl)
-        outf.write('</body></tmx>' + nl)
-        return
-    if methodname == 'concordance':
-        def printl(l, language):
-            outf.write('      <tuv lang="%s">' % language + nl)
-            outf.write('        <seg>')
-            outf.write(' '.join([n(s(x)) for x in l['Left']]) + ' ')
-            outf.write(' '.join([n(s(x)) for x in l['Kwic']]) + ' ')
-            outf.write(' '.join([n(s(x)) for x in l['Right']]))
-            outf.write('</seg>' + nl)
-            outf.write('      </tuv>' + nl)
-        for line in data['Lines']:
-            outf.write('    <tu>' + nl)
-            printl(line, languages[-1])
-            if line.get('Align', []):
-                outf.write('')
-                for j, al in enumerate(line['Align']):
-                    printl(al, languages[j])
-            outf.write('    </tu>' + nl)
-    else:
-        outf.write('    <tu><tuv lang="en">')
-        outf.write('<seg>Method %s does not support export to TMX.' % methodname)
-        outf.write('</seg></tuv></tu>' + nl)
-    outf.write('  </body>' + nl)
-    outf.write('</tmx>' + nl)
-
 def csv(methodname, data, outf, nl, params):
     outf.write('\ufeff')
     export_note = params.get('export_note', '')
@@ -263,36 +214,7 @@ def csv(methodname, data, outf, nl, params):
         outf.write('"Error: %s"' % data['error'] + nl)
         return
 
-    if methodname == 'biterms':
-        showfrq = int(params.get('showfrq', "0"))
-        showkeyness = int(params.get('showkeyness', "0"))
-        showlogdice = int(params.get('showlogdice', "0"))
-        examples_no = int(params.get("examples_no", "0"))
-        columns = [
-            ['Source term', lambda row: c(row[0]),                      True],
-            ['L1 freq',     lambda row: f'{int(row[3])}',               showfrq],
-            ['Keyness',     lambda row: f'{int(row[5])}',               showkeyness],
-            ['Target term', lambda row: c(row[1]),                      True],
-            ['L2 freq',     lambda row: f'{int(row[4])}',               showfrq],
-            ['Co-freq',     lambda row: f'{int(row[2])}',               showfrq],
-            ['LogDice',     lambda row: '{:.3f}'.format(float(row[7])), showlogdice]
-        ]
-        head_list = [f'"{col[0]}"' for col in columns if col[2]]
-        if examples_no:
-            for i in range(1, examples_no + 1):
-                head_list.append(f'"{get_attr_name("example")} {i} ({corp_name_l1.split("/")[-1]})"')
-                head_list.append(f'"{get_attr_name("example")} {i} ({corp_name_l2})"')
-        outf.write(','.join(head_list) + nl)
-        for item in data['Biterms']:
-            for row in data['BitermsDict'][item]:
-                value_list = [col[1](row) for col in columns if col[2]]
-                if examples_no:
-                    for x in row[10]:
-                        value_list += get_attr_formatted_value('biterms_examples', x[0], ct, 'csv')
-                        value_list += get_attr_formatted_value('biterms_examples', x[1], ct, 'csv')
-                outf.write(','.join(value_list) + nl)
-
-    elif methodname == 'wsketch':
+    if methodname == 'wsketch':
         if not int(params.get('structured', True)):
             outf.write('Keyword,Gramrel,Collocate,Freq,Score' + nl)
             for item in data['Items']:
@@ -348,10 +270,6 @@ def csv(methodname, data, outf, nl, params):
 
         for line in data['Lines']:
             printl(line)
-            if line.get('Align', []):
-                outf.write(',')
-                for j, al in enumerate(line['Align']):
-                    printl(al)
             outf.write(nl)
 
     elif methodname.startswith('freq') or methodname == 'struct_wordlist':
@@ -507,49 +425,7 @@ def xlsx(methodname, data, outf, nl, params):
         outf.buffer.write(virtual_file.getvalue())
         return
 
-    if methodname == 'biterms':
-        showfrq = int(params.get('showfrq', '0'))
-        showkeyness = int(params.get('showkeyness', '0'))
-        showlogdice = int(params.get('showlogdice', '0'))
-        examples_no = int(params.get("examples_no", "0"))
-        columns = [
-            ['Source term', lambda row: c(row[0]),                      True],
-            ['L1 freq',     lambda row: f'{int(row[3])}',               showfrq],
-            ['Keyness',     lambda row: f'{int(row[5])}',               showkeyness],
-            ['Target term', lambda row: c(row[1]),                      True],
-            ['L2 freq',     lambda row: f'{int(row[4])}',               showfrq],
-            ['Co-freq',     lambda row: f'{int(row[2])}',               showfrq],
-            ['LogDice',     lambda row: '{:.3f}'.format(float(row[7])), showlogdice]
-        ]
-        head_list = [f'"{col[0]}"' for col in columns if col[2]]
-        if examples_no:
-            for i in range(1, examples_no + 1):
-                head_list.append(f'"{get_attr_name("example")} {i} ({corp_name_l1.split("/")[-1]})"')
-        content.append(head_list)
-        for item in data['Biterms']:
-            for row in data['BitermsDict'][item]:
-                value_list = [col[1](row) for col in columns if col[2]]
-                if examples_no:
-                    for x in row[10]:
-                        value_list += get_attr_formatted_value('biterms_examples', x[0], ct, 'csv')
-                        value_list += get_attr_formatted_value('biterms_examples', x[1], ct, 'csv')
-                content.append(value_list)
-
-    elif methodname == 'extract_keywords':
-        items = data.get('keywords')
-        all_attrs = ['item', 'frq1', 'frq2', 'rel_frq1', 'rel_frq2', 'docf1', 'docf2', 'rel_docf1', 'rel_docf2', 'arf1',
-                     'arf2', 'aldf1', 'aldf2', 'star1', 'star2', 'score']
-        if items:
-            attr_list = list(filter(lambda attr: attr in items[0], all_attrs))
-            head_list = [get_attr_name(attr) for attr in attr_list]
-
-            content.append(head_list)
-            for item in items:
-                value_list = [get_attr_formatted_value(attr, item[attr], ct, 'xlsx') for attr in attr_list]
-                # value_list = [get_attr_formatted_value(attr, item[attr], nt, format='xlsx') for attr in attr_list]
-                content.append(value_list)
-
-    elif methodname == 'wsketch':
+    if methodname == 'wsketch':
         if not int(params.get('structured', True)):
             head_list = ['Keyword', 'Gramrel', 'Collocate', 'Freq', 'Score']
             content.append(head_list)
@@ -608,13 +484,7 @@ def xlsx(methodname, data, outf, nl, params):
         content.append(head_list)
 
         for i, line in enumerate(data['Lines']):
-            if line.get('Align', []):
-                value_list = printl(line)
-                for j, al in enumerate(line['Align']):
-                    value_list += printl(al)
-            else:
-                value_list = printl(line)
-            content.append(value_list)
+            content.append(printl(line))
 
     elif methodname.startswith('freq') or methodname == 'struct_wordlist':
         all_attrs = get_frq_attrs(data)
@@ -934,27 +804,7 @@ def xml(methodname, data, outf, nl, params):
             outf.write('  <error>Error: %s</error>' % data['error'] + nl)
             outf.write("</export>" + nl)
             return
-        if methodname in ['biterms']:
-            showfrq = int(params.get('showfrq', '0'))
-            showkeyness = int(params.get('showkeyness', '0'))
-            showlogdice = int(params.get('showlogdice', '0'))
-            outf.write('<biterms>' + nl)
-            for item in data['Biterms']:
-                for row in data['BitermsDict'][item]:
-                    keyness = " keyness=\"%.3f\"" % float(row[5]) if showkeyness else ""
-                    score = " score=\"%.3f\"" % float(row[7]) if showlogdice else ""
-                    co_hits = " co-hits=\"%d\"" % int(row[2]) if showfrq else ""
-                    source_hits = " hits=\"%d\"" % int(row[3]) if showfrq else ""
-                    target_hits = " hits=\"%d\"" % int(row[4]) if showfrq else ""
-                    source_term = n(row[0])
-                    target_term = n(row[1])
-                    outf.write(f"  <item{keyness}{score}{co_hits}>" + nl)
-                    outf.write(f"    <source{source_hits}>{source_term}</source>" + nl)
-                    outf.write(f"    <target{target_hits}>{target_term}</target>" + nl)
-                    outf.write(f"  </item>" + nl)
-            outf.write('</biterms>' + nl)
-
-        elif methodname == 'wsketch':
+        if methodname == 'wsketch':
             if not int(params.get('structured', True)):
                 outf.write('<wordsketch>' + nl)
                 outf.write(' '*2 + '<keyword pos="{}" freq="{}">{}</keyword>{}'.format(n(data.get('lpos', '')),
@@ -1031,14 +881,7 @@ def xml(methodname, data, outf, nl, params):
                 outf.write('  </line>' + nl)
 
             for i, line in enumerate(data['Lines']):
-                if line.get('Align', []):
-                    outf.write('  <parallel_lines>' + nl)
-                    printl(i, line)
-                    for j, al in enumerate(line['Align']):
-                        printl(j, al)
-                    outf.write('  </parallel_lines>' + nl)
-                else:
-                    printl(i, line)
+                printl(i, line)
             outf.write('</concordance>' + nl)
 
         elif methodname.startswith('freq') or methodname == 'struct_wordlist':
@@ -1210,37 +1053,6 @@ def tbx(methodname, data, outf, nl, params):
                 outf.write('      </termEntry>' + nl)
         print_suffix()
 
-    elif methodname == 'biterms':
-        print_prefix()
-        for i, item in enumerate(data['Biterms'], 1):
-            b = data['BitermsDict'][item][0]
-            outf.write('      <termEntry id="%d">' % i + nl)
-            outf.write('        <langSet xml:lang="l1">' + nl)
-            outf.write('          <ntig>' + nl)
-            outf.write('            <termGrp>' + nl)
-            outf.write('              <term id="t1_%d">%s</term>' %\
-                    (i, n(b[0])) + nl)
-            outf.write('              <termNote type="score">%.3f</termNote>' %\
-                    float(b[7]) + nl)
-            outf.write('              <termNote type="frequency">%d</termNote>' %\
-                    int(b[2]) + nl)
-            outf.write('            </termGrp>' + nl)
-            outf.write('          </ntig>' + nl)
-            outf.write('        </langSet>' + nl)
-            outf.write('        <langSet xml:lang="l2">' + nl)
-            outf.write('          <ntig>' + nl)
-            outf.write('            <termGrp>' + nl)
-            outf.write('              <term id="t2_%d">%s</term>' %\
-                    (i, n(b[0])) + nl)
-            outf.write('              <termNote type="score">%.3f</termNote>' %\
-                    float(b[7]) + nl)
-            outf.write('              <termNote type="frequency">%d</termNote>' %\
-                    int(b[3]) + nl)
-            outf.write('            </termGrp>' + nl)
-            outf.write('          </ntig>' + nl)
-            outf.write('        </langSet>' + nl)
-            outf.write('      </termEntry>' + nl)
-        print_suffix()
     else:
         outf.write('<error>Method %s does not support TBX export!</error>' %\
                 methodname + nl)
@@ -1259,8 +1071,7 @@ map = {
     'json': json,
     'tbx': tbx,
     'xlsx': xlsx,
-    'txt': txt,
-    'tmx': tmx
+    'txt': txt
 }
 
 def export(publisher, methodname, data, format='json', outf=sys.stdout, nl='\n', params={}):

@@ -23,7 +23,9 @@ Done:
 - Crystal (upstream web interface) removed from `main`.
 - Bonito slimming pass, done so far: gdex (the `gdex/` component and all
   its uses), annotation, stored concordances, line groups, sketch
-  clustering. Details in [removal.md](removal.md).
+  clustering, the features whose modules are not shipped (WIPO, nl2cql,
+  corpus comparison, dictionary drafting, WSEval), the Wikipedia lookup and
+  parallel corpora. Details in [removal.md](removal.md).
 - Pushed to `git@github.com:rsling/corpusengine.git` (`main`, `upstream`,
   all tags).
 

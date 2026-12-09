@@ -445,9 +445,6 @@ def get_corp_info(corp, registry=0, gramrels=0, corpcheck=0, struct_attr_stats=0
             'wsdef': corp.get_conf('WSDEF'),
             'termdef': corp.get_conf('TERMDEF'),
             'diachronic': list(filter(bool, corp.get_conf('DIACHRONIC').split(','))) or None,
-            'aligned': list(filter(bool, corp.get_conf('ALIGNED').split(','))),
-            'aligned_details': [],
-            'aligned_with_biterms': [],
             'freqttattrs': list(filter(bool, corp.get_conf('FREQTTATTRS').replace('|', ',').replace('*', '').split(','))),
             'subcorpattrs': list(filter(bool, corp.get_conf('SUBCORPATTRS').replace('|', ',').replace('*', '').split(','))),
             'shortref': corp.get_conf('SHORTREF'),
@@ -538,7 +535,7 @@ def get_corp_info(corp, registry=0, gramrels=0, corpcheck=0, struct_attr_stats=0
             'fromattr': corp.get_conf(item + '.FROMATTR'),
             'toattr': corp.get_conf(item + '.MAPTO')
         })
-    result['sizes'], result['alsizes'] = parse_sizes(corp.get_sizes())
+    result['sizes'], _ = parse_sizes(corp.get_sizes())
     if corpcheck:
         from butils import get_last_corpcheck
         logs = sorted(glob.glob(os.path.join(corp.get_conf('PATH'), 'log/*.log')))
@@ -548,52 +545,7 @@ def get_corp_info(corp, registry=0, gramrels=0, corpcheck=0, struct_attr_stats=0
         result['registry_dump'] = manatee.loadCorpInfo(corp.cm.abs_corpname(corp.corpname))\
                 .dump().replace('\r', '\n')
         result['registry_text'] = open(corp.get_confpath()).read().replace('\r', '\n')
-    for biterm_fname in glob.glob('%s/*.biterms' % corp.get_conf('PATH')):
-        biterm_corpname = os.path.basename(biterm_fname)[:-8]
-        if biterm_corpname in result['aligned']:
-            result['aligned_with_biterms'].append(biterm_corpname)
-    for al in result['aligned']:
-        c = corp.cm.get_Corpus(al)
-        attrs = c.get_conf('ATTRLIST').split(',')
-        poslist = corpconf_pairs(c, 'WPOSLIST')
-        lposlist = 'lempos' in attrs and corpconf_pairs(c, 'LPOSLIST') or poslist
-        result['aligned_details'].append({
-            'name': c.get_conf('NAME'),
-            'language_name': c.get_conf('LANGUAGE'),
-            'Wposlist': [{'n': x[0], 'v': x[1]} for x in poslist],
-            'Lposlist': [{'n': x[0], 'v': x[1]} for x in lposlist],
-            'has_case': c.get_conf('NOLETTERCASE') != '1',
-            'has_lemma': 'lempos' in attrs or 'lemma' in attrs,
-            'tagsetdoc': c.get_conf('TAGSETDOC')
-        })
     return result
-
-def line_counter(filename):
-    from functools import partial
-    f = open(filename, 'rb')
-    bufgen = iter(partial(f.raw.read, 1024*1024), b'')
-    return sum(buf.count(b'\n') for buf in bufgen)
-
-def get_biterms(corp, l2_corp=None, limit=1000, l1blacklist=set()):
-    path = corp.get_conf('PATH')
-    if not l2_corp.corpname:
-        raise Exception('Aligned corpus not specified')
-    fname = os.path.join(path, l2_corp.corpname.split('/')[-1] + '.biterms')
-    if not os.path.exists(fname):
-        raise Exception('No bilingual terminology for' + ' ' + l2_corp.corpname)
-    with open(fname) as f:
-        for idx, l in enumerate(f):
-            line = l.rstrip('\n\r')
-            l1t, l2t, fab, fa, fb, l1s, l2s, ld = line.split('\t')
-            l1str = re.sub('-.$', '', l1t.replace("_", " ") if not l1t.startswith('_') else l1t)
-            l2str = re.sub('-.$', '', l2t.replace("_", " ") if not l2t.startswith('_') else l2t)
-            
-            # l1t and l2t - strings from *.biters file
-            if l1str not in l1blacklist:
-                yield [l1str, l2str, int(fab), int(fa), int(fb), float(l1s), float(l2s), float(ld), l1t, l2t]
-
-            if limit > 0 and idx + 1 == limit:
-                break
 
 def get_trends(corp, sattr, attr, subcpath, trends_re, sort_by,
         filter_nonwords, filter_capitalized, method,

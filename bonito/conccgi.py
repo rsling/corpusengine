@@ -7,10 +7,8 @@ from corplib import corpconf_pairs
 import os
 import sys
 import manatee
-from manatee import regexp_pattern
 import time
 import glob
-from collections import defaultdict
 from butils import *
 import cql_checker
 
@@ -98,8 +96,8 @@ class ConcCGI (UserCGI):
 
     _global_vars = ['corpname', 'viewmode', 'attrs', 'attr_allpos', 'ctxattrs',
                     'structs', 'refs', 'lemma', 'lpos', 'pagesize',
-                    'usesubcorp', 'align', 'iquery',
-                    'maincorp', 'complement_subc', 'attr_tooltip']
+                    'usesubcorp', 'iquery',
+                    'complement_subc', 'attr_tooltip']
     error = ''
     fc_lemword_window_type = 'both'
     fc_lemword_type = 'all'
@@ -111,7 +109,6 @@ class ConcCGI (UserCGI):
     fc_pos=[]
     ml = 0
     concarf = ''
-    Aligned = []
     concsize = ''
     samplesize = 10000000 #10M
     fromp = '1'
@@ -156,7 +153,6 @@ class ConcCGI (UserCGI):
     leftctx = ''
     rightctx = ''
     numbering = 0
-    align_kwic = 0
     righttoleft = False
     stored = ''
     # end
@@ -196,7 +192,6 @@ class ConcCGI (UserCGI):
     q = []
     pagesize = 20
     _avail_tbl_templates = ''
-    show_kwic_translations = 1
     wlsendmail = ''
     cup_hl = 'q'
 
@@ -280,7 +275,6 @@ class ConcCGI (UserCGI):
                     'wsdef': mc.get_conf('WSDEF'),
                     'termdef': mc.get_conf('TERMDEF'),
                     'diachronic': bool(mc.get_conf('DIACHRONIC')),
-                    'aligned': mc.get_conf('ALIGNED').split(',') if mc.get_conf('ALIGNED') else [],
                     'docstructure': mc.get_conf('DOCSTRUCTURE')
                 })
                 l.append(o)
@@ -373,9 +367,6 @@ class ConcCGI (UserCGI):
     senleftctx = '-1:s'
     senrightctx = '1:s'
     viewmode = 'kwic'
-    align = ''
-    sel_aligned = []
-    maincorp = ''
     refs_up = 0
 
     def set_default_refs (self):
@@ -490,8 +481,6 @@ class ConcCGI (UserCGI):
             return out
         for line in out['Lines']: # reformat the output
             self.reformat_conc_line(line)
-            for aligned_line in line.get('Align', []):
-                self.reformat_conc_line(aligned_line)
         return out
 
     def view (self):
@@ -507,37 +496,15 @@ class ConcCGI (UserCGI):
         if self.viewmode == 'kwic':
             self.leftctx = self.kwicleftctx
             self.rightctx = self.kwicrightctx
-        elif self.viewmode == 'align' and self.align:
-            self.leftctx = 'a,%s' % os.path.basename(self.corpname)
-            self.rightctx = 'a,%s' % os.path.basename(self.corpname)
         else:
             self.leftctx = self.senleftctx
             self.rightctx = self.senrightctx
-        # simplified querying of parallel corpora
-        if getattr(self, 'l1q', False):
-            l1q = getattr(self, 'l1q', '').strip().lower().split()
-            l2q = getattr(self, 'l2q', '').strip().lower().split()
-            c1 = getattr(self, 'c1', self.corpname)
-            c2 = getattr(self, 'c2', '')
-            if ''.join(l1q):
-                self.q = ['q[lc="' + '"][lc="'.join(l1q) + '"]']
-                if ''.join(l2q):
-                    self.q[0] += ' within %s: ' % c2
-                    self.q[0] += '[lc="' + '"][lc="'.join(l2q) + '"]'
-            elif ''.join(l2q):
-                self.q = ['q[lc="' + '"][lc="'.join(l2q) + '"]']
-                c1, c2 = c2, c1
-                self.align = c1
-                self.maincorp = c2
-            self.q.append('X%s' % c1)
-
 
         conc = self.call_function (conclib.get_conc, (self._corp(),))
 
         if not conc.size():
             return {'Lines': [], 'finished': 1, 'concsize': 0, 'fullsize': 0,
                     'asyn': 0, 'Desc': self.desc(conc)}
-        conc.switch_aligned (os.path.basename(self.corpname))
         concordance_size_limit = 10 * self._wordlist_max_size
         if self._wordlist_max_size > 0:
             if self.pagesize == 0:
@@ -545,17 +512,14 @@ class ConcCGI (UserCGI):
             else:
                 self.pagesize = min(self.pagesize, concordance_size_limit)
 
-        alignlist = [self.cm.get_Corpus(c) for c in self.align.split(',') if c]
         out = self.call_function(conclib.kwicpage, (conc,),
                                  pagesize=self.pagesize,
-                                 alignlist=alignlist,
                                  tbl_template=self.tbl_template,
                                  reflinks=self.reflinks)
         out['concordance_size_limit'] = concordance_size_limit
         out['Sort_idx'] = self.call_function (conclib.get_sort_idx, (conc,),
                                               enc=self.self_encoding())
         out['righttoleft'] = self.righttoleft
-        out['Aligned_rtl'] = [x.get_conf('RIGHTTOLEFT') == "1" for x in alignlist]
         out['numofcolls'] = conc.numofcolls()
         # get sizes
         relsize = float(1000000) * conc.fullsize() / conc.corp().search_size()
@@ -570,13 +534,6 @@ class ConcCGI (UserCGI):
             sc = self.cm.get_Corpus (self.corpname, self.usesubcorp)
             size = sc.get_struct(sc.get_conf("DOCSTRUCTURE")).search_size()
             out.update({"star": star, "docf": docf, 'reldocf': round(docf * 100 / size, 5)})
-        if self._corp().get_conf ('ALIGNED'):
-            out['Aligned'] = [{'n': w,
-                               'label': conclib.manatee.Corpus(w).get_conf(
-                                                                  'NAME') or w }
-                         for w in self._corp().get_conf ('ALIGNED').split(',')]
-        if self.align and not self.maincorp:
-            self.maincorp = os.path.basename(self.corpname)
         out['q'] = self.q
         out['Desc'] = self.desc(conc)
         out['port'] = conc.port
@@ -874,16 +831,7 @@ class ConcCGI (UserCGI):
             ttquery = ' ' + ' '.join (['within <%s %s />' % nq for nq in texttypes])
         else:
             ttquery = ''
-        par_query = ''
-        nopq = []
-        for al_corpname in self.sel_aligned:
-            if getattr(self, 'pcq_pos_neg_' + al_corpname) == 'pos': wnot = ''
-            else: wnot = '!'
-            pq = self._compile_basic_query(suff='_'+al_corpname,
-                                           cname=al_corpname)
-            if pq: par_query += ' within%s %s:%s' % (wnot, al_corpname, pq)
-            if not pq or wnot: nopq.append(al_corpname)
-        self.q = [qbase + self._compile_query() + ttquery + par_query]
+        self.q = [qbase + self._compile_query() + ttquery]
 
         if self.fc_lemword_window_type == 'left':
             append_filter (lemmaattr,
@@ -916,11 +864,6 @@ class ConcCGI (UserCGI):
                            [wposlist.get(t,'') for t in self.fc_pos],
                            '-%i %i 1' % (self.fc_pos_wsize, self.fc_pos_wsize),
                            self.fc_pos_type)
-        for al_corpname in self.sel_aligned:
-            if al_corpname in nopq and getattr(self,
-                                         'filter_nonempty_' + al_corpname, ''):
-                self.q.append('X%s' % al_corpname)
-        if self.sel_aligned: self.align = ','.join(self.sel_aligned)
 
 
     def first (self):
@@ -932,7 +875,6 @@ class ConcCGI (UserCGI):
     partial_match = 1
     filfpos = '-5'
     filtpos = '5'
-    within = 0
     inclkwic = False
 
     def filter (self, return_q=False):
@@ -942,27 +884,20 @@ class ConcCGI (UserCGI):
         rank = self.partial_match
         texttypes = self._texttype_query()
         try:
-            query = self._compile_basic_query(cname=self.maincorp)
+            query = self._compile_basic_query()
         except ConcError:
             if texttypes: query = '[]'; self.filfpos='0'; self.filtpos='0'
             else: raise ConcError ('No query entered.')
         query +=  ' '.join (['within <%s %s />' % nq for nq in texttypes])
-        if self.within:
-            kw = self.pnfilter in 'nN' and ' within! ' or ' within '
-            wquery =  kw + '%s:(%s)' % (self.maincorp or self.corpname, query)
-            self.q[0] += wquery
-            lastq = 'x-' + (self.maincorp or self.corpname)
-        else:
-            lastq = '%s%s %s %i %s' % (self.pnfilter, self.filfpos,
-                                       self.filtpos, rank, query)
+        lastq = '%s%s %s %i %s' % (self.pnfilter, self.filfpos,
+                                   self.filtpos, rank, query)
         if return_q:
             return lastq
         self.q.append(lastq)
         try:
             return self.view()
         except:
-            if self.within: self.q[0] = self.q[0][:-len(wquery)]
-            else: del self.q[-1]
+            del self.q[-1]
             raise
 
 
@@ -1264,9 +1199,7 @@ class ConcCGI (UserCGI):
     cmaxitems = 50
     def collx (self, cattr='', csortfn='d', cbgrfns=['t','m', 'd'], usesubcorp=''):
         "list collocations"
-        corp = self._corp() # !! must precede manatee.Corpus(maincorp)
-        if self.maincorp:
-            corp = conclib.manatee.Corpus(self.abs_corpname(self.maincorp))
+        corp = self._corp()
         if usesubcorp and not corplib.are_subcorp_stats_compiled (corp, cattr):
             out = corplib.compute_freqfile (self._user, corp, cattr,
                                             self.wlnums, self.get_url())
@@ -2319,102 +2252,6 @@ class ConcCGI (UserCGI):
                 'totalfrq2': totalfrq2,
                 'wllimit': max_keywords,
                 'note': note}
-
-
-    def translate_words(self, l2_corpname='', data=''):
-        return conclib.translate_words(self._corp(),
-                self.abs_corpname(l2_corpname), data)
-
-    def translate_kwic(self, bim_corpname='', data=''):
-        result = conclib.translate_kwic(self._corp(),
-                                        self.abs_corpname(bim_corpname), data)
-        return {'toknum2words': result[1], 'dict': result[0], 'corpus': bim_corpname}
-
-    def bidict(self, l2_corpname=''):
-        if self.corpname.startswith('preloaded/'):
-            return {'error': 'Not available for preloaded corpora'}
-        from translate import Translator
-        try:
-            c2 = conclib.manatee.Corpus(self.abs_corpname(l2_corpname))
-        except conclib.manatee.CorpInfoNotFound as e:
-            return {'error': 'L2 corpus not found'}
-        c1_attr = self._corp().get_conf('BIDICTATTR')
-        c2_attr = c2.get_conf('BIDICTATTR')
-        tr = Translator(os.path.join(
-                self._corp().get_conf('PATH'),
-                "bidict." + l2_corpname.split('/')[-1] + "." + c1_attr + "." + c2_attr))
-        if tr is not None:
-            return {'bidict': tr.records}
-        else:
-            return {'error': 'Empty bilingual dictionary'}
-
-    def biterms(self, corpname='', l2_corpname='', limit=100, alnum=0, onealpha=1, wlpat='.*', wlpat_l2='.*', get_total=0):
-
-        note = ''
-        if self._keyword_max_size and limit > self._keyword_max_size: # 0=unlimited
-            note = f'You requested {limit} items but you are allowed to see only {self._keyword_max_size} items.'
-            limit = self._keyword_max_size
-
-        corp_locale = self._corp().get_conf('DEFAULTLOCALE')
-        corp_encoding = self._corp().get_conf('ENCODING')
-        def can_return(word_1, word_2, filters):
-            for f_1, f_2 in filters:
-                pattern_w1 = regexp_pattern(f_1, corp_locale, corp_encoding)
-                pattern_w2 = regexp_pattern(f_2, corp_locale, corp_encoding)
-                if not bool(pattern_w1.match(word_1) and pattern_w2.match(word_2)):
-                    return False
-            return True
-
-        filters = [(wlpat, wlpat_l2)]
-        if alnum:
-            filters.append((self.re_alnum_terms, self.re_alnum_terms))
-        if onealpha:
-            filters.append((self.re_onealpha, self.re_onealpha))
-
-        self.blacklist, _ = self.get_wl_words(('wlblacklist', 'blcache'))
-
-        try:
-            bitgen = corplib.get_biterms(
-                self._corp(),
-                l2_corp=self.cm.get_Corpus(l2_corpname),
-                limit=-1,
-                l1blacklist=set(self.blacklist)
-            )
-        except Exception as e:
-            return {
-                "error": repr(e),
-                "message": "An error occurred when extracting bilingual terminology",
-            }
-        lexicon_list = []
-        lexicon_dict = defaultdict(list)
-        for b in bitgen:
-            if can_return(b[0], b[1], filters):
-                # get just 5 candidates, already sorted
-                if b[0] not in lexicon_dict:
-                    lexicon_list.append(b[0])
-                if len(lexicon_dict[b[0]]) < 5:
-                    lexicon_dict[b[0]].append(b)
-            if len(lexicon_list) == limit:
-                break
-
-        result = {
-            "aligned_corpname": l2_corpname,
-            "Biterms": lexicon_list,
-            "BitermsDict": lexicon_dict,
-            "limit": limit,
-            "note": note,
-        }
-
-        if get_total:
-            total = 0
-            path = self._corp().get_conf('PATH')
-            l2_corp = self.cm.get_Corpus(l2_corpname)
-            fname = os.path.join(path, l2_corp.corpname.split('/')[-1] + '.biterms')
-            if os.path.exists(fname):
-                total = corplib.line_counter(fname)
-            result['total'] = total
-
-        return result
 
 
     def trends(self, structattr='', trends_attr='word', usesubcorp='',

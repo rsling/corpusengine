@@ -40,7 +40,7 @@ def pos_ctxs (min_hitlen, max_hitlen, max_ctx=3):
 
 def kwicpage (conc, fromp=1, leftctx='40#', rightctx='40#', attrs='word',
               ctxattrs='word', refs='#', structs='p', pagesize=20,
-              righttoleft=False, alignlist=[],
+              righttoleft=False,
               tbl_template='none', hidenone=0, viewmode='kwic', reflinks=[]):
     try:
         fromp = int(fromp)
@@ -48,20 +48,10 @@ def kwicpage (conc, fromp=1, leftctx='40#', rightctx='40#', attrs='word',
             fromp = 1
     except:
         fromp = 1
-    corps_with_colls = manatee.StrVector()
-    conc.get_aligned(corps_with_colls)
-    if not conc.orig_corp.get_conffile() in corps_with_colls:
-        kwcl = kwiclines (conc, (fromp -1) * pagesize, fromp * pagesize,
-                          '0', '0', 'word', '', refs, structs,
-                          righttoleft, viewmode, reflinks)
-    else:
-        kwcl = kwiclines (conc, (fromp -1) * pagesize, fromp * pagesize,
-                          leftctx, rightctx, attrs, ctxattrs, refs, structs,
-                          righttoleft, viewmode, reflinks)
+    kwcl = kwiclines (conc, (fromp -1) * pagesize, fromp * pagesize,
+                      leftctx, rightctx, attrs, ctxattrs, refs, structs,
+                      righttoleft, viewmode, reflinks)
     out = {'Lines': kwcl}
-    add_aligns(out, conc,(fromp -1) * pagesize, fromp * pagesize,
-               leftctx, rightctx, attrs, ctxattrs, refs, structs,
-               righttoleft, alignlist)
     if tbl_template != 'none':
         try:
             from tbl_settings import tbl_refs, tbl_structs
@@ -87,36 +77,6 @@ def kwicpage (conc, fromp=1, leftctx='40#', rightctx='40#', attrs='word',
                 for item in line[part]:
                     item['str'] = item['str'].replace('===NONE===', '')
     return out
-
-def add_aligns(result, conc, fromline, toline, leftctx='40#', rightctx='40#',
-               attrs='word', ctxattrs='word', refs='#', structs='p',
-               righttoleft=False, alignlist=[]):
-    if not alignlist: return
-    al_lctx = leftctx.endswith('#') and '0' or leftctx
-    al_rctx = rightctx.endswith('#') and '0' or rightctx
-    al_lines = []
-    corps_with_colls = manatee.StrVector()
-    conc.get_aligned(corps_with_colls)
-    for al_corp in alignlist:
-        al_corpname = al_corp.get_conffile()
-        if al_corpname in corps_with_colls:
-            conc.switch_aligned (al_corp.get_conffile())
-            al_lines.append (kwiclines (conc, fromline, toline, leftctx,
-                                        rightctx, attrs, ctxattrs, refs,
-                                        structs,
-                                        al_corp.get_conf('RIGHTTOLEFT') == '1'))
-        else:
-            conc.switch_aligned(conc.orig_corp.get_conffile())
-            conc.add_aligned(al_corp.get_conffile())
-            conc.switch_aligned (al_corp.get_conffile())
-            al_lines.append (kwiclines (conc, fromline, toline, al_lctx,
-                                        al_rctx, attrs, '', refs, structs,
-                                        al_corp.get_conf('RIGHTTOLEFT') == '1'))
-            for al_line in al_lines[-1]:
-                al_line['has_no_kwic'] = True
-    aligns = list(zip(*al_lines))
-    for i, line in enumerate(result['Lines']):
-        line['Align'] = aligns[i]
 
 def kwiclines (conc, fromline, toline, leftctx='40#', rightctx='40#',
                attrs='word', ctxattrs='word', refs='#', structs='p',
@@ -397,7 +357,6 @@ def get_conc_desc (q=[], _cache_dir='cache', corpname='', subchash=None):
                 'w': 'Word sketch item',
                 't': 'Term',
                 'x': 'Switch KWIC',
-                'X': 'Filter by aligned corpus',
                 }
     forms = {'q': ('first_form', 'cql'),
              'a': ('first_form', 'cql'),
@@ -638,65 +597,3 @@ def fcs_scan(corpname, scan_query, max_ter, start):
                               sortfreq, wlwords, blacklist, wlminfreq,
                               wlmaxfreq, wlmaxitems, nwre)
     return [d.split('\v') for d in result_list][start:][:max_ter]
-
-def translate_words(c1, c2, data):
-    "translate words"
-    from translate import Translator
-    c2 = manatee.Corpus(c2)
-    dictname = '%s-%s' % (c1.get_conf('LANGUAGE'), c2.get_conf('LANGUAGE'))
-    translator = Translator(dictname)
-    if not translator:
-        return {'error': "Unsupported language pair %s" % (dictname)}
-    return {'data': translator.get_subdict(data.split(','))}
-
-def translate_kwic(c1, corpname2, data):
-    "translates tokens (tokenums) into lemmata in corpus2 using pcdicts"
-    from translate import Translator
-    c2 = manatee.Corpus(corpname2)
-    try:
-        alignstruct = c1.get_conf('ALIGNSTRUCT')
-        align = c1.get_struct(alignstruct)
-    except Exception as e:
-        return ({}, {})
-    dictname = '%s-%s' % (c1.get_conf('LANGUAGE'), c2.get_conf('LANGUAGE'))
-    translator = Translator(dictname)
-    if not translator:
-        return ({}, {})
-    translations = {}
-    toknum2words = {}
-    try:
-        attr = c1.get_attr('lemma')
-    except:
-        attr = c1.get_attr('word')
-    MAXHITLEN = 3 # do not translate very long KWICs
-    for item in data.split('\t'):
-        toknum, hitlen = item.split(':')
-        for i in range(min(MAXHITLEN, int(hitlen))):
-            p = int(toknum)+i
-            ltt = attr.id2str(attr.pos2id(p))#.lower()
-            toknum2words[p] = ltt
-            if ltt not in list(translations.keys()):
-                translations[ltt] = set([(s, w.lower())
-                        for s,w in translator.get_translations(ltt)])
-            if align:
-                align_n = align.num_at_pos(p)
-                conc = manatee.Concordance(c1, '<%s #%d>' %\
-                        (alignstruct, align_n), 0, -1)
-                conc.sync()
-                conc.add_aligned(c2.get_conffile())
-                conc.switch_aligned(c2.get_conffile())
-                for l, w in zip(
-                        kwiclines(conc, 0, 1, '-1:s', '1:s', attrs='lemma'),
-                        kwiclines(conc, 0, 1, '-1:s', '1:s', attrs='word')):
-                    for ctx in ['Left', 'Kwic', 'Right']:
-                        if l[ctx] and w[ctx] and l[ctx][0]['str'] \
-                                and w[ctx][0]['str']:
-                            for t1, t2 in zip(l[ctx][0]['str'].split(),
-                                    w[ctx][0]['str'].split()):
-                                if t1.lower() in translations[ltt]:
-                                    translations[ltt].add((
-                                            translations[ltt][t1.lower()][0],
-                                            t2.lower()))#x0.9?
-    for k in translations:
-        translations[k] = [x[1] for x in sorted(list(translations[k]), reverse=True)]
-    return (translations, toknum2words)
