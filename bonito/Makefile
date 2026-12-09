@@ -20,7 +20,7 @@ MANATEE_REGISTRY ?= /var/lib/manatee/registry
 SCRIPTS = bonito_clear_cache setupbonito
 BONITO_SOURCE_FILES := CGIPublisher.py version.py butils.py \
 		       corplib.py conclib.py conccgi.py usercgi.py daemonize.py \
-		       concsrv.py conccache.py pyconc.py jobrunner.py exportlib.py annotlib.py \
+		       concsrv.py conccache.py pyconc.py jobrunner.py exportlib.py \
 		       registration.py cql_checker.py __init__.py
 LICENCE = files/NOSKE_COPYING
 EXTRA_FILES := misc/bonito_clear_cache.cron misc/skejobserver.conf misc/htaccess misc/skejobserver.service run.cgi.in registration.cgi.in

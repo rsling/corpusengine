@@ -94,8 +94,6 @@
     "doc.file=A01"
    ],
    "hitlen": 1,
-   "linegroup": "_",
-   "linegroup_id": 0,
    "toknum": 120
   },
   {
@@ -169,8 +167,6 @@
     "doc.file=A01"
    ],
    "hitlen": 1,
-   "linegroup": "_",
-   "linegroup_id": 0,
    "toknum": 165
   },
   {
@@ -232,8 +228,6 @@
     "doc.file=A01"
    ],
    "hitlen": 1,
-   "linegroup": "_",
-   "linegroup_id": 0,
    "toknum": 222
   }
  ],

@@ -6,7 +6,6 @@ from butils import escape
 from cql_checker import is_full_cql
 
 class PyConc (manatee.Concordance):
-    selected_grps = []
 
     def __init__ (self, corp, action, params, sample_size=0, full_size=-1,
                   orig_corp=None):
@@ -24,10 +23,6 @@ class PyConc (manatee.Concordance):
         elif action == 'l':
             # load from a file
             manatee.Concordance.__init__ (self, corp, params)
-        elif action == 's':
-            # stored in _conc_dir
-            manatee.Concordance.__init__(self, corp,
-                    os.path.join(corp._conc_dir, params + '.conc'))
         elif action == 'w':
             # word sketch
             import wmap
@@ -56,36 +51,11 @@ class PyConc (manatee.Concordance):
             raise RuntimeError('Unknown action')
         self.orig_corp = orig_corp or corp
 
-    def command_g (self, options):
-        # sort according to linegroups
-        import annotlib
-        a = annotlib.Annotation(self.pycorp, self.pycorp.annotation_group)
-        annot = manatee.Concordance(self.pycorp,
-                os.path.join(self.pycorp._conc_dir, options) + '.conc')
-        lmap = a.get_labelmap(options)
-        annot.labelmap = lmap
-        self.set_linegroup_from_conc (annot)
-        lmap[0] = None
-        ids = manatee.IntVector(list(lmap.keys()))
-        strs = manatee.StrVector(list(map(annotlib.lngrp_sortstr, list(lmap.values()))))
-        self.linegroup_sort(ids, strs)
-
     def command_s (self, options):
         self.sort(options)
 
     def command_S (self, options):
         self.reverse ()
-
-    def command_L (self, options):
-        # filter by label
-        annotname, options = options.rsplit(' ', 1)
-        annot = manatee.Concordance(self.pycorp,
-                os.path.join(self.pycorp._conc_dir, annotname) + '.conc')
-        self.set_linegroup_from_conc (annot)
-        if options[0] == '-':
-            self.delete_linegroups (options[1:], True)
-        else:
-            self.delete_linegroups (options, False)
 
     def command_d (self, options):
         self.delete_lines (options)
@@ -291,32 +261,3 @@ class PyConc (manatee.Concordance):
                  'style': ' style="word-wrap: break-word; width: 5em;"'}] \
                + [{'n': statdesc.get(s,s), 's': s} for s in cbgrfns]
         return {'Head': head, 'Items': items}
-
-    def linegroup_info_select (self, selected_count=5):
-        ids = manatee.IntVector()
-        freqs = manatee.IntVector()
-        self.get_linegroup_stat (ids, freqs)
-        grps = [(f, i) for f,i in zip(freqs, ids) if i]
-        grps.sort()
-        grps = [i for f,i in grps[-5:]]
-        grps.sort()
-        self.selected_grps = [0] + grps
-        return self.selected_grps
-        
-    def linegroup_info_subset (self, conc):
-        #conc = manatee.Concordance (fstream)
-        conc.sync()
-        conc.set_linegroup_from_conc (self)
-        if not conc.size():
-            return 0, 0, [0]*(len(self.selected_grps)+1)
-        ids = manatee.IntVector()
-        freqs = manatee.IntVector()
-        conc.get_linegroup_stat (ids, freqs)
-        info = dict(list(zip(ids, freqs)))
-        if not info:
-            # no annotation
-            return 0, 0, [0]*(len(self.selected_grps)+1)
-        hist = [info.get(i,0) for i in self.selected_grps]
-        hist.append (conc.size() - sum(hist))
-        cnt, maxid = max(list(zip(freqs, ids)))
-        return maxid, (cnt/float(conc.size())), hist

@@ -79,8 +79,6 @@
     "doc#0"
    ],
    "hitlen": 2,
-   "linegroup": "_",
-   "linegroup_id": 0,
    "toknum": 516
   },
   {
@@ -151,8 +149,6 @@
     "doc#2"
    ],
    "hitlen": 2,
-   "linegroup": "_",
-   "linegroup_id": 0,
    "toknum": 1133
   },
   {
@@ -243,8 +239,6 @@
     "doc#2"
    ],
    "hitlen": 4,
-   "linegroup": "_",
-   "linegroup_id": 0,
    "toknum": 1243
   },
   {
@@ -318,8 +312,6 @@
     "doc#2"
    ],
    "hitlen": 2,
-   "linegroup": "_",
-   "linegroup_id": 0,
    "toknum": 1246
   },
   {
@@ -388,8 +380,6 @@
     "doc#8"
    ],
    "hitlen": 3,
-   "linegroup": "_",
-   "linegroup_id": 0,
    "toknum": 2557
   }
  ],

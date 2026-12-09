@@ -130,8 +130,6 @@ class UserCGI (CGIPublisher.CGIPublisher):
         if os.getenv('HTTP_X_TRENDS_MAX_SIZE'):
             self._trends_max_size = int(os.getenv(
                                           'HTTP_X_TRENDS_MAX_SIZE'))
-        self.annotation_group = os.getenv('HTTP_X_ANNOTATIONGROUP', '')\
-                or ('user_' + self._user)
         self._user_defaults (user)
 
     def reset_user_options(self, corpus=''):
@@ -310,7 +308,6 @@ class UserCGI (CGIPublisher.CGIPublisher):
                 'licence_type': '',
                 'administered_site_licences': [],
                 'tbl_templates': [],
-                'annotation_group': '',
                 'organisation': '',
                 'country': '',
                 'invoice_address': '',

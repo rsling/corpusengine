@@ -80,7 +80,6 @@ class BonitoCGI(WSEval, UserCGI):
     def _user_defaults(self, user):
         if user is not self._default_user:
             self.subcpath.append(self._data_dir + "/subcorp/%s" % user)
-        self._conc_dir = self._data_dir + "/conc/%s" % user
         self._wseval_dir = self._data_dir + "/wseval/%s" % user
 
     def abs_corpname (self, corpname):

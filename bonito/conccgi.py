@@ -12,7 +12,6 @@ import time
 import glob
 from collections import defaultdict
 from butils import *
-from annotlib import Annotation
 import cql_checker
 
 
@@ -170,8 +169,6 @@ class ConcCGI (UserCGI):
     obsolete_has_subcdef = False
     subcname = ''
     subcpath = []
-    _conc_dir = ''
-    annotation_group = ''
     _home_url = '../index.html'
     files_path = '..'
     css_prefix = ''
@@ -221,7 +218,6 @@ class ConcCGI (UserCGI):
     err_types_select = False
     _majorversionerr = []
     _minorversionerr = []
-    annotconc = ''
 
     # trends
     trends_re = ''
@@ -336,17 +332,6 @@ class ConcCGI (UserCGI):
             if self.cm.missing_subc_error:
                 self.usesubcorp = ''
                 raise RuntimeError(self.cm.missing_subc_error)
-            # XXX opravit poradne!
-            self._curr_corpus.annotation_group = self.annotation_group
-            if self.annotation_group:
-                if hasattr(self, "_annot_dir"):
-                    self._curr_corpus._conc_dir = os.path.join(self._annot_dir,
-                            self.annotation_group, self.corpname)
-                else:
-                    self._curr_corpus._conc_dir = os.path.join(self._conc_dir,
-                            'skema', self.annotation_group, self.corpname)
-            else:
-                self._curr_corpus._conc_dir = self._conc_dir
         return self._curr_corpus
 
     def _ensure_fsa (self, corplist, source, sourcetype):
@@ -564,33 +549,22 @@ class ConcCGI (UserCGI):
             return {'Lines': [], 'finished': 1, 'concsize': 0, 'fullsize': 0,
                     'asyn': 0, 'Desc': self.desc(conc)}
         conc.switch_aligned (os.path.basename(self.corpname))
-        labelmap = {}
         concordance_size_limit = 10 * self._wordlist_max_size
-        if self.annotconc:
-            if os.path.exists(self._storeconc_path() + '.conc'):
-                annot = self.get_stored_conc()
-                conc.set_linegroup_from_conc(annot)
-                labelmap = annot.labelmap
-            else:
-                self.annotconc = ''
-        elif self._wordlist_max_size > 0:
+        if self._wordlist_max_size > 0:
             if self.pagesize == 0:
                 self.pagesize = concordance_size_limit
             else:
                 self.pagesize = min(self.pagesize, concordance_size_limit)
 
         alignlist = [self.cm.get_Corpus(c) for c in self.align.split(',') if c]
-        out = self.call_function(conclib.kwicpage, (conc,), labelmap=labelmap,
+        out = self.call_function(conclib.kwicpage, (conc,),
                                  pagesize=self.pagesize,
                                  alignlist=alignlist,
                                  tbl_template=self.tbl_template,
                                  reflinks=self.reflinks)
         out['concordance_size_limit'] = concordance_size_limit
-        if self.annotconc:
-            out['Sort_idx'] = []
-        else:
-            out['Sort_idx'] = self.call_function (conclib.get_sort_idx, (conc,),
-                                                      enc=self.self_encoding())
+        out['Sort_idx'] = self.call_function (conclib.get_sort_idx, (conc,),
+                                              enc=self.self_encoding())
         out['righttoleft'] = self.righttoleft
         out['Aligned_rtl'] = [x.get_conf('RIGHTTOLEFT') == "1" for x in alignlist]
         out['numofcolls'] = conc.numofcolls()
@@ -2015,183 +1989,6 @@ class ConcCGI (UserCGI):
             return {'error': 'Parameter avattr is required'}
         return corplib.attr_vals(self.abs_corpname(self.corpname), avattr,
                 avpat, avmaxitems, avfrom, icase)
-
-    def annot_download(self):
-        "get list of all queries and labels"
-        # TODO: download also annotated concordances
-        return Annotation(self._corp(), self.annotation_group, self._user).download()
-
-    def annot_onto(self):
-        "get ontology hierarchy"
-        return Annotation(self._corp(), self.annotation_group, self._user).ontology()
-
-    def annot_list_path(self):
-        "list values at some position in JSON data"
-        # TODO: use annotlib.listing
-        raise NotImplementedError
-
-    def annot_query_labels(self, semtype=[], position=[]):
-        "query JSON data in labels"
-        return Annotation(self._corp(), self.annotation_group, self._user).browse_labels(semtype, position)
-
-    def annot_rename_query(self, qid=-1, new_queryname=""):
-        a = Annotation(self._corp(), self.annotation_group, self._user)
-        query = a.get_query_by_id(qid)
-        if query:
-            old_cpath = os.path.join(self._corp()._conc_dir, query['conc'] + '.conc')
-            new_cpath = os.path.join(self._corp()._conc_dir, new_queryname + '.conc')
-            if(a.conc2id(new_queryname) == -1 and not os.path.exists(new_cpath)):
-                ret = a.rename_query(qid, new_queryname)
-                os.rename(old_cpath, new_cpath)
-                return ret
-            return {'error': 'New name is already taken.'}
-        return {'error': 'Query not found.',  'qid': qid}
-
-    def annot_rename_labels(self, qid=-1, data=""):
-        "rename labels in batch"
-        a = Annotation(self._corp(), self.annotation_group, self._user)
-        return a.rename_labels(qid, data)
-
-    def annot_save_query(self, id=-1, status=""):
-        "save query"
-        a = Annotation(self._corp(), self.annotation_group, self._user)
-        # we can save potentially any JSON to a query (column attr)
-        return a.save_query(id, status)
-
-    def annot_save_label(self, qid=-1, lid=-1, data='{}', attr='{}'):
-        "save JSON data and JSON attr for query qid and label lid"
-        a = Annotation(self._corp(), self.annotation_group, self._user)
-        return a.save_label(qid, lid, data, attr)
-
-    def _storeconc_path(self):
-        "get absolute path to conc file without suffix"
-        return os.path.join(self._corp()._conc_dir, self.annotconc)
-
-    def get_stored_conc(self):
-        "load stored concordance with annotations"
-        conc = conclib.manatee.Concordance(self._corp(), self._storeconc_path() + '.conc')
-        a = Annotation(self._corp(), self.annotation_group, self._user)
-        conc.labelmap = a.get_labelmap(self.annotconc)
-        return conc
-
-    def storeconc (self, storeconcname=''):
-        "save concordance into .conc file for later annotation"
-        if self.concordance_query: self.process_concordance_query()
-        conc = self.call_function(conclib.get_conc, (self._corp(),), asyn=0)
-        self.annotconc = storeconcname
-        cpath = self._storeconc_path()
-        cdir = os.path.dirname(cpath)
-        if os.path.exists(cpath + '.conc'):
-            return {'stored': storeconcname, 'new': False}
-        if not os.path.isdir(cdir):
-            os.makedirs(cdir)
-        conc.save(cpath + '.conc')
-        if self.q[0].startswith('a'):
-            self.q[0] = self.q[0].split(',', 1)[1]
-        qq = ';'.join(self.q)
-        rq = [qi[1:] for qi in self.q if qi.startswith('r')]
-        ss = rq and int(rq[0]) or 0
-        a = Annotation(self._corp(), self.annotation_group, self._user)
-        resp = a.store_query(concname=storeconcname, queryname=storeconcname,
-                query=qq, size=conc.size(), sample=ss)
-        return {'stored': storeconcname, 'resp': resp, 'new': True}
-
-    def purge_annotations(self): # for testing purposes
-        "remove all stored concordances and the SQLite DB for the corpus"
-        from shutil import rmtree
-        try:
-            rmtree(self._corp()._conc_dir)
-            return {'message': 'All annotations have been deleted'}
-        except OSError as e:
-            return {'message': 'Failed to delete annotations'}
-
-    def delstored(self, annotconc=''):
-        cpath = self._storeconc_path()
-        a = Annotation(self._corp(), self.annotation_group, self._user)
-        do = a.del_conc(annotconc)
-        try:
-            os.unlink(cpath + '.conc')
-        except OSError:
-            pass
-        # remove also from cache
-        from conccache import del_from_map
-        subchash = getattr(self._corp(), 'subchash', None)
-        cache_dir = self._cache_dir + '/' + self.corpname + '/'
-        del_from_map(cache_dir, subchash, ('s' + annotconc,))
-        o = {}
-        o['message'] = 'Successfully removed'
-        o['skema'] = do.get('message', 'Query removed from DB')
-        o['removed'] = annotconc
-        return o
-
-    def _selectstored (self, annotconc):
-        if os.path.exists (self._storeconc_path() + '.conc'):
-            return True
-        return False
-
-    def storedconcs(self):
-        a = Annotation(self._corp(), self.annotation_group, self._user)
-        return a.queries()
-
-    def addlngroup(self, label=""):
-        if not label:
-            return {'error': 'Missing label'}
-        a = Annotation(self._corp(), self.annotation_group, self._user)
-        return a.add_label_for_query(self.annotconc, label)
-
-    def renlngroup(self, qid=-1, lid=-1, label=""):
-        "Rename label"
-        if -1 in [lid, qid] or not label:
-            return {'error': 'Missing label or query'}
-        a = Annotation(self._corp(), self.annotation_group, self._user)
-        return a.rename_label(qid, lid, label)
-
-    def dellngroup(self, lid=-1, qid=-1):
-        if lid == -1 or qid == -1:
-            return {'error': 'Missing label or query'}
-        a = Annotation(self._corp(), self.annotation_group, self._user)
-        return a.del_label(qid, lid)
-
-    def setlngroup(self, toknum='', group=0):
-        conc = self.get_stored_conc()
-        l = 0
-        for tn in set(toknum.strip().split()):
-            conc.set_linegroup_at_pos(int(tn), group)
-            l += 1
-        conc.save (self._storeconc_path() + '.conc', 1)
-        lab = conc.labelmap.get (group, group)
-        return {'label': lab, 'count': l}
-
-    def setlngroupglobally (self, group=0):
-        annot = self.get_stored_conc()
-        conc = self.call_function (conclib.get_conc, (self._corp(),))
-        conc.set_linegroup_from_conc (annot)
-        conc.set_linegroup_globally (group)
-        annot.set_linegroup_from_conc (conc)
-        annot.save (self._storeconc_path() + '.conc', 1)
-        lab = annot.labelmap.get (group, group)
-        return {'label': lab, 'count': conc.size()}
-
-    def lngroupinfo(self, annotconc=''):
-        a = Annotation(self._corp(), self.annotation_group, self._user)
-        conc = None if a.conn is None else self.get_stored_conc()
-        return a.labels(conc, query=annotconc)
-
-    minbootscore=0.5
-    minbootdiff=0.8
-    def bootstrap (self, annotconc='', minbootscore=0.5, minbootdiff=0.8):
-        import wsclust
-        annot = self.get_stored_conc()
-        ws = self.call_function (wsclust.WSCluster, ())
-        ws.build_pos2coll_map()
-        log = ws.bootstrap_conc (annot, minbootscore, minbootdiff)
-        annot.save (self._storeconc_path() + '.conc', 1)
-        del annot
-        self.q = ['s' + annotconc]
-        out = self.lngroupinfo (annotconc)
-        out['auto_annotated'] = len(log)
-        return out
-
 
     def fcs(self, operation='explain', version='', recordPacking='xml',
             extraRequestData='', query='', startRecord='', responsePosition='',

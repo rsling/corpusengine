@@ -3,7 +3,8 @@
 
 Each case in cases.json is one API request against the Susanne sample
 corpus. The JSON response is compared with the stored copy in expected/.
-The stored copies were recorded from unmodified upstream code, so a
+The stored copies were first recorded from unmodified upstream code and are
+updated only for intended changes, so a
 difference means that behaviour changed, intended or not.
 
     python3 tests/golden/run.py [--base-url URL] [--update] [NAME ...]

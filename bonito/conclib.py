@@ -40,7 +40,7 @@ def pos_ctxs (min_hitlen, max_hitlen, max_ctx=3):
 
 def kwicpage (conc, fromp=1, leftctx='40#', rightctx='40#', attrs='word',
               ctxattrs='word', refs='#', structs='p', pagesize=20,
-              labelmap={}, righttoleft=False, alignlist=[],
+              righttoleft=False, alignlist=[],
               tbl_template='none', hidenone=0, viewmode='kwic', reflinks=[]):
     try:
         fromp = int(fromp)
@@ -53,15 +53,15 @@ def kwicpage (conc, fromp=1, leftctx='40#', rightctx='40#', attrs='word',
     if not conc.orig_corp.get_conffile() in corps_with_colls:
         kwcl = kwiclines (conc, (fromp -1) * pagesize, fromp * pagesize,
                           '0', '0', 'word', '', refs, structs,
-                          labelmap, righttoleft, viewmode, reflinks)
+                          righttoleft, viewmode, reflinks)
     else:
         kwcl = kwiclines (conc, (fromp -1) * pagesize, fromp * pagesize,
                           leftctx, rightctx, attrs, ctxattrs, refs, structs,
-                          labelmap, righttoleft, viewmode, reflinks)
+                          righttoleft, viewmode, reflinks)
     out = {'Lines': kwcl}
     add_aligns(out, conc,(fromp -1) * pagesize, fromp * pagesize,
                leftctx, rightctx, attrs, ctxattrs, refs, structs,
-               labelmap, righttoleft, alignlist)
+               righttoleft, alignlist)
     if tbl_template != 'none':
         try:
             from tbl_settings import tbl_refs, tbl_structs
@@ -90,7 +90,7 @@ def kwicpage (conc, fromp=1, leftctx='40#', rightctx='40#', attrs='word',
 
 def add_aligns(result, conc, fromline, toline, leftctx='40#', rightctx='40#',
                attrs='word', ctxattrs='word', refs='#', structs='p',
-               labelmap={}, righttoleft=False, alignlist=[]):
+               righttoleft=False, alignlist=[]):
     if not alignlist: return
     al_lctx = leftctx.endswith('#') and '0' or leftctx
     al_rctx = rightctx.endswith('#') and '0' or rightctx
@@ -103,7 +103,7 @@ def add_aligns(result, conc, fromline, toline, leftctx='40#', rightctx='40#',
             conc.switch_aligned (al_corp.get_conffile())
             al_lines.append (kwiclines (conc, fromline, toline, leftctx,
                                         rightctx, attrs, ctxattrs, refs,
-                                        structs, labelmap,
+                                        structs,
                                         al_corp.get_conf('RIGHTTOLEFT') == '1'))
         else:
             conc.switch_aligned(conc.orig_corp.get_conffile())
@@ -111,7 +111,6 @@ def add_aligns(result, conc, fromline, toline, leftctx='40#', rightctx='40#',
             conc.switch_aligned (al_corp.get_conffile())
             al_lines.append (kwiclines (conc, fromline, toline, al_lctx,
                                         al_rctx, attrs, '', refs, structs,
-                                        labelmap,
                                         al_corp.get_conf('RIGHTTOLEFT') == '1'))
             for al_line in al_lines[-1]:
                 al_line['has_no_kwic'] = True
@@ -121,7 +120,7 @@ def add_aligns(result, conc, fromline, toline, leftctx='40#', rightctx='40#',
 
 def kwiclines (conc, fromline, toline, leftctx='40#', rightctx='40#',
                attrs='word', ctxattrs='word', refs='#', structs='p',
-               labelmap={}, righttoleft=False, viewmode='kwic', reflinks=[]):
+               righttoleft=False, viewmode='kwic', reflinks=[]):
     lines = []
     # TODO: should be probably refs and refs.count(',') + 1 or 0
     refslen = refs.count(',') + 1
@@ -139,11 +138,7 @@ def kwiclines (conc, fromline, toline, leftctx='40#', rightctx='40#',
 
     kl = manatee.KWICLines (conc.corp(), conc.RS (True, fromline, toline),
                             leftctx, rightctx, attrs, ctxattrs, structs, refs)
-    labelmap = labelmap.copy()
-    labelmap[0] = '_'
     while kl.nextline():
-        linegroup = kl.get_linegroup() or 0
-        linegroup = labelmap.get(linegroup, '_')
         leftwords = tokens2strclass (kl.get_left())
         rightwords = tokens2strclass (kl.get_right())
         kwicwords = tokens2strclass (kl.get_kwic())
@@ -189,22 +184,8 @@ def kwiclines (conc, fromline, toline, leftctx='40#', rightctx='40#',
                        'Kwic': kwicwords,
                        rightlabel: rightwords,
                        'Links': links,
-                       'linegroup': linegroup,
-                       'linegroup_id': kl.get_linegroup() or 0
                        })
     return lines
-
-
-def strkwiclines (conc, fromline, toline=None, leftctx='40#', rightctx='40#'):
-    def tokens2str (tokens):
-        return ''.join ([tokens[i] for i in range(0, len(tokens), 2)])
-    toline = toline or fromline +1
-    kl = manatee.KWICLines (conc.corp(), conc.RS (True, fromline, toline),
-                            leftctx, rightctx, 'word', 'word','','')
-    return [{'left': tokens2str (kl.get_left()),
-             'kwic': tokens2str (kl.get_kwic()),
-             'right': tokens2str (kl.get_right())}
-            for line in range (fromline, toline) if kl.nextline ()]
 
 
 def get_sort_idx (conc, q=[], pagesize=20, enc='latin1'):
@@ -387,7 +368,7 @@ def get_conc (corp, minsize=None, q=[], fromp=0, pagesize=0, asyn=0, save=0, \
     for act in range(toprocess, len(q)):
         command = q[act][0]
         getattr (conc, 'command_' + command) (q[act][1:]) # call command_*(query) from pyconc
-        if command in 'gaLE':# user specific/volatile actions, cannot save
+        if command == 'a':# user specific/volatile actions, cannot save
             save = 0
         if save:
             cachefile, pidfile, server = add_to_map (_cache_dir, pid_dir,
@@ -402,7 +383,6 @@ def get_conc (corp, minsize=None, q=[], fromp=0, pagesize=0, asyn=0, save=0, \
 def get_conc_desc (q=[], _cache_dir='cache', corpname='', subchash=None):
     desctext = {'q': 'Query',
                 'a': 'Query',
-                'L': 'Label filter',
                 'R': 'Query',
                 'r': 'Random sample',
                 's': 'Sort',
@@ -418,7 +398,6 @@ def get_conc_desc (q=[], _cache_dir='cache', corpname='', subchash=None):
                 't': 'Term',
                 'x': 'Switch KWIC',
                 'X': 'Filter by aligned corpus',
-                'g': 'Sort labels',
                 }
     forms = {'q': ('first_form', 'cql'),
              'a': ('first_form', 'cql'),

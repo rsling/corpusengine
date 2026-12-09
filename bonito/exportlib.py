@@ -151,9 +151,6 @@ def txt(methodname, data, outf, nl, params):
         return
     if methodname == 'concordance':
         def printl(l):
-            if params.get('annotconc'):
-                linegroup =  l['linegroup'] if l.get('linegroup', '_') != '_' else ''
-                outf.write("#%s " % linegroup)
             if params.get('refs'):
                 outf.write('%s | ' % t(','.join(l.get('Refs', []))))
             outf.write(' '.join([t(scoll(x)) for x in l['Left']]) + ' ')
@@ -165,8 +162,6 @@ def txt(methodname, data, outf, nl, params):
             outf.write(' ')
             outf.write(' '.join([t(scoll(x)) for x in l['Right']]) + ' ')
 
-        if params.get('annotconc'):
-            outf.write('Label,')
         if params.get('refs'):
             outf.write('Reference,')
         outf.write('Sentence')
@@ -331,9 +326,6 @@ def csv(methodname, data, outf, nl, params):
     elif methodname == 'concordance':
         def printl(l):
             delimiter = '","' if params.get('viewmode') == 'kwic' else ' '
-            if params.get('annotconc'):
-                linegroup = l['linegroup'] if l.get('linegroup', '_') != '_' else ''
-                outf.write('"' + t(linegroup) + '",')
             if data.get('righttoleft', False):
                 l['Left'], l['Right'] = l['Right'], l['Left']
             outf.write('"%s",' % c(','.join(line.get('Refs', []))))
@@ -347,8 +339,6 @@ def csv(methodname, data, outf, nl, params):
             if data.get('righttoleft', False):
                 outf.write(LTR)
 
-        if params.get('annotconc'):
-            outf.write('"Label",')
         if params.get('viewmode') == 'kwic':
             outf.write('"Reference","Left","KWIC","Right"')
             outf.write(nl)
@@ -596,9 +586,6 @@ def xlsx(methodname, data, outf, nl, params):
     elif methodname == 'concordance':
         def printl(l):
             value_list = []
-            if params.get('annotconc'):
-                linegroup = l['linegroup'] if l.get('linegroup', '_') != '_' else ''
-                value_list.append(linegroup)
             value_list.append(','.join(l.get('Refs', [])))
             left = ' '.join([scoll(x) for x in l['Left']])
             kwic = ' '.join([s(x) for x in l['Kwic']])
@@ -610,12 +597,9 @@ def xlsx(methodname, data, outf, nl, params):
             else:
                 value_list.append('{} {} {}'.format(left, kwic, right))
 
-
             return value_list
 
         head_list = []
-        if params.get('annotconc'):
-            head_list.append('Label')
         head_list.append('Reference')
         if params.get('viewmode') == 'kwic':
             head_list += ['Left', 'Kwic', 'Right']
@@ -1036,10 +1020,7 @@ def xml(methodname, data, outf, nl, params):
             outf.write('<concordance>' + nl)
 
             def printl(ln, l):
-                outf.write('  <line refs="{0}" num="{1}" label="{2}"'.format(n(','.join(l.get('Refs', []))),
-                                                                                 ln,
-                                                                                 n(l.get('linegroup', '_'))))
-                outf.write('>' + nl)
+                outf.write('  <line refs="{0}" num="{1}">'.format(n(','.join(l.get('Refs', []))), ln) + nl)
 
                 left = ' '.join([n(scoll(x)) for x in l['Left']])
                 kwic = ' '.join([n(s(x)) for x in l['Kwic']])

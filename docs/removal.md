@@ -3,8 +3,8 @@
 Decided on 2026-12-09: the Crystal web interface is dropped, and with it
 annotation, parallel concordance, Wikipedia lookups and anything that serves
 lexicography only. This list marks what that makes dead in Bonito
-(bonito-open 5.87.9). Removed so far: gdex (see below). Everything else
-listed here is still in place.
+(bonito-open 5.87.9). What has been removed is listed under "Removed";
+the "Remove" table holds what is still in place.
 
 Classification is based on method names, imports, docstrings and the first
 lines of each method, not on a line-by-line reading. Each removal must keep
@@ -16,12 +16,6 @@ Line counts are approximate method lengths in `bonito/conccgi.py`.
 
 | What | Where | Lines | Why |
 |---|---|---|---|
-| Annotation | `annot_download`, `annot_onto`, `annot_list_path`, `annot_query_labels`, `annot_rename_query`, `annot_rename_labels`, `annot_save_query`, `annot_save_label`, `purge_annotations` | 60 | annotation is out |
-| | `annotlib.py` (whole file) | 510 | |
-| | `HTTP_X_ANNOTATIONGROUP` handling in `usercgi.py` | few | |
-| Stored concordances | `storeconc`, `get_stored_conc`, `storedconcs`, `delstored` | 57 | exist only to feed annotation; query history replaces them |
-| Line groups | `addlngroup`, `renlngroup`, `dellngroup`, `setlngroup`, `setlngroupglobally`, `lngroupinfo` | 46 | manual labelling of lines, part of annotation |
-| Sketch clustering | `bootstrap` | 14 | imports `wsclust`, not shipped |
 | Parallel corpora | `translate_words`, `translate_kwic`, `bidict`, `biterms` | 96 | parallel concordance is out; `bidict` imports `translate`, not shipped |
 | | `translate_words`, `translate_kwic` in `conclib.py`; `add_aligns` and aligned-corpus arguments in `kwicpage` | about 60 | |
 | | `tmx` export in `exportlib.py` | 45 | translation-memory format |
@@ -38,7 +32,29 @@ Line counts are approximate method lengths in `bonito/conccgi.py`.
 | Old HTML helpers | blocks marked "TODO remove when moved to crystal" in `pyconc.py`; `mlsortx` ("obsolete") | about 60 | leftovers of the pre-Crystal interface |
 | `WSEval` fallback | `run.cgi.in` | few | tries to import a module that is not shipped |
 
-Total: roughly 1,700 of Bonito's 9,000 lines.
+Total at the start: roughly 1,700 of Bonito's 9,000 lines.
+
+## Removed
+
+**Annotation, stored concordances, line groups, sketch clustering.** One
+commit, because all of them go through the `Annotation` class and the
+stored `.conc` files:
+
+- `annotlib.py`; the `annot_*` methods, `purge_annotations`, `storeconc`,
+  `get_stored_conc`, `storedconcs`, `delstored`, the `*lngroup*` methods,
+  `lngroupinfo` and `bootstrap` in `conccgi.py`, with the `annotconc`,
+  `annotation_group` and `_conc_dir` settings;
+- in `pyconc.py` the concordance source `s` (load a stored concordance),
+  the operations `g` (sort by label) and `L` (filter by label), and the
+  unused `linegroup_info_select` and `linegroup_info_subset`;
+- the `labelmap` arguments in `conclib.py`, the "Label" columns in
+  `exportlib.py`, `HTTP_X_ANNOTATIONGROUP` in `usercgi.py`;
+- `strkwiclines` in `conclib.py`, unused since gdex went.
+
+Changes in behaviour: concordance lines no longer carry the `linegroup` and
+`linegroup_id` keys (always `"_"` and `0` in the golden tests); the XML
+export of a concordance loses the `label` attribute of `<line>`; the
+operations `s<name>`, `g` and `L` now give an error.
 
 ## Decided on 2026-12-09 (second round)
 
