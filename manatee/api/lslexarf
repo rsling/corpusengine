@@ -1,11 +1,21 @@
 #!/usr/bin/python3
 # Copyright 2007-2015  Pavel Rychly
+"""List the lexicon of an attribute with frequencies and ARF.
+
+Usage: lslexarf CORPNAME ATTRNAME
+
+Print one line per value of attribute ATTRNAME of corpus CORPNAME: lexicon
+ID, value, frequency and average reduced frequency (ARF), separated by
+tabs. A structure attribute (STRUCT.ATTR) is opened as an attribute of the
+structure, so its positions are structure numbers, not token positions.
+"""
 from __future__ import print_function
 from __future__ import unicode_literals
 
 import manatee
 
 def list_lex_with_ARF (attr):
+    """Print ID, value, frequency and ARF of every ID of PosAttr `attr`."""
     size = attr.size()
     for i in range (0, attr.id_range()):
         f = attr.freq(i)

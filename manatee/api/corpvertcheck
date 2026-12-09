@@ -1,4 +1,19 @@
 #!/usr/bin/python3
+"""Check that a corpus's vertical file matches its attribute list.
+
+Usage: corpvertcheck CORPUS
+
+CORPUS is a corpus name or the path of its configuration (registry) file
+(the last argument is used). Take the first ten lines of the VERTICAL file,
+or of the output of the VERTICAL command if VERTICAL starts with "|"
+(timeout 60 s), and compare the number of tab-separated columns of each
+token line with the number of non-dynamic attributes in ATTRLIST. Messages
+go to stderr; only the first mismatching line is reported, as a warning.
+
+Exit status: 0 if the check ran (also with a column mismatch) and for
+virtual corpora, which are skipped; 1 for usage errors and a missing,
+failing or empty vertical source; 2 if the configuration cannot be loaded.
+"""
 import sys
 import os
 import subprocess

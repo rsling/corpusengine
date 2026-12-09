@@ -1,6 +1,17 @@
 #!/bin/bash
+# Builds the finite-state automaton (FSA) of a lexicon.
+#
+# Usage: lex2fsa [-n] PREFIX
+#   PREFIX  path of the lexicon files without extension, e.g.
+#           CORPUSPATH/word for CORPUSPATH/word.lex
+#   -n      do not create the .lex.isrt file
+#
+# Lists the lexicon strings in sorted order (lslex -S), builds an FSA from
+# them with mkfsa and writes it to PREFIX.fsa; then runs mkisrt, which
+# writes PREFIX.lex.isrt, the inverse of the sort order in PREFIX.lex.srt.
 set -euo pipefail
 
+# Prints the usage message and exits with status 2.
 usage()
 {
 	echo "Usage: $0 [-n] PREFIX_TO_LEX_PATH";

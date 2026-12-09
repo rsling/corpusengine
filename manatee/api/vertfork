@@ -1,6 +1,30 @@
 #!/usr/bin/python3
 # -*- coding: utf-8 -*-
 # Copyright 2012-2017  Vít Suchomel, Miloš Jakubíček
+"""Run several instances of a vertical-file filter in parallel.
+
+Usage: vertfork [OPTIONS] MULTI_FACTOR SUBPROGRAM [ARGS ...] < IN > OUT
+
+Split the vertical file on stdin into chunks that each start at an opening
+tag of the input structure (-t), and feed them to MULTI_FACTOR concurrently
+running instances of SUBPROGRAM. Their output is split at the output
+structure tag (-T) and written to stdout as it arrives, so the order of
+the structures is not preserved. An instance that exits is replaced by a
+new one while input remains. In the subprogram's arguments, @IN and @OUT
+are replaced by named pipes in /tmp for its input and output (otherwise
+its stdin and stdout are used), and @JOBID by the instance number (0 to
+MULTI_FACTOR - 1).
+
+Options:
+    -t TAG      input structure tag (default "doc")
+    -T TAG      output structure tag (default "doc")
+    -m N        send at most N structures to one instance (default 0:
+                unlimited)
+    -b N        read buffer size in bytes (default 16 MiB)
+    -l DIR      write the stderr of instance N to DIR/N.err
+    -v          print progress messages to stderr
+    -h, --help  print the usage text
+"""
 from __future__ import unicode_literals
 from __future__ import print_function
 
@@ -20,9 +44,13 @@ except AttributeError: binary_stdout = sys.stdout
 
 import re
 def read_big_structures(fp, structure_tag, buffer_size=10000000):
-    """
-    Returns an iterator over structures in a vertical file, represented as
-    a file-like object. The contents of each structure are returned as string.
+    """Split a vertical file into chunks, one per structure.
+
+    Read the binary file object `fp` in blocks of `buffer_size` bytes and
+    yield bytes chunks that each start at a line beginning with an opening
+    tag of `structure_tag` and extend up to the next such line (closing
+    tags are not considered). Data before the first opening tag is dropped;
+    input without any such tag is yielded as one chunk.
     """
     # TODO: take ending tags into account
     structure_start_re = re.compile(('^<%s[ >]' % structure_tag).encode("utf-8"), re.M)
@@ -57,6 +85,7 @@ QUEUE_WAIT_DELAY = 1.0
 SUBPROC_CHECK_DELAY = 1.0
 
 def usage():
+    """Print the usage text to stderr."""
     print("""Usage: %(progname)s [OPTIONS] MULTI_FACTOR SUBPROGRAM < XML_INPUT
 
 Runs multiple instances of a xml (vertical) processing program concurrently.
@@ -98,7 +127,29 @@ Example with explicit input and output files:
     }, file=sys.stderr)
 
 class SubprocessHandler():
+    """One running instance of the subprogram with its I/O threads.
+
+    A writer thread takes structures from the shared input queue and sends
+    them to the instance; a reader thread splits the instance's output into
+    structures and appends them to the shared output queue. Named pipes
+    created for @IN and @OUT are removed by these threads when they finish.
+    """
+
     def __init__(self, sub_id, sub_args, in_queue, out_queue, max_docs_per_subprocess, struct_out_tag, struct_buf_size, verbose, logdir):
+        """Start the instance and its writer and reader threads.
+
+        Args:
+            sub_id: instance number, used for @JOBID, pipe and log names.
+            sub_args: subprogram command line (list of arguments).
+            in_queue: deque of input structures (bytes), shared.
+            out_queue: deque for output structures (bytes), shared.
+            max_docs_per_subprocess: maximum number of structures to send
+                to this instance, 0 for no limit.
+            struct_out_tag: structure tag at which the output is split.
+            struct_buf_size: buffer size for the pipes and for reading.
+            verbose: print progress messages to stderr.
+            logdir: directory for the instance's stderr log, or None.
+        """
         self._id = sub_id
         self._stop = False
         self._max_docs_per_subprocess = max_docs_per_subprocess
@@ -154,18 +205,27 @@ class SubprocessHandler():
         self._thread_r.start()
         
     def sub_poll(self):
+        """Return the instance's exit status, or None while it runs."""
         return self._subproc.poll()
 
     def stop_writing(self):
+        """Let the writer thread finish once the input queue is empty."""
         self._stop = True
         self._thread_w.join()
     
     def stop_reading(self):
+        """Wait for the instance to exit and the reader thread to finish."""
         self._subproc.wait()
         self._thread_r.join()
 
     #send input data to the subprocess
     def _write(self, queue):
+        """Writer thread: send structures from `queue` to the instance.
+
+        Stops after max_docs_per_subprocess structures, or when the queue
+        is empty and stop_writing has been called; then closes the
+        instance's input.
+        """
         if self._use_stdin:
             fd = self._subproc.stdin
         else:
@@ -184,6 +244,11 @@ class SubprocessHandler():
 
     #receive output data from the subprocess
     def _read(self, queue):
+        """Reader thread: append the instance's output structures to `queue`.
+
+        Waits until at least one structure has been sent (or writing has
+        been stopped) and reads nothing if none was sent.
+        """
         if self._use_stdout:
             fd = self._subproc.stdout
         else:
@@ -203,6 +268,10 @@ class SubprocessHandler():
 
 #print out the output from all subprocesses
 def out_writer(queue, stop):
+    """Output thread: write chunks from `queue` to stdout.
+
+    Runs until the queue is empty and `stop[0]` is true.
+    """
     while True:
         try:
             binary_stdout.write(queue.popleft())
@@ -213,6 +282,15 @@ def out_writer(queue, stop):
 
 #start subprocesses if needed
 def subproc_starter(subproc_handlers, multi_factor, subcall_args, in_queue, out_queue, max_docs_per_subprocess, struct_out_tag, struct_buf_size, stop, verbose, logdir):
+    """Starter thread: keep `multi_factor` instances running.
+
+    Every SUBPROC_CHECK_DELAY seconds, start a new SubprocessHandler for
+    each slot of the dict `subproc_handlers` (instance number to handler)
+    that has no handler or whose instance has exited, as long as
+    `in_queue` is not empty. A non-zero exit status is reported on stderr.
+    Runs until `stop[0]` is true. The other arguments are passed to
+    SubprocessHandler.
+    """
     while True:
         for i in range(0, multi_factor):
             start_new_subprocess = True
@@ -239,6 +317,13 @@ def vertfork(
         struct_buf_size=DEFAULT_STRUCT_BUF_SIZE,
         verbose=False,
         logdir=None):
+    """Process stdin with parallel subprogram instances, output to stdout.
+
+    Reads structures from stdin into an input queue (holding at most about
+    MAX_STRUCTS_IN_QUEUE of them), waits until all have been taken, then
+    stops the instances and threads. See the module docstring for the
+    meaning of the arguments; `subcall_args` is the subprogram command line.
+    """
     #init
     in_queue = deque()
     out_queue = deque()
@@ -275,6 +360,7 @@ def vertfork(
     out_thread.join()
 
 def main():
+    """Parse the command line and run vertfork; exit 2 on usage errors."""
     try:
         opts, args = getopt.getopt(sys.argv[1:], 'm:t:T:b:l:vh', ['help'])
     except getopt.GetoptError as err:

@@ -1,4 +1,13 @@
 #!/usr/bin/python3
+"""Create the inverse sort index of a lexicon.
+
+Usage: mkisrt PATH_TO_LEX_PREFIX
+
+Read PREFIX.lex.srt, which lists the lexicon IDs in the sort order of their
+strings (32-bit integers), and write its inverse permutation to
+PREFIX.lex.isrt: for each ID, its index in the sort order. The .isrt file
+is used together with the FSA lexicon (see lex2fsa).
+"""
 
 import os, array, sys
 

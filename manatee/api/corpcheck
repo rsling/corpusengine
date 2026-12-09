@@ -1,4 +1,11 @@
 #!/bin/bash
+# Checks the corpus configuration and the compiled data of a corpus.
+#
+# Usage: corpcheck CORPUS
+#   CORPUS  corpus name or path of its corpus configuration (registry) file
+#
+# Runs corpconfcheck and then corpdatacheck on CORPUS; their reports go to
+# stdout and stderr.
 
 echo "Checking corpus $1:"
 echo " * registry file"

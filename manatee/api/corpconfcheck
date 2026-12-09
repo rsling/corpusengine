@@ -1,4 +1,33 @@
 #!/usr/bin/python3
+"""Check a corpus configuration (registry) file for mistakes.
+
+Usage: corpconfcheck [--chroot DIR] [--level WARNING|ERROR] CORPNAME
+
+CORPNAME is a corpus name or the path of its configuration file. The
+configuration is loaded with manatee.loadCorpInfo (with defaults) and
+checked without opening the corpus data. Findings are logged to stderr as
+ERROR or WARNING, in three groups:
+
+- serious mistakes: referenced files (WSDEF, WSHIST, SUBCDEF,
+  GDEXDEFAULTCONF) that do not exist, ALIGNED corpora that are missing or
+  not aligned back, unsupported locales, MULTISEP longer than one byte,
+  SUBCORPATTRS not in STRUCTATTRLIST, malformed WPOSLIST, LPOSLIST and
+  WSPOSLIST, missing ENCODING, LANGUAGE, TAGSETDOC, DOCSTRUCTURE;
+- bad style: file name, missing INFO, INFOHREF or MAINTAINER address,
+  missing derived attributes (lc, lempos, URL parts) and SUBCORPATTRS
+  entries, SHORTREF items that do not exist;
+- regression tests for known configuration errors (lemma from lempos_lc,
+  "lowercase" instead of "utf8lowercase" in UTF-8 corpora, and others).
+
+TAGSETDOC and INFOHREF are fetched over the network (timeout 3 s).
+
+Options:
+    --chroot DIR  prefix prepended to file paths when checking existence.
+    --level       lowest level of messages to print (default WARNING).
+
+Exit status: 0 without errors, 1 if an error was found, 2 if the
+configuration cannot be loaded.
+"""
 import sys
 import re
 import os
@@ -13,14 +42,27 @@ log = logging.getLogger("corpconfcheck")
 logging.basicConfig(format='%(levelname)s: %(message)s')
 
 def error(msg):
+    """Log `msg` as an error and set the exit status `ec` to 1."""
     global ec
     log.error(msg)
     ec = 1
 
 def warning(msg):
+    """Log `msg` as a warning."""
     log.warning(msg)
 
 def parse_poslist(poslist):
+    """Parse a part-of-speech list option such as WPOSLIST or LPOSLIST.
+
+    The first character of `poslist` is the separator; the rest is a
+    sequence of label and value pairs, e.g. ",noun,N.*,verb,V.*".
+
+    Returns:
+        List of [label, value] pairs; empty list for an empty option.
+
+    Raises:
+        ValueError: odd number of items or an empty item.
+    """
     if not poslist:
         return []
     sep = poslist[0]
@@ -32,6 +74,10 @@ def parse_poslist(poslist):
     return [parts[i:i+2] for i in range(0, len(parts), 2)]
 
 def check_locale(l):
+    """Return whether locale `l` is available on this system.
+
+    Side effect: on success the process's LC_MONETARY is set to `l`.
+    """
     try:
         locale._setlocale(locale.LC_MONETARY, l)
     except locale.Error:

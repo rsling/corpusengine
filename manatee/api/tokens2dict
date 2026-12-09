@@ -1,5 +1,20 @@
 #!/usr/bin/python3
 # Copyright (c) 2015  Vojtech Kovar, Milos Jakubicek
+"""Build a bilingual dictionary from aligned token co-occurrence counts.
+
+Usage: tokens2dict SRC_CORPUS DST_CORPUS SRC_ATTR DST_ATTR < COUNTS
+
+Last step of mkbidict. Input on stdin: lines "SRC_ID<TAB>DST_ID<TAB>COUNT"
+sorted by SRC_ID, giving how often two lexicon IDs of SRC_ATTR and DST_ATTR
+occur in aligned segments (lsbgr output of the bigrams that par2tokens
+produces). The single frequencies are read from the files that par2tokens
+writes, SRC_PATH/SRC_ATTR.align.DST_NAME.frq and
+DST_PATH/DST_ATTR.align.SRC_NAME.frq.
+
+Output on stdout (UTF-8): for each source value a line "~ VALUE", followed
+by at most 10 translation candidates "VALUE<TAB>LOGDICE<TAB>COUNT", best
+logDice first. Progress goes to stderr.
+"""
 from __future__ import print_function
 from __future__ import unicode_literals
 
@@ -10,6 +25,16 @@ try: binary_stdout = sys.stdout.buffer
 except AttributeError: binary_stdout = sys.stdout
 
 def write_pcdict (attr1, attr2, freqsf1, freqsf2):
+    """Read co-occurrence counts from stdin and write the dictionary.
+
+    Candidates are ranked by logDice, 14 + log2(2 * f(x,y) / (f(x) + f(y))).
+    The single frequencies f(x) and f(y) are read from the module-level
+    arrays freqs1 and freqs2, not from the arguments freqsf1 and freqsf2.
+
+    Args:
+        attr1: source PosAttr, used to print source values.
+        attr2: target PosAttr, used to print translation values.
+    """
     print('processing sorted data and writing lexicon ...', file=sys.stderr)
     oldx = None
     translations = []

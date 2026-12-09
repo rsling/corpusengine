@@ -1,14 +1,73 @@
 #!/bin/bash -e
 # Copyright 2007-2025  Jan Pomikalek, Milos Jakubicek
 
+# Compiles a corpus and its derived data from its corpus configuration
+# (registry) file and vertical file.
+#
+# Usage: compilecorp [OPTIONS] CORPUS [FILENAME]
+#   CORPUS    corpus name or path of its corpus configuration file; PATH
+#             must be set
+#   FILENAME  vertical file, "-" for stdin; default: VERTICAL of CORPUS
+#             (see doc/vertical.txt), else stdin. With --parallel it is
+#             ignored and VERTICAL is read. For a compiled corpus it is an
+#             error without --recompile-corpus.
+#
+# Options:
+#   --recompile-corpus      delete the data in PATH (except PATH/log) and
+#                           compile everything again; implies
+#                           --recompile-sizes
+#   --recompile-sizes, --recompile-subcorpora, --recompile-align,
+#   --recompile-bidicts     recompile that component even if it exists
+#   --no-sizes, --no-subcorpora, --no-align, --no-alignsizes, --no-check
+#                           skip that component (--no-align implies
+#                           --no-alignsizes; --no-check skips corpcheck)
+#   --do-bidicts            also compile bilingual dictionaries (mkbidict)
+#   --parallel[=N]          use N parallel jobs (default: number of CPUs);
+#                           needs GNU Parallel and about twice the data
+#                           size in TMPDIR
+#   --no-parallel           compile in one process (the default)
+#   --lexicon-cache=BYTES   memory limit for the lexicon caches of encodevert
+#   -h, --help              print the usage text
+# The options for word sketches, terms, thesaurus, histograms, longest
+# commonest match, bilingual terminology and trends (--recompile-sketches,
+# --no-terms, --do-truecase-terms, ...) are accepted, but these steps are
+# always skipped: NO_SKE is set unconditionally, and their tools (genws,
+# genterms, mkthes, ...) belong to Sketch Engine.
+#
+# Steps, each skipped if its output exists (unless recompiling):
+#   corpus:     if PATH/WORD.lex is missing (WORD: the attribute "word" or
+#               DEFAULTATTR), mkvirt for a VIRTUAL corpus, else encodevert
+#               (parencodevert with --parallel); then mkstats arf, docf and
+#               aldf (and star:f if STARATTR is set) for each attribute of
+#               ATTRLIST, and mktokencov
+#   sizes:      mksizes, writing PATH/sizes
+#   subcorpora: mksubc for the subcorpus definitions of SUBCDEF into
+#               SUBCBASE, with frq, arf, docf and aldf statistics
+#   alignment:  mkalign for each pair of ALIGNDEF and ALIGNED entries,
+#               writing PATH/align.ALIGNEDCORPUS; an ALIGNDEF entry starting
+#               with "|" is a command whose output is the alignment
+#   bidicts:    with --do-bidicts, mkbidict on BIDICTATTR for each corpus of
+#               ALIGNED that is compiled
+# Finally it warns about temporary files (with "#" in their names) left in
+# PATH and runs corpcheck.
+#
+# Output: the corpus data in PATH and SUBCBASE. All messages, including the
+# stderr of the steps, go to stdout and to the log file
+# PATH/log/compilecorp_YYYY-MM-DD_HHMM.log. A failing command stops the
+# script with its exit status.
+
 set -o pipefail
 set -o errtrace
 
+# Prints its arguments to stderr.
 eecho() {
     echo "$@" >&2
 }
 
 CURRTIME="eval date '+[%Y%m%d-%H:%M:%S]'"
+# Prints a shell command line that runs the command given as arguments with
+# `set -euo pipefail` between timestamped begin and end messages on stderr
+# (a job for GNU Parallel).
 parcmd() {
     echo "set -euo pipefail; \
           echo \`$CURRTIME\` === parallel output and job begin for cmd: $@ >&2; \
@@ -16,6 +75,12 @@ parcmd() {
           echo \`$CURRTIME\` === output and job end >&2"
 }
 
+# Checks that a program is in PATH.
+#   $1  program name
+#   $2  hint appended to the error message (optional)
+#   $3  name of a fallback program, only mentioned in the message (optional)
+# Returns 0 if the program is found or a fallback is given; otherwise prints
+# an error to stderr and returns 1.
 checkprogram()
 {
     PROGRAM="$1"
@@ -35,6 +100,8 @@ checkprogram()
     fi
 }
 
+# Splits the string $1 at the separator $2 into the array variable named $3
+# (despite its name).
 array_implode(){
     saveIFS=$IFS
     IFS="$2"
@@ -46,6 +113,10 @@ trap 'traperror $? $LINENO $BASH_LINENO "$BASH_COMMAND" $(printf "::%s" ${FUNCNA
 
 # thanks to Hilario J. Montoliu <hmontoliu@gmail.com>, traperror licenced under GPLv2 or later.
 # http://stackoverflow.com/questions/6928946/mysterious-lineno-in-bash-trap-err
+# ERR trap handler: prints the failed command, its exit status, line and
+# function stack to stderr, then calls cleanuplog, which exits.
+#   $1  exit status   $2  line number   $3  line of the calling function
+#   $4  command       $5  function stack, "::"-separated
 traperror () 
 {
     local err=$1 # error status
@@ -68,6 +139,9 @@ traperror ()
     cleanuplog $err
 }
 
+# Moves the temporary log file to the corpus log file whose path main has
+# stored in $LOGFILEPATH (if it got that far), removes the temporary files
+# and exits with status $1.
 cleanuplog()
 {
     if [ -f "$LOGFILEPATH" ]; then
@@ -82,6 +156,9 @@ cleanuplog()
     exit $1
 }
 
+# Parses the options, checks the needed programs, reads the corpus
+# configuration and runs the compilation steps described at the top.
+# Arguments: the script's command line. Returns non-zero on usage errors.
 main() 
 {
     CPUS=1

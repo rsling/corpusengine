@@ -1,5 +1,26 @@
 #!/usr/bin/python3
 #  Copyright (c) 2008-2020  Pavel Rychly, Milos Jakubicek
+"""Compile frequency statistics of a corpus attribute.
+
+Usage: mkstats [-f] CORPNAME ATTR STAT [SUBCORP_FILE]
+
+Compute statistics STAT for attribute ATTR of corpus CORPNAME, or of the
+subcorpus in SUBCORP_FILE (.subc), and store them next to the attribute
+(for a subcorpus, under its SUBCPATH). STAT is one of:
+
+    frq      frequency of each value
+    arf      average reduced frequency (frq is compiled first if missing)
+    docf     document frequency, counted in DOCSTRUCTURE structures
+    fid      value IDs sorted by descending frequency (ATTR.fid)
+    aldf     average logarithmic distance frequency
+    star:f   star rating: average of the DOCSTRUCTURE attribute STARATTR
+    token:l  tokens covered by each value of a structure attribute
+             (STRUCT.ATTR), computed by mktokencov
+
+Statistics that already exist are skipped unless -f is given. Progress and
+error messages go to stderr; a wrong STAT prints the usage and exits with
+status 1.
+"""
 
 import sys, os, array, manatee, subprocess
 
@@ -14,12 +35,20 @@ except:
 stat_names = ["frq", "arf", "docf", "fid", "aldf", "star:f", "token:l"]
 
 def open_corpus():
+    """Open the corpus from the command line, or its subcorpus if given."""
     corp = manatee.Corpus(sys.argv[1])
     if sys.argv[4:]:
         corp = manatee.SubCorpus (corp, sys.argv[4])
     return corp
 
 def is_compiled (corp, attr, method):
+    """Return whether statistics `method` of `attr` already exist.
+
+    `attr` is an attribute name, an n-gram file name ending in ".ngr", or
+    one of the pseudo-attributes WSCOLLOC (word sketch collocations) and
+    TERM (term list). The statistics exist if get_stat(method) can open
+    them; in that case a "skipping" message is written to stderr.
+    """
     if attr.endswith(".ngr"):
         if (corp.get_conf("SUBCPATH")):
             ngr = manatee.NGram (corp.get_conf("PATH") + attr,
@@ -45,12 +74,17 @@ def is_compiled (corp, attr, method):
         return False
 
 def compile_aldf (corp, attr, force):
+    """Compile ALDF of `attr` unless it exists and `force` is false."""
     if not force and is_compiled (corp, attr, "aldf"):
         return
     sys.stderr.flush()
     corp.compile_aldf (attr)
 
 def compile_arf (corp, attr, force):
+    """Compile ARF of `attr` unless it exists and `force` is false.
+
+    Missing frequencies (frq) are compiled first and the corpus reopened.
+    """
     if not is_compiled (corp, attr, "frq"):
         sys.stderr.write("Compiling frq (missing) first\n")
         compile_frq (corp, attr, False)
@@ -61,12 +95,19 @@ def compile_arf (corp, attr, force):
     corp.compile_arf (attr)
 
 def compile_frq (corp, attr, force):
+    """Compile frequencies of `attr` unless they exist and `force` is false."""
     if not force and is_compiled (corp, attr, "frq"):
         return
     sys.stderr.flush()
     corp.compile_frq (attr)
 
 def compile_fid (corp, attr, force):
+    """Write the IDs of `attr` sorted by descending frequency.
+
+    The result is an array of 32-bit integers in ATTR.fid in the (sub)corpus
+    directory; it is always rewritten (`force` is not used). Missing
+    frequencies are compiled first.
+    """
     if not is_compiled (corp, attr, "frq"):
         sys.stderr.write("Compiling frq (missing) first\n")
         compile_frq (corp, attr, False)
@@ -82,6 +123,11 @@ def compile_fid (corp, attr, force):
     os.rename (fidfile + '.tmp', fidfile)
 
 def compile_docf (corp, attr, force):
+    """Compile document frequencies of `attr` over DOCSTRUCTURE.
+
+    Skipped if they exist and `force` is false, or (with a message) if the
+    corpus has no DOCSTRUCTURE structure.
+    """
     if not force and is_compiled (corp, attr, "docf"):
         return
     doc_struc = corp.get_conf("DOCSTRUCTURE")
@@ -95,6 +141,13 @@ def compile_docf (corp, attr, force):
     corp.compile_docf (attr, doc.name)
 
 def compile_star (corp, attr, force):
+    """Compile star ratings of `attr` from the STARATTR of DOCSTRUCTURE.
+
+    The rating of a value averages the STARATTR values of the documents in
+    which it occurs (see Corpus.compile_star). Skipped if it exists and
+    `force` is false, or (with a message) if DOCSTRUCTURE or STARATTR is
+    missing.
+    """
     if not force and is_compiled (corp, attr, "star:f"):
         return
     doc_struc = corp.get_conf("DOCSTRUCTURE")
@@ -115,6 +168,11 @@ def compile_star (corp, attr, force):
     corp.compile_star (attr, doc.name, star_attr)
 
 def compile_token (corp, attr, force):
+    """Compile token coverage of structure attribute `attr` with mktokencov.
+
+    `attr` must be STRUCT.ATTR. Skipped if the statistics exist and `force`
+    is false. Raises subprocess.CalledProcessError if mktokencov fails.
+    """
     if not "." in attr:
         sys.stderr.write ("Invalid attribute given for .token file (%s) -- only\
             structure attributes allowed." % attr)
@@ -127,6 +185,7 @@ def compile_token (corp, attr, force):
         (['-s', subcpath + 'subc'] if subcpath else []), check=True)
 
 def usage():
+    """Print the usage text to stderr and exit with status 1."""
     print("""Usage: mkstats [-f] CORPNAME ATTR STAT [ SUBCORP_FILE ]
 Compiles the given statistics for an attribute
 CORPNAME      corpus configuration file

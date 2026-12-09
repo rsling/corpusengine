@@ -1,5 +1,22 @@
 #!/usr/bin/python3
 # Copyright (c) 2014-2016  Milos Jakubicek
+"""Print the aligned segments of two parallel corpora as text.
+
+Usage: dumpalign SRC_CORPUS DST_CORPUS [--sepdoc]
+
+For each alignment between the ALIGNSTRUCT structures of SRC_CORPUS and
+DST_CORPUS write two lines to stdout (UTF-8): the source segment and the
+target segment, as DEFAULTATTR values separated by spaces. No space is
+written where a <g/> (glue) structure stands between two tokens. If
+SRC_CORPUS has ALIGNDEF, the compiled m:n mapping file
+SRC_PATH/align.DST_NAME is used: 1:1 alignments are printed one by one,
+n:m groups as one pair of lines, and other entries (e.g. segments without
+a counterpart) are skipped. Otherwise the structures are aligned 1:1 by
+number.
+
+With --sepdoc, "<doc>" is prepended to the source line of the first
+segment that ends after the current document (DOCSTRUCTURE) of SRC_CORPUS.
+"""
 from __future__ import print_function
 from __future__ import unicode_literals
 
@@ -17,6 +34,19 @@ G_TAG = '<g/>'
 
 def print_aligned (al1_struc, al2_struc, al1_attr, al2_attr, al1_beg, al1_end,
         al2_beg, al2_end, g1_struc, g2_struc, separate_docs, d):
+    """Print one aligned pair of segments as two lines.
+
+    Args:
+        al1_struc, al2_struc: alignment structures of source and target.
+        al1_attr, al2_attr: attributes whose values are printed.
+        al1_beg, al1_end: numbers of the first and last source structure.
+        al2_beg, al2_end: numbers of the first and last target structure.
+        g1_struc, g2_struc: <g/> structures of source and target, or None.
+        separate_docs: prepend "<doc>" to the source line when the segment
+            ends after the current source document.
+        d: [document Structure, current document number or -1]; the
+            number is updated in place.
+    """
     al1_begpos = al1_struc.beg (al1_beg)
     al2_begpos = al2_struc.beg (al2_beg)
     al1_endpos = al1_struc.end (al1_end)
@@ -59,6 +89,15 @@ def print_aligned (al1_struc, al2_struc, al1_attr, al2_attr, al1_beg, al1_end,
 
 def process_MLTStream (al1_struc, al2_struc, al1_attr, al2_attr, g1_struc,
         g2_struc, map_file, separate_docs, d):
+    """Print all pairs of an m:n alignment mapping file.
+
+    KEEP runs are printed as single 1:1 pairs, MORPH changes as one n:m
+    pair; other changes (deleted or inserted segments) are skipped. The
+    other arguments are passed to print_aligned.
+
+    Args:
+        map_file: path of the compiled alignment mapping file.
+    """
     mlts = full_level (new_TokenLevel (map_file))
     while not mlts.end():
         al1_num = mlts.orgpos()

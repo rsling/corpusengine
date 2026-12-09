@@ -1,5 +1,22 @@
 #!/usr/bin/python3
 # Copyright (c) 2015-2016  Milos Jakubicek
+"""Extract co-occurring token IDs from the aligned segments of two corpora.
+
+Usage: par2tokens [--multi-align] SRC_CORPUS DST_CORPUS SRC_ATTR DST_ATTR
+
+First step of mkbidict. For each pair of aligned segments (ALIGNSTRUCT
+structures; m:n via the mapping file SRC_PATH/align.DST_NAME if SRC_CORPUS
+has ALIGNDEF, otherwise 1:1 by structure number), write to stdout one
+binary record for every pair of a SRC_ATTR ID in the source segment and a
+DST_ATTR ID in the target segment: three native unsigned 32-bit integers
+(source ID, target ID, 1), as input for mkbgr. Without --multi-align, each
+ID counts once per segment; with it, once per occurrence.
+
+Also write the number of segments (or occurrences) of each ID as an array
+of native unsigned longs, indexed by ID, to
+SRC_PATH/SRC_ATTR.align.DST_NAME.frq and DST_PATH/DST_ATTR.align.SRC_NAME.frq
+(read by tokens2dict).
+"""
 from __future__ import print_function
 from __future__ import unicode_literals
 
@@ -17,6 +34,19 @@ except AttributeError: stdout = sys.stdout
 from manatee import Corpus, new_TokenLevel, full_level, MLTStream
 
 def process_MLTStream (al1_struc, al2_struc, map_file):
+    """Yield the token ranges of the aligned pairs of an m:n mapping file.
+
+    KEEP runs yield one 1:1 pair per structure, MORPH changes one n:m pair;
+    other changes are skipped.
+
+    Args:
+        al1_struc, al2_struc: alignment structures of source and target.
+        map_file: path of the compiled alignment mapping file.
+
+    Yields:
+        (source begin, source end, target begin, target end) token
+        positions, ends exclusive.
+    """
     mlts = full_level (new_TokenLevel (map_file))
     while not mlts.end():
         al1_num = mlts.orgpos()
@@ -42,6 +72,11 @@ def process_MLTStream (al1_struc, al2_struc, map_file):
             break
 
 def process_OneToOne (al1_struc, al2_struc):
+    """Yield the token ranges of structures with the same number.
+
+    Yields (source begin, source end, target begin, target end) for each
+    structure number present in both corpora.
+    """
     for i in range(min(al1_struc.size(), al2_struc.size())):
         al1_begpos = al1_struc.beg (i)
         al1_endpos = al1_struc.end (i)
@@ -50,6 +85,14 @@ def process_OneToOne (al1_struc, al2_struc):
         yield (al1_begpos, al1_endpos, al2_begpos, al2_endpos)
 
 def par2tokens (al1, al2, al1_attrname, al2_attrname, multi_align, map_file=None):
+    """Write ID pair records to stdout and the .align.*.frq files.
+
+    Args:
+        al1, al2: source and target manatee.Corpus.
+        al1_attrname, al2_attrname: attributes whose IDs are paired.
+        multi_align: count repeated IDs in a segment repeatedly.
+        map_file: m:n alignment mapping file, or None for 1:1 alignment.
+    """
     al1_struc = al1.get_struct (al1.get_conf ("ALIGNSTRUCT"))
     al2_struc = al2.get_struct (al2.get_conf ("ALIGNSTRUCT"))
     al1_attr = al1.get_attr (al1_attrname)

@@ -1,5 +1,16 @@
 #!/usr/bin/python3
 # Copyright 2007-2020  Pavel Rychly
+"""Count the tokens covered by each value of a structure attribute.
+
+Usage: lsslex [-s] CORPNAME STRUCTNAME STRUCTATTR
+
+For each value of STRUCTNAME.STRUCTATTR, sum the lengths (in tokens) of
+all STRUCTNAME structures with that value and print "TOKENS<TAB>VALUE".
+With -s, nothing is printed; the counts are written as a binary array of
+unsigned 64-bit integers, indexed by value ID, to
+CORPUSPATH/STRUCTNAME.STRUCTATTR.token (the "token:l" statistics read by
+mksubc for coverage limits).
+"""
 
 import manatee
 import sys

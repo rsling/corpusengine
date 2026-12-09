@@ -1,5 +1,23 @@
 #!/bin/bash -e
 # Copyright 2013  Milos Jakubicek
+
+# Turns a virtual corpus (VIRTUAL, see doc/virtdef.txt) into an ordinary
+# compiled corpus.
+#
+# Usage: devirt CORPUS OUTDIR [--dry-run]
+#   CORPUS     the virtual corpus (name or configuration file)
+#   OUTDIR     directory for the new corpus data; created if missing
+#   --dry-run  only print the commands
+#
+# Writes the corpus configuration file CONFFILE.devirted (the original
+# without VIRTUAL and PATH lines, with PATH set to OUTDIR). For each
+# non-dynamic positional attribute it copies the lexicon files and rebuilds
+# the reverse index and the attribute text from the virtual corpus
+# (dumpattrrev | mkdrev, dumpattrtext | mkdtext, compressed with -g or -b
+# for TYPE ...GD or ...BD); for each structure it writes the .rng file
+# (dumpstructrng); structure attributes are handled like positional ones.
+# Finally it runs mkregexattr for all attributes and mkdynattr for the
+# dynamic ones, using the new configuration file. Progress goes to stdout.
 set -o pipefail
 
 if [ $# -lt 2 ]; then
@@ -20,6 +38,8 @@ CONFFILE=`corpinfo -c $CORPUS`
 
 [ -d "$OUTDIR" ] || mkdir -p "$OUTDIR"
 
+# Prints the command string $1 and runs it with eval; with --dry-run it is
+# only printed.
 dry_run()
 {
     CMD="$1"

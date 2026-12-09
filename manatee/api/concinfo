@@ -1,5 +1,23 @@
 #!/usr/bin/python3
 # Copyright (c) 2006-2009  Pavel Rychly
+"""Print line-group statistics of saved concordances.
+
+Usage: concinfo [-l] [-r SIZE] CORPNAME CONCFILE [CONCFILE ...]
+
+For each saved concordance file CONCFILE of corpus CORPNAME, print the file
+name and the number of concordance lines, then one line per line group
+(annotation group) with its label and number of lines. A concordance
+without line groups gives "CONCFILE<TAB>None". Group labels are read from
+the XML file of the same name with ".info" instead of ".conc" (element
+"labels"); without it the group numbers are printed.
+
+Options (in this order):
+    -l       also print every grouped line: KWIC token position, group
+             label, left context, KWIC in angle brackets, right context
+             (word attribute, sentence context).
+    -r SIZE  first reduce the concordance to a random sample of SIZE lines,
+             or SIZE percent with a trailing "%" (Concordance.reduce_lines).
+"""
 from __future__ import print_function
 from __future__ import unicode_literals
 
@@ -11,9 +29,25 @@ import sys
 import manatee
 
 def toks2str (tokens):
+    """Join the text items of a KWICLines token list with spaces.
+
+    KWICLines returns text and class (format) strings alternately; only the
+    text items (even indices) are used.
+    """
     return ' '.join ([x for i,x in enumerate(tokens) if i % 2 == 0])
 
 def print_conc_lines (corp, conc, labels):
+    """Print the concordance lines that belong to a line group.
+
+    Each line is printed as "#POS [LABEL] LEFT <KWIC> RIGHT", with the word
+    attribute and the enclosing sentence (structure s) as context. Lines
+    without a group are skipped.
+
+    Args:
+        corp: the manatee.Corpus of the concordance.
+        conc: the manatee.Concordance.
+        labels: dict from line-group number to label.
+    """
     kl = manatee.KWICLines (corp, conc.RS(), '-1:s', '1:s', 'word', 'word', '', '')
     for line in range (conc.size()):
         if not kl.nextline ():
@@ -26,6 +60,16 @@ def print_conc_lines (corp, conc, labels):
                                            toks2str(kl.get_right()).strip()))
 
 def print_conc_info (corp, concfile, printlines=False, reducelines=None):
+    """Load a saved concordance and print its line-group statistics.
+
+    Args:
+        corp: the manatee.Corpus the concordance belongs to.
+        concfile: path of the saved concordance (".conc"); group labels are
+            read from the ".info" file of the same name if it exists.
+        printlines: also print the grouped lines (see print_conc_lines).
+        reducelines: if set, the criterion for Concordance.reduce_lines
+            applied before counting ("N" lines or "N%").
+    """
     conc = manatee.Concordance()
     conc.load_from_file (corp, concfile)
     if reducelines:

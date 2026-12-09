@@ -1,5 +1,22 @@
 #!/usr/bin/python3
 #  Copyright (c) 2010-2024  Pavel Rychly, Milos Jakubicek
+"""Print the frequency distribution of a CQL query result.
+
+Usage: freqs [-d] CORPUSNAME QUERY [CONTEXT [LIMIT [SUBCORPFILE]]]
+
+Evaluate the CQL query QUERY on corpus CORPUSNAME and compute the frequency
+distribution of its hits by the criterion CONTEXT (Corpus.freq_dist, for
+example "word -1" or "word/i 0 tag 0"; default "word -1"), leaving out
+items with a frequency below LIMIT (default 0). With SUBCORPFILE (a .subc
+file) the query runs on that subcorpus.
+
+Output (UTF-8): one line per item with the item, its frequency and its norm
+(if the first criterion is a structure attribute, the number of tokens
+covered by the value; otherwise 0), separated by tabs. With -d the third
+column is the document frequency instead (Corpus.freq_dist_docf).
+
+MANATEE_REGISTRY defaults to /corpora/registry if it is not set.
+"""
 
 import manatee, os, sys
 

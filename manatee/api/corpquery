@@ -1,5 +1,35 @@
 #!/usr/bin/python3
 # Copyright 2007-2016  Pavel Rychly, Milos Jakubicek
+"""Evaluate a CQL query on a corpus and print the hits as KWIC lines.
+
+Usage: corpquery CORPUSNAME QUERY [OPTIONS]
+
+Options (after the query):
+    -r ATTR          reference: positional or structure attribute whose
+                     value at the KWIC start is printed, or a structure
+                     whose number is printed
+    -u SUBCPATH      search the subcorpus in this .subc file
+    -c N | L,R       context size in tokens, both sides or left,right
+                     (default 15)
+    -h LIMIT         print at most LIMIT hits (default -1: all)
+    -a ATTRS         comma-separated attributes shown for each token
+                     (default: the corpus's DEFAULTATTR)
+    -s STRUCTS       comma-separated structures shown as tags (struct.attr
+                     or struct.* to include structure attributes)
+    -d ATTR          default attribute for the query (default: DEFAULTATTR)
+    -g GDEX_CONF     sort hits by GDEX score ("-" for the default
+                     configuration; -h defaults to 100); needs the external
+                     gdex module
+    -m DIR           directory to import the gdex module from
+    -e DELIM         delimiter between attributes of a token (default "/")
+    -l DELIM         delimiter between positions (default " ")
+    -k BEGIN,END     marks around the KWIC (default "<,>")
+    -n               print only the number of hits
+
+Output (UTF-8) on stdout: one line per hit, "#POS[,REF] LEFT <KWIC> RIGHT".
+Positions with numbered labels in the query (1:[...]) are marked inside the
+KWIC as "<N: token>". The usage text goes to stderr.
+"""
 from __future__ import unicode_literals
 from __future__ import print_function
 
@@ -11,11 +41,30 @@ except AttributeError: binary_stdout = sys.stdout
 import manatee
 
 def print_region(region):
+    """Print the text items of a CorpRegion.region() result, space-separated.
+
+    The region alternates text and class strings; the classes are skipped.
+    """
     for i in range(0, len(region), 2):
         binary_stdout.write(("%s " % region[i]).encode('utf8'))
 
 def print_result(kw_beg, kw_end, refattr, corp, attrs, structs, lrCtxSize,
                  attrdelim, posdelim, kwicdelim, colls):
+    """Print one hit as a KWIC line.
+
+    Args:
+        kw_beg, kw_end: KWIC range as token positions (end exclusive); an
+            empty range (e.g. a structure boundary) gets an empty KWIC.
+        refattr: reference attribute or structure name, or None.
+        corp: the manatee.Corpus.
+        attrs, structs: attributes and structures to show (CorpRegion).
+        lrCtxSize: (left, right) context size in tokens.
+        attrdelim: delimiter between the attributes of a token.
+        posdelim: delimiter between positions.
+        kwicdelim: "BEGIN,END" marks around the KWIC.
+        colls: flat list of label number and position relative to kw_beg
+            pairs; each labelled position is marked "BEGIN N: token END".
+    """
     # SWIG workaround: char function arguments take only bytes in Py2
     # and only unicode in Py3
     posdelim = str(posdelim)
@@ -72,6 +121,24 @@ def print_result(kw_beg, kw_end, refattr, corp, attrs, structs, lrCtxSize,
 
 def corp_query (corp, query, refattr, ctxSize, hardcut, attrs, structs,
                 defattr, gdex_conf, attrdelim, posdelim, kwicdelim, onlyhits):
+    """Evaluate a CQL query and print its hits (see the module docstring).
+
+    Without GDEX, labels numbered 100 or more in absolute value (internal
+    labels of aligned-corpus parts) are not marked.
+
+    Args:
+        corp: the manatee.Corpus or SubCorpus to search.
+        query: CQL query.
+        refattr: reference attribute or structure (-r), or None.
+        ctxSize: context size, "N" or "LEFT,RIGHT" (-c).
+        hardcut: maximum number of hits, -1 for all (-h).
+        attrs, structs: attributes and structures to show (-a, -s).
+        defattr: default attribute for the query (-d).
+        gdex_conf: GDEX configuration file, or None for no GDEX (-g).
+        attrdelim, posdelim: attribute and position delimiters (-e, -l).
+        kwicdelim: "BEGIN,END" KWIC marks (-k).
+        onlyhits: if not False, print the number of hits and exit (-n).
+    """
 
     if attrdelim[0] == "\\":
         attrdelim = attrdelim.decode("string_escape")

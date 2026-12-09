@@ -1,5 +1,19 @@
 #!/bin/bash -eu
 # Copyright 2013-2019  Milos Jakubicek
+
+# Computes the size overview of a corpus (Corpus.get_sizes in the API).
+#
+# Usage: mksizes CORPUS [--no-alignsizes]
+#   CORPUS            corpus name or path of its corpus configuration file
+#   --no-alignsizes   do not compute the sizes of the aligned corpora
+#
+# Output: CORPUSPATH/sizes with lines "tokencount N", "wordcount N" (tokens
+# not matching NONWORDRE, by mkwc), "doccount N" (DOCSTRUCTURE), "parcount
+# N" (structure p), "sentcount N" (structure s), and for each corpus in
+# ALIGNED a line of lsalsize: "CORPUS1 SIZE1 CORPUS2 SIZE2", the number of
+# tokens in aligned segments. For a virtual corpus whose segments all cover
+# whole corpora, the sizes files of the segments are computed if missing
+# (recursively) and their values summed instead. Progress goes to stdout.
 set -o pipefail
 
 if [ $# = 1 ]; then

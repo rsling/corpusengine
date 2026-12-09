@@ -1,4 +1,16 @@
 #!/bin/bash -e
+# Compiles a bilingual dictionary from two aligned corpora.
+#
+# Usage: mkbidict CORPUS1 CORPUS2 ATTR1 ATTR2
+#   CORPUS1, CORPUS2  the aligned corpora (names or configuration files)
+#   ATTR1, ATTR2      positional attributes to pair, e.g. lemma and lemma
+#
+# Pairs the values of ATTR1 in CORPUS1 with those of ATTR2 in the aligned
+# segments of CORPUS2 (par2tokens), counts the pairs as bigrams (mkbgr) and
+# selects translation candidates from them (lsbgr | tokens2dict).
+# Output: the dictionary CORPUS1PATH/bidict.CORPUS2.ATTR1.ATTR2. The
+# temporary bigram files and the ATTR.align.CORPUS.frq files written by
+# par2tokens are deleted. Progress goes to stdout.
 set -euo pipefail
 
 if [ "$#" -ne 4 ]; then

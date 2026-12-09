@@ -1,5 +1,22 @@
 #!/usr/bin/python3
 #  Copyright (c) 2014  Pavel Rychly
+"""Decode a compiled corpus back into a vertical file.
+
+Usage: decodevert CORPUS [--dynattr]
+
+Write the vertical file of CORPUS to stdout (UTF-8): one line per token
+with the values of the ATTRLIST attributes separated by tabs, and the
+structures of STRUCTLIST as XML-like tags with all their structure
+attributes (backslashes and double quotes in values are escaped with a
+backslash). Dynamic attributes are left out unless --dynattr is given.
+Empty structures are written as empty-element tags. At the same position,
+closing tags come before opening tags; tags of structures listed earlier
+in STRUCTLIST open first and close last.
+
+Classes:
+    PriorityQueue: sorted queue of pending tag events.
+    StructLines: produces the tag events of one structure.
+"""
 from __future__ import print_function
 from __future__ import unicode_literals
 
@@ -22,24 +39,46 @@ except AttributeError:
     binary_stdout = sys.stdout
 
 class PriorityQueue:
+    """Ascending sorted list of tag events (see StructLines.next_event)."""
+
     def __init__ (self):
+        """Create an empty queue."""
         self.queue = []
         
     def put(self, item):
+        """Insert `item` in sort order; None (no more events) is ignored."""
         if item:
             bisect.insort(self.queue, item)
 
     def get(self):
+        """Remove and return the smallest item."""
         return self.queue.pop(0)
 
     def top(self):
+        """Return the smallest item without removing it."""
         return self.queue[0]
 
     def size(self):
+        """Return the number of queued items."""
         return len(self.queue)
 
 class StructLines:
+    """Source of the opening and closing tags of one structure, in order.
+
+    Attributes:
+        attrs: list of (name, PosAttr) of its structure attributes.
+        pos: index of the structure in STRUCTLIST, used to order tags at
+            the same position.
+        currnum: number of the current structure.
+        inside: True after the opening tag of `currnum` has been produced.
+    """
+
     def __init__ (self, corp, structname, starttoken):
+        """Prepare the tags of structure `structname` of `corp`.
+
+        Tags start with the first structure that begins at or after token
+        position `starttoken`.
+        """
         self.name = structname
         self.struct = corp.get_struct(structname)
         self.attrs = []
@@ -59,6 +98,14 @@ class StructLines:
         self.inside = False
 
     def next_event (self):
+        """Return the next tag event and advance.
+
+        Returns:
+            Tuple (position, order, tag, self): token position before which
+            the tag is written, sort key (-pos for closing tags, pos for
+            opening and empty tags), the tag text and this object; None
+            after the last structure.
+        """
         if self.currnum >= self.struct.size():
             return None
         if self.inside:
@@ -83,6 +130,12 @@ class StructLines:
 
 
 def decode_corpus (corp, do_dyn):
+    """Write the whole corpus `corp` to stdout as a vertical file.
+
+    Args:
+        corp: the manatee.Corpus.
+        do_dyn: also write dynamic attributes.
+    """
     attrs = corp.get_conf('ATTRLIST')
     structs = corp.get_conf('STRUCTLIST')
     fromtok = 0

@@ -1,4 +1,25 @@
 #!/usr/bin/python3
+"""Check the compiled data of a corpus.
+
+Usage: corpdatacheck CORPUS
+
+CORPUS is a corpus name or the path of its configuration (registry) file
+(the last argument is used). The corpus is opened and checked in sections,
+each announced on stdout ("* lexicon queries", ...):
+
+- lexicon queries: every positional and structure attribute has a lexicon,
+  and CQL queries for its first and last value find hits;
+- dynamic attributes: warn if a dynamic attribute has fewer than 1/100 of
+  the values of its source attribute (DYNTYPE freq would be better);
+- word sketches and WSPOSLIST: checks of compiled word sketches (need the
+  parws tool and the wmap module), only if WSDEF is set;
+- sizes: the "sizes" file exists in the corpus directory;
+- structure sanity: every structure has a positive size and its first
+  begin and last end lie within the corpus.
+
+Problems are logged to stderr. Exit status: 0 without errors, 1 if an
+error was found or for a usage error, 2 if the corpus cannot be opened.
+"""
 import sys
 import os
 import subprocess
@@ -10,18 +31,32 @@ log = logging.getLogger("corpdatacheck")
 logging.basicConfig(format='%(levelname)s: %(message)s')
 
 def fatal(msg):
+    """Log `msg` as an error and exit with status 2."""
     log.error(msg)
     sys.exit(2)
 
 def error(msg):
+    """Log `msg` as an error and set the exit status `ec` to 1."""
     global ec
     log.error(msg)
     ec = 1
 
 def warning(msg):
+    """Log `msg` as a warning."""
     log.warning(msg)
 
 def works(command, some_output=False, no_errors=False, shell=True):
+    """Run `command` and return whether it succeeded.
+
+    Args:
+        command: command line (string with shell=True, else argument list).
+        some_output: also require non-empty standard output.
+        no_errors: also require empty standard error output.
+        shell: run the command through the shell.
+
+    Returns:
+        True if the exit status is 0 and the extra conditions hold.
+    """
     p = subprocess.Popen(command, shell=shell, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
     out, err = p.communicate()
     if p.returncode != 0:

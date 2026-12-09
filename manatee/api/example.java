@@ -1,14 +1,31 @@
 // example.java
 
+// Example program for the Java bindings of the Manatee API (built from
+// manatee.i with SWIG -java). It opens the corpus "susanne", prints the API
+// version and the corpus size, evaluates the CQL query given as the first
+// argument and prints up to 15 KWIC lines; with a second argument it also
+// prints the frequency distribution of "word 1 lemma 1" with that minimum
+// frequency and the collocations of the hits (word, window -5..5).
+//
+// Usage: java example QUERY [MINFREQ]
+//
+// The program was written for an older version of the bindings: the package
+// name (now com.sketchengine.manatee), the KWICLines constructor taking a
+// Concordance, KWICLines.nextline(int) and Concordance.freq_dist are not in
+// the current interface, and the library path is hard-coded.
+
 import java.io.*;
 import com.phrasebox.manatee.*;
 
+// The example program; its static initializer loads the JNI library.
 public class example {
   static {
       //System.loadLibrary("manatee");
       System.load("/home/pary/src/manatee/api/.libs/libmanatee.so");
   }
 
+    // Prints the values of `attr` at positions max(begpos, 0) to endpos - 1,
+    // separated by spaces.
     public static void browse_corp (PosAttr attr, int begpos, int endpos) {
 	int pos = begpos;
 	if (pos < 0) 
@@ -22,6 +39,8 @@ public class example {
 	System.out.println();
     }
     
+    // Returns the text segments of a KWICLines token list (the elements at
+    // even indices) joined by spaces, without their classes.
     public static String strip_tags (StrVector tokens) {
 	String ret="";
 	for (int i=0;  i < tokens.size(); i+=2) {
@@ -31,6 +50,7 @@ public class example {
 	return ret;
     }
 
+  // Runs the example; see the file comment for the arguments.
   public static void main(String argv[]) {
     System.out.println(manatee.version());
 

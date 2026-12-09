@@ -1,5 +1,28 @@
 #!/usr/bin/python3
 #  Copyright (c) 2008-2024  Pavel Rychly, Milos Jakubicek, Vit Baisa
+"""Create subcorpus (.subc) files of a corpus.
+
+Usage: mksubc [-s STATS | -S STATS] CORPUS SUBCORP_DIR SUBCORP_DEF_FILE
+       mksubc CORPUS SUBCORP_FILE STRUCT_NAME QUERY
+
+First form: create the subcorpora defined in the subcorpus definition file
+SUBCORP_DEF_FILE (format: manatee/doc/subcdef.txt) as
+SUBCORP_DIR/NAME.subc, with NAME URL-quoted; SUBCORP_DIR is created if
+needed. Definitions whose query starts with "Q:" are skipped. With -s,
+also run mkstats for every statistic in the comma-separated list STATS
+and every attribute in *FREQLISTATTRS. With -S (dry run), create nothing
+and print to stdout a Makefile that builds the subcorpora and their
+statistics (STATS may be empty).
+
+Second form: create the single subcorpus SUBCORP_FILE from the STRUCT_NAME
+structures that match QUERY, a condition on their attributes as in
+<STRUCT_NAME QUERY/>; with STRUCT_NAME "-CQL-", QUERY is a full CQL query
+and the subcorpus consists of its hits.
+
+CORPUS is a corpus name or configuration file. Progress messages go to
+stderr. An empty subcorpus or an error in the definition file raises
+SubcorpusDefinitionException.
+"""
 
 import sys
 import os
@@ -14,9 +37,25 @@ import manatee
 manatee.setEncoding("UTF-8")
 
 class SubcorpusDefinitionException(Exception):
+    """An empty subcorpus or an error in a subcorpus definition file."""
     pass
 
 def create_subcorpus (corp, subcpath, strucname, query):
+    """Create one subcorpus file.
+
+    Args:
+        corp: the manatee.Corpus.
+        subcpath: path of the .subc file to write.
+        strucname: structure whose matching instances form the subcorpus,
+            or "-CQL-" to use the hits of `query`.
+        query: condition on the structure's attributes, or a CQL query.
+
+    Returns:
+        True.
+
+    Raises:
+        SubcorpusDefinitionException: the subcorpus would be empty.
+    """
     sys.stderr.write("Subcorpus %s..." % subcpath)
     if strucname == "-CQL-":
         r = manatee.create_subcorpus (subcpath, corp.eval_query (query), None)
@@ -28,6 +67,12 @@ def create_subcorpus (corp, subcpath, strucname, query):
     return True
 
 def compile_subcorpus (corp, subcdir, subcname, structname, query, frqattrs, compile_stats):
+    """Create SUBCDIR/SUBCNAME.subc and compile its statistics.
+
+    For each attribute in `frqattrs` and each statistic in `compile_stats`,
+    run mkstats on the new subcorpus. The other arguments are passed to
+    create_subcorpus.
+    """
     subcpath = "%s/%s.subc" % (subcdir, subcname)
     not_empty = create_subcorpus (corp, subcpath, structname, query)
     sys.stderr.flush()
@@ -38,6 +83,14 @@ def compile_subcorpus (corp, subcdir, subcname, structname, query, frqattrs, com
                            (corp.get_confpath(), attr, stat, subcpath))
 
 def generate_Makefile(corp, subclist, attrs, stats):
+    """Print a Makefile that creates subcorpora and their statistics.
+
+    Args:
+        corp: path of the corpus configuration file.
+        subclist: list of (subcorpus name, mksubc command) pairs.
+        attrs: attributes to compile statistics for.
+        stats: statistics to compile (mkstats names).
+    """
     try:
         corp = os.path.realpath(corp, strict=True)
     except OsError:
@@ -67,6 +120,24 @@ all: $(FILES)
         print("%s.subc: \n\t%s" % s)
 
 def process_def_file (corp, subcdir, infile):
+    """Create all subcorpora of a subcorpus definition file.
+
+    Handles *FREQLISTATTRS, "=NAME" definitions with a structure and a
+    query, and "*ATTR [MINFREQ][%]" templates that create one subcorpus
+    per structure attribute value (see manatee/doc/subcdef.txt). Uses the
+    module-level settings `compile_stats` and `dry_run`; in dry-run mode
+    the Makefile is printed instead (generate_Makefile).
+
+    Args:
+        corp: the manatee.Corpus.
+        subcdir: directory for the .subc files.
+        infile: path of the definition file.
+
+    Raises:
+        SubcorpusDefinitionException: a format error, an invalid
+            FREQLISTATTRS attribute, a template name without "%s", or an
+            empty subcorpus.
+    """
     sys.stderr.write("Compiling subcorpora...\n")
     infile = open(infile)
     frqattrs = []

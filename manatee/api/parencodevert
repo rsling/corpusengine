@@ -1,5 +1,26 @@
 #!/bin/bash -e
 # Copyright 2013-2022  Milos Jakubicek
+
+# Encodes a corpus from its vertical file in parallel (GNU Parallel).
+#
+# Usage: parencodevert [OPTIONS] CORPUS [VERTICAL]
+#   CORPUS    corpus name or configuration file; DOCSTRUCTURE must be set
+#   VERTICAL  vertical file, "-" for stdin; default: VERTICAL of CORPUS,
+#             which is run as a command if it starts with "|"
+#   -j N      number of parallel jobs (default: number of CPUs)
+#   -m BYTES  memory for the lexicon caches of all encodevert jobs together
+#   -t DIR    directory for temporary files (default: $TMP_DIR or /tmp)
+#   -v        verbose vertfork, mkvirt and parallel
+#   -h        print the usage text
+#
+# vertfork splits the vertical file at DOCSTRUCTURE and feeds the parts to
+# N encodevert jobs, each compiling its documents into a temporary corpus
+# (without dynamic, normalization and regex optimization attributes). The
+# parts are joined as a temporary virtual corpus (mkvirt), which devirt's
+# commands turn into the data of CORPUS in its PATH; parmkdynattr and
+# mkregexattr then compile the dynamic and regex optimization attributes.
+# The temporary files (prefix DIR/CORPUS.par.) are removed at the end.
+# Messages and the encodevert logs go to stderr.
 set -euo pipefail
 
 JOBS=`nproc`
@@ -7,10 +28,14 @@ TMP_DIR=${TMP_DIR:-/tmp}
 VERBOSE=
 LEXICON_CACHE=0
 CURRTIME="eval date '+[%Y%m%d-%H:%M:%S]'"
+# Prints its arguments to stderr.
 eecho() {
     echo "$@" >&2
 }
 
+# Reads commands from stdin, one per line, and prints for each a shell
+# command line that runs it with `set -euo pipefail` between timestamped
+# begin and end messages on stderr (input for parallel or bash -c).
 parcmd() {
     while read CMD; do
         echo "set -euo pipefail; \

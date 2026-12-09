@@ -1,5 +1,18 @@
 #!/bin/bash -e
 # Copyright 2017  Milos Jakubicek
+
+# Compiles all dynamic attributes of a corpus in parallel.
+#
+# Usage: parmkdynattr CORPUS [NJOBS]
+#   CORPUS  corpus name or path of its corpus configuration (registry) file
+#   NJOBS   maximum number of parallel jobs (default: number of CPUs)
+#
+# Writes a temporary Makefile with one target per dynamic attribute and
+# structure attribute (one with DYNAMIC set) that depends on its FROMATTR,
+# whose recipe is `mkdynattr CORPUS ATTR`, and runs `make -j NJOBS` on it,
+# so that dynamic attributes derived from other dynamic attributes are
+# built in order. Output: the files mkdynattr writes in the corpus
+# directory.
 set -o pipefail
 
 if [ $# -lt 1 ]; then

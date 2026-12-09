@@ -1,4 +1,15 @@
 #!/bin/bash
+# Builds the FSA lexicon files of a corpus that are still missing.
+#
+# Usage: corpus4fsa CORPUS
+#   CORPUS  corpus name or path of its corpus configuration (registry) file
+#
+# Runs mktokencov CORPUS; ws2fsa CORPUS if WSDEF is set and WSBASE.wl.fsa
+# is missing; terms2fsa CORPUS CORPUSPATH/terms if TERMDEF is set and
+# terms.fsa is missing; then for each attribute and structure attribute
+# ATTR, lex2fsa CORPUSPATH/ATTR unless ATTR.fsa exists, and ngr2fsa CORPUS
+# ATTR if ATTR has n-grams (ATTR.ngr.rev) but no ATTR.ngr.wl.fsa. Output:
+# the files these tools write in CORPUSPATH; progress goes to stdout.
 set -euo pipefail
 
 if [ "$#" -ne 1 ]; then

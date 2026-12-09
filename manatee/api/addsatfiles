@@ -1,4 +1,14 @@
 #!/bin/bash
+# Creates the missing token-count files of the structure attributes of a
+# corpus.
+#
+# Usage: addsatfiles CORPUS
+#   CORPUS  corpus name or path of its corpus configuration (registry) file
+#
+# For each structure attribute STRUCT.ATTR in STRUCTATTRLIST whose file
+# CORPUSPATH/STRUCT.ATTR.token does not exist yet, runs
+# `lsslex -s CORPUS STRUCT ATTR`, which writes that file: the number of
+# tokens covered by each attribute value. Progress goes to stdout.
 set -euo pipefail
 
 if [ "$#" -ne 1 ]; then
