@@ -1,10 +1,10 @@
 # Suspected bugs and leftovers found while commenting the code
 
 Collected on 2026-12-09 while adding documentation comments to every source
-file (branch `code-comments`). Each item comes from reading the code, not
-from testing, unless it is marked **reproduced**. Nothing here has been
-fixed. Line numbers refer to the files on `code-comments` and drift with
-every change; the function names are the stable reference.
+file. Each item comes from reading the code, not from testing, unless it is
+marked **reproduced**. Nothing here has been fixed. Line numbers refer to
+the files as of that commenting pass and drift with every change; the
+function names are the stable reference.
 
 All items are inherited from upstream unless marked **fork**: those come
 from this fork's own removal work.
