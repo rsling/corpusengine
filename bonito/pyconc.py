@@ -113,18 +113,8 @@ class PyConc (manatee.Concordance):
         
         sumf = sum(freqs)
         sumn = self.pycorp.search_size()
-        maxf = max(freqs) # because of bar height
-
-        # TODO remove when moved to crystal
-        maxn = max(norms)
-        if sum(norms) <= 0:
-            tofbar = float(300) / max(freqs)
-            tonbar = 0
-        else:
-            corr = min(sumf / maxf, sumn / maxn)
-            tofbar = 300 / sumf * corr
-            tonbar = 300 / sumn * corr
-        # / TODO remove when moved to crystal
+        maxf = max(freqs)
+        has_norms = sum(norms) > 0
 
         attrs = crit.split()
         def label (attr):
@@ -136,18 +126,10 @@ class PyConc (manatee.Concordance):
         head.append ({'n': 'Frequency', 's': 'frq'})
 
         wlmaxfreq = wlmaxfreq or maxf
-        if (tonbar and not(ml)):
-            maxrel = 0; # because of bar width
-            for index, (f, nf) in enumerate(zip(freqs, norms)):
+        if (has_norms and not(ml)):
+            for index, nf in enumerate(norms):
                 if nf == 0:
-                    nf = 100000
                     norms[index] = 100000
-
-                # TODO remove when moved to crystal
-                newrel = (f*tofbar / (nf*tonbar))
-                if maxrel < newrel:
-                    maxrel = newrel
-                # / TODO remove when moved to crystal
 
             head.append ({'n': ('Rel [%]'), 's': 'rel'})
             lines = []
@@ -162,21 +144,10 @@ class PyConc (manatee.Concordance):
                     # sumn - number of tokens in whole corpus
                     line['rel'] = round((float(f)/float(sumf))/(float(nf)/float(sumn))*100, 5)
                     line['reltt'] = float(f)/float(nf) * 1000000
-
-                    # TODO remove when moved to crystal
-                    line['fbar'] = int(f * tofbar) + 1
-                    line['relbar'] = 1 + int(f * tofbar * 300 / (nf * tonbar * maxrel))
-                    line['freqbar'] = int(15*(f+1)/(maxf+1)+1)
-                    # / TODO remove when moved to crystal
-
                     lines.append(line)
         else:
             lines = [{'Word':[{'n': '  '.join(n.split('\v'))} for n in w.split('\t')],
-                      'frq': f, 'rel': 0, 'reltt': 0, 'norm': nf,
-                      # TODO remove when moved to crystal
-                      'fbar': int(f * tofbar) + 1, 'relbar': 0, 'freqbar': 0,
-                      # / TODO remove when moved to crystal
-                      }
+                      'frq': f, 'rel': 0, 'reltt': 0, 'norm': nf}
                      for w,f,nf in zip (words, freqs, norms) if f <= wlmaxfreq]
 
         if ftt_include_empty and limit == 0 and '.' in attrs[0]:
@@ -189,11 +160,6 @@ class PyConc (manatee.Concordance):
                         'frq': 0, 'rel': 0, 
                         'reltt': 0, 'norm': 0
                         }
-                # TODO remove when moved to crystal
-                line['fbar'] = 0
-                line['relbar'] = 0
-                line['freqbar'] = 0
-                # / TODO remove when moved to crystal
                 lines.append(line)
 
         if (sortkey.isdigit()) and (int(sortkey)<len(lines[0]['Word'])):

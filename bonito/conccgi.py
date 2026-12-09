@@ -590,25 +590,6 @@ class ConcCGI (UserCGI):
         self.q.append (lastq)
         return self.view()
 
-    def mlsortx (self,
-          ml1attr='word', ml1pos=1, ml1icase='', ml1bward='', ml1fcode='rc',
-          ml2attr='word', ml2pos=1, ml2icase='', ml2bward='', ml2fcode='rc',
-          ml3attr='word', ml3pos=1, ml3icase='', ml3bward='', ml3fcode='rc',
-          sortlevel=1, ml1ctx='', ml2ctx='', ml3ctx=''):
-        "multiple level sort concordance"
-        # obsolete, replaced with multilevel_sort for Platypus
-
-        crit = onelevelcrit ('s', ml1attr, ml1ctx, ml1pos, ml1fcode,
-                             ml1icase, ml1bward)
-        if sortlevel > 1:
-            crit += onelevelcrit (' ', ml2attr, ml2ctx, ml2pos, ml2fcode,
-                                  ml2icase, ml2bward)
-            if sortlevel > 2:
-                crit += onelevelcrit (' ', ml3attr, ml3ctx, ml3pos, ml3fcode,
-                                      ml3icase, ml3bward)
-        self.q.append (crit)
-        return self.view()
-
     def is_err_corpus(self):
         availstruct = self._corp().get_conf('STRUCTLIST').split(',')
         if not ('err' in availstruct and 'corr' in availstruct):
@@ -1051,11 +1032,11 @@ class ConcCGI (UserCGI):
             result['Blocks'][err_block]['Items'].append(
                               {'Word': [{'n': 'no error' }], 'frq': freq,
                                'pfilter': pfilter, 'nfilter': err_nfilter,
-                               'norel': 1, 'fbar' :0} )
+                               'norel': 1} )
             result['Blocks'][corr_block]['Items'].append(
                          {'Word': [{'n': 'no correction' }], 'frq': freq,
                           'pfilter': pfilter, 'nfilter': corr_nfilter,
-                          'norel': 1, 'fbar' :0} )
+                          'norel': 1} )
         if self.format != 'json':
             result['ref_list'] = self.get_ref_list()
         return result

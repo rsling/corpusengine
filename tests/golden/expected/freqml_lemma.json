@@ -19,9 +19,7 @@
        "n": "man"
       }
      ],
-     "fbar": 301,
      "fpm": 1150.0671426482122,
-     "freqbar": 0,
      "frq": 173,
      "nfilter": ";q=n0+0%3E0+0+%5Blemma%3D%22man%22%5D",
      "norm": 0,
@@ -31,7 +29,6 @@
      ],
      "poc": 0.9514381565198262,
      "rel": 0,
-     "relbar": 0,
      "reltt": 0
     },
     {
@@ -40,9 +37,7 @@
        "n": "world"
       }
      ],
-     "fbar": 150,
      "fpm": 571.7096778482444,
-     "freqbar": 0,
      "frq": 86,
      "nfilter": ";q=n0+0%3E0+0+%5Blemma%3D%22world%22%5D",
      "norm": 0,
@@ -52,7 +47,6 @@
      ],
      "poc": 0.4729692569982951,
      "rel": 0,
-     "relbar": 0,
      "reltt": 0
     },
     {
@@ -61,9 +55,7 @@
        "n": "life"
       }
      ],
-     "fbar": 150,
      "fpm": 571.7096778482444,
-     "freqbar": 0,
      "frq": 86,
      "nfilter": ";q=n0+0%3E0+0+%5Blemma%3D%22life%22%5D",
      "norm": 0,
@@ -73,7 +65,6 @@
      ],
      "poc": 0.4729692569982951,
      "rel": 0,
-     "relbar": 0,
      "reltt": 0
     },
     {
@@ -82,9 +73,7 @@
        "n": "surface"
       }
      ],
-     "fbar": 148,
      "fpm": 565.0618908965206,
-     "freqbar": 0,
      "frq": 85,
      "nfilter": ";q=n0+0%3E0+0+%5Blemma%3D%22surface%22%5D",
      "norm": 0,
@@ -94,7 +83,6 @@
      ],
      "poc": 0.46746961447505914,
      "rel": 0,
-     "relbar": 0,
      "reltt": 0
     },
     {
@@ -103,9 +91,7 @@
        "n": "line"
       }
      ],
-     "fbar": 125,
      "fpm": 478.6406605241115,
-     "freqbar": 0,
      "frq": 72,
      "nfilter": ";q=n0+0%3E0+0+%5Blemma%3D%22line%22%5D",
      "norm": 0,
@@ -115,7 +101,6 @@
      ],
      "poc": 0.3959742616729912,
      "rel": 0,
-     "relbar": 0,
      "reltt": 0
     },
     {
@@ -124,9 +109,7 @@
        "n": "work"
       }
      ],
-     "fbar": 122,
      "fpm": 465.34508662066395,
-     "freqbar": 0,
      "frq": 70,
      "nfilter": ";q=n0+0%3E0+0+%5Blemma%3D%22work%22%5D",
      "norm": 0,
@@ -136,7 +119,6 @@
      ],
      "poc": 0.38497497662651925,
      "rel": 0,
-     "relbar": 0,
      "reltt": 0
     },
     {
@@ -145,9 +127,7 @@
        "n": "war"
       }
      ],
-     "fbar": 117,
      "fpm": 445.4017257654927,
-     "freqbar": 0,
      "frq": 67,
      "nfilter": ";q=n0+0%3E0+0+%5Blemma%3D%22war%22%5D",
      "norm": 0,
@@ -157,7 +137,6 @@
      ],
      "poc": 0.3684760490568113,
      "rel": 0,
-     "relbar": 0,
      "reltt": 0
     },
     {
@@ -166,9 +145,7 @@
        "n": "anode"
       }
      ],
-     "fbar": 117,
      "fpm": 445.4017257654927,
-     "freqbar": 0,
      "frq": 67,
      "nfilter": ";q=n0+0%3E0+0+%5Blemma%3D%22anode%22%5D",
      "norm": 0,
@@ -178,7 +155,6 @@
      ],
      "poc": 0.3684760490568113,
      "rel": 0,
-     "relbar": 0,
      "reltt": 0
     },
     {
@@ -187,9 +163,7 @@
        "n": "temperature"
       }
      ],
-     "fbar": 115,
      "fpm": 438.7539388137689,
-     "freqbar": 0,
      "frq": 66,
      "nfilter": ";q=n0+0%3E0+0+%5Blemma%3D%22temperature%22%5D",
      "norm": 0,
@@ -199,7 +173,6 @@
      ],
      "poc": 0.3629764065335753,
      "rel": 0,
-     "relbar": 0,
      "reltt": 0
     },
     {
@@ -208,9 +181,7 @@
        "n": "side"
       }
      ],
-     "fbar": 103,
      "fpm": 392.21943015170245,
-     "freqbar": 0,
      "frq": 59,
      "nfilter": ";q=n0+0%3E0+0+%5Blemma%3D%22side%22%5D",
      "norm": 0,
@@ -220,7 +191,6 @@
      ],
      "poc": 0.3244789088709234,
      "rel": 0,
-     "relbar": 0,
      "reltt": 0
     }
    ],
