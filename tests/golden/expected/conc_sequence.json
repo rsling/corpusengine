@@ -1,0 +1,1083 @@
+{
+ "Aligned_rtl": [],
+ "Desc": [
+  {
+   "arg": "[tag=\"JJ\"] [lemma=\"house\"]",
+   "nicearg": "JJ, house",
+   "op": "Query",
+   "rel": 93.07,
+   "size": 14,
+   "tourl": "q=q%5Btag%3D%22JJ%22%5D+%5Blemma%3D%22house%22%5D"
+  }
+ ],
+ "Lines": [
+  {
+   "Kwic": [
+    {
+     "coll": 1,
+     "str": "White"
+    },
+    {
+     "coll": 1,
+     "str": "House"
+    }
+   ],
+   "Left": [
+    {
+     "str": "--"
+    },
+    {
+     "str": "President"
+    },
+    {
+     "str": "Kennedy"
+    },
+    {
+     "str": "today"
+    },
+    {
+     "str": "pushed"
+    },
+    {
+     "str": "aside"
+    },
+    {
+     "str": "other"
+    }
+   ],
+   "Links": [],
+   "Refs": [
+    "doc#17"
+   ],
+   "Right": [
+    {
+     "str": "business"
+    },
+    {
+     "str": "to"
+    },
+    {
+     "str": "devote"
+    },
+    {
+     "str": "all"
+    },
+    {
+     "str": "his"
+    },
+    {
+     "str": "time"
+    },
+    {
+     "str": "and"
+    },
+    {
+     "str": "attention"
+    },
+    {
+     "str": "to"
+    }
+   ],
+   "Tbl_refs": [
+    "doc#17"
+   ],
+   "hitlen": 2,
+   "linegroup": "_",
+   "linegroup_id": 0,
+   "toknum": 4848
+  },
+  {
+   "Kwic": [
+    {
+     "coll": 1,
+     "str": "White"
+    },
+    {
+     "coll": 1,
+     "str": "House"
+    }
+   ],
+   "Left": [
+    {
+     "str": "of"
+    },
+    {
+     "str": "portions"
+    },
+    {
+     "str": "of"
+    },
+    {
+     "str": "the"
+    },
+    {
+     "str": "address"
+    },
+    {
+     "str": "with"
+    },
+    {
+     "str": "the"
+    },
+    {
+     "str": "help"
+    },
+    {
+     "str": "of"
+    }
+   ],
+   "Links": [],
+   "Refs": [
+    "doc#17"
+   ],
+   "Right": [
+    {
+     "str": "aids"
+    },
+    {
+     "str": "in"
+    },
+    {
+     "str": "Washington"
+    },
+    {
+     "str": "with"
+    },
+    {
+     "str": "whom"
+    },
+    {
+     "str": "he"
+    },
+    {
+     "str": "talked"
+    },
+    {
+     "str": "by"
+    }
+   ],
+   "Tbl_refs": [
+    "doc#17"
+   ],
+   "hitlen": 2,
+   "linegroup": "_",
+   "linegroup_id": 0,
+   "toknum": 4909
+  },
+  {
+   "Kwic": [
+    {
+     "coll": 1,
+     "str": "White"
+    },
+    {
+     "coll": 1,
+     "str": "House"
+    }
+   ],
+   "Left": [
+    {
+     "str": "in"
+    },
+    {
+     "str": "midmorning"
+    },
+    {
+     "str": "from"
+    },
+    {
+     "str": "Hyannis"
+    },
+    {
+     "str": "Port,"
+    },
+    {
+     "str": "Mass.,"
+    },
+    {
+     "str": "a"
+    }
+   ],
+   "Links": [],
+   "Refs": [
+    "doc#17"
+   ],
+   "Right": [
+    {
+     "str": "spokesman"
+    },
+    {
+     "str": "said"
+    },
+    {
+     "str": "the"
+    },
+    {
+     "str": "address"
+    },
+    {
+     "str": "text"
+    },
+    {
+     "str": "still"
+    },
+    {
+     "str": "had"
+    },
+    {
+     "str": "\""
+    }
+   ],
+   "Tbl_refs": [
+    "doc#17"
+   ],
+   "hitlen": 2,
+   "linegroup": "_",
+   "linegroup_id": 0,
+   "toknum": 4938
+  },
+  {
+   "Kwic": [
+    {
+     "coll": 1,
+     "str": "White"
+    },
+    {
+     "coll": 1,
+     "str": "House"
+    }
+   ],
+   "Left": [
+    {
+     "str": "ARE"
+    },
+    {
+     "str": "MADE"
+    },
+    {
+     "str": "Asked"
+    },
+    {
+     "str": "to"
+    },
+    {
+     "str": "elaborate,"
+    },
+    {
+     "str": "Pierre"
+    },
+    {
+     "str": "Salinger,"
+    }
+   ],
+   "Links": [],
+   "Refs": [
+    "doc#17"
+   ],
+   "Right": [
+    {
+     "str": "press"
+    },
+    {
+     "str": "secretary,"
+    },
+    {
+     "str": "replied,"
+    },
+    {
+     "str": "\"I"
+    },
+    {
+     "str": "would"
+    },
+    {
+     "str": "say"
+    },
+    {
+     "str": "it's"
+    },
+    {
+     "str": "got"
+    }
+   ],
+   "Tbl_refs": [
+    "doc#17"
+   ],
+   "hitlen": 2,
+   "linegroup": "_",
+   "linegroup_id": 0,
+   "toknum": 4967
+  },
+  {
+   "Kwic": [
+    {
+     "coll": 1,
+     "str": "White"
+    },
+    {
+     "coll": 1,
+     "str": "House"
+    }
+   ],
+   "Left": [
+    {
+     "str": "."
+    },
+    {
+     "str": "WASHINGTON,"
+    },
+    {
+     "str": "FEB."
+    },
+    {
+     "str": "9"
+    },
+    {
+     "str": "--"
+    },
+    {
+     "str": "Acting"
+    },
+    {
+     "str": "hastily"
+    },
+    {
+     "str": "under"
+    }
+   ],
+   "Links": [],
+   "Refs": [
+    "doc#20"
+   ],
+   "Right": [
+    {
+     "str": "pressure,"
+    },
+    {
+     "str": "the"
+    },
+    {
+     "str": "Senate"
+    },
+    {
+     "str": "tonight"
+    },
+    {
+     "str": "confirmed"
+    },
+    {
+     "str": "Robert"
+    }
+   ],
+   "Tbl_refs": [
+    "doc#20"
+   ],
+   "hitlen": 2,
+   "linegroup": "_",
+   "linegroup_id": 0,
+   "toknum": 6782
+  },
+  {
+   "Kwic": [
+    {
+     "coll": 1,
+     "str": "White"
+    },
+    {
+     "coll": 1,
+     "str": "House"
+    }
+   ],
+   "Left": [
+    {
+     "str": "removal\""
+    },
+    {
+     "str": "of"
+    },
+    {
+     "str": "Prince"
+    },
+    {
+     "str": "Souvanna."
+    },
+    {
+     "str": "WASHINGTON"
+    },
+    {
+     "str": "The"
+    }
+   ],
+   "Links": [],
+   "Refs": [
+    "doc#23"
+   ],
+   "Right": [
+    {
+     "str": "is"
+    },
+    {
+     "str": "taking"
+    },
+    {
+     "str": "extraordinary"
+    },
+    {
+     "str": "steps"
+    },
+    {
+     "str": "to"
+    },
+    {
+     "str": "check"
+    },
+    {
+     "str": "the"
+    }
+   ],
+   "Tbl_refs": [
+    "doc#23"
+   ],
+   "hitlen": 2,
+   "linegroup": "_",
+   "linegroup_id": 0,
+   "toknum": 8902
+  },
+  {
+   "Kwic": [
+    {
+     "coll": 1,
+     "str": "White"
+    },
+    {
+     "coll": 1,
+     "str": "House"
+    }
+   ],
+   "Left": [
+    {
+     "str": "Avenue"
+    },
+    {
+     "str": "between"
+    },
+    {
+     "str": "the"
+    },
+    {
+     "str": "Capitol"
+    },
+    {
+     "str": "and"
+    },
+    {
+     "str": "the"
+    }
+   ],
+   "Links": [],
+   "Refs": [
+    "doc#43"
+   ],
+   "Right": [
+    {
+     "str": "for"
+    },
+    {
+     "str": "the"
+    },
+    {
+     "str": "big"
+    },
+    {
+     "str": "inaugural"
+    },
+    {
+     "str": "parade"
+    },
+    {
+     "str": "on"
+    },
+    {
+     "str": "Jan."
+    },
+    {
+     "str": "20."
+    },
+    {
+     "strc": "</p>"
+    }
+   ],
+   "Tbl_refs": [
+    "doc#43"
+   ],
+   "hitlen": 2,
+   "linegroup": "_",
+   "linegroup_id": 0,
+   "toknum": 16290
+  },
+  {
+   "Kwic": [
+    {
+     "coll": 1,
+     "str": "White"
+    },
+    {
+     "coll": 1,
+     "str": "House"
+    }
+   ],
+   "Left": [
+    {
+     "str": "monuments."
+    },
+    {
+     "str": "Of"
+    },
+    {
+     "str": "course,"
+    },
+    {
+     "str": "1600"
+    },
+    {
+     "str": "Pennsylvania,"
+    },
+    {
+     "str": "the"
+    }
+   ],
+   "Links": [],
+   "Refs": [
+    "doc#43"
+   ],
+   "Right": [
+    {
+     "str": ","
+    },
+    {
+     "str": "is"
+    },
+    {
+     "str": "the"
+    },
+    {
+     "str": "most"
+    },
+    {
+     "str": "famous"
+    },
+    {
+     "str": "address"
+    },
+    {
+     "str": "of"
+    },
+    {
+     "str": "the"
+    },
+    {
+     "str": "free"
+    },
+    {
+     "str": "world."
+    }
+   ],
+   "Tbl_refs": [
+    "doc#43"
+   ],
+   "hitlen": 2,
+   "linegroup": "_",
+   "linegroup_id": 0,
+   "toknum": 16417
+  },
+  {
+   "Kwic": [
+    {
+     "coll": 1,
+     "str": "White"
+    },
+    {
+     "coll": 1,
+     "str": "House"
+    }
+   ],
+   "Left": [
+    {
+     "str": "bordering"
+    },
+    {
+     "str": "Lafayette"
+    },
+    {
+     "str": "Square,"
+    },
+    {
+     "str": "opposite"
+    },
+    {
+     "str": "the"
+    }
+   ],
+   "Links": [],
+   "Refs": [
+    "doc#43"
+   ],
+   "Right": [
+    {
+     "str": "."
+    },
+    {
+     "str": "In"
+    },
+    {
+     "str": "this"
+    },
+    {
+     "str": "historic"
+    },
+    {
+     "str": "square"
+    },
+    {
+     "str": "are"
+    },
+    {
+     "str": "several"
+    },
+    {
+     "str": "statutes,"
+    }
+   ],
+   "Tbl_refs": [
+    "doc#43"
+   ],
+   "hitlen": 2,
+   "linegroup": "_",
+   "linegroup_id": 0,
+   "toknum": 16622
+  },
+  {
+   "Kwic": [
+    {
+     "coll": 1,
+     "str": "White"
+    },
+    {
+     "coll": 1,
+     "str": "House"
+    }
+   ],
+   "Left": [
+    {
+     "str": "Democratic"
+    },
+    {
+     "str": "president"
+    },
+    {
+     "str": "in"
+    },
+    {
+     "str": "eight"
+    },
+    {
+     "str": "years"
+    },
+    {
+     "str": "in"
+    },
+    {
+     "str": "the"
+    }
+   ],
+   "Links": [],
+   "Refs": [
+    "doc#44"
+   ],
+   "Right": [
+    {
+     "str": "."
+    },
+    {
+     "strc": "</p><p>"
+    },
+    {
+     "str": "Split"
+    },
+    {
+     "str": "badly"
+    },
+    {
+     "str": "during"
+    },
+    {
+     "str": "the"
+    },
+    {
+     "str": "recent"
+    },
+    {
+     "str": "presidential"
+    }
+   ],
+   "Tbl_refs": [
+    "doc#44"
+   ],
+   "hitlen": 2,
+   "linegroup": "_",
+   "linegroup_id": 0,
+   "toknum": 17298
+  },
+  {
+   "Kwic": [
+    {
+     "coll": 1,
+     "str": "royal"
+    },
+    {
+     "coll": 1,
+     "str": "house"
+    }
+   ],
+   "Left": [
+    {
+     "str": "."
+    },
+    {
+     "str": "The"
+    },
+    {
+     "str": "name"
+    },
+    {
+     "str": "presumably"
+    },
+    {
+     "str": "derives"
+    },
+    {
+     "str": "from"
+    },
+    {
+     "str": "the"
+    },
+    {
+     "str": "French"
+    }
+   ],
+   "Links": [],
+   "Refs": [
+    "doc#100"
+   ],
+   "Right": [
+    {
+     "str": "which"
+    },
+    {
+     "str": "never"
+    },
+    {
+     "str": "learned"
+    },
+    {
+     "str": "and"
+    },
+    {
+     "str": "never"
+    },
+    {
+     "str": "forgot;"
+    },
+    {
+     "str": "since"
+    }
+   ],
+   "Tbl_refs": [
+    "doc#100"
+   ],
+   "hitlen": 2,
+   "linegroup": "_",
+   "linegroup_id": 0,
+   "toknum": 37367
+  },
+  {
+   "Kwic": [
+    {
+     "coll": 1,
+     "str": "White"
+    },
+    {
+     "coll": 1,
+     "str": "House"
+    }
+   ],
+   "Left": [
+    {
+     "str": "asked"
+    },
+    {
+     "str": "these"
+    },
+    {
+     "str": "questions"
+    },
+    {
+     "str": "in"
+    },
+    {
+     "str": "the"
+    },
+    {
+     "str": "Pentagon,"
+    },
+    {
+     "str": "in"
+    },
+    {
+     "str": "the"
+    }
+   ],
+   "Links": [],
+   "Refs": [
+    "doc#102"
+   ],
+   "Right": [
+    {
+     "str": ","
+    },
+    {
+     "str": "in"
+    },
+    {
+     "str": "offices"
+    },
+    {
+     "str": "of"
+    },
+    {
+     "str": "key"
+    },
+    {
+     "str": "scientists"
+    },
+    {
+     "str": "across"
+    },
+    {
+     "str": "the"
+    }
+   ],
+   "Tbl_refs": [
+    "doc#102"
+   ],
+   "hitlen": 2,
+   "linegroup": "_",
+   "linegroup_id": 0,
+   "toknum": 42046
+  },
+  {
+   "Kwic": [
+    {
+     "coll": 1,
+     "str": "private"
+    },
+    {
+     "coll": 1,
+     "str": "house"
+    }
+   ],
+   "Left": [
+    {
+     "str": "."
+    },
+    {
+     "strc": "</p><p>"
+    },
+    {
+     "str": "The"
+    },
+    {
+     "str": "ideal"
+    },
+    {
+     "str": "home,"
+    },
+    {
+     "str": "they"
+    },
+    {
+     "str": "agreed,"
+    },
+    {
+     "str": "would"
+    },
+    {
+     "str": "be"
+    },
+    {
+     "str": "a"
+    },
+    {
+     "str": "small"
+    }
+   ],
+   "Links": [],
+   "Refs": [
+    "doc#106"
+   ],
+   "Right": [
+    {
+     "str": "or"
+    },
+    {
+     "str": "a"
+    },
+    {
+     "str": "city"
+    },
+    {
+     "str": "apartment"
+    },
+    {
+     "str": "of"
+    },
+    {
+     "str": "four"
+    },
+    {
+     "str": "to"
+    },
+    {
+     "str": "five"
+    },
+    {
+     "str": "rooms,"
+    },
+    {
+     "str": "just"
+    }
+   ],
+   "Tbl_refs": [
+    "doc#106"
+   ],
+   "hitlen": 2,
+   "linegroup": "_",
+   "linegroup_id": 0,
+   "toknum": 51568
+  },
+  {
+   "Kwic": [
+    {
+     "coll": 1,
+     "str": "big"
+    },
+    {
+     "coll": 1,
+     "str": "house"
+    }
+   ],
+   "Left": [
+    {
+     "str": "their"
+    },
+    {
+     "str": "horses,"
+    },
+    {
+     "str": "rode"
+    },
+    {
+     "str": "through"
+    },
+    {
+     "str": "the"
+    },
+    {
+     "str": "rain"
+    },
+    {
+     "str": "to"
+    },
+    {
+     "str": "the"
+    }
+   ],
+   "Links": [],
+   "Refs": [
+    "doc#142"
+   ],
+   "Right": [
+    {
+     "str": "on"
+    },
+    {
+     "str": "Houston"
+    },
+    {
+     "str": "Street."
+    },
+    {
+     "str": "Its"
+    },
+    {
+     "str": "windows"
+    },
+    {
+     "str": "glowed"
+    },
+    {
+     "str": "with"
+    }
+   ],
+   "Tbl_refs": [
+    "doc#142"
+   ],
+   "hitlen": 2,
+   "linegroup": "_",
+   "linegroup_id": 0,
+   "toknum": 135761
+  }
+ ],
+ "Sort_idx": [],
+ "concordance_size_limit": 0,
+ "concsize": 14,
+ "finished": 1,
+ "fullsize": 14,
+ "gdex_scores": [],
+ "numofcolls": 0,
+ "port": 0,
+ "q": [
+  "q[tag=\"JJ\"] [lemma=\"house\"]"
+ ],
+ "relsize": 93.07,
+ "request": {
+  "asyn": "0",
+  "corpname": "susanne",
+  "format": "json",
+  "pagesize": "20",
+  "q": "q[tag=\"JJ\"] [lemma=\"house\"]"
+ },
+ "righttoleft": false,
+ "sc_strcts": [
+  [
+   "doc",
+   "doc"
+  ],
+  [
+   "font",
+   "font"
+  ],
+  [
+   "head",
+   "head"
+  ],
+  [
+   "p",
+   "p"
+  ],
+  [
+   "g",
+   "g"
+  ]
+ ]
+}

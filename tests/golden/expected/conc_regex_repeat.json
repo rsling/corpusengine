@@ -1,0 +1,439 @@
+{
+ "Aligned_rtl": [],
+ "Desc": [
+  {
+   "arg": "[word=\"un.*\"] []{0,2} [tag=\"NN1.*\"]",
+   "nicearg": "un.*, NN1.*",
+   "op": "Query",
+   "rel": 1688.54,
+   "size": 254,
+   "tourl": "q=q%5Bword%3D%22un.%2A%22%5D+%5B%5D%7B0%2C2%7D+%5Btag%3D%22NN1.%2A%22%5D"
+  }
+ ],
+ "Lines": [
+  {
+   "Kwic": [
+    {
+     "coll": 1,
+     "str": "under"
+    },
+    {
+     "coll": 1,
+     "str": "fire"
+    }
+   ],
+   "Left": [
+    {
+     "str": "on"
+    },
+    {
+     "str": "the"
+    },
+    {
+     "str": "Fulton"
+    },
+    {
+     "str": "ordinary's"
+    },
+    {
+     "str": "court"
+    },
+    {
+     "str": "which"
+    },
+    {
+     "str": "has"
+    },
+    {
+     "str": "been"
+    }
+   ],
+   "Links": [],
+   "Refs": [
+    "doc#0"
+   ],
+   "Right": [
+    {
+     "str": "for"
+    },
+    {
+     "str": "its"
+    },
+    {
+     "str": "practices"
+    },
+    {
+     "str": "in"
+    },
+    {
+     "str": "the"
+    },
+    {
+     "str": "appointment"
+    },
+    {
+     "str": "of"
+    }
+   ],
+   "Tbl_refs": [
+    "doc#0"
+   ],
+   "hitlen": 2,
+   "linegroup": "_",
+   "linegroup_id": 0,
+   "toknum": 516
+  },
+  {
+   "Kwic": [
+    {
+     "coll": 1,
+     "str": "unanimous"
+    },
+    {
+     "coll": 1,
+     "str": "vote"
+    }
+   ],
+   "Left": [
+    {
+     "str": "voters."
+    },
+    {
+     "strc": "</p><p>"
+    },
+    {
+     "str": "Despite"
+    },
+    {
+     "str": "the"
+    },
+    {
+     "str": "warning,"
+    },
+    {
+     "str": "there"
+    },
+    {
+     "str": "was"
+    },
+    {
+     "str": "a"
+    }
+   ],
+   "Links": [],
+   "Refs": [
+    "doc#2"
+   ],
+   "Right": [
+    {
+     "str": "to"
+    },
+    {
+     "str": "enter"
+    },
+    {
+     "str": "a"
+    },
+    {
+     "str": "candidate,"
+    },
+    {
+     "str": "according"
+    },
+    {
+     "str": "to"
+    },
+    {
+     "str": "Republicans"
+    }
+   ],
+   "Tbl_refs": [
+    "doc#2"
+   ],
+   "hitlen": 2,
+   "linegroup": "_",
+   "linegroup_id": 0,
+   "toknum": 1133
+  },
+  {
+   "Kwic": [
+    {
+     "coll": 1,
+     "str": "under"
+    },
+    {
+     "coll": 1,
+     "str": "the"
+    },
+    {
+     "coll": 1,
+     "str": "county"
+    },
+    {
+     "coll": 1,
+     "str": "unit"
+    }
+   ],
+   "Left": [
+    {
+     "str": ","
+    },
+    {
+     "str": "or"
+    },
+    {
+     "str": "2."
+    },
+    {
+     "str": "The"
+    },
+    {
+     "str": "Republicans"
+    },
+    {
+     "str": "must"
+    },
+    {
+     "str": "hold"
+    },
+    {
+     "str": "a"
+    },
+    {
+     "str": "primary"
+    }
+   ],
+   "Links": [],
+   "Refs": [
+    "doc#2"
+   ],
+   "Right": [
+    {
+     "str": "system"
+    },
+    {
+     "str": "--"
+    },
+    {
+     "str": "a"
+    },
+    {
+     "str": "system"
+    },
+    {
+     "str": "which"
+    },
+    {
+     "str": "the"
+    },
+    {
+     "str": "party"
+    },
+    {
+     "str": "opposes"
+    },
+    {
+     "str": "in"
+    },
+    {
+     "str": "its"
+    }
+   ],
+   "Tbl_refs": [
+    "doc#2"
+   ],
+   "hitlen": 4,
+   "linegroup": "_",
+   "linegroup_id": 0,
+   "toknum": 1243
+  },
+  {
+   "Kwic": [
+    {
+     "coll": 1,
+     "str": "unit"
+    },
+    {
+     "coll": 1,
+     "str": "system"
+    }
+   ],
+   "Left": [
+    {
+     "str": "must"
+    },
+    {
+     "str": "hold"
+    },
+    {
+     "str": "a"
+    },
+    {
+     "str": "primary"
+    },
+    {
+     "str": "under"
+    },
+    {
+     "str": "the"
+    },
+    {
+     "str": "county"
+    }
+   ],
+   "Links": [],
+   "Refs": [
+    "doc#2"
+   ],
+   "Right": [
+    {
+     "str": "--"
+    },
+    {
+     "str": "a"
+    },
+    {
+     "str": "system"
+    },
+    {
+     "str": "which"
+    },
+    {
+     "str": "the"
+    },
+    {
+     "str": "party"
+    },
+    {
+     "str": "opposes"
+    },
+    {
+     "str": "in"
+    },
+    {
+     "str": "its"
+    }
+   ],
+   "Tbl_refs": [
+    "doc#2"
+   ],
+   "hitlen": 2,
+   "linegroup": "_",
+   "linegroup_id": 0,
+   "toknum": 1246
+  },
+  {
+   "Kwic": [
+    {
+     "coll": 1,
+     "str": "undermine"
+    },
+    {
+     "coll": 1,
+     "str": "the"
+    },
+    {
+     "coll": 1,
+     "str": "confidence"
+    }
+   ],
+   "Left": [
+    {
+     "str": "contractual"
+    },
+    {
+     "str": "obligations"
+    },
+    {
+     "str": "with"
+    },
+    {
+     "str": "depositors"
+    },
+    {
+     "str": "and"
+    }
+   ],
+   "Links": [],
+   "Refs": [
+    "doc#8"
+   ],
+   "Right": [
+    {
+     "str": "of"
+    },
+    {
+     "str": "bank"
+    },
+    {
+     "str": "customers."
+    },
+    {
+     "strc": "</p><p>"
+    },
+    {
+     "str": "\"If"
+    },
+    {
+     "str": "you"
+    },
+    {
+     "str": "destroy"
+    },
+    {
+     "str": "confidence"
+    }
+   ],
+   "Tbl_refs": [
+    "doc#8"
+   ],
+   "hitlen": 3,
+   "linegroup": "_",
+   "linegroup_id": 0,
+   "toknum": 2557
+  }
+ ],
+ "Sort_idx": [],
+ "concordance_size_limit": 0,
+ "concsize": 254,
+ "finished": 1,
+ "fromp": 1,
+ "fullsize": 254,
+ "gdex_scores": [],
+ "numofcolls": 0,
+ "port": 0,
+ "q": [
+  "q[word=\"un.*\"] []{0,2} [tag=\"NN1.*\"]"
+ ],
+ "relsize": 1688.54,
+ "request": {
+  "asyn": "0",
+  "corpname": "susanne",
+  "format": "json",
+  "pagesize": "5",
+  "q": "q[word=\"un.*\"] []{0,2} [tag=\"NN1.*\"]"
+ },
+ "righttoleft": false,
+ "sc_strcts": [
+  [
+   "doc",
+   "doc"
+  ],
+  [
+   "font",
+   "font"
+  ],
+  [
+   "head",
+   "head"
+  ],
+  [
+   "p",
+   "p"
+  ],
+  [
+   "g",
+   "g"
+  ]
+ ]
+}

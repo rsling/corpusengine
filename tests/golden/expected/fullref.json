@@ -1,0 +1,31 @@
+{
+ "Refs": [
+  {
+   "id": "#",
+   "name": "Token number",
+   "val": "1647"
+  },
+  {
+   "id": "doc#",
+   "name": "Document number",
+   "val": "5"
+  },
+  {
+   "id": "doc.file",
+   "name": "doc.file",
+   "val": "A01"
+  },
+  {
+   "id": "doc.n",
+   "name": "doc.n",
+   "val": "6"
+  }
+ ],
+ "doc_file": "A01",
+ "doc_n": "6",
+ "request": {
+  "corpname": "susanne",
+  "format": "json",
+  "pos": "1647"
+ }
+}

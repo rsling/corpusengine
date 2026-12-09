@@ -1,0 +1,106 @@
+#!/usr/bin/env python3
+"""Characterisation ("golden") tests for the Bonito HTTP API.
+
+Each case in cases.json is one API request against the Susanne sample
+corpus. The JSON response is compared with the stored copy in expected/.
+The stored copies were recorded from unmodified upstream code, so a
+difference means that behaviour changed, intended or not.
+
+    python3 tests/golden/run.py [--base-url URL] [--update] [NAME ...]
+
+--update rewrites the stored responses instead of comparing. Review the
+resulting diff before committing it.
+"""
+
+import argparse
+import difflib
+import json
+import sys
+import urllib.error
+import urllib.parse
+import urllib.request
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+EXPECTED = HERE / "expected"
+
+# Keys whose values depend on the installation or on timing, not on behaviour.
+VOLATILE_KEYS = {"api_version", "manatee_version"}
+
+
+def normalise(value):
+    if isinstance(value, dict):
+        return {key: normalise(item) for key, item in value.items()
+                if key not in VOLATILE_KEYS}
+    if isinstance(value, list):
+        return [normalise(item) for item in value]
+    return value
+
+
+def fetch(base_url, case):
+    params = {"corpname": "susanne", "format": "json", **case.get("params", {})}
+    url = f"{base_url.rstrip('/')}/{case['method']}?{urllib.parse.urlencode(params)}"
+    try:
+        with urllib.request.urlopen(url, timeout=60) as response:
+            body = response.read()
+    except urllib.error.HTTPError as error:
+        body = error.read()
+    try:
+        return normalise(json.loads(body))
+    except ValueError:
+        return {"__not_json__": body.decode("utf-8", "replace")}
+
+
+def dump(value):
+    return json.dumps(value, indent=1, sort_keys=True, ensure_ascii=False) + "\n"
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--base-url", default="http://127.0.0.1:18080/bonito/run.cgi")
+    parser.add_argument("--update", action="store_true")
+    parser.add_argument("names", nargs="*")
+    args = parser.parse_args()
+
+    cases = json.loads((HERE / "cases.json").read_text())
+    if args.names:
+        unknown = set(args.names) - {case["name"] for case in cases}
+        if unknown:
+            sys.exit(f"unknown case(s): {', '.join(sorted(unknown))}")
+        cases = [case for case in cases if case["name"] in args.names]
+
+    EXPECTED.mkdir(exist_ok=True)
+    failed = 0
+    for case in cases:
+        actual = dump(fetch(args.base_url, case))
+        path = EXPECTED / f"{case['name']}.json"
+        if args.update:
+            path.write_text(actual)
+            print(f"wrote  {case['name']}")
+            continue
+        if not path.exists():
+            print(f"MISSING {case['name']} (run with --update)")
+            failed += 1
+            continue
+        expected = path.read_text()
+        if actual == expected:
+            print(f"ok     {case['name']}")
+            continue
+        failed += 1
+        print(f"FAIL   {case['name']}")
+        diff = difflib.unified_diff(
+            expected.splitlines(), actual.splitlines(),
+            "expected", "actual", lineterm="", n=2)
+        for number, line in enumerate(diff):
+            if number >= 40:
+                print("       ...")
+                break
+            print("       " + line)
+
+    if not args.update:
+        print(f"{len(cases) - failed} passed, {failed} failed")
+    sys.exit(1 if failed else 0)
+
+
+if __name__ == "__main__":
+    main()

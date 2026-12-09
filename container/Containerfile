@@ -1,0 +1,63 @@
+# Reference build of all components on Fedora.
+# Build from the repository root:
+#   podman build -f container/Containerfile -t corpusengine .
+FROM registry.fedoraproject.org/fedora:44 AS engine
+
+RUN dnf -y install gcc-c++ make bison swig libtool autoconf automake \
+        python3-devel python3-setuptools pcre2-devel file findutils diffutils which \
+        util-linux gawk procps-ng \
+    && dnf clean all
+
+COPY manatee /src/manatee
+WORKDIR /src/manatee
+RUN ./configure --with-pcre2 --prefix=/usr \
+    && make -j"$(nproc)" \
+    && make install
+
+# ---------------------------------------------------------------------------
+# Web interface. Built the upstream way for now: the bundled Node 16 binary
+# plus "npm install" without a lock file, so this stage is not reproducible.
+FROM registry.fedoraproject.org/fedora:44 AS ui
+
+RUN dnf -y install make xz tar gzip findutils git-core python3 gcc-c++ && dnf clean all
+COPY crystal /src/crystal
+WORKDIR /src/crystal
+RUN make VERSION=dev
+RUN make install VERSION=dev DESTDIR=/out
+
+# ---------------------------------------------------------------------------
+# Complete system: engine, API server behind Apache (CGI), web interface and
+# the compiled Susanne sample corpus.
+FROM engine AS full
+
+RUN dnf -y install httpd python3-legacy-cgi python3-html2text python3-openpyxl \
+        python3-pyyaml python3-pip \
+    && dnf clean all
+
+COPY gdex /src/gdex
+RUN cd /src/gdex && sed -i "s/version='<version>'/version='0+dev'/" setup.py \
+    && pip install --no-deps --root-user-action=ignore .
+
+ENV MANATEE_REGISTRY=/corpora/registry
+COPY bonito /src/bonito
+RUN cd /src/bonito \
+    && make install PREFIX=/usr VERSION=dev \
+    && setupbonito /var/www/bonito /var/lib/bonito /usr/share/bonito \
+    && cp /var/lib/bonito/bonito.conf /etc/httpd/conf.d/bonito.conf \
+    && chown -R apache:apache /var/lib/bonito
+
+COPY sample-corpora/susanne /src/susanne
+RUN mkdir -p /corpora/registry /corpora/data /corpora/vert \
+    && cp /src/susanne/source /corpora/vert/susanne.vert \
+    && sed -e 's|^PATH .*|PATH /corpora/data/susanne|' \
+           -e 's|^VERTICAL .*|VERTICAL /corpora/vert/susanne.vert|' \
+           /src/susanne/config > /corpora/registry/susanne \
+    && compilecorp --no-ske susanne
+
+COPY --from=ui /out/var/www/crystal /var/www/crystal
+RUN sed -i 's|URL_BONITO: .*|URL_BONITO: "/bonito/run.cgi/",|' /var/www/crystal/config.js \
+    && printf 'Alias /crystal /var/www/crystal\n<Directory /var/www/crystal>\n  Require all granted\n</Directory>\nSetEnv MANATEE_REGISTRY /corpora/registry\nServerName localhost\n' \
+       > /etc/httpd/conf.d/crystal.conf
+
+EXPOSE 80
+CMD ["httpd", "-DFOREGROUND"]

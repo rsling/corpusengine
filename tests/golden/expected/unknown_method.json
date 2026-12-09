@@ -1,0 +1,7 @@
+{
+ "error": "Unknown method",
+ "request": {
+  "corpname": "susanne",
+  "format": "json"
+ }
+}

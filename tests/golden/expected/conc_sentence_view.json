@@ -1,0 +1,182 @@
+{
+ "Aligned_rtl": [],
+ "Desc": [
+  {
+   "arg": "[lemma=\"house\"]",
+   "nicearg": "house",
+   "op": "Query",
+   "rel": 691.37,
+   "size": 104,
+   "tourl": "q=q%5Blemma%3D%22house%22%5D"
+  }
+ ],
+ "Lines": [
+  {
+   "Kwic": [
+    {
+     "coll": 1,
+     "str": "House"
+    }
+   ],
+   "Left": [
+    {
+     "str": "Monday"
+    },
+    {
+     "str": "in"
+    },
+    {
+     "str": "the"
+    }
+   ],
+   "Links": [],
+   "Refs": [
+    "doc#5"
+   ],
+   "Right": [
+    {
+     "str": "to"
+    },
+    {
+     "str": "rescind"
+    },
+    {
+     "str": "the"
+    }
+   ],
+   "Tbl_refs": [
+    "doc#5"
+   ],
+   "hitlen": 1,
+   "linegroup": "_",
+   "linegroup_id": 0,
+   "toknum": 1647
+  },
+  {
+   "Kwic": [
+    {
+     "coll": 1,
+     "str": "House"
+    }
+   ],
+   "Left": [
+    {
+     "str": "resolution"
+    },
+    {
+     "str": "which"
+    },
+    {
+     "str": "the"
+    }
+   ],
+   "Links": [],
+   "Refs": [
+    "doc#5"
+   ],
+   "Right": [
+    {
+     "str": "voted"
+    },
+    {
+     "str": "through"
+    },
+    {
+     "str": "87"
+    }
+   ],
+   "Tbl_refs": [
+    "doc#5"
+   ],
+   "hitlen": 1,
+   "linegroup": "_",
+   "linegroup_id": 0,
+   "toknum": 1735
+  },
+  {
+   "Kwic": [
+    {
+     "coll": 1,
+     "str": "House"
+    }
+   ],
+   "Left": [
+    {
+     "str": "ask"
+    },
+    {
+     "str": "the"
+    },
+    {
+     "str": "Georgia"
+    }
+   ],
+   "Links": [],
+   "Refs": [
+    "doc#6"
+   ],
+   "Right": [
+    {
+     "str": "Monday"
+    },
+    {
+     "str": "to"
+    },
+    {
+     "str": "back"
+    }
+   ],
+   "Tbl_refs": [
+    "doc#6"
+   ],
+   "hitlen": 1,
+   "linegroup": "_",
+   "linegroup_id": 0,
+   "toknum": 1811
+  }
+ ],
+ "Sort_idx": [],
+ "concordance_size_limit": 0,
+ "concsize": 104,
+ "finished": 1,
+ "fromp": 1,
+ "fullsize": 104,
+ "gdex_scores": [],
+ "numofcolls": 0,
+ "port": 0,
+ "q": [
+  "q[lemma=\"house\"]"
+ ],
+ "relsize": 691.37,
+ "request": {
+  "asyn": "0",
+  "corpname": "susanne",
+  "format": "json",
+  "pagesize": "3",
+  "q": "q[lemma=\"house\"]",
+  "viewmode": "sen"
+ },
+ "righttoleft": false,
+ "sc_strcts": [
+  [
+   "doc",
+   "doc"
+  ],
+  [
+   "font",
+   "font"
+  ],
+  [
+   "head",
+   "head"
+  ],
+  [
+   "p",
+   "p"
+  ],
+  [
+   "g",
+   "g"
+  ]
+ ]
+}

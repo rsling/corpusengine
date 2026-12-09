@@ -3,8 +3,8 @@
 State audited: manatee-open 2.238.7, bonito-open 5.87.9, crystal-open 3.0.4,
 gdex 4.13.13 (the tip of the `upstream` branch, December 2026).
 
-This is a first pass made with line counts and text searches. Nothing has
-been built or run yet. Items that still need checking are listed at the end.
+This is a first pass made with line counts and text searches, followed by a
+complete build and a run on the Susanne corpus (see "Build and run"). Items that still need checking are listed at the end.
 
 ## Size and shape
 
@@ -64,8 +64,16 @@ releases.
 - `wikisearch` queries wikipedia.org with a Sketch Engine user-agent string.
 - `clear_cache` and `wikisearch` make outbound HTTP requests.
 
-`manatee/corp/keyword.cc` and `manatee/src/lskw.cc` exist, so simple keyword
-extraction may be genuinely available in the open engine. Not yet verified.
+`extract_keywords` itself works in the open version when no word-sketch
+options are used: it returned keywords for Susanne against itself. Only its
+`wmap` branches are dead.
+
+`bonito/Makefile` names the files that only the commercial build ships:
+`wsketchlib.py`, `wsdiff.py`, `wsketchcgi.py`, `wsclust.py`, `wseval.py`,
+`translate.py`, `wipo_filters.py`, `cgitb_ske.py`, `theslib.py`,
+`tbl_settings.py`, `nl2cql.py` and the `ocd/` directory. Any import of these
+in the open code is a dead path. `run.cgi.in` also carries settings for them
+(OpenRouter keys for `nl2cql` and `ocd`).
 
 ### Crystal
 
@@ -86,6 +94,31 @@ The switches are tested in about 40 places.
 - `app/src/annotation/` (about 5,600 lines) and `app/src/keywords/` (3,300)
   have Bonito counterparts; whether they work end to end is unverified.
 
+## Build and run
+
+`container/Containerfile` builds everything on Fedora 44 (GCC 16, Python
+3.14) without patching any upstream file.
+
+- Engine: configures and compiles cleanly with `--with-pcre2`. The
+  `compilecorp` script needs `getopt` (util-linux) at run time, which
+  `configure` does not check for.
+- Susanne compiles to 150,426 tokens; `corpquery` returns hits.
+- Bonito runs as CGI under Apache. It imports `cgi` and `cgitb`, which left
+  the standard library in Python 3.13; Fedora's `python3-legacy-cgi` fills the
+  gap. This dependency should go when Bonito is restructured.
+- Crystal builds with its bundled Node 16 and an `npm install` without a lock
+  file, so that stage is not reproducible and depends on the npm registry.
+- One request left a traceback in the Apache error log (`OSError: Bad file
+  descriptor` while closing an HTTP connection) although the response was
+  correct. Not yet investigated.
+- Not tested: the Crystal interface in a browser. Only its start page was
+  fetched (HTTP 200).
+
+`make test` runs 31 recorded API requests (`tests/golden/`) against a fresh
+container: concordance with several CQL constructs, paging and view options,
+frequencies, collocations, word lists, keywords, context and reference
+lookups, corpus information, and error cases. They pass repeatably.
+
 ## Toolchain age
 
 - Crystal: Riot 3 (current is 9, with an incompatible component format),
@@ -105,7 +138,7 @@ checked yet.
 
 ## Still to check
 
-- Build everything and run it on the Susanne corpus.
+- Crystal in a browser, view by view.
 - Each Bonito API method: does it work with the open engine, and does Crystal
   use it?
 - Which Crystal views are reachable with `NO_SKE` and `NO_CA` set.

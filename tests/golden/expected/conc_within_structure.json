@@ -1,0 +1,538 @@
+{
+ "Aligned_rtl": [],
+ "Desc": [
+  {
+   "arg": "<p/> containing [lemma=\"house\"]",
+   "nicearg": "house",
+   "op": "Query",
+   "rel": 591.65,
+   "size": 89,
+   "tourl": "q=q%3Cp%2F%3E+containing+%5Blemma%3D%22house%22%5D"
+  }
+ ],
+ "Lines": [
+  {
+   "Kwic": [
+    {
+     "coll": 1,
+     "str": "The"
+    },
+    {
+     "coll": 1,
+     "str": "Highway"
+    },
+    {
+     "coll": 1,
+     "str": "Department"
+    },
+    {
+     "coll": 1,
+     "str": "source"
+    },
+    {
+     "coll": 1,
+     "str": "told"
+    },
+    {
+     "coll": 1,
+     "str": "The"
+    },
+    {
+     "coll": 1,
+     "str": "Constitution,"
+    },
+    {
+     "coll": 1,
+     "str": "however,"
+    },
+    {
+     "coll": 1,
+     "str": "that"
+    },
+    {
+     "coll": 1,
+     "str": "Vandiver"
+    },
+    {
+     "coll": 1,
+     "str": "has"
+    },
+    {
+     "coll": 1,
+     "str": "not"
+    },
+    {
+     "coll": 1,
+     "str": "been"
+    },
+    {
+     "coll": 1,
+     "str": "consulted"
+    },
+    {
+     "coll": 1,
+     "str": "yet"
+    },
+    {
+     "coll": 1,
+     "str": "about"
+    },
+    {
+     "coll": 1,
+     "str": "the"
+    },
+    {
+     "coll": 1,
+     "str": "plans"
+    },
+    {
+     "coll": 1,
+     "str": "to"
+    },
+    {
+     "coll": 1,
+     "str": "issue"
+    },
+    {
+     "coll": 1,
+     "str": "the"
+    },
+    {
+     "coll": 1,
+     "str": "new"
+    },
+    {
+     "coll": 1,
+     "str": "rural"
+    },
+    {
+     "coll": 1,
+     "str": "roads"
+    },
+    {
+     "coll": 1,
+     "str": "bonds."
+    },
+    {
+     "coll": 1,
+     "str": "Schley"
+    },
+    {
+     "coll": 1,
+     "str": "County"
+    },
+    {
+     "coll": 1,
+     "str": "Rep."
+    },
+    {
+     "coll": 1,
+     "str": "B."
+    },
+    {
+     "coll": 1,
+     "str": "D."
+    },
+    {
+     "coll": 1,
+     "str": "Pelham"
+    },
+    {
+     "coll": 1,
+     "str": "will"
+    },
+    {
+     "coll": 1,
+     "str": "offer"
+    },
+    {
+     "coll": 1,
+     "str": "a"
+    },
+    {
+     "coll": 1,
+     "str": "resolution"
+    },
+    {
+     "coll": 1,
+     "str": "Monday"
+    },
+    {
+     "coll": 1,
+     "str": "in"
+    },
+    {
+     "coll": 1,
+     "str": "the"
+    },
+    {
+     "coll": 1,
+     "str": "House"
+    },
+    {
+     "coll": 1,
+     "str": "to"
+    },
+    {
+     "coll": 1,
+     "str": "rescind"
+    },
+    {
+     "coll": 1,
+     "str": "the"
+    },
+    {
+     "coll": 1,
+     "str": "body's"
+    },
+    {
+     "coll": 1,
+     "str": "action"
+    },
+    {
+     "coll": 1,
+     "str": "of"
+    },
+    {
+     "coll": 1,
+     "str": "Friday"
+    },
+    {
+     "coll": 1,
+     "str": "in"
+    },
+    {
+     "coll": 1,
+     "str": "voting"
+    },
+    {
+     "coll": 1,
+     "str": "itself"
+    },
+    {
+     "coll": 1,
+     "str": "a"
+    },
+    {
+     "coll": 1,
+     "str": "$10"
+    },
+    {
+     "coll": 1,
+     "str": "per"
+    },
+    {
+     "coll": 1,
+     "str": "day"
+    },
+    {
+     "coll": 1,
+     "str": "increase"
+    },
+    {
+     "coll": 1,
+     "str": "in"
+    },
+    {
+     "coll": 1,
+     "str": "expense"
+    },
+    {
+     "coll": 1,
+     "str": "allowances."
+    }
+   ],
+   "Left": [
+    {
+     "str": "bonds"
+    },
+    {
+     "str": "proposed"
+    },
+    {
+     "str": "by"
+    },
+    {
+     "str": "then"
+    },
+    {
+     "str": "Gov."
+    },
+    {
+     "str": "Marvin"
+    },
+    {
+     "str": "Griffin."
+    },
+    {
+     "strc": "</p><p>"
+    }
+   ],
+   "Links": [],
+   "Refs": [
+    "doc#4"
+   ],
+   "Right": [
+    {
+     "strc": "</p><p>"
+    },
+    {
+     "str": "Pelham"
+    },
+    {
+     "str": "said"
+    },
+    {
+     "str": "Sunday"
+    },
+    {
+     "str": "night"
+    },
+    {
+     "str": "there"
+    },
+    {
+     "str": "was"
+    },
+    {
+     "str": "research"
+    }
+   ],
+   "Tbl_refs": [
+    "doc#4"
+   ],
+   "hitlen": 63,
+   "linegroup": "_",
+   "linegroup_id": 0,
+   "toknum": 1606
+  },
+  {
+   "Kwic": [
+    {
+     "coll": 1,
+     "str": "While"
+    },
+    {
+     "coll": 1,
+     "str": "emphasizing"
+    },
+    {
+     "coll": 1,
+     "str": "that"
+    },
+    {
+     "coll": 1,
+     "str": "technical"
+    },
+    {
+     "coll": 1,
+     "str": "details"
+    },
+    {
+     "coll": 1,
+     "str": "were"
+    },
+    {
+     "coll": 1,
+     "str": "not"
+    },
+    {
+     "coll": 1,
+     "str": "fully"
+    },
+    {
+     "coll": 1,
+     "str": "worked"
+    },
+    {
+     "coll": 1,
+     "str": "out,"
+    },
+    {
+     "coll": 1,
+     "str": "Pelham"
+    },
+    {
+     "coll": 1,
+     "str": "said"
+    },
+    {
+     "coll": 1,
+     "str": "his"
+    },
+    {
+     "coll": 1,
+     "str": "resolution"
+    },
+    {
+     "coll": 1,
+     "str": "would"
+    },
+    {
+     "coll": 1,
+     "str": "seek"
+    },
+    {
+     "coll": 1,
+     "str": "to"
+    },
+    {
+     "coll": 1,
+     "str": "set"
+    },
+    {
+     "coll": 1,
+     "str": "aside"
+    },
+    {
+     "coll": 1,
+     "str": "the"
+    },
+    {
+     "coll": 1,
+     "str": "privilege"
+    },
+    {
+     "coll": 1,
+     "str": "resolution"
+    },
+    {
+     "coll": 1,
+     "str": "which"
+    },
+    {
+     "coll": 1,
+     "str": "the"
+    },
+    {
+     "coll": 1,
+     "str": "House"
+    },
+    {
+     "coll": 1,
+     "str": "voted"
+    },
+    {
+     "coll": 1,
+     "str": "through"
+    },
+    {
+     "coll": 1,
+     "str": "87-31."
+    }
+   ],
+   "Left": [
+    {
+     "str": "reconsideration"
+    },
+    {
+     "str": "of"
+    },
+    {
+     "str": "the"
+    },
+    {
+     "str": "action"
+    },
+    {
+     "str": "would"
+    },
+    {
+     "str": "be"
+    },
+    {
+     "str": "sought."
+    },
+    {
+     "strc": "</p><p>"
+    }
+   ],
+   "Links": [],
+   "Refs": [
+    "doc#5"
+   ],
+   "Right": [
+    {
+     "strc": "</p><p>"
+    },
+    {
+     "str": "A"
+    },
+    {
+     "str": "similar"
+    },
+    {
+     "str": "resolution"
+    },
+    {
+     "str": "passed"
+    },
+    {
+     "str": "in"
+    },
+    {
+     "str": "the"
+    },
+    {
+     "str": "Senate"
+    },
+    {
+     "str": "by"
+    },
+    {
+     "str": "a"
+    }
+   ],
+   "Tbl_refs": [
+    "doc#5"
+   ],
+   "hitlen": 32,
+   "linegroup": "_",
+   "linegroup_id": 0,
+   "toknum": 1710
+  }
+ ],
+ "Sort_idx": [],
+ "concordance_size_limit": 0,
+ "concsize": 89,
+ "finished": 1,
+ "fromp": 1,
+ "fullsize": 89,
+ "gdex_scores": [],
+ "numofcolls": 0,
+ "port": 0,
+ "q": [
+  "q<p/> containing [lemma=\"house\"]"
+ ],
+ "relsize": 591.65,
+ "request": {
+  "asyn": "0",
+  "corpname": "susanne",
+  "format": "json",
+  "pagesize": "2",
+  "q": "q<p/> containing [lemma=\"house\"]"
+ },
+ "righttoleft": false,
+ "sc_strcts": [
+  [
+   "doc",
+   "doc"
+  ],
+  [
+   "font",
+   "font"
+  ],
+  [
+   "head",
+   "head"
+  ],
+  [
+   "p",
+   "p"
+  ],
+  [
+   "g",
+   "g"
+  ]
+ ]
+}

@@ -1,0 +1,413 @@
+{
+ "Aligned_rtl": [],
+ "Desc": [
+  {
+   "arg": "[lemma=\"house\"]",
+   "nicearg": "house",
+   "op": "Query",
+   "rel": 691.37,
+   "size": 104,
+   "tourl": "q=q%5Blemma%3D%22house%22%5D"
+  }
+ ],
+ "Lines": [
+  {
+   "Kwic": [
+    {
+     "coll": 1,
+     "str": "House"
+    }
+   ],
+   "Left": [
+    {
+     "str": "D."
+    },
+    {
+     "str": "Pelham"
+    },
+    {
+     "str": "will"
+    },
+    {
+     "str": "offer"
+    },
+    {
+     "str": "a"
+    },
+    {
+     "str": "resolution"
+    },
+    {
+     "str": "Monday"
+    },
+    {
+     "str": "in"
+    },
+    {
+     "str": "the"
+    }
+   ],
+   "Links": [],
+   "Refs": [
+    "doc#5"
+   ],
+   "Right": [
+    {
+     "str": "to"
+    },
+    {
+     "str": "rescind"
+    },
+    {
+     "str": "the"
+    },
+    {
+     "str": "body's"
+    },
+    {
+     "str": "action"
+    },
+    {
+     "str": "of"
+    },
+    {
+     "str": "Friday"
+    },
+    {
+     "str": "in"
+    },
+    {
+     "str": "voting"
+    }
+   ],
+   "Tbl_refs": [
+    "doc#5"
+   ],
+   "hitlen": 1,
+   "linegroup": "_",
+   "linegroup_id": 0,
+   "toknum": 1647
+  },
+  {
+   "Kwic": [
+    {
+     "coll": 1,
+     "str": "House"
+    }
+   ],
+   "Left": [
+    {
+     "str": "to"
+    },
+    {
+     "str": "set"
+    },
+    {
+     "str": "aside"
+    },
+    {
+     "str": "the"
+    },
+    {
+     "str": "privilege"
+    },
+    {
+     "str": "resolution"
+    },
+    {
+     "str": "which"
+    },
+    {
+     "str": "the"
+    }
+   ],
+   "Links": [],
+   "Refs": [
+    "doc#5"
+   ],
+   "Right": [
+    {
+     "str": "voted"
+    },
+    {
+     "str": "through"
+    },
+    {
+     "str": "87-31."
+    },
+    {
+     "strc": "</p><p>"
+    },
+    {
+     "str": "A"
+    },
+    {
+     "str": "similar"
+    },
+    {
+     "str": "resolution"
+    }
+   ],
+   "Tbl_refs": [
+    "doc#5"
+   ],
+   "hitlen": 1,
+   "linegroup": "_",
+   "linegroup_id": 0,
+   "toknum": 1735
+  },
+  {
+   "Kwic": [
+    {
+     "coll": 1,
+     "str": "House"
+    }
+   ],
+   "Left": [
+    {
+     "str": "Jackson"
+    },
+    {
+     "str": "County"
+    },
+    {
+     "str": "legislator"
+    },
+    {
+     "str": "will"
+    },
+    {
+     "str": "ask"
+    },
+    {
+     "str": "the"
+    },
+    {
+     "str": "Georgia"
+    }
+   ],
+   "Links": [],
+   "Refs": [
+    "doc#6"
+   ],
+   "Right": [
+    {
+     "str": "Monday"
+    },
+    {
+     "str": "to"
+    },
+    {
+     "str": "back"
+    },
+    {
+     "str": "federal"
+    },
+    {
+     "str": "aid"
+    },
+    {
+     "str": "to"
+    },
+    {
+     "str": "education,"
+    }
+   ],
+   "Tbl_refs": [
+    "doc#6"
+   ],
+   "hitlen": 1,
+   "linegroup": "_",
+   "linegroup_id": 0,
+   "toknum": 1811
+  },
+  {
+   "Kwic": [
+    {
+     "coll": 1,
+     "str": "House"
+    }
+   ],
+   "Left": [
+    {
+     "str": "past."
+    },
+    {
+     "strc": "</p><p>"
+    },
+    {
+     "str": "Rep."
+    },
+    {
+     "str": "Mac"
+    },
+    {
+     "str": "Barber"
+    },
+    {
+     "str": "of"
+    },
+    {
+     "str": "Commerce"
+    },
+    {
+     "str": "is"
+    },
+    {
+     "str": "asking"
+    },
+    {
+     "str": "the"
+    }
+   ],
+   "Links": [],
+   "Refs": [
+    "doc#6"
+   ],
+   "Right": [
+    {
+     "str": "in"
+    },
+    {
+     "str": "a"
+    },
+    {
+     "str": "privilege"
+    },
+    {
+     "str": "resolution"
+    },
+    {
+     "str": "to"
+    },
+    {
+     "str": "\"endorse"
+    }
+   ],
+   "Tbl_refs": [
+    "doc#6"
+   ],
+   "hitlen": 1,
+   "linegroup": "_",
+   "linegroup_id": 0,
+   "toknum": 1837
+  },
+  {
+   "Kwic": [
+    {
+     "coll": 1,
+     "str": "House"
+    }
+   ],
+   "Left": [
+    {
+     "str": "."
+    },
+    {
+     "strc": "</p><p>"
+    },
+    {
+     "str": "The"
+    },
+    {
+     "str": "resolution,"
+    },
+    {
+     "str": "which"
+    },
+    {
+     "str": "Barber"
+    },
+    {
+     "str": "tossed"
+    },
+    {
+     "str": "into"
+    },
+    {
+     "str": "the"
+    }
+   ],
+   "Links": [],
+   "Refs": [
+    "doc#6"
+   ],
+   "Right": [
+    {
+     "str": "hopper"
+    },
+    {
+     "str": "Friday,"
+    },
+    {
+     "str": "will"
+    },
+    {
+     "str": "be"
+    },
+    {
+     "str": "formally"
+    },
+    {
+     "str": "read"
+    },
+    {
+     "str": "Monday."
+    },
+    {
+     "str": "It"
+    }
+   ],
+   "Tbl_refs": [
+    "doc#6"
+   ],
+   "hitlen": 1,
+   "linegroup": "_",
+   "linegroup_id": 0,
+   "toknum": 1927
+  }
+ ],
+ "Sort_idx": [],
+ "concordance_size_limit": 0,
+ "concsize": 104,
+ "finished": 1,
+ "fromp": 1,
+ "fullsize": 104,
+ "gdex_scores": [],
+ "numofcolls": 0,
+ "port": 0,
+ "q": [
+  "q[lemma=\"house\"]"
+ ],
+ "relsize": 691.37,
+ "request": {
+  "asyn": "0",
+  "corpname": "susanne",
+  "format": "json",
+  "pagesize": "5",
+  "q": "q[lemma=\"house\"]"
+ },
+ "righttoleft": false,
+ "sc_strcts": [
+  [
+   "doc",
+   "doc"
+  ],
+  [
+   "font",
+   "font"
+  ],
+  [
+   "head",
+   "head"
+  ],
+  [
+   "p",
+   "p"
+  ],
+  [
+   "g",
+   "g"
+  ]
+ ]
+}

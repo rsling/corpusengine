@@ -1,0 +1,118 @@
+{
+ "Items": [
+  {
+   "frq": 9641,
+   "relfreq": 64091.314,
+   "str": "the"
+  },
+  {
+   "frq": 4883,
+   "relfreq": 32461.14369,
+   "str": "be"
+  },
+  {
+   "frq": 4702,
+   "relfreq": 31257.89425,
+   "str": "of"
+  },
+  {
+   "frq": 3375,
+   "relfreq": 22436.28096,
+   "str": "and"
+  },
+  {
+   "frq": 3163,
+   "relfreq": 21026.95013,
+   "str": "to"
+  },
+  {
+   "frq": 3038,
+   "relfreq": 20195.97676,
+   "str": "a"
+  },
+  {
+   "frq": 2854,
+   "relfreq": 18972.78396,
+   "str": "in"
+  },
+  {
+   "frq": 1703,
+   "relfreq": 11321.18118,
+   "str": "he"
+  },
+  {
+   "frq": 1429,
+   "relfreq": 9499.68755,
+   "str": "have"
+  },
+  {
+   "frq": 1335,
+   "relfreq": 8874.79558,
+   "str": "that"
+  },
+  {
+   "frq": 1147,
+   "relfreq": 7625.01163,
+   "str": "for"
+  },
+  {
+   "frq": 1117,
+   "relfreq": 7425.57803,
+   "str": "it"
+  },
+  {
+   "frq": 911,
+   "relfreq": 6056.13391,
+   "str": "as"
+  },
+  {
+   "frq": 895,
+   "relfreq": 5949.76932,
+   "str": "with"
+  },
+  {
+   "frq": 891,
+   "relfreq": 5923.17817,
+   "str": "his"
+  },
+  {
+   "frq": 839,
+   "relfreq": 5577.49325,
+   "str": "I"
+  },
+  {
+   "frq": 827,
+   "relfreq": 5497.71981,
+   "str": "will"
+  },
+  {
+   "frq": 825,
+   "relfreq": 5484.42424,
+   "str": "on"
+  },
+  {
+   "frq": 799,
+   "relfreq": 5311.58177,
+   "str": "not"
+  },
+  {
+   "frq": 783,
+   "relfreq": 5205.21718,
+   "str": "they"
+  }
+ ],
+ "frtp": "frequency",
+ "lastpage": 0,
+ "new_maxitems": 20,
+ "request": {
+  "corpname": "susanne",
+  "format": "json",
+  "wlattr": "lemma",
+  "wlmaxitems": "20",
+  "wlsort": "frq"
+ },
+ "total": 3005,
+ "totalfrq": 115713,
+ "wlattr_label": "lemma",
+ "wllimit": 0
+}

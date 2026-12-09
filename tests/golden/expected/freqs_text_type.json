@@ -1,0 +1,265 @@
+{
+ "Blocks": [
+  {
+   "Head": [
+    {
+     "id": "doc.file",
+     "n": "doc.file",
+     "s": 0.0
+    },
+    {
+     "n": "Frequency",
+     "s": "frq"
+    },
+    {
+     "n": "Rel [%]",
+     "s": "rel"
+    }
+   ],
+   "Items": [
+    {
+     "Word": [
+      {
+       "n": "J02"
+      }
+     ],
+     "fbar": 301,
+     "fpm": 1635.3555901240477,
+     "freqbar": 16,
+     "frq": 246,
+     "nfilter": ";q=n0+0%3C0+1+%5B%5D+within+%3Cdoc+file%3D%22J02%22+%2F%3E",
+     "norm": 2184,
+     "pfilter": ";q=p0+0%3C0+1+%5B%5D+within+%3Cdoc+file%3D%22J02%22+%2F%3E",
+     "pfilter_list": [
+      "p0 0<0 1 [] within <doc file=\"J02\" />"
+     ],
+     "poc": 2.551602530857795,
+     "rel": 175.74513,
+     "relbar": 301,
+     "reltt": 112637.36263736265
+    },
+    {
+     "Word": [
+      {
+       "n": "J07"
+      }
+     ],
+     "fbar": 301,
+     "fpm": 1635.3555901240477,
+     "freqbar": 16,
+     "frq": 246,
+     "nfilter": ";q=n0+0%3C0+1+%5B%5D+within+%3Cdoc+file%3D%22J07%22+%2F%3E",
+     "norm": 2434,
+     "pfilter": ";q=p0+0%3C0+1+%5B%5D+within+%3Cdoc+file%3D%22J07%22+%2F%3E",
+     "pfilter_list": [
+      "p0 0<0 1 [] within <doc file=\"J07\" />"
+     ],
+     "poc": 2.551602530857795,
+     "rel": 157.69407,
+     "relbar": 270,
+     "reltt": 101068.20049301561
+    },
+    {
+     "Word": [
+      {
+       "n": "J01"
+      }
+     ],
+     "fbar": 290,
+     "fpm": 1575.5255075585337,
+     "freqbar": 15,
+     "frq": 237,
+     "nfilter": ";q=n0+0%3C0+1+%5B%5D+within+%3Cdoc+file%3D%22J01%22+%2F%3E",
+     "norm": 2262,
+     "pfilter": ";q=p0+0%3C0+1+%5B%5D+within+%3Cdoc+file%3D%22J01%22+%2F%3E",
+     "pfilter_list": [
+      "p0 0<0 1 [] within <doc file=\"J01\" />"
+     ],
+     "poc": 2.4582512187532415,
+     "rel": 163.47697,
+     "relbar": 280,
+     "reltt": 104774.53580901856
+    },
+    {
+     "Word": [
+      {
+       "n": "J03"
+      }
+     ],
+     "fbar": 249,
+     "fpm": 1356.1485381516493,
+     "freqbar": 13,
+     "frq": 204,
+     "nfilter": ";q=n0+0%3C0+1+%5B%5D+within+%3Cdoc+file%3D%22J03%22+%2F%3E",
+     "norm": 2216,
+     "pfilter": ";q=p0+0%3C0+1+%5B%5D+within+%3Cdoc+file%3D%22J03%22+%2F%3E",
+     "pfilter_list": [
+      "p0 0<0 1 [] within <doc file=\"J03\" />"
+     ],
+     "poc": 2.1159630743698785,
+     "rel": 143.63532,
+     "relbar": 246,
+     "reltt": 92057.76173285198
+    },
+    {
+     "Word": [
+      {
+       "n": "G10"
+      }
+     ],
+     "fbar": 244,
+     "fpm": 1329.5573903447541,
+     "freqbar": 13,
+     "frq": 200,
+     "nfilter": ";q=n0+0%3C0+1+%5B%5D+within+%3Cdoc+file%3D%22G10%22+%2F%3E",
+     "norm": 2323,
+     "pfilter": ";q=p0+0%3C0+1+%5B%5D+within+%3Cdoc+file%3D%22G10%22+%2F%3E",
+     "pfilter_list": [
+      "p0 0<0 1 [] within <doc file=\"G10\" />"
+     ],
+     "poc": 2.0744736023234105,
+     "rel": 134.33266,
+     "relbar": 230,
+     "reltt": 86095.56607834696
+    },
+    {
+     "Word": [
+      {
+       "n": "J17"
+      }
+     ],
+     "fbar": 235,
+     "fpm": 1276.375094730964,
+     "freqbar": 12,
+     "frq": 192,
+     "nfilter": ";q=n0+0%3C0+1+%5B%5D+within+%3Cdoc+file%3D%22J17%22+%2F%3E",
+     "norm": 2315,
+     "pfilter": ";q=p0+0%3C0+1+%5B%5D+within+%3Cdoc+file%3D%22J17%22+%2F%3E",
+     "pfilter_list": [
+      "p0 0<0 1 [] within <doc file=\"J17\" />"
+     ],
+     "poc": 1.9914946582304738,
+     "rel": 129.405,
+     "relbar": 221,
+     "reltt": 82937.36501079914
+    },
+    {
+     "Word": [
+      {
+       "n": "N03"
+      }
+     ],
+     "fbar": 233,
+     "fpm": 1269.7273077792402,
+     "freqbar": 12,
+     "frq": 191,
+     "nfilter": ";q=n0+0%3C0+1+%5B%5D+within+%3Cdoc+file%3D%22N03%22+%2F%3E",
+     "norm": 2401,
+     "pfilter": ";q=p0+0%3C0+1+%5B%5D+within+%3Cdoc+file%3D%22N03%22+%2F%3E",
+     "pfilter_list": [
+      "p0 0<0 1 [] within <doc file=\"N03\" />"
+     ],
+     "poc": 1.981122290218857,
+     "rel": 124.12008,
+     "relbar": 212,
+     "reltt": 79550.18742190754
+    },
+    {
+     "Word": [
+      {
+       "n": "A09"
+      }
+     ],
+     "fbar": 229,
+     "fpm": 1243.1361599723452,
+     "freqbar": 12,
+     "frq": 187,
+     "nfilter": ";q=n0+0%3C0+1+%5B%5D+within+%3Cdoc+file%3D%22A09%22+%2F%3E",
+     "norm": 2301,
+     "pfilter": ";q=p0+0%3C0+1+%5B%5D+within+%3Cdoc+file%3D%22A09%22+%2F%3E",
+     "pfilter_list": [
+      "p0 0<0 1 [] within <doc file=\"A09\" />"
+     ],
+     "poc": 1.9396328181723888,
+     "rel": 126.80191,
+     "relbar": 217,
+     "reltt": 81269.0134724033
+    },
+    {
+     "Word": [
+      {
+       "n": "G13"
+      }
+     ],
+     "fbar": 229,
+     "fpm": 1243.1361599723452,
+     "freqbar": 12,
+     "frq": 187,
+     "nfilter": ";q=n0+0%3C0+1+%5B%5D+within+%3Cdoc+file%3D%22G13%22+%2F%3E",
+     "norm": 2315,
+     "pfilter": ";q=p0+0%3C0+1+%5B%5D+within+%3Cdoc+file%3D%22G13%22+%2F%3E",
+     "pfilter_list": [
+      "p0 0<0 1 [] within <doc file=\"G13\" />"
+     ],
+     "poc": 1.9396328181723888,
+     "rel": 126.03508,
+     "relbar": 216,
+     "reltt": 80777.53779697625
+    },
+    {
+     "Word": [
+      {
+       "n": "G02"
+      }
+     ],
+     "fbar": 225,
+     "fpm": 1223.1927991171738,
+     "freqbar": 12,
+     "frq": 184,
+     "nfilter": ";q=n0+0%3C0+1+%5B%5D+within+%3Cdoc+file%3D%22G02%22+%2F%3E",
+     "norm": 2357,
+     "pfilter": ";q=p0+0%3C0+1+%5B%5D+within+%3Cdoc+file%3D%22G02%22+%2F%3E",
+     "pfilter_list": [
+      "p0 0<0 1 [] within <doc file=\"G02\" />"
+     ],
+     "poc": 1.9085157141375375,
+     "rel": 121.8033,
+     "relbar": 208,
+     "reltt": 78065.33729316927
+    }
+   ],
+   "total": 64,
+   "totalfrq": 9641
+  }
+ ],
+ "Desc": [
+  {
+   "arg": "[lemma=\"the\"]",
+   "nicearg": "the",
+   "op": "Query",
+   "rel": 64091.31,
+   "size": 9641,
+   "tourl": "q=q%5Blemma%3D%22the%22%5D"
+  }
+ ],
+ "FCrit": [
+  {
+   "fcrit": "doc.file 0"
+  }
+ ],
+ "concsize": 9641,
+ "fcrit": "fcrit=doc.file+0",
+ "fullsize": 9641,
+ "hitlen": 1,
+ "lastpage": 0,
+ "numofcolls": 0,
+ "paging": 1,
+ "request": {
+  "corpname": "susanne",
+  "fcrit": "doc.file 0",
+  "fmaxitems": "10",
+  "format": "json",
+  "q": "q[lemma=\"the\"]"
+ },
+ "wllimit": 0
+}

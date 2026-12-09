@@ -1,0 +1,197 @@
+{
+ "Blocks": [
+  {
+   "Head": [
+    {
+     "id": "word/e",
+     "n": "word",
+     "s": 0.0
+    },
+    {
+     "n": "Frequency",
+     "s": "frq"
+    }
+   ],
+   "Items": [
+    {
+     "Word": [
+      {
+       "n": "house"
+      }
+     ],
+     "fbar": 301,
+     "fpm": 385.5716431999787,
+     "freqbar": 0,
+     "frq": 58,
+     "nfilter": ";q=n0+0%3E0+0+%5Bword%3D%22house%22%5D",
+     "norm": 0,
+     "pfilter": ";q=p0+0%3E0+0+%5Bword%3D%22house%22%5D",
+     "pfilter_list": [
+      "p0 0>0 0 [word=\"house\"]"
+     ],
+     "poc": 55.769230769230774,
+     "rel": 0,
+     "relbar": 0,
+     "reltt": 0
+    },
+    {
+     "Word": [
+      {
+       "n": "House"
+      }
+     ],
+     "fbar": 171,
+     "fpm": 219.37696940688446,
+     "freqbar": 0,
+     "frq": 33,
+     "nfilter": ";q=n0+0%3E0+0+%5Bword%3D%22House%22%5D",
+     "norm": 0,
+     "pfilter": ";q=p0+0%3E0+0+%5Bword%3D%22House%22%5D",
+     "pfilter_list": [
+      "p0 0>0 0 [word=\"House\"]"
+     ],
+     "poc": 31.73076923076923,
+     "rel": 0,
+     "relbar": 0,
+     "reltt": 0
+    },
+    {
+     "Word": [
+      {
+       "n": "houses"
+      }
+     ],
+     "fbar": 37,
+     "fpm": 46.5345086620664,
+     "freqbar": 0,
+     "frq": 7,
+     "nfilter": ";q=n0+0%3E0+0+%5Bword%3D%22houses%22%5D",
+     "norm": 0,
+     "pfilter": ";q=p0+0%3E0+0+%5Bword%3D%22houses%22%5D",
+     "pfilter_list": [
+      "p0 0>0 0 [word=\"houses\"]"
+     ],
+     "poc": 6.730769230769231,
+     "rel": 0,
+     "relbar": 0,
+     "reltt": 0
+    },
+    {
+     "Word": [
+      {
+       "n": "HOUSE"
+      }
+     ],
+     "fbar": 11,
+     "fpm": 13.295573903447542,
+     "freqbar": 0,
+     "frq": 2,
+     "nfilter": ";q=n0+0%3E0+0+%5Bword%3D%22HOUSE%22%5D",
+     "norm": 0,
+     "pfilter": ";q=p0+0%3E0+0+%5Bword%3D%22HOUSE%22%5D",
+     "pfilter_list": [
+      "p0 0>0 0 [word=\"HOUSE\"]"
+     ],
+     "poc": 1.9230769230769231,
+     "rel": 0,
+     "relbar": 0,
+     "reltt": 0
+    },
+    {
+     "Word": [
+      {
+       "n": "housed"
+      }
+     ],
+     "fbar": 11,
+     "fpm": 13.295573903447542,
+     "freqbar": 0,
+     "frq": 2,
+     "nfilter": ";q=n0+0%3E0+0+%5Bword%3D%22housed%22%5D",
+     "norm": 0,
+     "pfilter": ";q=p0+0%3E0+0+%5Bword%3D%22housed%22%5D",
+     "pfilter_list": [
+      "p0 0>0 0 [word=\"housed\"]"
+     ],
+     "poc": 1.9230769230769231,
+     "rel": 0,
+     "relbar": 0,
+     "reltt": 0
+    },
+    {
+     "Word": [
+      {
+       "n": "Houses"
+      }
+     ],
+     "fbar": 6,
+     "fpm": 6.647786951723771,
+     "freqbar": 0,
+     "frq": 1,
+     "nfilter": ";q=n0+0%3E0+0+%5Bword%3D%22Houses%22%5D",
+     "norm": 0,
+     "pfilter": ";q=p0+0%3E0+0+%5Bword%3D%22Houses%22%5D",
+     "pfilter_list": [
+      "p0 0>0 0 [word=\"Houses\"]"
+     ],
+     "poc": 0.9615384615384616,
+     "rel": 0,
+     "relbar": 0,
+     "reltt": 0
+    },
+    {
+     "Word": [
+      {
+       "n": "housing"
+      }
+     ],
+     "fbar": 6,
+     "fpm": 6.647786951723771,
+     "freqbar": 0,
+     "frq": 1,
+     "nfilter": ";q=n0+0%3E0+0+%5Bword%3D%22housing%22%5D",
+     "norm": 0,
+     "pfilter": ";q=p0+0%3E0+0+%5Bword%3D%22housing%22%5D",
+     "pfilter_list": [
+      "p0 0>0 0 [word=\"housing\"]"
+     ],
+     "poc": 0.9615384615384616,
+     "rel": 0,
+     "relbar": 0,
+     "reltt": 0
+    }
+   ],
+   "total": 7,
+   "totalfrq": 104
+  }
+ ],
+ "Desc": [
+  {
+   "arg": "[lemma=\"house\"]",
+   "nicearg": "house",
+   "op": "Query",
+   "rel": 691.37,
+   "size": 104,
+   "tourl": "q=q%5Blemma%3D%22house%22%5D"
+  }
+ ],
+ "FCrit": [
+  {
+   "fcrit": "word/e 0~0>0"
+  }
+ ],
+ "concsize": 104,
+ "fcrit": "fcrit=word%2Fe+0~0%3E0",
+ "fullsize": 104,
+ "hitlen": 1,
+ "lastpage": 1,
+ "numofcolls": 0,
+ "paging": 1,
+ "request": {
+  "corpname": "susanne",
+  "fcrit": "word/e 0~0>0",
+  "format": "json",
+  "q": "q[lemma=\"house\"]"
+ },
+ "wllimit": 0
+}

@@ -1,0 +1,23 @@
+{
+ "Desc": [
+  {
+   "arg": "[lemma=\"zzzznotaword\"]",
+   "nicearg": "zzzznotaword",
+   "op": "Query",
+   "rel": 0.0,
+   "size": 0,
+   "tourl": "q=q%5Blemma%3D%22zzzznotaword%22%5D"
+  }
+ ],
+ "Lines": [],
+ "asyn": 0,
+ "concsize": 0,
+ "finished": 1,
+ "fullsize": 0,
+ "request": {
+  "asyn": "0",
+  "corpname": "susanne",
+  "format": "json",
+  "q": "q[lemma=\"zzzznotaword\"]"
+ }
+}

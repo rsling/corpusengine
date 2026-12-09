@@ -1,0 +1,261 @@
+{
+ "Blocks": [
+  {
+   "Head": [
+    {
+     "id": "lemma/e",
+     "n": "lemma",
+     "s": 0.0
+    },
+    {
+     "n": "Frequency",
+     "s": "frq"
+    }
+   ],
+   "Items": [
+    {
+     "Word": [
+      {
+       "n": "the"
+      }
+     ],
+     "fbar": 301,
+     "fpm": 299.1504128275697,
+     "freqbar": 0,
+     "frq": 45,
+     "nfilter": ";q=n-1%3C0+-1%3C0+0+%5Blemma%3D%22the%22%5D",
+     "norm": 0,
+     "pfilter": ";q=p-1%3C0+-1%3C0+0+%5Blemma%3D%22the%22%5D",
+     "pfilter_list": [
+      "p-1<0 -1<0 0 [lemma=\"the\"]"
+     ],
+     "poc": 43.269230769230774,
+     "rel": 0,
+     "relbar": 0,
+     "reltt": 0
+    },
+    {
+     "Word": [
+      {
+       "n": "white"
+      }
+     ],
+     "fbar": 74,
+     "fpm": 73.12565646896148,
+     "freqbar": 0,
+     "frq": 11,
+     "nfilter": ";q=n-1%3C0+-1%3C0+0+%5Blemma%3D%22white%22%5D",
+     "norm": 0,
+     "pfilter": ";q=p-1%3C0+-1%3C0+0+%5Blemma%3D%22white%22%5D",
+     "pfilter_list": [
+      "p-1<0 -1<0 0 [lemma=\"white\"]"
+     ],
+     "poc": 10.576923076923077,
+     "rel": 0,
+     "relbar": 0,
+     "reltt": 0
+    },
+    {
+     "Word": [
+      {
+       "n": "-"
+      }
+     ],
+     "fbar": 67,
+     "fpm": 66.4778695172377,
+     "freqbar": 0,
+     "frq": 10,
+     "nfilter": ";q=n-1%3C0+-1%3C0+0+%5Blemma%3D%22-%22%5D",
+     "norm": 0,
+     "pfilter": ";q=p-1%3C0+-1%3C0+0+%5Blemma%3D%22-%22%5D",
+     "pfilter_list": [
+      "p-1<0 -1<0 0 [lemma=\"-\"]"
+     ],
+     "poc": 9.615384615384617,
+     "rel": 0,
+     "relbar": 0,
+     "reltt": 0
+    },
+    {
+     "Word": [
+      {
+       "n": "a"
+      }
+     ],
+     "fbar": 41,
+     "fpm": 39.88672171034263,
+     "freqbar": 0,
+     "frq": 6,
+     "nfilter": ";q=n-1%3C0+-1%3C0+0+%5Blemma%3D%22a%22%5D",
+     "norm": 0,
+     "pfilter": ";q=p-1%3C0+-1%3C0+0+%5Blemma%3D%22a%22%5D",
+     "pfilter_list": [
+      "p-1<0 -1<0 0 [lemma=\"a\"]"
+     ],
+     "poc": 5.769230769230769,
+     "rel": 0,
+     "relbar": 0,
+     "reltt": 0
+    },
+    {
+     "Word": [
+      {
+       "n": "of"
+      }
+     ],
+     "fbar": 21,
+     "fpm": 19.943360855171314,
+     "freqbar": 0,
+     "frq": 3,
+     "nfilter": ";q=n-1%3C0+-1%3C0+0+%5Blemma%3D%22of%22%5D",
+     "norm": 0,
+     "pfilter": ";q=p-1%3C0+-1%3C0+0+%5Blemma%3D%22of%22%5D",
+     "pfilter_list": [
+      "p-1<0 -1<0 0 [lemma=\"of\"]"
+     ],
+     "poc": 2.8846153846153846,
+     "rel": 0,
+     "relbar": 0,
+     "reltt": 0
+    },
+    {
+     "Word": [
+      {
+       "n": "ranch"
+      }
+     ],
+     "fbar": 21,
+     "fpm": 19.943360855171314,
+     "freqbar": 0,
+     "frq": 3,
+     "nfilter": ";q=n-1%3C0+-1%3C0+0+%5Blemma%3D%22ranch%22%5D",
+     "norm": 0,
+     "pfilter": ";q=p-1%3C0+-1%3C0+0+%5Blemma%3D%22ranch%22%5D",
+     "pfilter_list": [
+      "p-1<0 -1<0 0 [lemma=\"ranch\"]"
+     ],
+     "poc": 2.8846153846153846,
+     "rel": 0,
+     "relbar": 0,
+     "reltt": 0
+    },
+    {
+     "Word": [
+      {
+       "n": "apartment"
+      }
+     ],
+     "fbar": 14,
+     "fpm": 13.295573903447542,
+     "freqbar": 0,
+     "frq": 2,
+     "nfilter": ";q=n-1%3C0+-1%3C0+0+%5Blemma%3D%22apartment%22%5D",
+     "norm": 0,
+     "pfilter": ";q=p-1%3C0+-1%3C0+0+%5Blemma%3D%22apartment%22%5D",
+     "pfilter_list": [
+      "p-1<0 -1<0 0 [lemma=\"apartment\"]"
+     ],
+     "poc": 1.9230769230769231,
+     "rel": 0,
+     "relbar": 0,
+     "reltt": 0
+    },
+    {
+     "Word": [
+      {
+       "n": "room"
+      }
+     ],
+     "fbar": 14,
+     "fpm": 13.295573903447542,
+     "freqbar": 0,
+     "frq": 2,
+     "nfilter": ";q=n-1%3C0+-1%3C0+0+%5Blemma%3D%22room%22%5D",
+     "norm": 0,
+     "pfilter": ";q=p-1%3C0+-1%3C0+0+%5Blemma%3D%22room%22%5D",
+     "pfilter_list": [
+      "p-1<0 -1<0 0 [lemma=\"room\"]"
+     ],
+     "poc": 1.9230769230769231,
+     "rel": 0,
+     "relbar": 0,
+     "reltt": 0
+    },
+    {
+     "Word": [
+      {
+       "n": "and"
+      }
+     ],
+     "fbar": 14,
+     "fpm": 13.295573903447542,
+     "freqbar": 0,
+     "frq": 2,
+     "nfilter": ";q=n-1%3C0+-1%3C0+0+%5Blemma%3D%22and%22%5D",
+     "norm": 0,
+     "pfilter": ";q=p-1%3C0+-1%3C0+0+%5Blemma%3D%22and%22%5D",
+     "pfilter_list": [
+      "p-1<0 -1<0 0 [lemma=\"and\"]"
+     ],
+     "poc": 1.9230769230769231,
+     "rel": 0,
+     "relbar": 0,
+     "reltt": 0
+    },
+    {
+     "Word": [
+      {
+       "n": "some"
+      }
+     ],
+     "fbar": 7,
+     "fpm": 6.647786951723771,
+     "freqbar": 0,
+     "frq": 1,
+     "nfilter": ";q=n-1%3C0+-1%3C0+0+%5Blemma%3D%22some%22%5D",
+     "norm": 0,
+     "pfilter": ";q=p-1%3C0+-1%3C0+0+%5Blemma%3D%22some%22%5D",
+     "pfilter_list": [
+      "p-1<0 -1<0 0 [lemma=\"some\"]"
+     ],
+     "poc": 0.9615384615384616,
+     "rel": 0,
+     "relbar": 0,
+     "reltt": 0
+    }
+   ],
+   "total": 29,
+   "totalfrq": 104
+  }
+ ],
+ "Desc": [
+  {
+   "arg": "[lemma=\"house\"]",
+   "nicearg": "house",
+   "op": "Query",
+   "rel": 691.37,
+   "size": 104,
+   "tourl": "q=q%5Blemma%3D%22house%22%5D"
+  }
+ ],
+ "FCrit": [
+  {
+   "fcrit": "lemma/e -1<0"
+  }
+ ],
+ "concsize": 104,
+ "fcrit": "fcrit=lemma%2Fe+-1%3C0",
+ "fullsize": 104,
+ "hitlen": 1,
+ "lastpage": 0,
+ "numofcolls": 0,
+ "paging": 1,
+ "request": {
+  "corpname": "susanne",
+  "fcrit": "lemma/e -1<0",
+  "fmaxitems": "10",
+  "format": "json",
+  "q": "q[lemma=\"house\"]"
+ },
+ "wllimit": 0
+}

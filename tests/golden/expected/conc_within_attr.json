@@ -1,0 +1,128 @@
+{
+ "Aligned_rtl": [],
+ "Desc": [
+  {
+   "arg": "[lemma=\"government\"] within <doc file=\"A01\"/>",
+   "nicearg": "government, A01",
+   "op": "Query",
+   "rel": 6.65,
+   "size": 1,
+   "tourl": "q=q%5Blemma%3D%22government%22%5D+within+%3Cdoc+file%3D%22A01%22%2F%3E"
+  }
+ ],
+ "Lines": [
+  {
+   "Kwic": [
+    {
+     "coll": 1,
+     "str": "governments"
+    }
+   ],
+   "Left": [
+    {
+     "str": "which"
+    },
+    {
+     "str": "inure"
+    },
+    {
+     "str": "to"
+    },
+    {
+     "str": "the"
+    },
+    {
+     "str": "best"
+    },
+    {
+     "str": "interest"
+    },
+    {
+     "str": "of"
+    },
+    {
+     "str": "both"
+    }
+   ],
+   "Links": [],
+   "Refs": [
+    "doc#0"
+   ],
+   "Right": [
+    {
+     "str": "\"."
+    },
+    {
+     "str": "MERGER"
+    },
+    {
+     "str": "PROPOSED"
+    },
+    {
+     "str": "However,"
+    },
+    {
+     "str": "the"
+    },
+    {
+     "str": "jury"
+    },
+    {
+     "str": "said"
+    },
+    {
+     "str": "it"
+    }
+   ],
+   "Tbl_refs": [
+    "doc#0"
+   ],
+   "hitlen": 1,
+   "linegroup": "_",
+   "linegroup_id": 0,
+   "toknum": 238
+  }
+ ],
+ "Sort_idx": [],
+ "concordance_size_limit": 0,
+ "concsize": 1,
+ "finished": 1,
+ "fullsize": 1,
+ "gdex_scores": [],
+ "numofcolls": 0,
+ "port": 0,
+ "q": [
+  "q[lemma=\"government\"] within <doc file=\"A01\"/>"
+ ],
+ "relsize": 6.65,
+ "request": {
+  "asyn": "0",
+  "corpname": "susanne",
+  "format": "json",
+  "pagesize": "5",
+  "q": "q[lemma=\"government\"] within <doc file=\"A01\"/>"
+ },
+ "righttoleft": false,
+ "sc_strcts": [
+  [
+   "doc",
+   "doc"
+  ],
+  [
+   "font",
+   "font"
+  ],
+  [
+   "head",
+   "head"
+  ],
+  [
+   "p",
+   "p"
+  ],
+  [
+   "g",
+   "g"
+  ]
+ ]
+}

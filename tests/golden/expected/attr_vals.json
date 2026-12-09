@@ -1,0 +1,17 @@
+{
+ "no_more_values": false,
+ "query": ".*",
+ "request": {
+  "avattr": "doc.file",
+  "avmaxitems": "5",
+  "corpname": "susanne",
+  "format": "json"
+ },
+ "suggestions": [
+  "A01",
+  "A02",
+  "A03",
+  "A04",
+  "A05"
+ ]
+}

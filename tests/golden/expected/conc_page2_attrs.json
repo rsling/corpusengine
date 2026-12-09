@@ -1,0 +1,288 @@
+{
+ "Aligned_rtl": [],
+ "Desc": [
+  {
+   "arg": "[lemma=\"be\"]",
+   "nicearg": "be",
+   "op": "Query",
+   "rel": 32461.14,
+   "size": 4883,
+   "tourl": "q=q%5Blemma%3D%22be%22%5D"
+  }
+ ],
+ "Lines": [
+  {
+   "Kwic": [
+    {
+     "attr": "/be/VBDZ",
+     "coll": 1,
+     "str": " was"
+    }
+   ],
+   "Left": [
+    {
+     "str": "Jr"
+    },
+    {
+     "str": "."
+    },
+    {
+     "strc": "</p><p>"
+    },
+    {
+     "str": "\""
+    },
+    {
+     "str": "Only"
+    },
+    {
+     "str": "a"
+    },
+    {
+     "str": "relative"
+    },
+    {
+     "str": "handful"
+    },
+    {
+     "str": "of"
+    },
+    {
+     "str": "such"
+    },
+    {
+     "str": "reports"
+    }
+   ],
+   "Links": [],
+   "Refs": [
+    "doc.file=A01"
+   ],
+   "Right": [
+    {
+     "str": "received"
+    },
+    {
+     "str": "\""
+    },
+    {
+     "str": ","
+    },
+    {
+     "str": "the"
+    },
+    {
+     "str": "jury"
+    },
+    {
+     "str": "said"
+    },
+    {
+     "str": ","
+    },
+    {
+     "str": "\""
+    },
+    {
+     "str": "considering"
+    },
+    {
+     "str": "the"
+    }
+   ],
+   "Tbl_refs": [
+    "doc.file=A01"
+   ],
+   "hitlen": 1,
+   "linegroup": "_",
+   "linegroup_id": 0,
+   "toknum": 120
+  },
+  {
+   "Kwic": [
+    {
+     "attr": "/be/VBR",
+     "coll": 1,
+     "str": " are"
+    }
+   ],
+   "Left": [
+    {
+     "str": "of"
+    },
+    {
+     "str": "Georgia"
+    },
+    {
+     "str": "'s"
+    },
+    {
+     "str": "registration"
+    },
+    {
+     "str": "and"
+    },
+    {
+     "str": "election"
+    },
+    {
+     "str": "laws"
+    },
+    {
+     "str": "\""
+    }
+   ],
+   "Links": [],
+   "Refs": [
+    "doc.file=A01"
+   ],
+   "Right": [
+    {
+     "str": "outmoded"
+    },
+    {
+     "str": "or"
+    },
+    {
+     "str": "inadequate"
+    },
+    {
+     "str": "and"
+    },
+    {
+     "str": "often"
+    },
+    {
+     "str": "ambiguous"
+    },
+    {
+     "str": "\""
+    },
+    {
+     "str": "."
+    },
+    {
+     "strc": "</p>"
+    }
+   ],
+   "Tbl_refs": [
+    "doc.file=A01"
+   ],
+   "hitlen": 1,
+   "linegroup": "_",
+   "linegroup_id": 0,
+   "toknum": 165
+  },
+  {
+   "Kwic": [
+    {
+     "attr": "/be/VBR",
+     "coll": 1,
+     "str": " are"
+    }
+   ],
+   "Left": [
+    {
+     "str": "County"
+    },
+    {
+     "str": "purchasing"
+    },
+    {
+     "str": "departments"
+    },
+    {
+     "str": "which"
+    },
+    {
+     "str": "it"
+    },
+    {
+     "str": "said"
+    },
+    {
+     "str": "\""
+    }
+   ],
+   "Links": [],
+   "Refs": [
+    "doc.file=A01"
+   ],
+   "Right": [
+    {
+     "str": "well"
+    },
+    {
+     "str": "operated"
+    },
+    {
+     "str": "and"
+    },
+    {
+     "str": "follow"
+    },
+    {
+     "str": "generally"
+    },
+    {
+     "str": "accepted"
+    }
+   ],
+   "Tbl_refs": [
+    "doc.file=A01"
+   ],
+   "hitlen": 1,
+   "linegroup": "_",
+   "linegroup_id": 0,
+   "toknum": 222
+  }
+ ],
+ "Sort_idx": [],
+ "concordance_size_limit": 0,
+ "concsize": 4883,
+ "finished": 1,
+ "fromp": 2,
+ "fullsize": 4883,
+ "gdex_scores": [],
+ "numofcolls": 0,
+ "port": 0,
+ "q": [
+  "q[lemma=\"be\"]"
+ ],
+ "relsize": 32461.14,
+ "request": {
+  "asyn": "0",
+  "attrs": "word,lemma,tag",
+  "corpname": "susanne",
+  "ctxattrs": "word",
+  "format": "json",
+  "fromp": "2",
+  "pagesize": "3",
+  "q": "q[lemma=\"be\"]",
+  "refs": "doc.file",
+  "structs": "p,doc"
+ },
+ "righttoleft": false,
+ "sc_strcts": [
+  [
+   "doc",
+   "doc"
+  ],
+  [
+   "font",
+   "font"
+  ],
+  [
+   "head",
+   "head"
+  ],
+  [
+   "p",
+   "p"
+  ],
+  [
+   "g",
+   "g"
+  ]
+ ]
+}

@@ -1,0 +1,28 @@
+{
+ "content": [
+  {
+   "class": "strc",
+   "str": "<p>"
+  },
+  {
+   "class": "",
+   "str": "The Highway Department source told The Constitution, however, that Vandiver has not been consulted yet about the plans to issue the new rural roads bonds. Schley County Rep. B. D. Pelham will offer a resolution Monday in the"
+  },
+  {
+   "class": "",
+   "str": "House to rescind the body's action of Friday in voting itself a $10 per day increase in expense allowances"
+  }
+ ],
+ "leftlink": "pos=1647;hitlen=0;detail_left_ctx=101;detail_right_ctx=21",
+ "maxcontext": 100,
+ "no_display_links": true,
+ "pos": 1647,
+ "request": {
+  "corpname": "susanne",
+  "format": "json",
+  "pos": "1647",
+  "struct": "p"
+ },
+ "rightlink": "pos=1647;hitlen=0;detail_left_ctx=41;detail_right_ctx=81",
+ "wrapdetail": ""
+}

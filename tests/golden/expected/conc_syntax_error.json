@@ -1,0 +1,9 @@
+{
+ "error": "syntax error, unexpected end of file, expecting RBRACKET or BIN_OR near position 15",
+ "request": {
+  "asyn": "0",
+  "corpname": "susanne",
+  "format": "json",
+  "q": "q[lemma=\"house\""
+ }
+}

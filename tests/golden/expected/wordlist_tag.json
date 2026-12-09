@@ -1,0 +1,93 @@
+{
+ "Items": [
+  {
+   "frq": 9616,
+   "relfreq": 63925.11933,
+   "str": "AT"
+  },
+  {
+   "frq": 8367,
+   "relfreq": 55622.03343,
+   "str": "JJ"
+  },
+  {
+   "frq": 8110,
+   "relfreq": 53913.55218,
+   "str": "NN1n"
+  },
+  {
+   "frq": 7921,
+   "relfreq": 52657.12044,
+   "str": "NN1c"
+  },
+  {
+   "frq": 6880,
+   "relfreq": 45736.77423,
+   "str": "YC"
+  },
+  {
+   "frq": 6724,
+   "relfreq": 44699.71946,
+   "str": "NN2"
+  },
+  {
+   "frq": 6584,
+   "relfreq": 43769.02929,
+   "str": "YF"
+  },
+  {
+   "frq": 6297,
+   "relfreq": 41861.11444,
+   "str": "II"
+  },
+  {
+   "frq": 4466,
+   "relfreq": 29689.01653,
+   "str": "IO"
+  },
+  {
+   "frq": 3431,
+   "relfreq": 22808.55703,
+   "str": "AT1"
+  },
+  {
+   "frq": 3383,
+   "relfreq": 22489.46326,
+   "str": "CC"
+  },
+  {
+   "frq": 3087,
+   "relfreq": 20521.71832,
+   "str": "RR"
+  },
+  {
+   "frq": 2954,
+   "relfreq": 19637.56266,
+   "str": "VVDv"
+  },
+  {
+   "frq": 2702,
+   "relfreq": 17962.32034,
+   "str": "VV0v"
+  },
+  {
+   "frq": 2256,
+   "relfreq": 14997.40736,
+   "str": "NP1s"
+  }
+ ],
+ "frtp": "frequency",
+ "lastpage": 0,
+ "new_maxitems": 15,
+ "request": {
+  "corpname": "susanne",
+  "format": "json",
+  "wlattr": "tag",
+  "wlmaxitems": "15",
+  "wlsort": "frq"
+ },
+ "total": 323,
+ "totalfrq": 150230,
+ "wlattr_label": "tag",
+ "wllimit": 0
+}

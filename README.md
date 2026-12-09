@@ -27,7 +27,21 @@ This project is not affiliated with or endorsed by Lexical Computing.
   2011 to today. Never edited by hand. See [UPSTREAM.md](UPSTREAM.md).
 - `main`: this fork.
 
+## Building and testing
+
+Needs podman (or `make ENGINE=docker`).
+
+    make image    # build engine, API server, web interface, sample corpus
+    make test     # run the golden API tests against a fresh container
+    make up       # serve on http://127.0.0.1:18080/crystal/ ; `make down` stops it
+
+The golden tests in `tests/golden/` pin the behaviour of the API as recorded
+from unmodified upstream code. After an intended change, run
+`make update-golden` and review the diff.
+
 ## Status
 
-Upstream history imported and verified. First audit in
-[docs/audit.md](docs/audit.md). Nothing has been built or changed yet.
+- Upstream history imported and verified ([UPSTREAM.md](UPSTREAM.md)).
+- Everything builds and runs in a Fedora container; 31 golden API tests pass.
+- First audit in [docs/audit.md](docs/audit.md).
+- No upstream code has been changed yet.

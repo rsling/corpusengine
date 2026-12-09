@@ -1,0 +1,266 @@
+{
+ "Desc": [
+  {
+   "arg": "[lemma=\"make\"]",
+   "nicearg": "make",
+   "op": "Query",
+   "rel": 1921.21,
+   "size": 289,
+   "tourl": "q=q%5Blemma%3D%22make%22%5D"
+  }
+ ],
+ "Head": [
+  {
+   "n": ""
+  },
+  {
+   "n": "Cooccurrence count",
+   "s": "f",
+   "style": " style=\"word-wrap: break-word; width: 5em;\""
+  },
+  {
+   "n": "Candidate count",
+   "s": "F",
+   "style": " style=\"word-wrap: break-word; width: 5em;\""
+  },
+  {
+   "n": "T-score",
+   "s": "t"
+  },
+  {
+   "n": "MI",
+   "s": "m"
+  },
+  {
+   "n": "logDice",
+   "s": "d"
+  }
+ ],
+ "Items": [
+  {
+   "Stats": [
+    {
+     "n": "t",
+     "s": "2.42753"
+    },
+    {
+     "n": "m",
+     "s": "6.80138"
+    },
+    {
+     "n": "d",
+     "s": "9.27662"
+    }
+   ],
+   "coll_freq": 28,
+   "freq": 6,
+   "nfilter": "q=N1+3+1+%5Bword%3D%22difficult%22%5D",
+   "pfilter": "q=P1+3+1+%5Bword%3D%22difficult%22%5D",
+   "str": "difficult"
+  },
+  {
+   "Stats": [
+    {
+     "n": "t",
+     "s": "2.39929"
+    },
+    {
+     "n": "m",
+     "s": "5.60873"
+    },
+    {
+     "n": "d",
+     "s": "9.12144"
+    }
+   ],
+   "coll_freq": 64,
+   "freq": 6,
+   "nfilter": "q=N1+3+1+%5Bword%3D%22possible%22%5D",
+   "pfilter": "q=P1+3+1+%5Bword%3D%22possible%22%5D",
+   "str": "possible"
+  },
+  {
+   "Stats": [
+    {
+     "n": "t",
+     "s": "2.84374"
+    },
+    {
+     "n": "m",
+     "s": "4.26296"
+    },
+    {
+     "n": "d",
+     "s": "9.11193"
+    }
+   ],
+   "coll_freq": 244,
+   "freq": 9,
+   "nfilter": "q=N1+3+1+%5Bword%3D%22up%22%5D",
+   "pfilter": "q=P1+3+1+%5Bword%3D%22up%22%5D",
+   "str": "up"
+  },
+  {
+   "Stats": [
+    {
+     "n": "t",
+     "s": "6.36664"
+    },
+    {
+     "n": "m",
+     "s": "3.20434"
+    },
+    {
+     "n": "d",
+     "s": "9.04261"
+    }
+   ],
+   "coll_freq": 2880,
+   "freq": 51,
+   "nfilter": "q=N1+3+1+%5Bword%3D%22a%22%5D",
+   "pfilter": "q=P1+3+1+%5Bword%3D%22a%22%5D",
+   "str": "a"
+  },
+  {
+   "Stats": [
+    {
+     "n": "t",
+     "s": "2.21631"
+    },
+    {
+     "n": "m",
+     "s": "6.82213"
+    },
+    {
+     "n": "d",
+     "s": "9.03653"
+    }
+   ],
+   "coll_freq": 23,
+   "freq": 5,
+   "nfilter": "q=N1+3+1+%5Bword%3D%22sure%22%5D",
+   "pfilter": "q=P1+3+1+%5Bword%3D%22sure%22%5D",
+   "str": "sure"
+  },
+  {
+   "Stats": [
+    {
+     "n": "t",
+     "s": "2.68171"
+    },
+    {
+     "n": "m",
+     "s": "4.26888"
+    },
+    {
+     "n": "d",
+     "s": "9.01986"
+    }
+   ],
+   "coll_freq": 216,
+   "freq": 8,
+   "nfilter": "q=N1+3+1+%5Bword%3D%22no%22%5D",
+   "pfilter": "q=P1+3+1+%5Bword%3D%22no%22%5D",
+   "str": "no"
+  },
+  {
+   "Stats": [
+    {
+     "n": "t",
+     "s": "2.21287"
+    },
+    {
+     "n": "m",
+     "s": "6.59081"
+    },
+    {
+     "n": "d",
+     "s": "9.01815"
+    }
+   ],
+   "coll_freq": 27,
+   "freq": 5,
+   "nfilter": "q=N1+3+1+%5Bword%3D%22clear%22%5D",
+   "pfilter": "q=P1+3+1+%5Bword%3D%22clear%22%5D",
+   "str": "clear"
+  },
+  {
+   "Stats": [
+    {
+     "n": "t",
+     "s": "3.64842"
+    },
+    {
+     "n": "m",
+     "s": "3.50807"
+    },
+    {
+     "n": "d",
+     "s": "9.00423"
+    }
+   ],
+   "coll_freq": 732,
+   "freq": 16,
+   "nfilter": "q=N1+3+1+%5Bword%3D%22by%22%5D",
+   "pfilter": "q=P1+3+1+%5Bword%3D%22by%22%5D",
+   "str": "by"
+  },
+  {
+   "Stats": [
+    {
+     "n": "t",
+     "s": "3.74661"
+    },
+    {
+     "n": "m",
+     "s": "3.45302"
+    },
+    {
+     "n": "d",
+     "s": "8.98812"
+    }
+   ],
+   "coll_freq": 808,
+   "freq": 17,
+   "nfilter": "q=N1+3+1+%5Bword%3D%22it%22%5D",
+   "pfilter": "q=P1+3+1+%5Bword%3D%22it%22%5D",
+   "str": "it"
+  },
+  {
+   "Stats": [
+    {
+     "n": "t",
+     "s": "3.47217"
+    },
+    {
+     "n": "m",
+     "s": "3.27245"
+    },
+    {
+     "n": "d",
+     "s": "8.80754"
+    }
+   ],
+   "coll_freq": 808,
+   "freq": 15,
+   "nfilter": "q=N1+3+1+%5Bword%3D%22his%22%5D",
+   "pfilter": "q=P1+3+1+%5Bword%3D%22his%22%5D",
+   "str": "his"
+  }
+ ],
+ "concsize": 289,
+ "lastpage": 0,
+ "request": {
+  "cattr": "word",
+  "cfromw": "1",
+  "cmaxitems": "10",
+  "cminbgr": "2",
+  "cminfreq": "3",
+  "corpname": "susanne",
+  "csortfn": "d",
+  "ctow": "3",
+  "format": "json",
+  "q": "q[lemma=\"make\"]"
+ },
+ "wllimit": 0
+}

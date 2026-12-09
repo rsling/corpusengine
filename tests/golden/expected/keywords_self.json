@@ -1,0 +1,110 @@
+{
+ "corpus_size": 150426,
+ "keywords": [
+  {
+   "frq1": 5,
+   "frq2": 5,
+   "item": "abandoned",
+   "query": "[lc=\"abandoned\"]",
+   "rel_frq1": 33.23893,
+   "rel_frq2": 33.23893,
+   "score": 1.0
+  },
+  {
+   "frq1": 6,
+   "frq2": 6,
+   "item": "a&m",
+   "query": "[lc=\"a&m\"]",
+   "rel_frq1": 39.88672,
+   "rel_frq2": 39.88672,
+   "score": 1.0
+  },
+  {
+   "frq1": 8,
+   "frq2": 8,
+   "item": "ability",
+   "query": "[lc=\"ability\"]",
+   "rel_frq1": 53.1823,
+   "rel_frq2": 53.1823,
+   "score": 1.0
+  },
+  {
+   "frq1": 6,
+   "frq2": 6,
+   "item": "aborigine",
+   "query": "[lc=\"aborigine\"]",
+   "rel_frq1": 39.88672,
+   "rel_frq2": 39.88672,
+   "score": 1.0
+  },
+  {
+   "frq1": 26,
+   "frq2": 26,
+   "item": "able",
+   "query": "[lc=\"able\"]",
+   "rel_frq1": 172.84247,
+   "rel_frq2": 172.84247,
+   "score": 1.0
+  },
+  {
+   "frq1": 7,
+   "frq2": 7,
+   "item": "aborigines",
+   "query": "[lc=\"aborigines\"]",
+   "rel_frq1": 46.53451,
+   "rel_frq2": 46.53451,
+   "score": 1.0
+  },
+  {
+   "frq1": 231,
+   "frq2": 231,
+   "item": "about",
+   "query": "[lc=\"about\"]",
+   "rel_frq1": 1535.63879,
+   "rel_frq2": 1535.63879,
+   "score": 1.0
+  },
+  {
+   "frq1": 5,
+   "frq2": 5,
+   "item": "abo",
+   "query": "[lc=\"abo\"]",
+   "rel_frq1": 33.23893,
+   "rel_frq2": 33.23893,
+   "score": 1.0
+  },
+  {
+   "frq1": 24,
+   "frq2": 24,
+   "item": "a.",
+   "query": "[lc=\"a\\.\"]",
+   "rel_frq1": 159.54689,
+   "rel_frq2": 159.54689,
+   "score": 1.0
+  },
+  {
+   "frq1": 3064,
+   "frq2": 3064,
+   "item": "a",
+   "query": "[lc=\"a\"]",
+   "rel_frq1": 20368.81836,
+   "rel_frq2": 20368.81836,
+   "score": 1.0
+  }
+ ],
+ "note": "",
+ "reference_corpus_name": "Susanne",
+ "reference_corpus_size": 150426,
+ "reference_subcorpus_size": 150426,
+ "request": {
+  "corpname": "susanne",
+  "format": "json",
+  "max_keywords": "10",
+  "ref_corpname": "susanne"
+ },
+ "subcorpus_size": 150426,
+ "total": 3435,
+ "totalfrq1": 111283,
+ "totalfrq2": 111283,
+ "wllimit": 10
+}

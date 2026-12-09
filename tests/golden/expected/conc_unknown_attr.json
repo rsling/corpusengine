@@ -1,0 +1,9 @@
+{
+ "error": "AttrNotFound (nosuchattr) near position 13",
+ "request": {
+  "asyn": "0",
+  "corpname": "susanne",
+  "format": "json",
+  "q": "q[nosuchattr=\"x\"]"
+ }
+}

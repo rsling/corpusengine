@@ -1,0 +1,261 @@
+{
+ "Desc": [
+  {
+   "arg": "[lemma=\"house\"]",
+   "nicearg": "house",
+   "op": "Query",
+   "rel": 691.37,
+   "size": 104,
+   "tourl": "q=q%5Blemma%3D%22house%22%5D"
+  }
+ ],
+ "Head": [
+  {
+   "n": ""
+  },
+  {
+   "n": "Cooccurrence count",
+   "s": "f",
+   "style": " style=\"word-wrap: break-word; width: 5em;\""
+  },
+  {
+   "n": "Candidate count",
+   "s": "F",
+   "style": " style=\"word-wrap: break-word; width: 5em;\""
+  },
+  {
+   "n": "T-score",
+   "s": "t"
+  },
+  {
+   "n": "MI",
+   "s": "m"
+  },
+  {
+   "n": "logDice",
+   "s": "d"
+  }
+ ],
+ "Items": [
+  {
+   "Stats": [
+    {
+     "n": "t",
+     "s": "3.30891"
+    },
+    {
+     "n": "m",
+     "s": "8.74823"
+    },
+    {
+     "n": "d",
+     "s": "11.31988"
+    }
+   ],
+   "coll_freq": 37,
+   "freq": 11,
+   "nfilter": "q=N-5+5+1+%5Blemma%3D%22white%22%5D",
+   "pfilter": "q=P-5+5+1+%5Blemma%3D%22white%22%5D",
+   "str": "white"
+  },
+  {
+   "Stats": [
+    {
+     "n": "t",
+     "s": "2.82501"
+    },
+    {
+     "n": "m",
+     "s": "9.69090"
+    },
+    {
+     "n": "d",
+     "s": "11.11736"
+    }
+   ],
+   "coll_freq": 14,
+   "freq": 8,
+   "nfilter": "q=N-5+5+1+%5Blemma%3D%22apartment%22%5D",
+   "pfilter": "q=P-5+5+1+%5Blemma%3D%22apartment%22%5D",
+   "str": "apartment"
+  },
+  {
+   "Stats": [
+    {
+     "n": "t",
+     "s": "2.22308"
+    },
+    {
+     "n": "m",
+     "s": "7.42787"
+    },
+    {
+     "n": "d",
+     "s": "10.13210"
+    }
+   ],
+   "coll_freq": 42,
+   "freq": 5,
+   "nfilter": "q=N-5+5+1+%5Blemma%3D%22committee%22%5D",
+   "pfilter": "q=P-5+5+1+%5Blemma%3D%22committee%22%5D",
+   "str": "committee"
+  },
+  {
+   "Stats": [
+    {
+     "n": "t",
+     "s": "2.22030"
+    },
+    {
+     "n": "m",
+     "s": "7.14776"
+    },
+    {
+     "n": "d",
+     "s": "10.04580"
+    }
+   ],
+   "coll_freq": 51,
+   "freq": 5,
+   "nfilter": "q=N-5+5+1+%5Blemma%3D%22bill%22%5D",
+   "pfilter": "q=P-5+5+1+%5Blemma%3D%22bill%22%5D",
+   "str": "bill"
+  },
+  {
+   "Stats": [
+    {
+     "n": "t",
+     "s": "1.99032"
+    },
+    {
+     "n": "m",
+     "s": "7.69090"
+    },
+    {
+     "n": "d",
+     "s": "9.95561"
+    }
+   ],
+   "coll_freq": 28,
+   "freq": 4,
+   "nfilter": "q=N-5+5+1+%5Blemma%3D%22hotel%22%5D",
+   "pfilter": "q=P-5+5+1+%5Blemma%3D%22hotel%22%5D",
+   "str": "hotel"
+  },
+  {
+   "Stats": [
+    {
+     "n": "t",
+     "s": "1.72806"
+    },
+    {
+     "n": "m",
+     "s": "8.76129"
+    },
+    {
+     "n": "d",
+     "s": "9.75207"
+    }
+   ],
+   "coll_freq": 10,
+   "freq": 3,
+   "nfilter": "q=N-5+5+1+%5Blemma%3D%22ranch%22%5D",
+   "pfilter": "q=P-5+5+1+%5Blemma%3D%22ranch%22%5D",
+   "str": "ranch"
+  },
+  {
+   "Stats": [
+    {
+     "n": "t",
+     "s": "1.98272"
+    },
+    {
+     "n": "m",
+     "s": "6.85440"
+    },
+    {
+     "n": "d",
+     "s": "9.73321"
+    }
+   ],
+   "coll_freq": 50,
+   "freq": 4,
+   "nfilter": "q=N-5+5+1+%5Blemma%3D%22front%22%5D",
+   "pfilter": "q=P-5+5+1+%5Blemma%3D%22front%22%5D",
+   "str": "front"
+  },
+  {
+   "Stats": [
+    {
+     "n": "t",
+     "s": "1.72487"
+    },
+    {
+     "n": "m",
+     "s": "7.91329"
+    },
+    {
+     "n": "d",
+     "s": "9.65423"
+    }
+   ],
+   "coll_freq": 18,
+   "freq": 3,
+   "nfilter": "q=N-5+5+1+%5Blemma%3D%22resolution%22%5D",
+   "pfilter": "q=P-5+5+1+%5Blemma%3D%22resolution%22%5D",
+   "str": "resolution"
+  },
+  {
+   "Stats": [
+    {
+     "n": "t",
+     "s": "1.97753"
+    },
+    {
+     "n": "m",
+     "s": "6.47589"
+    },
+    {
+     "n": "d",
+     "s": "9.59912"
+    }
+   ],
+   "coll_freq": 65,
+   "freq": 4,
+   "nfilter": "q=N-5+5+1+%5Blemma%3D%22reach%22%5D",
+   "pfilter": "q=P-5+5+1+%5Blemma%3D%22reach%22%5D",
+   "str": "reach"
+  },
+  {
+   "Stats": [
+    {
+     "n": "t",
+     "s": "1.72008"
+    },
+    {
+     "n": "m",
+     "s": "7.17633"
+    },
+    {
+     "n": "d",
+     "s": "9.51887"
+    }
+   ],
+   "coll_freq": 30,
+   "freq": 3,
+   "nfilter": "q=N-5+5+1+%5Blemma%3D%22send%22%5D",
+   "pfilter": "q=P-5+5+1+%5Blemma%3D%22send%22%5D",
+   "str": "send"
+  }
+ ],
+ "concsize": 104,
+ "lastpage": 0,
+ "request": {
+  "cattr": "lemma",
+  "cmaxitems": "10",
+  "corpname": "susanne",
+  "format": "json",
+  "q": "q[lemma=\"house\"]"
+ },
+ "wllimit": 0
+}

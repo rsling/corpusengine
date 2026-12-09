@@ -1,0 +1,180 @@
+{
+ "aligned": [],
+ "aligned_details": [],
+ "aligned_with_biterms": [],
+ "alsizes": [],
+ "attributes": [
+  {
+   "dynamic": "",
+   "fromattr": "",
+   "id_range": 16447,
+   "label": "",
+   "name": "word",
+   "toattr": ""
+  },
+  {
+   "dynamic": "",
+   "fromattr": "",
+   "id_range": 10416,
+   "label": "",
+   "name": "lemma",
+   "toattr": ""
+  },
+  {
+   "dynamic": "",
+   "fromattr": "",
+   "id_range": 420,
+   "label": "",
+   "name": "tag",
+   "toattr": ""
+  },
+  {
+   "dynamic": "",
+   "fromattr": "",
+   "id_range": 4,
+   "label": "",
+   "name": "status",
+   "toattr": ""
+  },
+  {
+   "dynamic": "utf8lowercase",
+   "fromattr": "word",
+   "id_range": 14721,
+   "label": "word (lowercase)",
+   "name": "lc",
+   "toattr": ""
+  },
+  {
+   "dynamic": "utf8lowercase",
+   "fromattr": "lemma",
+   "id_range": 10330,
+   "label": "lemma (lowercase)",
+   "name": "lemma_lc",
+   "toattr": ""
+  }
+ ],
+ "compiled": "12/09/2026 17:35:47",
+ "defaultattr": "word",
+ "defaultstructs": [],
+ "deffilterlink": false,
+ "diachronic": null,
+ "docstructure": "doc",
+ "encoding": "UTF-8",
+ "errsetdoc": "",
+ "freqttattrs": [],
+ "gramrels": [],
+ "info": "Susanne",
+ "infohref": "http://www.grsampson.net/Resources.html",
+ "is_error_corpus": false,
+ "lang": "English",
+ "limits": {
+  "_colloc_max_size": 0,
+  "_conc_max_size": 0,
+  "_keyword_max_size": 100,
+  "_trends_max_size": 1000,
+  "_wordlist_max_size": 0
+ },
+ "lposlist": [],
+ "maxcontext": "100",
+ "name": "Susanne",
+ "newversion": "",
+ "request": {
+  "corpname": "susanne",
+  "format": "json"
+ },
+ "righttoleft": false,
+ "shortref": "doc",
+ "sizes": {
+  "doccount": 149,
+  "parcount": 1923,
+  "sentcount": 0,
+  "tokencount": 150426,
+  "wordcount": 128998
+ },
+ "starattr": "",
+ "structctx": "",
+ "structs": [],
+ "structures": [
+  {
+   "attributes": [
+    {
+     "dynamic": "",
+     "fromattr": "",
+     "label": "",
+     "name": "file",
+     "size": ""
+    },
+    {
+     "dynamic": "",
+     "fromattr": "",
+     "label": "",
+     "name": "wordcount",
+     "size": ""
+    },
+    {
+     "dynamic": "",
+     "fromattr": "",
+     "label": "",
+     "name": "n",
+     "size": ""
+    }
+   ],
+   "label": "",
+   "name": "doc",
+   "size": ""
+  },
+  {
+   "attributes": [
+    {
+     "dynamic": "",
+     "fromattr": "",
+     "label": "",
+     "name": "type",
+     "size": ""
+    }
+   ],
+   "label": "",
+   "name": "font",
+   "size": ""
+  },
+  {
+   "attributes": [
+    {
+     "dynamic": "",
+     "fromattr": "",
+     "label": "",
+     "name": "type",
+     "size": ""
+    }
+   ],
+   "label": "",
+   "name": "head",
+   "size": ""
+  },
+  {
+   "attributes": [],
+   "label": "",
+   "name": "p",
+   "size": ""
+  },
+  {
+   "attributes": [],
+   "label": "",
+   "name": "g",
+   "size": ""
+  }
+ ],
+ "subcorpattrs": [],
+ "subcorpora": [],
+ "tagsetdoc": "http://books.google.cz/books/about/English_for_the_Computer.html?id=odFt5ZHBri4C",
+ "termdef": "",
+ "terms_compiled": false,
+ "unicameral": false,
+ "wllimit": 0,
+ "wposlist": [],
+ "wsattr": "",
+ "wsdef": "",
+ "wsposlist": [],
+ "wsstrip": "",
+ "wsttattrs": ""
+}

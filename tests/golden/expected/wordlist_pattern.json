@@ -1,0 +1,120 @@
+{
+ "Items": [
+  {
+   "frq": 79,
+   "relfreq": 525.17517,
+   "str": "under"
+  },
+  {
+   "frq": 35,
+   "relfreq": 232.67254,
+   "str": "until"
+  },
+  {
+   "frq": 28,
+   "relfreq": 186.13803,
+   "str": "understanding"
+  },
+  {
+   "frq": 24,
+   "relfreq": 159.54689,
+   "str": "unit"
+  },
+  {
+   "frq": 18,
+   "relfreq": 119.66017,
+   "str": "understand"
+  },
+  {
+   "frq": 11,
+   "relfreq": 73.12566,
+   "str": "unity"
+  },
+  {
+   "frq": 10,
+   "relfreq": 66.47787,
+   "str": "union"
+  },
+  {
+   "frq": 10,
+   "relfreq": 66.47787,
+   "str": "unique"
+  },
+  {
+   "frq": 9,
+   "relfreq": 59.83008,
+   "str": "unable"
+  },
+  {
+   "frq": 8,
+   "relfreq": 53.1823,
+   "str": "understood"
+  },
+  {
+   "frq": 8,
+   "relfreq": 53.1823,
+   "str": "unknown"
+  },
+  {
+   "frq": 7,
+   "relfreq": 46.53451,
+   "str": "universe"
+  },
+  {
+   "frq": 7,
+   "relfreq": 46.53451,
+   "str": "uncertain"
+  },
+  {
+   "frq": 6,
+   "relfreq": 39.88672,
+   "str": "unless"
+  },
+  {
+   "frq": 6,
+   "relfreq": 39.88672,
+   "str": "underwater"
+  },
+  {
+   "frq": 5,
+   "relfreq": 33.23893,
+   "str": "unreconstructed"
+  },
+  {
+   "frq": 5,
+   "relfreq": 33.23893,
+   "str": "unlikely"
+  },
+  {
+   "frq": 5,
+   "relfreq": 33.23893,
+   "str": "unlike"
+  },
+  {
+   "frq": 5,
+   "relfreq": 33.23893,
+   "str": "undergoing"
+  },
+  {
+   "frq": 5,
+   "relfreq": 33.23893,
+   "str": "uneasy"
+  }
+ ],
+ "frtp": "frequency",
+ "lastpage": 0,
+ "new_maxitems": 20,
+ "request": {
+  "corpname": "susanne",
+  "format": "json",
+  "wlattr": "word",
+  "wlmaxitems": "20",
+  "wlminfreq": "2",
+  "wlpat": "un.*",
+  "wlsort": "frq"
+ },
+ "total": 68,
+ "totalfrq": 423,
+ "wlattr_label": "word",
+ "wllimit": 0
+}

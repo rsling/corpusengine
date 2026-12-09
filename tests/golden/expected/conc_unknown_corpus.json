@@ -1,0 +1,9 @@
+{
+ "error": "CorpInfoNotFound (/corpora/registry/nosuchcorpus)",
+ "request": {
+  "asyn": "0",
+  "corpname": "nosuchcorpus",
+  "format": "json",
+  "q": "q[lemma=\"house\"]"
+ }
+}
