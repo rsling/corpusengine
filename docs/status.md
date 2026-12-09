@@ -20,20 +20,24 @@ Done:
 - 31 golden API tests (`make test`) recorded from unmodified upstream code.
 - First audit: [audit.md](audit.md).
 - Crystal (upstream web interface) removed from `main`.
+- gdex removed: the `gdex/` component and all its uses in Bonito. First
+  step of the Bonito slimming pass.
 - Pushed to `git@github.com:rsling/corpusengine.git` (`main`, `upstream`,
   all tags).
 
 Not started:
 
-- Any change to Bonito or the engine. Bonito is still exactly upstream.
+- Any change to the engine. Bonito differs from upstream only by the
+  removal of gdex.
 - The application server and the new web interface.
 - Documentation of the engine and of the API.
 - CI.
 
-**Next step: the Bonito slimming pass, starting with gdex**, following
-[removal.md](removal.md). One commit per removed feature, `make test` green
-after each; where output changes on purpose (for example the `gdex_scores`
-key disappearing), run `make update-golden` and review the diff.
+**Next step: continue the Bonito slimming pass** with the "Remove" table in
+[removal.md](removal.md), starting with annotation, stored concordances and
+line groups (they depend on each other). One commit per removed feature,
+`make test` green after each; where output changes on purpose, run
+`make update-golden` and review the diff.
 
 ## Decisions made
 
@@ -133,3 +137,9 @@ Technical, to investigate:
   opening lines, not from reading every method.
 - An explicit seed for random samples needs a small engine change; samples
   are currently seeded with the sample size.
+- Engine leftovers of gdex: the `-g`/`-m` options of `manatee/api/corpquery`
+  and the `GDEXDEFAULTCONF` corpus option. Remove when the engine is first
+  touched.
+- The sort specification `s*` used to mean "sort by gdex score" and now
+  reaches the engine's sort unchanged. Check what it does there and reject
+  it if it is meaningless.

@@ -64,7 +64,6 @@ def get_attr_name(attr, methodname=None):
         'docf': 'DOCF',
         'docf1': 'DOCF (focus)',
         'docf2': 'DOCF (reference)',
-        'gdex_examples': 'Example',
         'fpm': 'Freq. per million',
         'freq': 'Frequency',
         'frq': 'Frequency',
@@ -110,17 +109,6 @@ def get_attr_formatted_value(attr, value, escape_function=None, format=None):
             return '%s' % (escape_function(value) if escape_function else value)
         else:
             return '"%s"' % (escape_function(value) if escape_function else value)
-    elif attr in ['gdex_examples']:
-        if value:
-            gdex_examples = []
-            for sent, label in value:
-                if format == 'xlsx':
-                    gdex_examples.append('%s <%s>' % (sent, label))
-                else:
-                    gdex_examples.append('"%s <%s>"' % (re.sub('"', '""', sent), label))
-            return gdex_examples
-        else:
-            return 'None'
     elif attr in ['docf', 'freq', 'frq', 'norm:l', 'token:l']:
         return '%d' % int(value or '0')
     elif attr in ['aldf', 'arf', 'fpm', 'poc', 'relfreq', 'rel_frq', 'reldocf', 'rel_docf', 'rel', 'reltt']:
@@ -176,17 +164,12 @@ def txt(methodname, data, outf, nl, params):
                 outf.write('>>>')
             outf.write(' ')
             outf.write(' '.join([t(scoll(x)) for x in l['Right']]) + ' ')
-            if data.get('gdex_scores', False):
-                gdex_sore = "{:.5f}".format(data['gdex_scores'][l['toknum']])
-                outf.write(' | {}'.format(gdex_sore))
 
         if params.get('annotconc'):
             outf.write('Label,')
         if params.get('refs'):
             outf.write('Reference,')
         outf.write('Sentence')
-        if data.get('gdex_scores', False):
-            outf.write(',GDEX score')
         outf.write(nl)
         for line in data['Lines']:
             printl(line)
@@ -363,21 +346,14 @@ def csv(methodname, data, outf, nl, params):
             outf.write(' '.join([c(scoll(x)) for x in l['Right']]) + '"')
             if data.get('righttoleft', False):
                 outf.write(LTR)
-            if data.get('gdex_scores', False):
-                gdex_score = "{:.5f}".format(data['gdex_scores'][l['toknum']])
-                outf.write(',"{}"'.format(gdex_score))
 
         if params.get('annotconc'):
             outf.write('"Label",')
         if params.get('viewmode') == 'kwic':
             outf.write('"Reference","Left","KWIC","Right"')
-            if data.get('gdex_scores', False):
-                outf.write(',"GDEX score"')
             outf.write(nl)
         else:
             outf.write('"Reference","Sentence"')
-            if data.get('gdex_scores', False):
-                outf.write(',"GDEX score"')
             outf.write(nl)
 
         for line in data['Lines']:
@@ -471,24 +447,14 @@ def csv(methodname, data, outf, nl, params):
     elif methodname in ['extract_keywords', 'wipo']:
         items = data.get('keywords')
         all_attrs = ['item', 'frq1', 'frq2', 'rel_frq1', 'rel_frq2', 'docf1', 'docf2', 'rel_docf1', 'rel_docf2', 'arf1',
-                     'arf2', 'aldf1', 'aldf2', 'star1', 'star2', 'score', 'gdex_examples']
+                     'arf2', 'aldf1', 'aldf2', 'star1', 'star2', 'score']
         if items:
             attr_list = list(filter(lambda attr: attr in items[0], all_attrs))
-            head_list = []
-            for attr in attr_list:
-                if attr != 'gdex_examples':
-                    head_list.append(get_attr_name(attr))
-                else:
-                    head_list += [f'{get_attr_name("gdex_examples")} {i}' for i in range(1, int(params["examples_no"])+1)]
+            head_list = [get_attr_name(attr) for attr in attr_list]
 
             outf.write(','.join(head_list) + nl)
             for item in items:
-                value_list = []
-                for attr in attr_list:
-                    if attr == 'gdex_examples':
-                        value_list += get_attr_formatted_value(attr, item[attr], ct, 'csv')
-                    else:
-                        value_list.append(get_attr_formatted_value(attr, item[attr], ct, 'csv'))
+                value_list = [get_attr_formatted_value(attr, item[attr], ct, 'csv') for attr in attr_list]
                 outf.write(','.join(value_list) + nl)
 
     elif methodname == 'trends':
@@ -582,24 +548,14 @@ def xlsx(methodname, data, outf, nl, params):
     elif methodname == 'extract_keywords':
         items = data.get('keywords')
         all_attrs = ['item', 'frq1', 'frq2', 'rel_frq1', 'rel_frq2', 'docf1', 'docf2', 'rel_docf1', 'rel_docf2', 'arf1',
-                     'arf2', 'aldf1', 'aldf2', 'star1', 'star2', 'score', 'gdex_examples']
+                     'arf2', 'aldf1', 'aldf2', 'star1', 'star2', 'score']
         if items:
             attr_list = list(filter(lambda attr: attr in items[0], all_attrs))
-            head_list = []
-            for attr in attr_list:
-                if attr != 'gdex_examples':
-                    head_list.append(get_attr_name(attr))
-                else:
-                    head_list += [f'{get_attr_name("gdex_examples")} {i}' for i in range(1, int(params["examples_no"])+1)]
+            head_list = [get_attr_name(attr) for attr in attr_list]
 
             content.append(head_list)
             for item in items:
-                value_list = []
-                for attr in attr_list:
-                    if attr == 'gdex_examples':
-                        value_list += get_attr_formatted_value(attr, item[attr], ct, 'xlsx')
-                    else:
-                        value_list.append(get_attr_formatted_value(attr, item[attr], ct, 'xlsx'))
+                value_list = [get_attr_formatted_value(attr, item[attr], ct, 'xlsx') for attr in attr_list]
                 # value_list = [get_attr_formatted_value(attr, item[attr], nt, format='xlsx') for attr in attr_list]
                 content.append(value_list)
 
@@ -654,9 +610,6 @@ def xlsx(methodname, data, outf, nl, params):
             else:
                 value_list.append('{} {} {}'.format(left, kwic, right))
 
-            if data.get('gdex_scores', False):
-                gdex_sore = "{:.5f}".format(data['gdex_scores'][l['toknum']])
-                value_list.append(gdex_sore)
 
             return value_list
 
@@ -666,12 +619,8 @@ def xlsx(methodname, data, outf, nl, params):
         head_list.append('Reference')
         if params.get('viewmode') == 'kwic':
             head_list += ['Left', 'Kwic', 'Right']
-            if data.get('gdex_scores', False):
-                head_list.append('GDEX score')
         else:
             head_list.append('Sentence')
-            if data.get('gdex_scores', False):
-                head_list.append('GDEX score')
         content.append(head_list)
 
         for i, line in enumerate(data['Lines']):
@@ -1090,9 +1039,6 @@ def xml(methodname, data, outf, nl, params):
                 outf.write('  <line refs="{0}" num="{1}" label="{2}"'.format(n(','.join(l.get('Refs', []))),
                                                                                  ln,
                                                                                  n(l.get('linegroup', '_'))))
-                if data.get('gdex_scores', False):
-                    gdex_sore = "{:.5f}".format(data['gdex_scores'][l['toknum']])
-                    outf.write(' gdex_score="{}"'.format(gdex_sore))
                 outf.write('>' + nl)
 
                 left = ' '.join([n(scoll(x)) for x in l['Left']])

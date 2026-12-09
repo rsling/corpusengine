@@ -20,12 +20,8 @@ RUN ./configure --with-pcre2 --prefix=/usr \
 FROM engine AS full
 
 RUN dnf -y install httpd python3-legacy-cgi python3-html2text python3-openpyxl \
-        python3-pyyaml python3-pip \
+        python3-pyyaml \
     && dnf clean all
-
-COPY gdex /src/gdex
-RUN cd /src/gdex && sed -i "s/version='<version>'/version='0+dev'/" setup.py \
-    && pip install --no-deps --root-user-action=ignore .
 
 ENV MANATEE_REGISTRY=/corpora/registry
 COPY bonito /src/bonito

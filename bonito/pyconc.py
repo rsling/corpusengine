@@ -7,7 +7,6 @@ from cql_checker import is_full_cql
 
 class PyConc (manatee.Concordance):
     selected_grps = []
-    gdex_scores = []
 
     def __init__ (self, corp, action, params, sample_size=0, full_size=-1,
                   orig_corp=None):
@@ -70,26 +69,6 @@ class PyConc (manatee.Concordance):
         ids = manatee.IntVector(list(lmap.keys()))
         strs = manatee.StrVector(list(map(annotlib.lngrp_sortstr, list(lmap.values()))))
         self.linegroup_sort(ids, strs)
-
-    def command_E (self, options):
-        self.command_e(options)
-
-    def command_e (self, options):
-        self.sync()
-        # sort first k lines using GDEX
-        import gdex
-        args = options.split(' ',1)
-        if len(args) == 2:
-            conf = args[1]
-        else:
-            conf = ''
-        conf = self.pycorp.cm.get_gdex_conf_path(conf)
-        cnt = int(args[0]) or 100
-        best = gdex.GDEX(self.pycorp, conf)
-        best.entryConc (self)
-        score_index_toknum = best.best_k_with_toknum(cnt, cnt)
-        self.gdex_scores = dict([(toknum, score) for score, index, toknum in score_index_toknum])
-        self.set_sorted_view(manatee.IntVector([index for score, index, toknum in score_index_toknum]))
 
     def command_s (self, options):
         self.sort(options)

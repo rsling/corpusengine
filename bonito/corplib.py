@@ -16,22 +16,15 @@ from butils import *
 DEFAULTMAXLISTSIZE = 150
 
 class CorpusManager:
-    def __init__ (self, corplist=['susanne'], subcpath=[], gdexpath=[],
+    def __init__ (self, corplist=['susanne'], subcpath=[],
                   jobclient=None, abs_corpname=None):
         self.corplist = corplist
         self.subcpath = subcpath
-        self.gdexdict = dict(gdexpath)
-        self.user_gdex_path = ""
         self.missing_subc_error = ''
         self.jobclient = jobclient
         self.obsolete_subcorp = ''
         self.obsolete_has_subcdef = False
         self.abs_corpname = abs_corpname
-
-    def get_gdex_conf_path(self, conf):
-        if not self.user_gdex_path:
-            return self.gdexdict.get(conf, "")
-        return conf and os.path.join(self.user_gdex_path, conf) or ""
 
     def default_subcpath(self, corp):
         if type(corp) in (type(''), type('')): corp = self.get_Corpus (corp)

@@ -6,16 +6,13 @@ import corplib, conclib
 from corplib import corpconf_pairs
 import os
 import sys
-import gdex
 import manatee
-from pyconc import PyConc
 from manatee import regexp_pattern
 import time
 import glob
 from collections import defaultdict
 from butils import *
 from annotlib import Annotation
-from conclib import strkwiclines
 import cql_checker
 
 
@@ -91,74 +88,6 @@ def bgjob_info(out):
              'desc': out["desc"]}
 
 
-def sentence(s):
-    def specific(s):
-        # fix bracket placeholders in old corpus (tltenten18)
-        for pat, repl in [(r'-lrb-', r'('), (r'-rrb-', r')'),
-                          (r'-lsb-', r'['), (r'-rsb-', r']'),
-                          (r'-lcb-', r'{'), (r'-rcb-', r'}')]:
-            s = re.sub(pat, repl, s)
-        return s
-
-    def whitespace(s):
-        s = re.sub(r'\s+', r' ', s) # replace (possibly multiple) whitespace with a single space
-        s = s.strip() # strip whitespace from begin and end
-        s = re.sub(r'\s+([.,!?:;])', r'\1', s) # remove whitespace before punctuation
-        return s
-
-    return whitespace(specific(s))
-
-
-def gdex_examples(corp, query, number):
-    """
-    GDEX query
-    :param corp_name: str
-    :param query: str
-    :param number: int
-    :return: GDEX result object
-    """
-    gdex_engine = gdex.GDEX(corp)
-    cc = PyConc(corp, 'q', query)
-    cc.sync()
-    gdex_engine.entryConc(cc)
-    best_lines = manatee.IntVector([i for s,i in gdex_engine.best_k(number, max(number*10, 100))])
-
-    cc.set_sorted_view(best_lines)
-    return cc
-
-
-def get_n_gdex_examples(query, corp, ref_corp, number, kwic=False):
-    """
-    Extract N examples sentences sorted by GDEX score. If not enough examples in current corpus
-    look to reference corpus
-    :param query: str, query string
-    :param corp: manatee.Corpus
-    :param ref_corp: manatee.Corpus
-    :param number: int
-    :return: list
-    """
-    corp_gdex_examples = gdex_examples(corp, query, number)
-
-    out = []
-    for line in strkwiclines(corp_gdex_examples, 0, number, '1:s', '1:s'):
-        if kwic:
-            row = line
-        else:
-            row = sentence(line['left'] + line['kwic'] + line['right'])
-        out.append((row, 'focus_corpus'))
-
-    if len(out) < number:
-        ref_corp_gdex_examples = gdex_examples(ref_corp, query, number)
-        for line in strkwiclines(ref_corp_gdex_examples, 0, number - len(out), '1:s', '1:s'):
-            if kwic:
-                row = line
-            else:
-                row = sentence(line['left'] + line['kwic'] + line['right'])
-            out.append((row, 'reference_corpus'))
-
-    return out
-
-
 class ConcError (Exception):
     def __init__ (self, msg):
         self.message = msg
@@ -170,8 +99,7 @@ class ConcCGI (UserCGI):
 
     _global_vars = ['corpname', 'viewmode', 'attrs', 'attr_allpos', 'ctxattrs',
                     'structs', 'refs', 'lemma', 'lpos', 'pagesize',
-                    'usesubcorp', 'align', 'gdex_enabled',
-                    'gdexcnt', 'gdexconf', 'show_gdex_scores', 'iquery',
+                    'usesubcorp', 'align', 'iquery',
                     'maincorp', 'complement_subc', 'attr_tooltip']
     error = ''
     fc_lemword_window_type = 'both'
@@ -270,12 +198,6 @@ class ConcCGI (UserCGI):
     structs = 'p,g,err,corr'
     q = []
     pagesize = 20
-    gdexconf = ''
-    gdexpath = [] # [('confname', '/path/to/gdex.conf'), ...]
-    gdexcnt = 0
-    gdex_enabled = 0
-    show_gdex_scores = 0
-    alt_gdexconf = None
     _avail_tbl_templates = ''
     show_kwic_translations = 1
     wlsendmail = ''
@@ -318,7 +240,7 @@ class ConcCGI (UserCGI):
 
     def __init__ (self):
         self.cm = corplib.CorpusManager (self.corplist, self.subcpath,
-                                         self.gdexpath, self._job,
+                                         self._job,
                                          abs_corpname=self.abs_corpname)
         self._curr_corpus = None
 
@@ -425,8 +347,6 @@ class ConcCGI (UserCGI):
                             'skema', self.annotation_group, self.corpname)
             else:
                 self._curr_corpus._conc_dir = self._conc_dir
-        if self._user and self.user_gdex_path:
-            self.cm.user_gdex_path = self.user_gdex_path % self._user
         return self._curr_corpus
 
     def _ensure_fsa (self, corplist, source, sourcetype):
@@ -508,10 +428,7 @@ class ConcCGI (UserCGI):
         self.process_nl2cql_query()
         for obj in self.concordance_query:
             if 'q' in obj:
-                if obj['q'].startswith('e') and self.show_gdex_scores:
-                    self.q.append('E' + obj['q'][1:])
-                else:
-                    self.q.append(obj['q'])
+                self.q.append(obj['q'])
             else:
                 correct_types(obj, self.defaults)
                 for k, v in list(obj.items()): # set attributes
@@ -593,7 +510,6 @@ class ConcCGI (UserCGI):
         "concordance API for Platypus"
         self.format = self.format or 'json'
         self.process_concordance_query()
-        self.gdex_enabled = 0 # fix for Crystal, might be removed later
         out = self.view()
         if 'error' in out:
             out.update({'concsize': 0, 'fullsize': 0, 'Lines': []})
@@ -641,14 +557,6 @@ class ConcCGI (UserCGI):
                 self.maincorp = c2
             self.q.append('X%s' % c1)
 
-        # GDEX roundabouts
-        if self.show_gdex_scores: op = 'E'
-        else: op = 'e'
-        if self.gdex_enabled and self.gdexcnt: # backward compatibility
-            self.q.append('%s%s %s' % (op, str(self.gdexcnt), self.gdexconf))
-        for ii, qq in enumerate(self.q): # API use
-            if qq.startswith('s*'):
-                self.q[ii] = op + qq[2:]
 
         conc = self.call_function (conclib.get_conc, (self._corp(),))
 
@@ -709,7 +617,6 @@ class ConcCGI (UserCGI):
         out['q'] = self.q
         out['Desc'] = self.desc(conc)
         out['port'] = conc.port
-        out['gdex_scores'] = conc.gdex_scores
         out['sc_strcts'] = [(st, self._corp().get_conf(st + '.LABEL') or st)
                 for st in self._corp().get_conf('STRUCTLIST').split(',') if st]
         return out
@@ -2449,7 +2356,7 @@ class ConcCGI (UserCGI):
     def extract_keywords(self, ref_corpname='', simple_n=1.0, reldocf=1,
             attr='lc', alnum=0, onealpha=1, ref_usesubcorp='', icase=0,
             minfreq=5, maxfreq=0, max_keywords=100, lang_code='en', wlpat='.*',
-            include_nonwords=0, usengrams=0, addfreqs='', filter_singleword=True, examples_no=0):
+            include_nonwords=0, usengrams=0, addfreqs='', filter_singleword=True):
 
         note = ''
         if self._keyword_max_size and max_keywords > self._keyword_max_size: # 0=unlimited
@@ -2617,9 +2524,6 @@ class ConcCGI (UserCGI):
                 item[f + "2"] = freqs[2*fi+5]
             result_list.append(item)
 
-            if int(examples_no) > 0:
-                item['gdex_examples'] = get_n_gdex_examples(cql, self._corp(), rc, int(examples_no))
-
             kw = keyword.next()
 
         if reldocf and 'docf' in addfreqs:
@@ -2644,14 +2548,6 @@ class ConcCGI (UserCGI):
                 'totalfrq2': totalfrq2,
                 'wllimit': max_keywords,
                 'note': note}
-
-
-    def kw_gdex_examples(self, ref_corpname='', queries=[], number=1):
-        rc = self.cm.get_Corpus(ref_corpname)
-        out = {}
-        for query in queries:
-            out[query] = get_n_gdex_examples(query, self._corp(), rc, int(number), kwic=True)
-        return {'kw_examples': out}
 
 
     def translate_words(self, l2_corpname='', data=''):
@@ -2749,46 +2645,6 @@ class ConcCGI (UserCGI):
 
         return result
 
-
-    def par_gdex_examples(self, terms=[], corpname='', l2_corpname='', number=1, kwic=1):
-        """
-        Extract N examples sentences sorted by GDEX score and their aligned parts.
-        look to reference corpus
-        :param corp_name_l1: str, source corpus name
-        :param corp_name_l2: str, target corpus name
-        :param term1: str, source term
-        :param term2: str, target term
-        :param number: int
-        :return: list
-        """
-
-        # raise Exception(self.corpname)
-        out = {'Biterm_examples': {}}
-        l2_corp = l2_corpname.strip().split('/')[-1]
-        for term1, term2 in terms:
-            term1 = term1.replace('\\', '\\\\').replace('"', '\\"')
-            term2 = term2.replace('\\', '\\\\').replace('"', '\\"')
-            conc = gdex_examples(self._corp(), rf'[term("(?i){term1}")] within {l2_corp}:[term("(?i){term2}")]', number)
-            examples_l1 = strkwiclines(conc, 0, number, '1:s', '1:s')
-            conc.switch_aligned(conc.orig_corp.get_conffile())
-            conc.add_aligned(l2_corp)
-            conc.switch_aligned(l2_corp)
-            examples_l2 = strkwiclines(conc, 0, number, '1:s', '1:s')
-
-            out['Biterm_examples'][rf'({term1},{term2})'] = []
-            for i in range(number):
-                try:
-                    if examples_l1[i].get('kwic') and examples_l2[i].get('kwic'):
-                        if kwic:
-                            out['Biterm_examples'][rf'({term1},{term2})'].append([examples_l1[i],examples_l2[i]])
-                        else:
-                            out['Biterm_examples'][rf'({term1},{term2})'].append([sentence(examples_l1[i]['left'] + examples_l1[i]['kwic'] + examples_l1[i]['right']),
-                                                                       sentence(examples_l2[i]['left'] + examples_l2[i]['kwic'] + examples_l2[i]['right'])])
-
-                except IndexError:
-                    pass
-
-        return out
 
     def trends(self, structattr='', trends_attr='word', usesubcorp='',
             trends_method='mkts_all', trends_re='.*', trends_sort_by='t',

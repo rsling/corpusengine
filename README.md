@@ -15,7 +15,6 @@ This project is not affiliated with or endorsed by Lexical Computing.
 |---|---|---|
 | `manatee/` | manatee-open: corpus engine and tools (C++) | GPLv2 or later |
 | `bonito/` | bonito-open: HTTP API server (Python) | GPLv2 or later |
-| `gdex/` | gdex: example-sentence scoring (Python) | GPLv3 |
 | `sample-corpora/susanne/` | sample corpus | see upstream |
 | `tools/` | scripts of this fork | |
 | `docs/` | documentation of this fork | |

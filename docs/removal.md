@@ -3,7 +3,8 @@
 Decided on 2026-12-09: the Crystal web interface is dropped, and with it
 annotation, parallel concordance, Wikipedia lookups and anything that serves
 lexicography only. This list marks what that makes dead in Bonito
-(bonito-open 5.87.9). Nothing listed here has been removed yet.
+(bonito-open 5.87.9). Removed so far: gdex (see below). Everything else
+listed here is still in place.
 
 Classification is based on method names, imports, docstrings and the first
 lines of each method, not on a line-by-line reading. Each removal must keep
@@ -21,7 +22,7 @@ Line counts are approximate method lengths in `bonito/conccgi.py`.
 | Stored concordances | `storeconc`, `get_stored_conc`, `storedconcs`, `delstored` | 57 | exist only to feed annotation; query history replaces them |
 | Line groups | `addlngroup`, `renlngroup`, `dellngroup`, `setlngroup`, `setlngroupglobally`, `lngroupinfo` | 46 | manual labelling of lines, part of annotation |
 | Sketch clustering | `bootstrap` | 14 | imports `wsclust`, not shipped |
-| Parallel corpora | `translate_words`, `translate_kwic`, `bidict`, `biterms`, `par_gdex_examples` | 136 | parallel concordance is out; `bidict` imports `translate`, not shipped |
+| Parallel corpora | `translate_words`, `translate_kwic`, `bidict`, `biterms` | 96 | parallel concordance is out; `bidict` imports `translate`, not shipped |
 | | `translate_words`, `translate_kwic` in `conclib.py`; `add_aligns` and aligned-corpus arguments in `kwicpage` | about 60 | |
 | | `tmx` export in `exportlib.py` | 45 | translation-memory format |
 | Wikipedia | `wikisearch` | 13 | out |
@@ -34,27 +35,43 @@ Line counts are approximate method lengths in `bonito/conccgi.py`.
 | Interface settings | `get_user_options`, `set_user_options`, `reset_user_options` and the options files in `usercgi.py` | about 80 | store Crystal's per-user display settings |
 | Feedback mail | `feedback` in `usercgi.py` | 45 | Crystal's feedback form |
 | Self-registration | `registration.py`, `registration.cgi.in`, the htpasswd handling in `setupbonito` | about 300 | replaced by our own user management |
-| Old HTML helpers | blocks marked "TODO remove when moved to crystal" in `pyconc.py`; `mlsortx` ("obsolete"); `gdex_enabled` "fix for Crystal" in `concordance` | about 60 | leftovers of the pre-Crystal interface |
+| Old HTML helpers | blocks marked "TODO remove when moved to crystal" in `pyconc.py`; `mlsortx` ("obsolete") | about 60 | leftovers of the pre-Crystal interface |
 | `WSEval` fallback | `run.cgi.in` | few | tries to import a module that is not shipped |
 
 Total: roughly 1,700 of Bonito's 9,000 lines.
 
 ## Decided on 2026-12-09 (second round)
 
-**gdex: remove.** The whole `gdex/` component goes, and with it in Bonito:
-`import gdex`, `gdex_examples`, `get_n_gdex_examples`, `kw_gdex_examples`
-and the `gdex*` options in `conccgi.py`; the `e`/`E` operations in
-`pyconc.py`; `get_gdex_conf_path` and `gdexpath` in `corplib.py`;
-`user_gdex_path` in `usercgi.py` and `run.cgi.in`; the `gdex_scores` and
-`gdex_examples` columns in `exportlib.py`. About 60 places in six files, so
-this is a pass of its own. The concordance response loses its `gdex_scores`
-key, which changes golden test output on purpose.
+**gdex: removed.** The whole `gdex/` component is gone, and with it in
+Bonito: `import gdex`, `gdex_examples`, `get_n_gdex_examples`,
+`kw_gdex_examples`, `par_gdex_examples` and the `gdex*` options in
+`conccgi.py`; the `e`/`E` operations in `pyconc.py`; `get_gdex_conf_path`
+and `gdexpath` in `corplib.py`; `user_gdex_path` in `usercgi.py` and
+`run.cgi.in`; the `gdex_scores` and `gdex_examples` columns in
+`exportlib.py`. Also gone because nothing else used them: the `sentence`
+helper in `conccgi.py` and the `examples_no` parameter of
+`extract_keywords`.
+
+Changes in behaviour:
+
+- The concordance response no longer has a `gdex_scores` key (it was always
+  an empty list in the golden tests).
+- The concordance operation `e` (and `E`) now gives the error
+  `'PyConc' object has no attribute 'command_e'`.
+- The sort specification `s*` used to be rewritten into a gdex sort. It is
+  now passed to the engine's sort like any other; the request succeeds, and
+  what order results has not been examined.
+
+Not touched, because they are in the engine: the `-g` and `-m` options of
+`manatee/api/corpquery`, which import `gdex` only when used and now fail
+with an import error, and the `GDEXDEFAULTCONF` corpus option
+(`manatee/corp/corpconf.cc`, `manatee/api/corpconfcheck`).
 
 **Kept for the time being:**
 
 | What | Where | Lines | Note |
 |---|---|---|---|
-| Keywords | `extract_keywords` | 200 | minus its `wmap` branches and gdex examples |
+| Keywords | `extract_keywords` | 200 | minus its `wmap` branches |
 | Trends | `trends` | 51 | untested: needs precomputed data that Susanne does not have |
 | N-grams | `do_nest_ngrams`, n-gram options of `wordlist` | about 60 | |
 | Federated content search | `fcs`, `fcs_search`, `fcs_scan` | 270 | CLARIN endpoint; unused but harmless |

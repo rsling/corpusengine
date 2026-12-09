@@ -416,7 +416,6 @@ def get_conc_desc (q=[], _cache_dir='cache', corpname='', subchash=None):
                 'P': 'Positive filter (excluding KWIC)',
                 'w': 'Word sketch item',
                 't': 'Term',
-                'e': 'GDEX',
                 'x': 'Switch KWIC',
                 'X': 'Filter by aligned corpus',
                 'g': 'Sort labels',

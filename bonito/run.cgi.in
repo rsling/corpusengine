@@ -52,8 +52,6 @@ class BonitoCGI(WSEval, UserCGI):
     _cache_dir = _data_dir + "/cache"
     _tmp_dir = _data_dir + "/tmp"
     subcpath = [_data_dir + "/subcorp/GLOBAL"]
-    gdexpath = []  # [('confname', '/path/to/gdex.conf'), ...]
-    user_gdex_path = ""  # /path/to/%s/gdex/ %s to be replaced with username
 
     # nl2cql options
     _nl2cql_openrouter_apikey = ''

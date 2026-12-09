@@ -83,7 +83,6 @@ class UserCGI (CGIPublisher.CGIPublisher):
     _data_dir = ''
     _job_prefix = 'localhost'
     _lexonomy_url = 'https://www.lexonomy.eu'
-    user_gdex_path = ''
     # list of usernames granted access to job management
     _superusers = []
     attrs2save = []
