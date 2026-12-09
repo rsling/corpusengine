@@ -1,5 +1,8 @@
 # Audit of the upstream code (first pass)
 
+Note: crystal-open was removed from `main` after this audit; the findings
+about it are kept for the record.
+
 State audited: manatee-open 2.238.7, bonito-open 5.87.9, crystal-open 3.0.4,
 gdex 4.13.13 (the tip of the `upstream` branch, December 2026).
 

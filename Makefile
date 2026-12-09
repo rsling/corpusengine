@@ -15,7 +15,7 @@ image:
 up:
 	$(ENGINE) run --rm -d --name $(NAME) -p 127.0.0.1:$(PORT):80 $(IMAGE) >/dev/null
 	@for i in $$(seq 30); do \
-	    curl -sf -o /dev/null http://127.0.0.1:$(PORT)/crystal/ && exit 0; sleep 1; \
+	    curl -sf -o /dev/null '$(API)/corp_info?corpname=susanne&format=json' && exit 0; sleep 1; \
 	done; echo "server did not start" >&2; exit 1
 
 down:

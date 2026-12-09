@@ -15,7 +15,6 @@ This project is not affiliated with or endorsed by Lexical Computing.
 |---|---|---|
 | `manatee/` | manatee-open: corpus engine and tools (C++) | GPLv2 or later |
 | `bonito/` | bonito-open: HTTP API server (Python) | GPLv2 or later |
-| `crystal/` | crystal-open: web interface (JavaScript) | GPLv3 |
 | `gdex/` | gdex: example-sentence scoring (Python) | GPLv3 |
 | `sample-corpora/susanne/` | sample corpus | see upstream |
 | `tools/` | scripts of this fork | |
@@ -31,9 +30,9 @@ This project is not affiliated with or endorsed by Lexical Computing.
 
 Needs podman (or `make ENGINE=docker`).
 
-    make image    # build engine, API server, web interface, sample corpus
+    make image    # build engine, API server, sample corpus
     make test     # run the golden API tests against a fresh container
-    make up       # serve on http://127.0.0.1:18080/crystal/ ; `make down` stops it
+    make up       # API on http://127.0.0.1:18080/bonito/run.cgi/ ; `make down` stops it
 
 The golden tests in `tests/golden/` pin the behaviour of the API as recorded
 from unmodified upstream code. After an intended change, run
@@ -44,4 +43,8 @@ from unmodified upstream code. After an intended change, run
 - Upstream history imported and verified ([UPSTREAM.md](UPSTREAM.md)).
 - Everything builds and runs in a Fedora container; 31 golden API tests pass.
 - First audit in [docs/audit.md](docs/audit.md).
-- No upstream code has been changed yet.
+- The upstream web interface (crystal-open) has been removed from `main`; it
+  remains on `upstream`. A new interface is planned:
+  [docs/ui-feasibility.md](docs/ui-feasibility.md).
+- Bonito code that the removal makes dead is listed in
+  [docs/removal.md](docs/removal.md). It has not been removed yet.

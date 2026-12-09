@@ -15,19 +15,8 @@ RUN ./configure --with-pcre2 --prefix=/usr \
     && make install
 
 # ---------------------------------------------------------------------------
-# Web interface. Built the upstream way for now: the bundled Node 16 binary
-# plus "npm install" without a lock file, so this stage is not reproducible.
-FROM registry.fedoraproject.org/fedora:44 AS ui
-
-RUN dnf -y install make xz tar gzip findutils git-core python3 gcc-c++ && dnf clean all
-COPY crystal /src/crystal
-WORKDIR /src/crystal
-RUN make VERSION=dev
-RUN make install VERSION=dev DESTDIR=/out
-
-# ---------------------------------------------------------------------------
-# Complete system: engine, API server behind Apache (CGI), web interface and
-# the compiled Susanne sample corpus.
+# Complete system: engine, API server behind Apache (CGI) and the compiled
+# Susanne sample corpus.
 FROM engine AS full
 
 RUN dnf -y install httpd python3-legacy-cgi python3-html2text python3-openpyxl \
@@ -54,10 +43,7 @@ RUN mkdir -p /corpora/registry /corpora/data /corpora/vert \
            /src/susanne/config > /corpora/registry/susanne \
     && compilecorp --no-ske susanne
 
-COPY --from=ui /out/var/www/crystal /var/www/crystal
-RUN sed -i 's|URL_BONITO: .*|URL_BONITO: "/bonito/run.cgi/",|' /var/www/crystal/config.js \
-    && printf 'Alias /crystal /var/www/crystal\n<Directory /var/www/crystal>\n  Require all granted\n</Directory>\nSetEnv MANATEE_REGISTRY /corpora/registry\nServerName localhost\n' \
-       > /etc/httpd/conf.d/crystal.conf
+RUN printf 'ServerName localhost\n' > /etc/httpd/conf.d/servername.conf
 
 EXPOSE 80
 CMD ["httpd", "-DFOREGROUND"]

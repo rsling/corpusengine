@@ -1,0 +1,65 @@
+# Bonito: code marked for removal
+
+Decided on 2026-12-09: the Crystal web interface is dropped, and with it
+annotation, parallel concordance, Wikipedia lookups and anything that serves
+lexicography only. This list marks what that makes dead in Bonito
+(bonito-open 5.87.9). Nothing listed here has been removed yet.
+
+Classification is based on method names, imports, docstrings and the first
+lines of each method, not on a line-by-line reading. Each removal must keep
+`make test` green; "keep" methods are the ones the golden tests exercise.
+
+Line counts are approximate method lengths in `bonito/conccgi.py`.
+
+## Remove
+
+| What | Where | Lines | Why |
+|---|---|---|---|
+| Annotation | `annot_download`, `annot_onto`, `annot_list_path`, `annot_query_labels`, `annot_rename_query`, `annot_rename_labels`, `annot_save_query`, `annot_save_label`, `purge_annotations` | 60 | annotation is out |
+| | `annotlib.py` (whole file) | 510 | |
+| | `HTTP_X_ANNOTATIONGROUP` handling in `usercgi.py` | few | |
+| Stored concordances | `storeconc`, `get_stored_conc`, `storedconcs`, `delstored` | 57 | exist only to feed annotation; query history replaces them |
+| Line groups | `addlngroup`, `renlngroup`, `dellngroup`, `setlngroup`, `setlngroupglobally`, `lngroupinfo` | 46 | manual labelling of lines, part of annotation |
+| Sketch clustering | `bootstrap` | 14 | imports `wsclust`, not shipped |
+| Parallel corpora | `translate_words`, `translate_kwic`, `bidict`, `biterms`, `par_gdex_examples` | 136 | parallel concordance is out; `bidict` imports `translate`, not shipped |
+| | `translate_words`, `translate_kwic` in `conclib.py`; `add_aligns` and aligned-corpus arguments in `kwicpage` | about 60 | |
+| | `tmx` export in `exportlib.py` | 45 | translation-memory format |
+| Wikipedia | `wikisearch` | 13 | out |
+| Terminology (WIPO) | `wipo` | 15 | imports `wipo_filters`, not shipped |
+| Natural-language queries | `process_nl2cql_query`, the `_nl2cql_*` settings in `run.cgi.in` | 10 | imports `nl2cql`, not shipped; replaced by our own assistant |
+| Dictionary drafting | the `_ocd_*` settings in `run.cgi.in` | few | commercial service, lexicography |
+| Word-sketch paths | the `wmap` branches in `wordlist` and `extract_keywords`; `check_wl_compatibility`; `wsposlist`; `sketch_grammar_id` in `corpora` | about 80 | `wmap` not shipped |
+| Corpus comparison | `compare_attr`, `compare_token` | 42 | the scripts they need (`misc/compare_*.py`) ship only in the commercial build |
+| Simple-query modes | non-CQL branches of `set_first_query` and `_compile_basic_query` (simple, lemma, phrase, word, char query types) | about 100 | the new interface is CQL only |
+| Interface settings | `get_user_options`, `set_user_options`, `reset_user_options` and the options files in `usercgi.py` | about 80 | store Crystal's per-user display settings |
+| Feedback mail | `feedback` in `usercgi.py` | 45 | Crystal's feedback form |
+| Self-registration | `registration.py`, `registration.cgi.in`, the htpasswd handling in `setupbonito` | about 300 | replaced by our own user management |
+| Old HTML helpers | blocks marked "TODO remove when moved to crystal" in `pyconc.py`; `mlsortx` ("obsolete"); `gdex_enabled` "fix for Crystal" in `concordance` | about 60 | leftovers of the pre-Crystal interface |
+| `WSEval` fallback | `run.cgi.in` | few | tries to import a module that is not shipped |
+
+Total: roughly 1,700 of Bonito's 9,000 lines.
+
+## Needs a decision
+
+| What | Where | Lines | Question |
+|---|---|---|---|
+| gdex | the whole `gdex/` component, `kw_gdex_examples`, the `gdex` import and options in `conccgi.py` | 500 + about 50 | "Good dictionary examples" is lexicography by name. Remove the component? |
+| Keywords | `extract_keywords` | 200 | Works in the open version. Corpus comparison by keywords is general corpus linguistics, but it also serves term extraction. Keep the plain version? |
+| Trends | `trends` | 51 | Diachronic frequency trends. Needs precomputed data that Susanne does not have; untested. |
+| N-grams | `do_nest_ngrams` and the n-gram options of `wordlist` | about 60 | |
+| Part-of-speech word lists | `poswordlist` | 22 | needs `lempos`-style attributes |
+| Federated content search | `fcs`, `fcs_search`, `fcs_scan` in `conclib.py` | 160 + 110 | CLARIN FCS endpoint. Not Crystal-specific and not lexicography. Keep only if the installation should be searchable through CLARIN. |
+| Background jobs | `jobrunner.py`, `jobs`, `all_jobs`, `jobproxy`, `misc/skejobserver.*` | about 900 | Used for long computations (large word lists, keywords). Decide together with the export design: one job mechanism, not two. |
+| Export formats | `exportlib.py` | 1,350 | Mostly formatting of word-sketch, thesaurus and term output. If export moves to the new application server, nearly all of it can go. |
+
+## Keep
+
+Concordance (`concordance`, `view`, `first`, `filter`, `reduce`, `sortx`,
+`concdesc`, `get_conc_sizes`), context and references (`widectx`, `structctx`,
+`fullref`), frequencies (`freqs`, `freqml`, `freqtt`, `freqdist`,
+`freq_distrib`), collocations (`collx`), word lists (`wordlist`,
+`struct_wordlist`), text types (`texttypes_with_norms`, `attr_vals`,
+`struct_attr_values`), subcorpora (`subcorp`, `subcorp_info`,
+`subcorp_rename`, `rebuild_subc`), corpus information (`corp_info`,
+`corpora`, `languages`), `check_cql`, and the cache (`conccache.py`,
+`concsrv.py`, `clear_cache`).
